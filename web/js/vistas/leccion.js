@@ -101,22 +101,25 @@ const VISTAS = {
 };
 
 /** Un ejemplo de la teoría que se puede modificar y ejecutar ahí mismo. */
-function ejemplo(codigo, muestra) {
+function ejemplo(codigo, muestra, entrada) {
   const caja = h('div.ejemplo', null,
     codigoPintado(codigo),
     h('button.probar', { type: 'button', 'aria-label': 'Probar este ejemplo', onclick: editar }, 'Probar'),
+    entrada !== null && salida(entrada, 'Recibe'),
     muestra !== null && salida(muestra));
 
   function editar() {
     const resultado = h('div', { 'aria-live': 'polite' });
     const boton = h('button.boton', { type: 'button', onclick: correr }, 'Ejecutar');
+    const datos = entrada !== null && h('textarea.campo', { rows: String(entrada.split('\n').length), spellcheck: 'false' });
+    if (datos) datos.value = entrada;
     const editor = crearEditor({ valor: codigo, etiqueta: 'Ejemplo editable. Pulsa Escape para salir del editor.', alEnviar: correr, alSalir: () => boton.focus() });
     async function correr() {
       if (boton.getAttribute('aria-busy')) return;
       boton.setAttribute('aria-busy', 'true');
       const aviso = setTimeout(() => { boton.textContent = 'Preparando Python…'; }, 900);
       try {
-        const r = await ejecutar(editor.leer());
+        const r = await ejecutar(editor.leer(), datos ? datos.value : '');
         editor.marcarLinea(r.error?.linea);
         resultado.replaceChildren(salida(r.salida || '(nada)', 'Ahora muestra'), ...(r.error ? [tarjetaError(r.error)] : []));
       } catch (error) {
@@ -127,7 +130,12 @@ function ejemplo(codigo, muestra) {
         boton.removeAttribute('aria-busy');
       }
     }
-    caja.replaceChildren(editor.caja, h('div.acciones', null, boton), resultado);
+    caja.replaceChildren(...[
+      editor.caja,
+      datos && h('label.ejemplo-datos', null, 'Datos que recibe, uno por línea', datos),
+      h('div.acciones', null, boton),
+      resultado,
+    ].filter(Boolean));
     editor.enfocar();
     correr();
   }

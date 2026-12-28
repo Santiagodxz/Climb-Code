@@ -1,0 +1,770 @@
+id = "entrada-y-salida"
+titulo = "Entrada y salida"
+resumen = "Pide datos, conviértelos y muestra resultados que dé gusto leer."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "pedir-datos"
+titulo = "Pedir datos con input"
+teoria = '''
+Muchos retos ya traían escritas líneas como `nombre = input()`. Es hora de que las escribas tú.
+
+`input()` detiene el programa, espera a que alguien escriba algo y pulse Enter, y entrega ese texto. Guárdalo en una variable para no perderlo:
+
+```python
+nombre = input()
+print("Buen viaje,", nombre)
+```
+```entrada
+Marta
+```
+```salida
+Marta
+Buen viaje, Marta
+```
+
+La primera línea del resultado es lo que escribió Marta. La segunda es la respuesta del programa.
+
+### Di qué esperas
+
+Un programa que espera en silencio desconcierta. Lo que pongas entre los paréntesis aparece como pregunta:
+
+```python
+pueblo = input("¿De qué pueblo vienes? ")
+print("Dicen que", pueblo, "es muy bonito.")
+```
+```entrada
+Salento
+```
+```salida
+¿De qué pueblo vienes? Salento
+Dicen que Salento es muy bonito.
+```
+
+El espacio antes de cerrar la comilla separa la pregunta de la respuesta.
+
+### Un dato por cada input
+
+Cada `input()` lee una sola línea, y se leen en orden:
+
+```python
+origen = input("Desde: ")
+destino = input("Hasta: ")
+print(origen, "->", destino)
+```
+```entrada
+Jardín
+Jericó
+```
+```salida
+Desde: Jardín
+Hasta: Jericó
+Jardín -> Jericó
+```
+
+### En los retos
+
+La página escribe los datos por ti. La pregunta dentro del `input` es opcional: la puedes poner o no, y no cuenta como parte del resultado.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué hace la línea `ciudad = input()`?"
+opciones = [
+  "Espera a que alguien escriba y guarda ese texto en `ciudad`",
+  "Muestra en pantalla lo que hay en `ciudad`",
+  "Guarda la palabra `input` en `ciudad`",
+  "Busca una ciudad en internet",
+]
+correcta = 0
+explica = "`input()` entrega lo que se escribió, y el `=` lo guarda en la variable."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = '¿Qué pasa si escribes `input("Tu nombre: ")` sin guardarlo en una variable?'
+opciones = [
+  "El programa espera la respuesta, pero se pierde",
+  "El programa falla con un error",
+  "El programa no hace la pregunta",
+]
+correcta = 0
+explica = "La pregunta sí se hace. Pero si nadie guarda la respuesta, después no hay cómo usarla."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Alguien escribe `Teo` cuando el programa pregunta. Ordena las líneas para que lo salude y luego se despida."
+entrada = "Teo"
+lineas = ['nombre = input("¿Quién eres? ")', 'print("Hola,", nombre)', 'print("Hasta pronto")']
+salida = "Hola, Teo\nHasta pronto"
+explica = "Primero se pide el dato. Solo después se puede usar."
+
+[lecciones.reto]
+titulo = "Alguien llega de visita"
+enunciado = '''
+Pide dos datos, en este orden: un `nombre` y un `pueblo`. Después muestra dos líneas con ellos.
+
+Con `Rosa` y `Filandia`, el resultado es:
+
+```salida
+Hola, Rosa
+¿Cómo está todo en Filandia?
+```
+'''
+inicial = '''
+# Pide el nombre y el pueblo
+
+# Muestra las dos líneas
+'''
+solucion = '''
+# Pide el nombre y el pueblo
+nombre = input("Nombre: ")
+pueblo = input("Pueblo: ")
+
+# Muestra las dos líneas
+print("Hola,", nombre)
+print("¿Cómo está todo en " + pueblo + "?")
+'''
+pistas = [
+  "Necesitas dos `input()`, cada uno guardado en su variable.",
+  "`print` pone un espacio en cada coma. Para que el `?` quede pegado, une los textos con `+`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "Rosa\nFilandia"
+salida = "Hola, Rosa\n¿Cómo está todo en Filandia?"
+
+[[lecciones.reto.pruebas]]
+entrada = "Iván\nVilla de Leyva"
+salida = "Hola, Iván\n¿Cómo está todo en Villa de Leyva?"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "convertir-datos"
+titulo = "Convertir lo que llega"
+teoria = '''
+Lo que entrega `input()` es siempre un texto, aunque parezca un número:
+
+```python
+edad = input("Edad: ")
+print(type(edad))
+print(edad + edad)
+```
+```entrada
+12
+```
+```salida
+Edad: 12
+<class 'str'>
+1212
+```
+
+Python unió dos textos en vez de sumar. Para calcular, primero hay que convertir.
+
+### int y float
+
+- `int("12")` convierte a número entero: `12`
+- `float("1.5")` convierte a número decimal: `1.5`
+- `str(12)` hace lo contrario: `"12"`
+
+Lo normal es convertir en la misma línea en que pides el dato:
+
+```python
+personas = int(input("¿Cuántas personas son? "))
+print("Arepas:", personas * 2)
+```
+```entrada
+6
+```
+```salida
+¿Cuántas personas son? 6
+Arepas: 12
+```
+
+Se lee de adentro hacia afuera: `input` entrega el texto `"6"` e `int` lo vuelve el número `6`.
+
+### Cuando el texto no es un número
+
+`int` no adivina. Si no puede convertir, el programa se detiene:
+
+```python error
+personas = int("doce")
+```
+```error
+ValueError, línea 1: invalid literal for int() with base 10: 'doce'
+```
+
+`int("3.5")` falla por lo mismo: tiene un punto. Si esperas decimales, usa `float`.
+
+### int también corta decimales
+
+Si le das un número con decimales, se queda con la parte entera. No redondea:
+
+```python
+print(int(3.9))
+```
+```salida
+3
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Alguien escribe `5` cuando el programa lo pide. Escribe exactamente lo que muestra el `print`."
+codigo = '''
+n = input()
+print(n * 3)
+'''
+entrada = "5"
+respuesta = "555"
+explica = "`n` guarda el texto `\"5\"`, y multiplicar un texto lo repite. Para obtener 15 hace falta `int(input())`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Vas a pedir una distancia que puede ser 4.5. ¿Qué línea la deja lista para calcular?"
+opciones = [
+  "`km = float(input())`",
+  "`km = int(input())`",
+  "`km = input(float())`",
+  "`km = input()`",
+]
+correcta = 0
+explica = "`int` falla con el punto decimal, e `input()` solo entrega un texto."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+print(int("7") + 1)
+'''
+comprobar = true
+opciones = ["8", "71", "7 + 1", "Un error"]
+correcta = 0
+explica = "`int` convierte el texto antes de la suma, así que Python suma dos números."
+
+[lecciones.reto]
+titulo = "Los viajes de la volqueta"
+enunciado = '''
+Una volqueta repite el mismo trayecto varias veces al día. Este programa debería calcular los kilómetros que recorre, pero falla.
+
+Convierte cada dato al tipo que le toca: la `distancia` puede tener decimales y los `viajes` son un número entero.
+
+Con 2.5 y 4, el resultado es:
+
+```salida
+Total: 10.0 km
+```
+'''
+inicial = '''
+distancia = input()
+viajes = input()
+
+print("Total:", distancia * viajes, "km")
+'''
+solucion = '''
+distancia = float(input())
+viajes = int(input())
+
+print("Total:", distancia * viajes, "km")
+'''
+pistas = [
+  "El `print` está bien. Lo que falta está en las dos primeras líneas.",
+  "Para un dato con decimales es `float(input())`. Para un entero, `int(input())`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "2.5\n4"
+salida = "Total: 10.0 km"
+
+[[lecciones.reto.pruebas]]
+entrada = "0.5\n3"
+salida = "Total: 1.5 km"
+
+[[lecciones.reto.pruebas]]
+entrada = "12.25\n2"
+salida = "Total: 24.5 km"
+
+[lecciones.extra]
+titulo = "¿A qué hora llegas?"
+enunciado = '''
+Pide tres números enteros: la **hora** de salida, los **minutos** de salida y cuántos minutos dura la **caminata**. Muestra la hora de llegada.
+
+Si sales a las 8 y 50 y caminas 105 minutos, el resultado es:
+
+```salida
+Llegas a las 10 y 35
+```
+
+Usa horas de 0 a 23. Después de las 23 y 59, el reloj vuelve a empezar en 0.
+'''
+inicial = '''
+# Pide los tres datos
+
+# Calcula y muestra la llegada
+'''
+solucion = '''
+# Pide los tres datos
+hora = int(input())
+minuto = int(input())
+caminata = int(input())
+
+# Calcula y muestra la llegada
+total = hora * 60 + minuto + caminata
+print("Llegas a las", total // 60 % 24, "y", total % 60)
+'''
+pistas = [
+  "Pasa todo a minutos: los de la hora de salida más los de la caminata.",
+  "Con el total en minutos, `// 60` da las horas y `% 60` los minutos.",
+  "Para que las 24 se vuelvan 0, usa `% 24` con las horas.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "8\n50\n105"
+salida = "Llegas a las 10 y 35"
+
+[[lecciones.extra.pruebas]]
+entrada = "6\n0\n60"
+salida = "Llegas a las 7 y 0"
+
+[[lecciones.extra.pruebas]]
+entrada = "22\n30\n120"
+salida = "Llegas a las 0 y 30"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "textos-con-f"
+titulo = "Textos con datos adentro"
+teoria = '''
+Unir textos y números con `+` y `str()` cansa rápido. Hay una forma más cómoda: pon una `f` antes de la comilla y escribe las variables entre llaves.
+
+```python
+nombre = "Iván"
+km = 14
+print(f"{nombre} caminó {km} km hoy.")
+```
+```salida
+Iván caminó 14 km hoy.
+```
+
+Python cambia cada `{...}` por su valor. No hay que convertir nada, y los espacios quedan justo donde los escribes.
+
+### Compáralo
+
+Estas dos líneas muestran lo mismo. ¿Cuál prefieres leer?
+
+```python
+km = 14
+print("Faltan " + str(km) + " km.")
+print(f"Faltan {km} km.")
+```
+```salida
+Faltan 14 km.
+Faltan 14 km.
+```
+
+### Entre las llaves cabe un cálculo
+
+```python
+km = 14
+print(f"En una semana serían {km * 7} km.")
+```
+```salida
+En una semana serían 98 km.
+```
+
+Si el cálculo es largo, guárdalo antes en una variable. El texto se lee mejor.
+
+### Si olvidas la f
+
+No hay error, pero las llaves aparecen tal cual:
+
+```python
+km = 14
+print("Faltan {km} km.")
+```
+```salida
+Faltan {km} km.
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+n = 3
+print(f"{n} + {n} = {n + n}")
+'''
+respuesta = "3 + 3 = 6"
+explica = "Los signos fuera de las llaves son texto. Solo se calcula lo que está adentro."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+flores = 8
+print("Hay {flores} flores")
+'''
+comprobar = true
+opciones = ["Hay {flores} flores", "Hay 8 flores", "Hay flores flores", "Un error"]
+correcta = 0
+explica = "Falta la `f` antes de la comilla, así que las llaves son texto común."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con `carpa = 2` y `cupos = 4`, ¿qué línea muestra `Carpa 2: 4 cupos`?"
+opciones = [
+  '`print(f"Carpa {carpa}: {cupos} cupos")`',
+  '`print("Carpa {carpa}: {cupos} cupos")`',
+  '`print(f"Carpa carpa: cupos cupos")`',
+  '`print(f"Carpa (carpa): (cupos) cupos")`',
+]
+correcta = 0
+explica = "Hacen falta las dos cosas: la `f` antes de la comilla y las llaves alrededor de cada variable."
+
+[lecciones.reto]
+titulo = "Mensaje desde arriba"
+enunciado = '''
+Pide un `nombre`, una `altura` en metros y las `horas` de caminata, en ese orden. Muestra un mensaje para la familia.
+
+La segunda línea dice cuántos metros se subieron por hora, sin decimales.
+
+Con `Teo`, 3200 y 4, el resultado es:
+
+```salida
+Soy Teo, estoy a 3200 m y tardé 4 horas.
+Subí 800 m por hora.
+```
+'''
+inicial = '''
+nombre = input()
+
+'''
+solucion = '''
+nombre = input()
+altura = int(input())
+horas = int(input())
+
+print(f"Soy {nombre}, estoy a {altura} m y tardé {horas} horas.")
+print(f"Subí {altura // horas} m por hora.")
+'''
+pistas = [
+  "La `altura` y las `horas` son números: conviértelas con `int(input())`.",
+  "La primera línea empieza así: `print(f\"Soy {nombre}, estoy a ...\")`.",
+  "Entre las llaves puedes poner `altura // horas`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "Teo\n3200\n4"
+salida = "Soy Teo, estoy a 3200 m y tardé 4 horas.\nSubí 800 m por hora."
+
+[[lecciones.reto.pruebas]]
+entrada = "Luz Elena\n2650\n3"
+salida = "Soy Luz Elena, estoy a 2650 m y tardé 3 horas.\nSubí 883 m por hora."
+
+[[lecciones.reto.revisiones]]
+texto = "Usas un texto con `f`"
+codigo = "usa('f')"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "dar-formato"
+titulo = "Decimales, miles y separadores"
+teoria = '''
+Un resultado correcto puede verse mal:
+
+```python
+promedio = 10 / 3
+print(f"Promedio: {promedio}")
+print(f"Promedio: {promedio:.2f}")
+```
+```salida
+Promedio: 3.3333333333333335
+Promedio: 3.33
+```
+
+Dentro de las llaves, después de `:`, dices cómo quieres ver el número. `.2f` significa «con dos decimales». Con `.0f` no queda ninguno. Python redondea lo que muestra, pero la variable no cambia.
+
+### Separar los miles
+
+Una coma después de los dos puntos agrupa las cifras. También se puede combinar con los decimales:
+
+```python
+precio = 1250000
+print(f"${precio:,}")
+print(f"${precio * 0.9:,.0f}")
+```
+```salida
+$1,250,000
+$1,125,000
+```
+
+### Lo que print pone entre los datos
+
+`print` separa con un espacio y termina con un salto de línea. Puedes cambiar las dos cosas con `sep` y `end`:
+
+```python
+print("lunes", "martes", "jueves", sep=" / ")
+print("Cargando", end="... ")
+print("listo")
+```
+```salida
+lunes / martes / jueves
+Cargando... listo
+```
+
+### Saltar de línea dentro de un texto
+
+`\n` empieza una línea nueva:
+
+```python
+print("Norte: laguna\nSur: pueblo")
+```
+```salida
+Norte: laguna
+Sur: pueblo
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+peso = 2.5
+print(f"{peso:.2f} kg")
+'''
+respuesta = "2.50 kg"
+explica = "`.2f` muestra siempre dos decimales, aunque el último sea cero."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+print(7, 30, sep=":")
+'''
+respuesta = "7:30"
+explica = "`sep` reemplaza el espacio que `print` pone entre los datos."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena las líneas para que se vea `Sube, mira y baja` en una sola línea."
+lineas = ['print("Sube", end=", ")', 'print("mira", end=" y ")', 'print("baja")']
+salida = "Sube, mira y baja"
+explica = "Con `end`, el siguiente `print` continúa en la misma línea."
+
+[lecciones.reto]
+titulo = "El tiquete del grupo"
+enunciado = '''
+Un bus les hace a los grupos un descuento del 10 %. Pide el `precio` de un tiquete y la cantidad de `personas`. Muestra el total y lo que se paga con el descuento, sin decimales y con los miles separados.
+
+Con 18500 y 3 personas, el resultado es:
+
+```salida
+Total: $55,500
+Con descuento: $49,950
+```
+'''
+inicial = '''
+precio = int(input())
+personas = int(input())
+
+'''
+solucion = '''
+precio = int(input())
+personas = int(input())
+
+total = precio * personas
+print(f"Total: ${total:,}")
+print(f"Con descuento: ${total * 0.9:,.0f}")
+'''
+pistas = [
+  "Si te descuentan el 10 %, pagas el 90 %: multiplica por `0.9`.",
+  "Para separar los miles es `{total:,}`.",
+  "El valor con descuento tiene decimales. Para quitarlos y separar los miles: `:,.0f`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "18500\n3"
+salida = "Total: $55,500\nCon descuento: $49,950"
+
+[[lecciones.reto.pruebas]]
+entrada = "7200\n2"
+salida = "Total: $14,400\nCon descuento: $12,960"
+
+[[lecciones.reto.pruebas]]
+entrada = "12000\n100"
+salida = "Total: $1,200,000\nCon descuento: $1,080,000"
+
+[lecciones.extra]
+titulo = "Un cronómetro"
+enunciado = '''
+Un cronómetro guarda solo la cantidad de `segundos`. Muéstralos como horas, minutos y segundos, siempre con dos cifras.
+
+Con 3725, el resultado es:
+
+```salida
+01:02:05
+```
+
+Un formato nuevo te ayuda: `{minutos:02}` completa con ceros a la izquierda hasta tener dos cifras.
+'''
+inicial = '''
+segundos = int(input())
+
+'''
+solucion = '''
+segundos = int(input())
+
+horas = segundos // 3600
+minutos = segundos % 3600 // 60
+resto = segundos % 60
+print(f"{horas:02}:{minutos:02}:{resto:02}")
+'''
+pistas = [
+  "Una hora tiene 3600 segundos. Empieza por las horas con `//`.",
+  "Lo que sobra al sacar las horas es `segundos % 3600`. De ahí salen los minutos.",
+  "Los segundos que quedan son `segundos % 60`.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "3725"
+salida = "01:02:05"
+
+[[lecciones.extra.pruebas]]
+entrada = "59"
+salida = "00:00:59"
+
+[[lecciones.extra.pruebas]]
+entrada = "36610"
+salida = "10:10:10"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "proyecto-cabana"
+titulo = "Proyecto: el recibo de la cabaña"
+teoria = '''
+Una familia alquila una cabaña y calcula los recibos a mano. Vas a escribir un programa que los haga: pide los datos, calcula y muestra un recibo ordenado.
+
+### Alinear en columnas
+
+Un recibo se lee mejor si los números quedan uno debajo del otro. En un texto con `f` puedes reservar un ancho fijo:
+
+- `{dato:<10}` ocupa 10 espacios, pegado a la **izquierda**.
+- `{dato:>10}` ocupa 10 espacios, pegado a la **derecha**.
+
+```python
+desayuno = 12000
+cena = 9500
+print(f"Desayuno{desayuno:>10,}")
+print(f"Cena    {cena:>10,}")
+```
+```salida
+Desayuno    12,000
+Cena         9,500
+```
+
+El `>10` dice el ancho y la coma separa los miles. Los nombres tienen el mismo largo porque completamos `Cena` con espacios.
+
+### Haz primero lo que ya sabes
+
+Antes de alinear, comprueba que los números estén bien:
+
+```python
+noches = 3
+precio = 60000
+hospedaje = noches * precio
+print(hospedaje)  # compruebo antes de dar formato
+```
+```salida
+180000
+```
+
+El formato va al final. Un recibo bonito con la suma mal hecha no sirve.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa, con sus espacios."
+codigo = '''
+n = 42
+print(f"[{n:>4}]")
+'''
+respuesta = "[  42]"
+explica = "El número ocupa 4 espacios: 2 vacíos y 2 cifras."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Tu recibo se ve ordenado, pero el total está mal. ¿Por dónde empiezas a revisar?"
+opciones = [
+  "Mostrar cada valor que entra en la suma",
+  "Cambiar el ancho de las columnas",
+  "Escribir el programa otra vez desde cero",
+]
+correcta = 0
+explica = "Si ves cada parte de la cuenta, encuentras cuál no es la que esperabas."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena las líneas: pedir, calcular y mostrar. Alguien escribe `4`."
+entrada = "4"
+lineas = ["cargas = int(input())", "valor = cargas * 8000", 'print(f"Leña: ${valor:,}")']
+salida = "Leña: $32,000"
+explica = "El cálculo necesita el dato, y el `print` necesita el cálculo."
+
+[lecciones.reto]
+titulo = "El recibo"
+enunciado = '''
+Pide, en este orden, el `nombre` del cliente, las `noches`, el `precio` de cada noche y las `cargas` de leña. Cada carga vale **8000**.
+
+Con `Andrés`, 3 noches, 60000 y 2 cargas, el resultado es:
+
+```salida
+Recibo de Andrés
+Noches   180,000
+Leña      16,000
+Total    196,000
+```
+
+- Los nombres de la izquierda ocupan 6 espacios. A `Leña` le faltan 2 y a `Total`, 1.
+- Los valores ocupan **10** espacios, pegados a la derecha.
+'''
+inicial = '''
+# Pedir
+
+# Calcular
+
+# Mostrar
+'''
+solucion = '''
+# Pedir
+nombre = input("Nombre: ")
+noches = int(input("Noches: "))
+precio = int(input("Precio por noche: "))
+cargas = int(input("Cargas de leña: "))
+
+# Calcular
+hospedaje = noches * precio
+lena = cargas * 8000
+total = hospedaje + lena
+
+# Mostrar
+print(f"Recibo de {nombre}")
+print(f"Noches{hospedaje:>10,}")
+print(f"Leña  {lena:>10,}")
+print(f"Total {total:>10,}")
+'''
+pistas = [
+  "Son cuatro `input()`. El primero es un texto y los otros tres llevan `int(...)`.",
+  "Calcula tres valores antes de mostrar nada: el hospedaje, la leña y el total.",
+  "La línea de las noches es `print(f\"Noches{hospedaje:>10,}\")`, con tu variable.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "Andrés\n3\n60000\n2"
+salida = "Recibo de Andrés\nNoches   180,000\nLeña      16,000\nTotal    196,000"
+
+[[lecciones.reto.pruebas]]
+entrada = "Luz Elena\n1\n95000\n0"
+salida = "Recibo de Luz Elena\nNoches    95,000\nLeña           0\nTotal     95,000"
+
+[[lecciones.reto.pruebas]]
+entrada = "Tomás\n15\n120000\n10"
+salida = "Recibo de Tomás\nNoches 1,800,000\nLeña      80,000\nTotal  1,880,000"

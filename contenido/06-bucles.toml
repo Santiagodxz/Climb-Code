@@ -1,0 +1,1244 @@
+id = "bucles"
+titulo = "Bucles"
+resumen = "Repite un trabajo diez o diez mil veces sin escribirlo de nuevo."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "repetir-mientras"
+titulo = "Repetir mientras se cumpla"
+teoria = '''
+`while` se parece mucho a `if`, con una diferencia: al terminar el bloque, vuelve arriba y pregunta otra vez. Repite **mientras** la condición sea verdadera.
+
+```python
+agua = 3
+while agua > 0:
+    print(f"Queda agua para {agua} h")
+    agua -= 1
+print("Busquemos un arroyo.")
+```
+```salida
+Queda agua para 3 h
+Queda agua para 2 h
+Queda agua para 1 h
+Busquemos un arroyo.
+```
+
+A una repetición así se le llama **bucle**.
+
+### Tres cosas que no pueden faltar
+
+- **Un comienzo:** `agua = 3`, antes del bucle.
+- **Una condición:** `agua > 0`.
+- **Un cambio:** `agua -= 1`, dentro del bucle.
+
+Si nada cambia, la condición nunca deja de cumplirse y el programa no termina. Haz la prueba: borra la línea del cambio y ejecuta. ClimbCode detiene el programa a los pocos segundos.
+
+### Cuando no sabes cuántas veces
+
+`while` es ideal si no conoces de antemano la cantidad de repeticiones. ¿Cuántas veces puedes cortar por la mitad una cuerda de 100 metros hasta que mida menos de 5?
+
+```python
+cuerda = 100
+cortes = 0
+while cuerda >= 5:
+    cuerda = cuerda / 2
+    cortes += 1
+print(cortes, "cortes")
+```
+```salida
+5 cortes
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+n = 1
+while n < 20:
+    n *= 3
+print(n)
+'''
+respuesta = "27"
+explica = "`n` pasa por 3, 9 y 27. Cuando vale 9 todavía es menor que 20, así que se multiplica una vez más."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un `while` nunca termina. ¿Cuál es la causa más probable?"
+opciones = [
+  "Nada dentro del bucle cambia la condición",
+  "La condición es falsa desde el comienzo",
+  "Falta un `print` dentro del bucle",
+  "La variable empieza en 0",
+]
+correcta = 0
+explica = "Para que un bucle termine, algo de adentro tiene que hacer falsa la condición en algún momento."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena las líneas para que el programa cuente `1`, `2`, `3` y luego muestre `Listo`."
+lineas = ["n = 1", "while n <= 3:", "    print(n)", "    n += 1", 'print("Listo")']
+salida = "1\n2\n3\nListo"
+explica = "Si primero sumas y después muestras, el programa cuenta 2, 3 y 4."
+
+[lecciones.reto]
+titulo = "Ahorrar para la carpa"
+enunciado = '''
+Quieres comprar una carpa y cada semana guardas la misma cantidad. Pide el `precio` y el `ahorro` semanal, y muestra cuánto llevas al final de cada semana hasta que te alcance.
+
+Con 100000 y 40000, el resultado es:
+
+```salida
+Semana 1: 40000
+Semana 2: 80000
+Semana 3: 120000
+Ya puedes comprarla.
+```
+'''
+inicial = '''
+precio = int(input())
+ahorro = int(input())
+
+semana = 0
+total = 0
+
+'''
+solucion = '''
+precio = int(input())
+ahorro = int(input())
+
+semana = 0
+total = 0
+
+while total < precio:
+    semana += 1
+    total += ahorro
+    print(f"Semana {semana}: {total}")
+
+print("Ya puedes comprarla.")
+'''
+pistas = [
+  "Hay que repetir mientras lo que llevas sea **menor** que el precio.",
+  "En cada vuelta pasan tres cosas: avanza la semana, crece el total y se muestra la línea.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "100000\n40000"
+salida = "Semana 1: 40000\nSemana 2: 80000\nSemana 3: 120000\nYa puedes comprarla."
+
+[[lecciones.reto.pruebas]]
+entrada = "90000\n45000"
+salida = "Semana 1: 45000\nSemana 2: 90000\nYa puedes comprarla."
+
+[[lecciones.reto.pruebas]]
+entrada = "20000\n25000"
+salida = "Semana 1: 25000\nYa puedes comprarla."
+
+[[lecciones.reto.revisiones]]
+texto = "Usas `while`"
+codigo = "usa('while')"
+
+[lecciones.extra]
+titulo = "La puerta del refugio"
+enunciado = '''
+La puerta de un refugio se abre con la clave `condor`. Pide la clave hasta que alguien la escriba bien. Cada vez que falle, muestra `Clave incorrecta`.
+
+Si escriben `puma`, `oso` y `condor`, el resultado es:
+
+```salida
+Clave incorrecta
+Clave incorrecta
+Puerta abierta
+```
+'''
+inicial = '''
+clave = input()
+
+'''
+solucion = '''
+clave = input()
+
+while clave != "condor":
+    print("Clave incorrecta")
+    clave = input()
+
+print("Puerta abierta")
+'''
+pistas = [
+  "Repite mientras la clave sea **distinta** de `\"condor\"`.",
+  "Dentro del bucle hay que volver a pedirla. Sin eso, la condición nunca cambia.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "puma\noso\ncondor"
+salida = "Clave incorrecta\nClave incorrecta\nPuerta abierta"
+
+[[lecciones.extra.pruebas]]
+entrada = "condor"
+salida = "Puerta abierta"
+
+[[lecciones.extra.pruebas]]
+entrada = "Condor\ncondor"
+salida = "Clave incorrecta\nPuerta abierta"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "repetir-veces"
+titulo = "Repetir una cantidad exacta"
+teoria = '''
+Si ya sabes cuántas veces hay que repetir, `for` es más corto que `while`:
+
+```python
+for i in range(3):
+    print("Vuelta", i)
+```
+```salida
+Vuelta 0
+Vuelta 1
+Vuelta 2
+```
+
+`range(3)` produce los números 0, 1 y 2. En cada vuelta, `i` toma el siguiente. No hay que crear `i` antes ni sumarle nada: `for` se encarga.
+
+### Empieza en 0 y no llega al final
+
+`range(3)` da tres números, pero el 3 no aparece. Al principio parece raro. Si quieres contar como las personas, suma 1:
+
+```python
+for i in range(3):
+    print(f"Paso {i + 1} de 3")
+```
+```salida
+Paso 1 de 3
+Paso 2 de 3
+Paso 3 de 3
+```
+
+### La cantidad puede ser una variable
+
+```python
+personas = 4
+for i in range(personas):
+    print("Arepa", end=" ")
+print("¡A comer!")
+```
+```salida
+Arepa Arepa Arepa Arepa ¡A comer!
+```
+
+El último `print` está en el borde: no pertenece al bucle y se ejecuta una sola vez.
+
+### ¿for o while?
+
+Usa `for` cuando sepas cuántas vueltas son. Usa `while` cuando dependa de algo que va a pasar en el camino.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+for i in range(4):
+    print(i, end=" ")
+'''
+respuesta = "0 1 2 3"
+explica = "Son cuatro números, pero empiezan en 0. El 4 no aparece."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuántas veces se muestra `Hola`?"
+codigo = '''
+for i in range(5):
+    print("Hola")
+print("Hola")
+'''
+opciones = ["6", "5", "4", "10"]
+correcta = 0
+explica = "Cinco dentro del bucle y una más afuera, porque la última línea está en el borde."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Para cuál de estos casos conviene más un `while`?"
+opciones = [
+  "Pedir una clave hasta que sea correcta",
+  "Mostrar los números del 1 al 100",
+  "Saludar a las 12 personas de un grupo",
+  "Repetir una línea 5 veces",
+]
+correcta = 0
+explica = "No hay forma de saber cuántos intentos harán falta. En los demás casos la cantidad se conoce."
+
+[lecciones.reto]
+titulo = "Una bandera en cada parada"
+enunciado = '''
+Vas a marcar una ruta con banderas numeradas. Pide la `cantidad` y muestra una línea por cada una, empezando en 1. Al final, avisa que terminaste.
+
+Con 3, el resultado es:
+
+```salida
+Bandera 1
+Bandera 2
+Bandera 3
+Ruta marcada
+```
+'''
+inicial = '''
+cantidad = int(input())
+
+'''
+solucion = '''
+cantidad = int(input())
+
+for i in range(cantidad):
+    print("Bandera", i + 1)
+print("Ruta marcada")
+'''
+pistas = [
+  "Usa `for i in range(cantidad):`.",
+  "`i` empieza en 0. Para que la primera bandera sea la 1, muestra `i + 1`.",
+  "El último mensaje va en el borde, fuera del bucle.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "3"
+salida = "Bandera 1\nBandera 2\nBandera 3\nRuta marcada"
+
+[[lecciones.reto.pruebas]]
+entrada = "1"
+salida = "Bandera 1\nRuta marcada"
+
+[[lecciones.reto.pruebas]]
+entrada = "6"
+salida = "Bandera 1\nBandera 2\nBandera 3\nBandera 4\nBandera 5\nBandera 6\nRuta marcada"
+
+[[lecciones.reto.revisiones]]
+texto = "Usas `for`"
+codigo = "usa('for')"
+
+[lecciones.extra]
+titulo = "La escalera"
+enunciado = '''
+Dibuja una escalera de `#`. Pide cuántos `escalones` tiene: el primero lleva un `#`, el segundo dos, y así.
+
+Con 4, el resultado es:
+
+```salida
+#
+##
+###
+####
+```
+'''
+inicial = '''
+escalones = int(input())
+
+'''
+solucion = '''
+escalones = int(input())
+
+for i in range(escalones):
+    print("#" * (i + 1))
+'''
+pistas = [
+  "Multiplicar un texto lo repite: `\"#\" * 3` da `###`.",
+  "En la primera vuelta `i` vale 0 y hace falta un `#`. ¿Cuánto hay que sumarle?",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "4"
+salida = "#\n##\n###\n####"
+
+[[lecciones.extra.pruebas]]
+entrada = "1"
+salida = "#"
+
+[[lecciones.extra.pruebas]]
+entrada = "6"
+salida = "#\n##\n###\n####\n#####\n######"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "rangos"
+titulo = "Rangos a tu medida"
+teoria = '''
+`range` acepta hasta tres números: dónde empieza, dónde se detiene y de cuánto en cuánto avanza.
+
+### Dos números: desde y hasta
+
+```python
+for n in range(5, 9):
+    print(n, end=" ")
+```
+```salida
+5 6 7 8
+```
+
+El primero se incluye y el último no. Para llegar hasta el 9 habría que escribir `range(5, 10)`.
+
+### Tres números: también el paso
+
+```python
+for minuto in range(0, 60, 15):
+    print(minuto, end=" ")
+```
+```salida
+0 15 30 45
+```
+
+### Hacia atrás
+
+Con un paso negativo, cuenta al revés. Ahora el comienzo es el número más grande:
+
+```python
+for n in range(3, 0, -1):
+    print(n)
+print("¡Ya!")
+```
+```salida
+3
+2
+1
+¡Ya!
+```
+
+El 0 no aparece, porque el final nunca se incluye.
+
+### Si el rango está vacío
+
+`range(5, 2)` no produce nada: no se puede ir de 5 a 2 sumando 1. No es un error. El bucle simplemente no da ninguna vuelta.
+
+### Buenos nombres
+
+`i` es la costumbre cuando el número solo sirve para contar. Si significa algo, dale un nombre que lo diga, como `minuto`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+for n in range(2, 11, 4):
+    print(n, end=" ")
+'''
+respuesta = "2 6 10"
+explica = "Empieza en 2 y suma 4. El 10 entra porque es menor que 11."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué rango produce exactamente 1, 2, 3, 4 y 5?"
+opciones = ["`range(1, 6)`", "`range(1, 5)`", "`range(5)`", "`range(0, 5)`"]
+correcta = 0
+explica = "El final no se incluye, así que para llegar al 5 hay que escribir 6."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+for n in range(10, 4, -2):
+    print(n, end=" ")
+'''
+respuesta = "10 8 6"
+explica = "Baja de 2 en 2 desde 10. Se detiene antes de llegar a 4."
+
+[lecciones.reto]
+titulo = "Postes en el sendero"
+enunciado = '''
+Un sendero lleva un poste al comienzo y luego uno cada cierta distancia. Pide el `largo` del sendero y la `distancia` entre postes, en metros, y muestra dónde va cada uno.
+
+Con 100 y 25, el resultado es:
+
+```salida
+Poste a los 0 m
+Poste a los 25 m
+Poste a los 50 m
+Poste a los 75 m
+Poste a los 100 m
+```
+
+Si el último cae justo al final, también se pone. Si se pasa del largo, no.
+'''
+inicial = '''
+largo = int(input())
+distancia = int(input())
+
+'''
+solucion = '''
+largo = int(input())
+distancia = int(input())
+
+for metro in range(0, largo + 1, distancia):
+    print(f"Poste a los {metro} m")
+'''
+pistas = [
+  "El rango empieza en 0 y avanza de `distancia` en `distancia`.",
+  "Para que el largo también cuente, el final del rango debe ser `largo + 1`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "100\n25"
+salida = "Poste a los 0 m\nPoste a los 25 m\nPoste a los 50 m\nPoste a los 75 m\nPoste a los 100 m"
+
+[[lecciones.reto.pruebas]]
+entrada = "50\n20"
+salida = "Poste a los 0 m\nPoste a los 20 m\nPoste a los 40 m"
+
+[[lecciones.reto.pruebas]]
+entrada = "30\n30"
+salida = "Poste a los 0 m\nPoste a los 30 m"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "contar-y-sumar"
+titulo = "Contar y sumar en el camino"
+teoria = '''
+Un bucle se vuelve útil de verdad cuando recuerda algo entre una vuelta y la siguiente. Para eso se crea una variable **antes** y se actualiza **adentro**:
+
+```python
+total = 0
+for n in range(1, 5):
+    total += n
+    print(f"Sumo {n}, llevo {total}")
+print("Total:", total)
+```
+```salida
+Sumo 1, llevo 1
+Sumo 2, llevo 3
+Sumo 3, llevo 6
+Sumo 4, llevo 10
+Total: 10
+```
+
+### El comienzo va afuera
+
+Si pones `total = 0` dentro del bucle, en cada vuelta se borra lo que llevabas:
+
+```python
+for n in range(1, 5):
+    total = 0
+    total += n
+print("Total:", total)
+```
+```salida
+Total: 4
+```
+
+Solo queda el último número.
+
+### Contar los que cumplen algo
+
+Un contador suma 1, pero solo cuando toca. ¿Cuántos múltiplos de 3 hay hasta 20?
+
+```python
+cuantos = 0
+for n in range(1, 21):
+    if n % 3 == 0:
+        cuantos += 1
+print(cuantos)
+```
+```salida
+6
+```
+
+### Pedir un dato en cada vuelta
+
+`input()` también puede ir dentro del bucle. Aquí el primer dato dice cuántos vienen después:
+
+```python
+dias = int(input("¿Cuántos días? "))
+total = 0
+for i in range(dias):
+    total += int(input("Kilómetros: "))
+print("Total:", total)
+```
+```entrada
+3
+8
+12
+5
+```
+```salida
+¿Cuántos días? 3
+Kilómetros: 8
+Kilómetros: 12
+Kilómetros: 5
+Total: 25
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+total = 0
+for n in range(4):
+    total += n
+print(total)
+'''
+respuesta = "6"
+explica = "Suma 0 + 1 + 2 + 3. El 4 no entra."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Sumas varios números en un bucle, pero el total siempre es igual al último. ¿Qué revisas primero?"
+opciones = [
+  "Si `total = 0` quedó dentro del bucle",
+  "Si `range` empieza en 0",
+  "Si falta un `print`",
+  "Si `total` está bien escrito en el `print`",
+]
+correcta = 0
+explica = "Si el total vuelve a 0 en cada vuelta, solo sobrevive lo último que se sumó."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena las líneas para contar cuántos números pares hay entre 0 y 9. El programa muestra 5."
+lineas = [
+  "pares = 0",
+  "for n in range(10):",
+  "    if n % 2 == 0:",
+  "        pares += 1",
+  "print(pares)",
+]
+salida = "5"
+explica = "El contador empieza antes del bucle, crece dentro del `if` y se muestra al final."
+
+[lecciones.reto]
+titulo = "Los kilómetros de la semana"
+enunciado = '''
+El primer dato es la cantidad de `dias`. Después viene, uno por línea, lo que caminaste cada día en kilómetros. Muestra:
+
+- La suma de todos los días.
+- El promedio, con un decimal.
+- Cuántos días caminaste **más de 10** km.
+
+Con 4 días de 8, 12, 15 y 5, el resultado es:
+
+```salida
+Total: 40 km
+Promedio: 10.0 km
+Días largos: 2
+```
+'''
+inicial = '''
+dias = int(input())
+
+'''
+solucion = '''
+dias = int(input())
+
+total = 0
+largos = 0
+for i in range(dias):
+    km = int(input())
+    total += km
+    if km > 10:
+        largos += 1
+
+print(f"Total: {total} km")
+print(f"Promedio: {total / dias:.1f} km")
+print("Días largos:", largos)
+'''
+pistas = [
+  "Crea antes del bucle dos variables en 0: una para la suma y otra para contar los días largos.",
+  "En cada vuelta pide los kilómetros, súmalos y pregunta si son más de 10.",
+  "El promedio se calcula al final: `total / dias`. Con un decimal es `:.1f`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "4\n8\n12\n15\n5"
+salida = "Total: 40 km\nPromedio: 10.0 km\nDías largos: 2"
+
+[[lecciones.reto.pruebas]]
+entrada = "3\n10\n10\n12"
+salida = "Total: 32 km\nPromedio: 10.7 km\nDías largos: 1"
+
+[[lecciones.reto.pruebas]]
+entrada = "1\n21"
+salida = "Total: 21 km\nPromedio: 21.0 km\nDías largos: 1"
+
+[lecciones.extra]
+titulo = "El día más largo"
+enunciado = '''
+Con los mismos datos, encuentra el día en que más caminaste. Los días se cuentan desde 1. Si hay empate, vale el primero.
+
+Con 4 días de 8, 12, 15 y 5, el resultado es:
+
+```salida
+Día 3: 15 km
+```
+'''
+inicial = '''
+dias = int(input())
+
+'''
+solucion = '''
+dias = int(input())
+
+mayor = 0
+cual = 0
+for i in range(dias):
+    km = int(input())
+    if km > mayor:
+        mayor = km
+        cual = i + 1
+
+print(f"Día {cual}: {mayor} km")
+'''
+pistas = [
+  "Guarda en una variable el mayor que has visto hasta ahora. Empieza en 0.",
+  "Si llega uno más grande, cambia el mayor **y** anota qué día fue.",
+  "Compara con `>` y no con `>=`: así, en un empate se queda el primero.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "4\n8\n12\n15\n5"
+salida = "Día 3: 15 km"
+
+[[lecciones.extra.pruebas]]
+entrada = "3\n9\n4\n9"
+salida = "Día 1: 9 km"
+
+[[lecciones.extra.pruebas]]
+entrada = "5\n1\n2\n3\n4\n5"
+salida = "Día 5: 5 km"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "cortar-y-saltar"
+titulo = "Cortar un bucle o saltar una vuelta"
+teoria = '''
+Dos palabras cambian el ritmo de un bucle.
+
+### break: salir ya
+
+Si ya encontraste lo que buscabas, no hay por qué seguir:
+
+```python
+for n in range(20, 40):
+    if n % 7 == 0:
+        print("Encontré el", n)
+        break
+print("Listo")
+```
+```salida
+Encontré el 21
+Listo
+```
+
+Sin `break` también habría mostrado el 28 y el 35.
+
+### continue: pasar a la siguiente
+
+`continue` abandona solo la vuelta actual. El bucle sigue con la que viene:
+
+```python
+for dia in range(1, 6):
+    if dia == 3:
+        continue
+    print("Caminata del día", dia)
+```
+```salida
+Caminata del día 1
+Caminata del día 2
+Caminata del día 4
+Caminata del día 5
+```
+
+### Hasta que alguien diga basta
+
+`while True` repite sin fin, y `break` decide cuándo parar. Es la forma más común de leer datos sin saber cuántos vienen:
+
+```python
+total = 0
+while True:
+    peso = int(input("Peso (0 para terminar): "))
+    if peso == 0:
+        break
+    total += peso
+print("Total:", total)
+```
+```entrada
+12
+7
+0
+```
+```salida
+Peso (0 para terminar): 12
+Peso (0 para terminar): 7
+Peso (0 para terminar): 0
+Total: 19
+```
+
+Con `while True` asegúrate de que el `break` se alcance alguna vez.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+for n in range(1, 6):
+    if n == 4:
+        break
+    print(n, end=" ")
+'''
+respuesta = "1 2 3"
+explica = "Al llegar a 4 el bucle se corta antes del `print`. El 5 ya no se revisa."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+for n in range(1, 6):
+    if n == 4:
+        continue
+    print(n, end=" ")
+'''
+respuesta = "1 2 3 5"
+explica = "Solo se salta la vuelta del 4. El bucle continúa con el 5."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Hay un `break` dentro de un `while True`. ¿Qué pasa cuando se ejecuta?"
+opciones = [
+  "El bucle termina y el programa sigue después de él",
+  "Todo el programa termina",
+  "El bucle vuelve a empezar desde arriba",
+  "Se vuelve a revisar la condición",
+]
+correcta = 0
+explica = "`break` solo saca del bucle. Lo que está escrito debajo se ejecuta con normalidad."
+
+[lecciones.reto]
+titulo = "La caja de la tienda"
+enunciado = '''
+Una tienda registra precios uno por uno. La persona escribe `0` cuando termina. No se sabe cuántos van a ser.
+
+Si alguien escribe un precio **negativo**, muestra `Precio no válido` y no lo sumes. Al final, muestra el total.
+
+Con 5000, -200, 3500 y 0, el resultado es:
+
+```salida
+Precio no válido
+Total: 8500
+```
+'''
+inicial = '''
+total = 0
+
+'''
+solucion = '''
+total = 0
+
+while True:
+    precio = int(input())
+    if precio == 0:
+        break
+    if precio < 0:
+        print("Precio no válido")
+        continue
+    total += precio
+
+print("Total:", total)
+'''
+pistas = [
+  "Usa `while True:` y pide el precio dentro del bucle.",
+  "Si es 0, `break`. Si es negativo, avisa y usa `continue` para no sumarlo.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "5000\n-200\n3500\n0"
+salida = "Precio no válido\nTotal: 8500"
+
+[[lecciones.reto.pruebas]]
+entrada = "0"
+salida = "Total: 0"
+
+[[lecciones.reto.pruebas]]
+entrada = "1200\n1300\n1500\n0"
+salida = "Total: 4000"
+
+[[lecciones.reto.pruebas]]
+entrada = "-1\n-1\n900\n0"
+salida = "Precio no válido\nPrecio no válido\nTotal: 900"
+
+[lecciones.extra]
+titulo = "Grupos iguales"
+enunciado = '''
+Quieres repartir a `personas` en grupos iguales, lo más pequeños posible, pero nadie puede quedar solo.
+
+Encuentra el tamaño del grupo: el primer número, a partir de 2, que divide la cantidad sin que sobre nadie.
+
+Con 35, el resultado es:
+
+```salida
+Grupos de 5
+```
+
+Siempre hay 2 personas o más.
+'''
+inicial = '''
+personas = int(input())
+
+'''
+solucion = '''
+personas = int(input())
+
+for tamano in range(2, personas + 1):
+    if personas % tamano == 0:
+        print("Grupos de", tamano)
+        break
+'''
+pistas = [
+  "Prueba con cada tamaño, desde 2 hasta la cantidad de personas.",
+  "Un tamaño sirve si `personas % tamano == 0`.",
+  "Cuando encuentres el primero, muéstralo y sal con `break`.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "35"
+salida = "Grupos de 5"
+
+[[lecciones.extra.pruebas]]
+entrada = "24"
+salida = "Grupos de 2"
+
+[[lecciones.extra.pruebas]]
+entrada = "13"
+salida = "Grupos de 13"
+
+[[lecciones.extra.pruebas]]
+entrada = "2"
+salida = "Grupos de 2"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "bucle-dentro"
+titulo = "Un bucle dentro de otro"
+teoria = '''
+Un bloque puede contener otro bucle. Por cada vuelta del de afuera, el de adentro da **todas** las suyas:
+
+```python
+for dia in range(1, 3):
+    for comida in range(1, 4):
+        print(f"Día {dia}, comida {comida}")
+```
+```salida
+Día 1, comida 1
+Día 1, comida 2
+Día 1, comida 3
+Día 2, comida 1
+Día 2, comida 2
+Día 2, comida 3
+```
+
+Son 2 días por 3 comidas: el `print` se ejecuta 6 veces.
+
+### Dibujar por filas
+
+Es la forma natural de recorrer algo con filas y columnas. El bucle de adentro escribe una fila sin saltar de línea, y un `print()` vacío la termina:
+
+```python
+for fila in range(3):
+    for columna in range(5):
+        print("*", end=" ")
+    print()
+```
+```salida
+* * * * *
+* * * * *
+* * * * *
+```
+
+Fíjate en los espacios del último `print()`: está dentro del primer bucle, pero fuera del segundo.
+
+### El de adentro puede depender del de afuera
+
+```python
+for fila in range(1, 4):
+    for n in range(1, fila + 1):
+        print(n, end=" ")
+    print()
+```
+```salida
+1
+1 2
+1 2 3
+```
+
+Un `break` solo corta el bucle en el que está escrito. El de afuera sigue.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuántas veces se muestra `Hola`?"
+codigo = '''
+for a in range(4):
+    for b in range(3):
+        print("Hola")
+'''
+opciones = ["12", "7", "4", "3"]
+correcta = 0
+explica = "Por cada una de las 4 vueltas de afuera hay 3 de adentro: 4 × 3."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+total = 0
+for a in range(1, 3):
+    for b in range(1, 3):
+        total += a * b
+print(total)
+'''
+respuesta = "9"
+explica = "Suma 1×1, 1×2, 2×1 y 2×2: 1 + 2 + 2 + 4."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena las líneas para dibujar dos filas de tres puntos."
+lineas = [
+  "for fila in range(2):",
+  "    for columna in range(3):",
+  '        print(".", end="")',
+  "    print()",
+]
+salida = "...\n..."
+explica = "El `print()` vacío termina cada fila, después de escribir sus tres puntos."
+
+[lecciones.reto]
+titulo = "Las carpas del campamento"
+enunciado = '''
+Un campamento ordena sus carpas en filas. Cada una lleva un código con la fila y el puesto, como `2-1`.
+
+Pide las `filas` y los `puestos` por fila, y muestra el plano. Con 2 y 3, el resultado es:
+
+```salida
+1-1 1-2 1-3
+2-1 2-2 2-3
+```
+
+Un espacio de más al final de cada línea no importa.
+'''
+inicial = '''
+filas = int(input())
+puestos = int(input())
+
+'''
+solucion = '''
+filas = int(input())
+puestos = int(input())
+
+for fila in range(1, filas + 1):
+    for puesto in range(1, puestos + 1):
+        print(f"{fila}-{puesto}", end=" ")
+    print()
+'''
+pistas = [
+  "El bucle de afuera recorre las filas y el de adentro, los puestos. Los dos empiezan en 1.",
+  "Muestra cada código con `end=\" \"` para quedarte en la misma línea.",
+  "Al terminar una fila va un `print()` vacío, con cuatro espacios.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "2\n3"
+salida = "1-1 1-2 1-3\n2-1 2-2 2-3"
+
+[[lecciones.reto.pruebas]]
+entrada = "3\n1"
+salida = "1-1\n2-1\n3-1"
+
+[[lecciones.reto.pruebas]]
+entrada = "1\n5"
+salida = "1-1 1-2 1-3 1-4 1-5"
+
+[lecciones.extra]
+titulo = "Dibuja la montaña"
+enunciado = '''
+Pide la `altura` y dibuja una montaña con el signo `^`. Cada fila tiene dos más que la anterior y todas quedan centradas.
+
+Con 4, el resultado es:
+
+```salida
+   ^
+  ^^^
+ ^^^^^
+^^^^^^^
+```
+'''
+inicial = '''
+altura = int(input())
+
+'''
+solucion = '''
+altura = int(input())
+
+for fila in range(1, altura + 1):
+    espacios = " " * (altura - fila)
+    nieve = "^" * (2 * fila - 1)
+    print(espacios + nieve)
+'''
+pistas = [
+  "Cada fila tiene dos partes: unos espacios y unos `^`. Los dos se hacen repitiendo textos con `*`.",
+  "En la fila 1 de 4 van 3 espacios; en la fila 4, ninguno. Es `altura - fila`.",
+  "Los `^` son 1, 3, 5, 7…: `2 * fila - 1`.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "4"
+salida = "   ^\n  ^^^\n ^^^^^\n^^^^^^^"
+
+[[lecciones.extra.pruebas]]
+entrada = "1"
+salida = "^"
+
+[[lecciones.extra.pruebas]]
+entrada = "6"
+salida = "     ^\n    ^^^\n   ^^^^^\n  ^^^^^^^\n ^^^^^^^^^\n^^^^^^^^^^^"
+
+# ------------------------------------------------------------------ Lección 7
+[[lecciones]]
+id = "proyecto-ascenso"
+titulo = "Proyecto: simular un ascenso"
+teoria = '''
+¿Cuántos días se tarda en llegar a una cima? En vez de buscar una fórmula, vas a **simular** la subida: el programa vive un día tras otro y anota lo que pasa.
+
+### El estado y las reglas
+
+Una simulación tiene dos partes:
+
+- El **estado**: las variables que dicen cómo están las cosas ahora. Aquí, el `dia` y la `altura`.
+- Las **reglas**: qué cambia en cada vuelta.
+
+```python
+nivel = 50
+dia = 0
+while nivel > 0:
+    dia += 1
+    nivel -= 20
+    print(f"Día {dia}: {nivel} litros")
+```
+```salida
+Día 1: 30 litros
+Día 2: 10 litros
+Día 3: -10 litros
+```
+
+### Cuida los límites
+
+¿Menos 10 litros en un tanque? La cuenta está bien, pero el resultado no tiene sentido. Cuando algo no puede pasar de un límite, ponlo como regla:
+
+```python
+nivel = 50
+dia = 0
+while nivel > 0:
+    dia += 1
+    nivel -= 20
+    if nivel < 0:
+        nivel = 0
+    print(f"Día {dia}: {nivel} litros")
+```
+```salida
+Día 1: 30 litros
+Día 2: 10 litros
+Día 3: 0 litros
+```
+
+### Cada cierto tiempo
+
+Para que algo pase cada 3 días, pregunta si el día es múltiplo de 3: `dia % 3 == 0`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué condición se cumple en los días 5, 10, 15 y 20?"
+opciones = ["`dia % 5 == 0`", "`dia // 5 == 0`", "`dia == 5`", "`dia / 5`"]
+correcta = 0
+explica = "Son los días que se dividen entre 5 sin que sobre nada."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+carga = 80
+horas = 0
+while carga < 100:
+    carga += 15
+    horas += 1
+    if carga > 100:
+        carga = 100
+print(horas, carga)
+'''
+respuesta = "2 100"
+explica = "Pasa a 95 y luego a 110, que se recorta a 100. Son dos vueltas."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En una simulación, ¿dónde se crean las variables del estado?"
+opciones = ["Antes del bucle", "Al comienzo del bucle", "Al final del bucle", "Después del bucle"]
+correcta = 0
+explica = "Si se crean adentro, en cada vuelta vuelven a su valor inicial y nunca avanzan."
+
+[lecciones.reto]
+titulo = "Camino a la cumbre"
+enunciado = '''
+Un grupo empieza en 0 m. Cada día sube la misma cantidad, pero **cada tercer día descansa** (los días 3, 6, 9…). Nunca sube más allá de la cumbre.
+
+Pide la altura de la `cumbre` y cuánto suben por día (`ritmo`). Muestra cada día y, al final, cuántos fueron.
+
+Con 2000 y 600, el resultado es:
+
+```salida
+Día 1: 600 m
+Día 2: 1200 m
+Día 3: descanso
+Día 4: 1800 m
+Día 5: 2000 m
+¡Cumbre en 5 días!
+```
+'''
+inicial = '''
+cumbre = int(input())
+ritmo = int(input())
+
+altura = 0
+dia = 0
+
+'''
+solucion = '''
+cumbre = int(input())
+ritmo = int(input())
+
+altura = 0
+dia = 0
+
+while altura < cumbre:
+    dia += 1
+    if dia % 3 == 0:
+        print(f"Día {dia}: descanso")
+    else:
+        altura += ritmo
+        if altura > cumbre:
+            altura = cumbre
+        print(f"Día {dia}: {altura} m")
+
+print(f"¡Cumbre en {dia} días!")
+'''
+pistas = [
+  "Repite mientras la altura sea menor que la cumbre. Lo primero de cada vuelta es avanzar el día.",
+  "Si `dia % 3 == 0`, solo muestra el descanso. En el `else` va todo lo demás.",
+  "Después de sumar el ritmo, revisa si te pasaste. Si es así, la altura es la de la cumbre.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "2000\n600"
+salida = "Día 1: 600 m\nDía 2: 1200 m\nDía 3: descanso\nDía 4: 1800 m\nDía 5: 2000 m\n¡Cumbre en 5 días!"
+
+[[lecciones.reto.pruebas]]
+entrada = "800\n400"
+salida = "Día 1: 400 m\nDía 2: 800 m\n¡Cumbre en 2 días!"
+
+[[lecciones.reto.pruebas]]
+entrada = "2500\n500"
+salida = "Día 1: 500 m\nDía 2: 1000 m\nDía 3: descanso\nDía 4: 1500 m\nDía 5: 2000 m\nDía 6: descanso\nDía 7: 2500 m\n¡Cumbre en 7 días!"
+
+[[lecciones.reto.revisiones]]
+texto = "Usas un bucle"
+codigo = "usa('while') or usa('for')"

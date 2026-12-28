@@ -1,0 +1,1145 @@
+id = "decisiones"
+titulo = "Decisiones"
+resumen = "Haz que tu programa elija qué hacer según lo que encuentre."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "si-pasa-esto"
+titulo = "Si pasa esto, haz aquello"
+teoria = '''
+Hasta aquí, tus programas ejecutan todas sus líneas, siempre. Con `if` algunas líneas se ejecutan **solo si** se cumple una condición:
+
+```python
+temperatura = 4
+if temperatura < 10:
+    print("Lleva chaqueta.")
+print("Buen camino.")
+```
+```salida
+Lleva chaqueta.
+Buen camino.
+```
+
+Cambia el 4 por un 22 y ejecuta otra vez: solo queda `Buen camino.`
+
+### Tres piezas
+
+- La **condición**, que da `True` o `False`. Casi siempre es una comparación.
+- Los **dos puntos** al final de la línea.
+- El **bloque**: las líneas que empiezan con cuatro espacios.
+
+### Los espacios dicen qué depende del if
+
+Todo lo que lleva cuatro espacios pertenece al `if`. Cuando una línea vuelve al borde, el programa sigue para todos:
+
+```python
+km = 3
+if km > 10:
+    print("Es larga.")
+    print("Lleva almuerzo.")
+print("Lleva agua.")
+```
+```salida
+Lleva agua.
+```
+
+Los dos primeros `print` son del bloque, así que se saltan juntos.
+
+### Si faltan los espacios
+
+Después de los dos puntos Python espera un bloque. Si no lo encuentra, se queja:
+
+```python error
+if 5 > 3:
+print("Es mayor")
+```
+```error
+IndentationError, línea 2: expected an indented block after 'if' statement on line 1
+```
+
+En el editor, la tecla Tab escribe los cuatro espacios.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+puntos = 5
+if puntos > 5:
+    print("Ganaste")
+print("Fin")
+'''
+respuesta = "Fin"
+explica = "5 no es mayor que 5, así que el bloque se salta. La última línea no depende del `if`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué línea está bien escrita?"
+opciones = ["`if edad >= 18:`", "`if edad >= 18`", "`if edad => 18:`", "`if (edad >= 18)`"]
+correcta = 0
+explica = "La línea del `if` siempre termina en dos puntos, y el operador se escribe `>=`."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena las líneas para que se vea primero `Paraguas` y después `Vamos`."
+lineas = ["llueve = True", "if llueve:", '    print("Paraguas")', 'print("Vamos")']
+salida = "Paraguas\nVamos"
+explica = "La línea con cuatro espacios va justo debajo del `if`, porque forma su bloque."
+
+[lecciones.reto]
+titulo = "Agua para el camino"
+enunciado = '''
+Pide las `horas` que dura una caminata y muestra qué hay que llevar:
+
+- Siempre: `Lleva 1 litro de agua.`
+- Solo si dura **más de 3** horas: `Agrega otro litro.`
+- Siempre, al final: `Buen camino.`
+
+Con 5, el resultado es:
+
+```salida
+Lleva 1 litro de agua.
+Agrega otro litro.
+Buen camino.
+```
+'''
+inicial = '''
+horas = int(input())
+
+print("Lleva 1 litro de agua.")
+print("Agrega otro litro.")
+print("Buen camino.")
+'''
+solucion = '''
+horas = int(input())
+
+print("Lleva 1 litro de agua.")
+if horas > 3:
+    print("Agrega otro litro.")
+print("Buen camino.")
+'''
+pistas = [
+  "Solo el segundo `print` depende de una condición.",
+  "Escribe `if horas > 3:` encima de esa línea y ponle cuatro espacios al comienzo.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "5"
+salida = "Lleva 1 litro de agua.\nAgrega otro litro.\nBuen camino."
+
+[[lecciones.reto.pruebas]]
+entrada = "3"
+salida = "Lleva 1 litro de agua.\nBuen camino."
+
+[[lecciones.reto.pruebas]]
+entrada = "1"
+salida = "Lleva 1 litro de agua.\nBuen camino."
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "si-no"
+titulo = "Y si no, otra cosa"
+teoria = '''
+Con `else` dices qué hacer cuando la condición **no** se cumple:
+
+```python
+cupos = 0
+if cupos > 0:
+    print("Puedes reservar.")
+else:
+    print("No quedan cupos.")
+```
+```salida
+No quedan cupos.
+```
+
+Siempre se ejecuta uno de los dos bloques. Nunca ambos y nunca ninguno.
+
+### else va solo
+
+No lleva condición, porque ya significa «en cualquier otro caso». Se escribe alineado con su `if` y también termina en dos puntos.
+
+### Elegir un valor
+
+Un uso muy común es decidir cuánto vale una variable y usarla después:
+
+```python
+edad = 9
+if edad < 12:
+    precio = 8000
+else:
+    precio = 15000
+print(f"Entrada: ${precio:,}")
+```
+```salida
+Entrada: $8,000
+```
+
+Así el `print` se escribe una sola vez. Si mañana cambia el mensaje, lo corriges en un solo lugar.
+
+### Pregunta por lo que puede pasar
+
+Antes de seguir, prueba los dos caminos: ejecuta con un valor que cumpla la condición y con otro que no. Y prueba también el valor del límite. Aquí, ¿cuánto paga alguien de 12 años?
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+n = 7
+if n % 2 == 0:
+    print("par")
+else:
+    print("impar")
+'''
+respuesta = "impar"
+explica = "Al dividir 7 entre 2 sobra 1. La condición es falsa y se ejecuta el `else`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En un `if` con `else`, ¿cuántos de los dos bloques se ejecutan?"
+opciones = ["Exactamente uno", "Uno o ninguno", "Los dos, en orden", "Depende de los espacios"]
+correcta = 0
+explica = "La condición es verdadera o falsa. En cada caso hay un solo bloque que hacer."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena las líneas para que el programa muestre `Noche`."
+lineas = [
+  "hora = 21",
+  "if hora < 18:",
+  '    print("Día")',
+  "else:",
+  '    print("Noche")',
+]
+salida = "Noche"
+explica = "Cada bloque va debajo de su línea con dos puntos. 21 no es menor que 18, así que se ejecuta el `else`."
+
+[lecciones.reto]
+titulo = "¿Alcanza la plata?"
+enunciado = '''
+Pide el `precio` de algo y el `dinero` que tienes. Si te alcanza, muestra cuánto te sobra. Si no, cuánto te falta.
+
+Con un precio de 15000 y 20000 en el bolsillo, el resultado es:
+
+```salida
+Te sobran 5000 pesos.
+```
+
+Con 12000 y 9000 sería `Te faltan 3000 pesos.` Si tienes el dinero exacto, te sobran 0.
+'''
+inicial = '''
+precio = int(input())
+dinero = int(input())
+
+'''
+solucion = '''
+precio = int(input())
+dinero = int(input())
+
+if dinero >= precio:
+    print(f"Te sobran {dinero - precio} pesos.")
+else:
+    print(f"Te faltan {precio - dinero} pesos.")
+'''
+pistas = [
+  "La pregunta es si el dinero es **mayor o igual** que el precio.",
+  "Lo que sobra es `dinero - precio`. Lo que falta, `precio - dinero`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "15000\n20000"
+salida = "Te sobran 5000 pesos."
+
+[[lecciones.reto.pruebas]]
+entrada = "12000\n9000"
+salida = "Te faltan 3000 pesos."
+
+[[lecciones.reto.pruebas]]
+entrada = "7000\n7000"
+salida = "Te sobran 0 pesos."
+
+[lecciones.extra]
+titulo = "La bodega por orden de peso"
+enunciado = '''
+Las maletas se guardan empezando por la más liviana. Pide el peso de dos maletas y muéstralos de menor a mayor.
+
+Con 9 y 4, el resultado es:
+
+```salida
+Primero: 4 kg
+Después: 9 kg
+```
+
+Escribe los `print` una sola vez, al final del programa.
+'''
+inicial = '''
+peso_1 = int(input())
+peso_2 = int(input())
+
+'''
+solucion = '''
+peso_1 = int(input())
+peso_2 = int(input())
+
+if peso_1 < peso_2:
+    menor = peso_1
+    mayor = peso_2
+else:
+    menor = peso_2
+    mayor = peso_1
+
+print(f"Primero: {menor} kg")
+print(f"Después: {mayor} kg")
+'''
+pistas = [
+  "Usa el `if` para decidir cuánto valen dos variables: `menor` y `mayor`.",
+  "En cada bloque van dos líneas, una para cada variable.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "9\n4"
+salida = "Primero: 4 kg\nDespués: 9 kg"
+
+[[lecciones.extra.pruebas]]
+entrada = "6\n13"
+salida = "Primero: 6 kg\nDespués: 13 kg"
+
+[[lecciones.extra.pruebas]]
+entrada = "8\n8"
+salida = "Primero: 8 kg\nDespués: 8 kg"
+
+[[lecciones.extra.revisiones]]
+texto = "Usas dos `print`"
+codigo = "llamadas('print') == 2"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "varios-caminos"
+titulo = "Más de dos caminos"
+teoria = '''
+Cuando hay varias posibilidades, `elif` agrega una pregunta más:
+
+```python
+altura = 2600
+if altura < 1000:
+    print("Tierra caliente")
+elif altura < 2000:
+    print("Tierra templada")
+elif altura < 3000:
+    print("Tierra fría")
+else:
+    print("Páramo")
+```
+```salida
+Tierra fría
+```
+
+`elif` viene de *else if*: «y si no, ¿será que…?».
+
+### Gana la primera que se cumple
+
+Python pregunta en orden. En cuanto una condición es verdadera, ejecuta su bloque y se salta todas las demás.
+
+Por eso la segunda condición no necesita decir «1000 o más»: si el programa llegó hasta ahí, ya se sabe.
+
+### El orden importa
+
+Aquí las preguntas están al revés, y una caminata de 25 km parece corta:
+
+```python
+km = 25
+if km > 0:
+    print("Paseo")
+elif km > 20:
+    print("Travesía")
+```
+```salida
+Paseo
+```
+
+25 es mayor que 0, así que nunca se llega a preguntar por 20. Pon primero la condición más exigente.
+
+### elif no es lo mismo que otro if
+
+Con varios `if` seguidos, cada uno se revisa por separado y pueden cumplirse varios. Con `elif` se ejecuta un bloque como máximo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+n = 15
+if n > 5:
+    print("A")
+elif n > 10:
+    print("B")
+else:
+    print("C")
+'''
+respuesta = "A"
+explica = "15 también es mayor que 10, pero la primera condición ya se cumplió y las demás se saltan."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+hora = 12
+if hora < 12:
+    print("Buenos días")
+elif hora < 19:
+    print("Buenas tardes")
+else:
+    print("Buenas noches")
+'''
+respuesta = "Buenas tardes"
+explica = "12 no es menor que 12. La segunda pregunta sí se cumple."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿En qué se diferencian tres `if` seguidos de un `if` con dos `elif`?"
+opciones = [
+  "Con los tres `if` se puede ejecutar más de un bloque",
+  "En nada, son dos formas de escribir lo mismo",
+  "Los tres `if` siempre ejecutan los tres bloques",
+  "Los `elif` no necesitan condición",
+]
+correcta = 0
+explica = "Cada `if` hace su propia pregunta. En cambio, los `elif` solo preguntan si lo anterior no se cumplió."
+
+[lecciones.reto]
+titulo = "El color del sendero"
+enunciado = '''
+Un parque marca sus senderos con un color, según los `km` que tienen:
+
+- Menos de 5: `verde`
+- Desde 5 y menos de 12: `azul`
+- Desde 12 y menos de 20: `rojo`
+- 20 o más: `negro`
+
+Con 8, el resultado es:
+
+```salida
+Sendero azul
+```
+'''
+inicial = '''
+km = int(input())
+
+'''
+solucion = '''
+km = int(input())
+
+if km < 5:
+    color = "verde"
+elif km < 12:
+    color = "azul"
+elif km < 20:
+    color = "rojo"
+else:
+    color = "negro"
+
+print("Sendero", color)
+'''
+pistas = [
+  "Empieza por `if km < 5:` y sigue con un `elif` para cada límite.",
+  "El último caso es un `else`: si no se cumplió nada de lo anterior, son 20 o más.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "8"
+salida = "Sendero azul"
+
+[[lecciones.reto.pruebas]]
+entrada = "4"
+salida = "Sendero verde"
+
+[[lecciones.reto.pruebas]]
+entrada = "12"
+salida = "Sendero rojo"
+
+[[lecciones.reto.pruebas]]
+entrada = "20"
+salida = "Sendero negro"
+
+[[lecciones.reto.pruebas]]
+entrada = "5"
+salida = "Sendero azul"
+
+[lecciones.extra]
+titulo = "Una calculadora"
+enunciado = '''
+Pide un número, un signo y otro número, en ese orden. Los números son enteros y el signo puede ser `+`, `-`, `*` o `/`.
+
+Con 12, `*` y 3, el resultado es:
+
+```salida
+12 * 3 = 36
+```
+
+Con cualquier otro signo, muestra `No conozco ese signo.` No te preocupes por dividir entre cero: aquí no va a pasar.
+'''
+inicial = '''
+a = int(input())
+signo = input()
+b = int(input())
+
+'''
+solucion = '''
+a = int(input())
+signo = input()
+b = int(input())
+
+if signo == "+":
+    print(f"{a} + {b} = {a + b}")
+elif signo == "-":
+    print(f"{a} - {b} = {a - b}")
+elif signo == "*":
+    print(f"{a} * {b} = {a * b}")
+elif signo == "/":
+    print(f"{a} / {b} = {a / b}")
+else:
+    print("No conozco ese signo.")
+'''
+pistas = [
+  "El signo es un texto: compáralo con otro texto, como en `signo == \"+\"`.",
+  "Python no puede usar la variable `signo` como operador. Necesitas una rama para cada uno.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "12\n*\n3"
+salida = "12 * 3 = 36"
+
+[[lecciones.extra.pruebas]]
+entrada = "9\n-\n14"
+salida = "9 - 14 = -5"
+
+[[lecciones.extra.pruebas]]
+entrada = "9\n/\n2"
+salida = "9 / 2 = 4.5"
+
+[[lecciones.extra.pruebas]]
+entrada = "9\n?\n2"
+salida = "No conozco ese signo."
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "y-tambien-o"
+titulo = "Dos condiciones a la vez"
+teoria = '''
+A veces una sola pregunta no alcanza. `and` y `or` unen dos:
+
+- `a and b` es verdadero si se cumplen **las dos**.
+- `a or b` es verdadero si se cumple **al menos una**.
+
+```python
+edad = 15
+con_familia = True
+if edad >= 18 or con_familia:
+    print("Puedes entrar.")
+```
+```salida
+Puedes entrar.
+```
+
+Con `and` no entraría, porque no se cumplen las dos.
+
+### Cada lado es una pregunta completa
+
+En español decimos «si es sábado o domingo». En Python hay que repetir la variable. Mira lo que pasa si no:
+
+```python
+dia = "lunes"
+if dia == "sábado" or "domingo":
+    print("Es fin de semana.")
+```
+```salida
+Es fin de semana.
+```
+
+¡Pero es lunes! El segundo lado es solo el texto `"domingo"`, y Python toma por verdadero cualquier texto que no esté vacío. Lo correcto es:
+
+```python
+dia = "lunes"
+if dia == "sábado" or dia == "domingo":
+    print("Es fin de semana.")
+else:
+    print("Toca madrugar.")
+```
+```salida
+Toca madrugar.
+```
+
+### Entre dos valores
+
+Para saber si un número está en un rango puedes usar `and`, o escribirlo como en matemáticas:
+
+```python
+hora = 10
+print(hora >= 8 and hora < 17)
+print(8 <= hora < 17)
+```
+```salida
+True
+True
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+print(5 > 3 and 2 > 4)
+'''
+respuesta = "False"
+explica = "La primera parte es verdadera, pero la segunda no. Con `and` hacen falta las dos."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué condición se cumple solo si `n` está entre 1 y 10, incluidos los dos?"
+opciones = ["`1 <= n <= 10`", "`n >= 1 or n <= 10`", "`n >= 1 and <= 10`", "`1 < n < 10`"]
+correcta = 0
+explica = "Con `or` se cumpliría con cualquier número, y `1 < n < 10` deja por fuera el 1 y el 10."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+fruta = "mora"
+if fruta == "lulo" or fruta == "mora":
+    print("Jugo")
+else:
+    print("Agua")
+'''
+comprobar = true
+opciones = ["Jugo", "Agua", "mora", "Un error"]
+correcta = 0
+explica = "No es lulo, pero sí es mora. A `or` le basta con una."
+
+[lecciones.reto]
+titulo = "La lancha de la laguna"
+enunciado = '''
+La lancha sale solo si se cumplen las dos reglas:
+
+- El `viento` es de **menos de 20** km/h.
+- Hay chalecos para todo el mundo: los `chalecos` alcanzan para las `personas`.
+
+Pide los tres datos en ese orden: viento, chalecos y personas. Con 12, 10 y 8, el resultado es:
+
+```salida
+La lancha sale.
+```
+
+Si alguna regla no se cumple, muestra `La lancha se queda.`
+'''
+inicial = '''
+viento = int(input())
+chalecos = int(input())
+personas = int(input())
+
+'''
+solucion = '''
+viento = int(input())
+chalecos = int(input())
+personas = int(input())
+
+if viento < 20 and chalecos >= personas:
+    print("La lancha sale.")
+else:
+    print("La lancha se queda.")
+'''
+pistas = [
+  "Deben cumplirse las dos reglas, así que se unen con `and`.",
+  "Que los chalecos alcancen significa que hay **tantos o más** que personas.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "12\n10\n8"
+salida = "La lancha sale."
+
+[[lecciones.reto.pruebas]]
+entrada = "20\n10\n8"
+salida = "La lancha se queda."
+
+[[lecciones.reto.pruebas]]
+entrada = "5\n6\n7"
+salida = "La lancha se queda."
+
+[[lecciones.reto.pruebas]]
+entrada = "19\n4\n4"
+salida = "La lancha sale."
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "sin-enredos"
+titulo = "Condiciones largas sin enredos"
+teoria = '''
+Ya conoces `not`, que da vuelta a un valor. Al combinarlo con los otros dos, Python sigue un orden: primero `not`, luego `and` y al final `or`.
+
+Eso puede dar sorpresas. Imagina que hoy entran gratis los socios y también los niños, pero solo si queda cupo:
+
+```python
+socio = True
+nino = False
+hay_cupo = False
+print(socio or nino and hay_cupo)
+print((socio or nino) and hay_cupo)
+```
+```salida
+True
+False
+```
+
+En la primera línea se calcula antes el `and`, y basta con ser socio para entrar aunque no quede cupo. Los paréntesis lo arreglan. Si mezclas `and` con `or`, ponlos siempre.
+
+### Ponle nombre a cada parte
+
+Una condición larga se entiende mejor si guardas sus partes en variables:
+
+```python
+viento = 15
+lluvia = False
+hora = 11
+
+buen_clima = viento < 30 and not lluvia
+hay_tiempo = hora < 14
+
+if buen_clima and hay_tiempo:
+    print("Subamos.")
+```
+```salida
+Subamos.
+```
+
+El `if` se lee casi como una frase. Además, si algo falla puedes mostrar cada variable y ver cuál no es la que esperabas.
+
+### Evita los not que sobran
+
+`not edad >= 18` es lo mismo que `edad < 18`, y la segunda se entiende de una vez.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+print(not 3 > 5 and 2 == 2)
+'''
+respuesta = "True"
+explica = "Primero `not 3 > 5`, que da `True`. Luego `True and True`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Hay descuento los martes y los jueves, pero solo con carné. ¿Qué condición lo dice bien?"
+opciones = [
+  '`(dia == "martes" or dia == "jueves") and carne`',
+  '`dia == "martes" or dia == "jueves" and carne`',
+  '`dia == "martes" and dia == "jueves" and carne`',
+  '`(dia == "martes" or "jueves") and carne`',
+]
+correcta = 0
+explica = "Sin los paréntesis, los martes habría descuento para todo el mundo, con carné o sin él."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál es la forma más clara de escribir `not temperatura > 0`?"
+opciones = ["`temperatura <= 0`", "`temperatura < 0`", "`temperatura != 0`", "`0 not > temperatura`"]
+correcta = 0
+explica = "Lo contrario de «mayor que 0» es «0 o menos». El 0 también cuenta."
+
+[lecciones.reto]
+titulo = "Día de mercado"
+enunciado = '''
+El mercado del pueblo abre los **sábados y domingos**, desde las **6** y hasta antes de las **14**.
+
+Pide el `dia` (en minúsculas) y la `hora`, y di si está abierto. Con `domingo` y 9, el resultado es:
+
+```salida
+Abierto
+```
+
+En cualquier otro caso, muestra `Cerrado`.
+'''
+inicial = '''
+dia = input()
+hora = int(input())
+
+'''
+solucion = '''
+dia = input()
+hora = int(input())
+
+fin_de_semana = dia == "sábado" or dia == "domingo"
+en_horario = 6 <= hora < 14
+
+if fin_de_semana and en_horario:
+    print("Abierto")
+else:
+    print("Cerrado")
+'''
+pistas = [
+  "Separa el problema en dos preguntas: ¿es el día? y ¿es la hora?",
+  "`fin_de_semana = dia == \"sábado\" or dia == \"domingo\"` guarda la primera respuesta.",
+  "A las 14 ya está cerrado: la hora debe cumplir `6 <= hora < 14`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "domingo\n9"
+salida = "Abierto"
+
+[[lecciones.reto.pruebas]]
+entrada = "sábado\n14"
+salida = "Cerrado"
+
+[[lecciones.reto.pruebas]]
+entrada = "martes\n9"
+salida = "Cerrado"
+
+[[lecciones.reto.pruebas]]
+entrada = "sábado\n6"
+salida = "Abierto"
+
+[[lecciones.reto.pruebas]]
+entrada = "domingo\n5"
+salida = "Cerrado"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "decision-dentro"
+titulo = "Una decisión dentro de otra"
+teoria = '''
+Hay preguntas que solo tienen sentido después de otra. Primero miras si alguien reservó. Solo entonces preguntas si pagó:
+
+```python
+reservo = True
+pago = False
+
+if reservo:
+    if pago:
+        print("Adelante.")
+    else:
+        print("Falta el pago.")
+else:
+    print("Primero haz la reserva.")
+```
+```salida
+Falta el pago.
+```
+
+El `if` de adentro lleva cuatro espacios, y su bloque, ocho. Cada `else` pertenece al `if` con el que está alineado.
+
+### ¿Hace falta?
+
+Si no hay nada que decir en los casos intermedios, un `and` es más corto:
+
+```python
+reservo = True
+pago = True
+
+if reservo and pago:
+    print("Adelante.")
+```
+```salida
+Adelante.
+```
+
+Usa un `if` dentro de otro cuando cada caso necesite su propia respuesta.
+
+### No bajes demasiado
+
+Tres o cuatro niveles son difíciles de seguir. Muchas veces se pueden aplanar si preguntas primero por lo que impide continuar:
+
+```python
+reservo = True
+pago = False
+
+if not reservo:
+    print("Primero haz la reserva.")
+elif not pago:
+    print("Falta el pago.")
+else:
+    print("Adelante.")
+```
+```salida
+Falta el pago.
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+a = 8
+if a > 5:
+    if a > 10:
+        print("uno")
+    else:
+        print("dos")
+else:
+    print("tres")
+'''
+respuesta = "dos"
+explica = "8 es mayor que 5, así que entra. Adentro, no es mayor que 10."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un programa tiene dos `if`, uno dentro del otro, y un solo `else`. ¿A cuál de los dos pertenece?"
+opciones = [
+  "Al `if` con el que está alineado",
+  "Siempre al primero",
+  "Siempre al último",
+  "A los dos",
+]
+correcta = 0
+explica = "En Python los espacios del comienzo dicen a qué bloque pertenece cada línea."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena las líneas para que se vea primero `Entra` y después `Con linterna`."
+lineas = [
+  "hora = 20",
+  "if hora > 5:",
+  '    print("Entra")',
+  "    if hora > 18:",
+  '        print("Con linterna")',
+]
+salida = "Entra\nCon linterna"
+explica = "El segundo `if` está dentro del primero, y el último `print` está dentro de los dos."
+
+[lecciones.reto]
+titulo = "El puesto de control"
+enunciado = '''
+Para subir al nevado hay que pasar por un puesto de control. Pide si la persona tiene `permiso` (`sí` o `no`) y el `peso` de su mochila en kilos.
+
+- Sin permiso: `Primero saca el permiso.`
+- Con permiso y hasta **15** kilos: `Puedes seguir.`
+- Con permiso y más peso: di cuántos kilos debe dejar.
+
+Con `sí` y 18, el resultado es:
+
+```salida
+Deja 3 kg aquí.
+```
+'''
+inicial = '''
+permiso = input()
+peso = int(input())
+
+'''
+solucion = '''
+permiso = input()
+peso = int(input())
+
+if permiso == "sí":
+    if peso <= 15:
+        print("Puedes seguir.")
+    else:
+        print(f"Deja {peso - 15} kg aquí.")
+else:
+    print("Primero saca el permiso.")
+'''
+pistas = [
+  "Pregunta primero por el permiso. El peso solo importa si lo tiene.",
+  "Compara con el texto exacto: `permiso == \"sí\"`, con tilde.",
+  "Los kilos que sobran son `peso - 15`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "sí\n18"
+salida = "Deja 3 kg aquí."
+
+[[lecciones.reto.pruebas]]
+entrada = "sí\n15"
+salida = "Puedes seguir."
+
+[[lecciones.reto.pruebas]]
+entrada = "no\n9"
+salida = "Primero saca el permiso."
+
+[[lecciones.reto.pruebas]]
+entrada = "no\n30"
+salida = "Primero saca el permiso."
+
+[lecciones.extra]
+titulo = "La cima más alta"
+enunciado = '''
+Pide la altura de **tres** cimas y muestra cuál es la más alta: la 1, la 2 o la 3.
+
+Con 4100, 5300 y 4800, el resultado es:
+
+```salida
+Cima 2: 5300 m
+```
+
+Las tres alturas siempre son distintas.
+'''
+inicial = '''
+cima_1 = int(input())
+cima_2 = int(input())
+cima_3 = int(input())
+
+'''
+solucion = '''
+cima_1 = int(input())
+cima_2 = int(input())
+cima_3 = int(input())
+
+if cima_1 > cima_2 and cima_1 > cima_3:
+    print(f"Cima 1: {cima_1} m")
+elif cima_2 > cima_3:
+    print(f"Cima 2: {cima_2} m")
+else:
+    print(f"Cima 3: {cima_3} m")
+'''
+pistas = [
+  "La cima 1 gana si es mayor que la 2 **y** mayor que la 3.",
+  "Si la 1 no ganó, solo queda comparar la 2 con la 3.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "4100\n5300\n4800"
+salida = "Cima 2: 5300 m"
+
+[[lecciones.extra.pruebas]]
+entrada = "5400\n5300\n4800"
+salida = "Cima 1: 5400 m"
+
+[[lecciones.extra.pruebas]]
+entrada = "3900\n3200\n4800"
+salida = "Cima 3: 4800 m"
+
+[[lecciones.extra.pruebas]]
+entrada = "3900\n4900\n4950"
+salida = "Cima 3: 4950 m"
+
+# ------------------------------------------------------------------ Lección 7
+[[lecciones]]
+id = "proyecto-salida"
+titulo = "Proyecto: ¿salimos hoy?"
+teoria = '''
+Una escuela de montaña decide cada mañana si el grupo sale. Vas a escribir el programa que da la respuesta.
+
+### Escribe las reglas antes que el código
+
+Cuando hay varias reglas, haz una lista y ordénalas. Primero, lo que impide salir. Después, los detalles.
+
+1. ¿El clima lo permite? Si no, no hay nada más que revisar.
+2. ¿Hay suficientes guías? Si faltan, hay que decir cuántos.
+3. Si todo está bien, ¿hay alguna recomendación?
+
+### Repartir hacia arriba
+
+Cada guía acompaña a 8 personas como máximo. Con 17 personas, `17 // 8` da 2, pero la que queda también necesita guía: hacen falta 3.
+
+Un truco para redondear hacia arriba es sumar 7 antes de dividir:
+
+```python
+personas = 17
+print(personas // 8)
+print((personas + 7) // 8)
+```
+```salida
+2
+3
+```
+
+Con 16 personas da 2, y con 1 sola da 1. Compruébalo cambiando el número.
+
+### Prueba cada camino
+
+Un programa con decisiones no está listo hasta que pasas por todas sus ramas. Al ejecutar, usa datos distintos para llegar a cada mensaje.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+huevos = 25
+cajas = (huevos + 11) // 12
+print(cajas)
+'''
+respuesta = "3"
+explica = "36 entre 12 es 3. Dos cajas guardan 24 huevos y hace falta otra para el que queda."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Tu programa tiene un `if`, dos `elif` y un `else`. ¿Cuántas veces lo ejecutas, como mínimo, para probar todos los caminos?"
+opciones = ["4", "1", "2", "3"]
+correcta = 0
+explica = "Hay cuatro bloques y en cada ejecución solo pasas por uno."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué conviene revisar primero en un programa con varias reglas?"
+opciones = [
+  "Lo que impide continuar",
+  "Los detalles y recomendaciones",
+  "Lo que pasa con más frecuencia",
+]
+correcta = 0
+explica = "Si algo impide continuar, el resto ya no importa y te ahorras preguntas."
+
+[lecciones.reto]
+titulo = "¿Salimos hoy?"
+enunciado = '''
+Pide, en este orden: el `viento` en km/h, si hay `lluvia` (`sí` o `no`), las `personas` y los `guias`.
+
+- Con viento de **más de 40** o con lluvia, muestra solo `Hoy no se sale.`
+- Cada guía acompaña a **8** personas como máximo. Si no alcanzan, muestra solo cuántos faltan: `Guías que faltan: 1`
+- Si todo está bien, muestra `¡Listo para salir!` Y si además el viento es de **más de 25**, agrega la línea `Lleven cortavientos.`
+
+Con 30, `no`, 17 y 3, el resultado es:
+
+```salida
+¡Listo para salir!
+Lleven cortavientos.
+```
+'''
+inicial = '''
+viento = int(input())
+lluvia = input()
+personas = int(input())
+guias = int(input())
+
+'''
+solucion = '''
+viento = int(input())
+lluvia = input()
+personas = int(input())
+guias = int(input())
+
+necesarios = (personas + 7) // 8
+
+if viento > 40 or lluvia == "sí":
+    print("Hoy no se sale.")
+elif guias < necesarios:
+    print("Guías que faltan:", necesarios - guias)
+else:
+    print("¡Listo para salir!")
+    if viento > 25:
+        print("Lleven cortavientos.")
+'''
+pistas = [
+  "Son tres caminos: `if` para el clima, `elif` para los guías y `else` para salir.",
+  "Los guías necesarios son `(personas + 7) // 8`. Guárdalos en una variable.",
+  "La recomendación del cortavientos es un `if` dentro del `else`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "30\nno\n17\n3"
+salida = "¡Listo para salir!\nLleven cortavientos."
+
+[[lecciones.reto.pruebas]]
+entrada = "10\nsí\n6\n2"
+salida = "Hoy no se sale."
+
+[[lecciones.reto.pruebas]]
+entrada = "10\nno\n17\n2"
+salida = "Guías que faltan: 1"
+
+[[lecciones.reto.pruebas]]
+entrada = "41\nno\n40\n1"
+salida = "Hoy no se sale."
+
+[[lecciones.reto.pruebas]]
+entrada = "25\nno\n16\n2"
+salida = "¡Listo para salir!"

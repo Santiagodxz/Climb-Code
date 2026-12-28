@@ -3,18 +3,20 @@
 Ejecuta cada ejemplo, cada pregunta y cada solución, y confirma que:
 - los ejemplos muestran la salida que promete la teoría;
 - las respuestas correctas de los cuestionarios lo son de verdad;
+- las líneas para ordenar tienen un solo orden posible;
 - cada solución pasa todas sus pruebas;
 - el código inicial de cada reto todavía NO las pasa.
 """
 
 import re
 import sys
+from itertools import permutations
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent / "web" / "motor"))
 sys.stdout.reconfigure(encoding="utf-8")
 
-from calificador import calificar, ejecutar, misma_salida  # noqa: E402
+from calificador import ARCHIVO, calificar, ejecutar, misma_salida  # noqa: E402
 from contenido import cargar_curso  # noqa: E402
 
 BLOQUE = re.compile(r"^```(\w+)(?: (\w+))?\n(.*?)^```$", re.M | re.S)
@@ -31,18 +33,19 @@ def exigir(condicion, donde, mensaje):
 def revisar_teoria(donde, teoria):
     bloques = BLOQUE.findall(teoria)
     for i, (lenguaje, marca, codigo) in enumerate(bloques):
-        exigir(lenguaje in ("python", "salida", "error"), donde, f"bloque desconocido «{lenguaje}»")
+        exigir(lenguaje in ("python", "entrada", "salida", "error"), donde, f"bloque desconocido «{lenguaje}»")
         if lenguaje != "python":
             continue
         cuenta["ejemplos"] += 1
-        r = ejecutar(codigo)
-        siguientes = bloques[i + 1 : i + 3]
+        siguientes = bloques[i + 1 : i + 4]
+        entrada = siguientes.pop(0)[2] if siguientes and siguientes[0][0] == "entrada" else ""
+        r = ejecutar(codigo, entrada, mostrar_entrada=True)
         esperada = siguientes[0][2] if siguientes and siguientes[0][0] == "salida" else None
         if esperada is not None:
             exigir(misma_salida(r["salida"], esperada), donde, f"la salida no coincide:\n{codigo}→ {r['salida']!r}")
         if marca == "error":
             exigir(r["error"], donde, f"el ejemplo debería fallar:\n{codigo}")
-            mensaje = next((b[2].strip() for b in siguientes if b[0] == "error"), None)
+            mensaje = next((b[2].strip() for b in siguientes[:2] if b[0] == "error"), None)
             if mensaje and r["error"]:
                 e = r["error"]
                 real = f"{e['tipo']}, línea {e['linea']}: {e['detalle']}"
@@ -52,6 +55,27 @@ def revisar_teoria(donde, teoria):
             exigir(esperada is not None or not r["salida"], donde, f"falta mostrar la salida de:\n{codigo}")
 
 
+def da_la_salida(orden, p):
+    """Un orden equivocado puede no terminar nunca: se corta a las 5000 líneas."""
+    quedan = 5000
+
+    def contar(marco, *_):
+        nonlocal quedan
+        if marco.f_code.co_filename != ARCHIVO:
+            return None
+        quedan -= 1
+        if quedan < 0:
+            raise TimeoutError
+        return contar
+
+    sys.settrace(contar)
+    try:
+        r = ejecutar("\n".join(orden), p.get("entrada", ""))
+    finally:
+        sys.settrace(None)
+    return not r["error"] and misma_salida(r["salida"], p["salida"])
+
+
 def revisar_pregunta(donde, p):
     cuenta["preguntas"] += 1
     exigir(p.get("explica"), donde, "falta la explicación")
@@ -59,15 +83,19 @@ def revisar_pregunta(donde, p):
         exigir(0 <= p["correcta"] < len(p["opciones"]), donde, "la respuesta correcta no existe")
         exigir(len(set(p["opciones"])) == len(p["opciones"]) >= 2, donde, "opciones repetidas o insuficientes")
         if p.get("comprobar"):
-            r = ejecutar(p["codigo"])
+            r = ejecutar(p["codigo"], p.get("entrada", ""))
             exigir(not r["error"] and misma_salida(r["salida"], p["opciones"][p["correcta"]]), donde, f"la correcta no coincide con {r['salida']!r}")
     elif p["tipo"] == "escribe":
-        r = ejecutar(p["codigo"])
+        r = ejecutar(p["codigo"], p.get("entrada", ""))
         exigir(not r["error"] and misma_salida(r["salida"], p["respuesta"]), donde, f"la respuesta no coincide con {r['salida']!r}")
     elif p["tipo"] == "ordena":
-        r = ejecutar("\n".join(p["lineas"]))
+        r = ejecutar("\n".join(p["lineas"]), p.get("entrada", ""))
         exigir(not r["error"] and misma_salida(r["salida"], p["salida"]), donde, f"el orden correcto no da la salida: {r['salida']!r} {r['error']}")
         exigir(len(set(p["lineas"])) == len(p["lineas"]), donde, "líneas repetidas")
+        for orden in permutations(p["lineas"]):
+            if orden != tuple(p["lineas"]) and da_la_salida(orden, p):
+                exigir(False, donde, "otro orden también da la salida:\n" + "\n".join(orden))
+                break
     else:
         exigir(False, donde, f"tipo de pregunta desconocido: {p['tipo']}")
 

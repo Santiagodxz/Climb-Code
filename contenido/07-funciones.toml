@@ -1,0 +1,1087 @@
+id = "funciones"
+titulo = "Funciones"
+resumen = "Ponle nombre a un trabajo y úsalo cada vez que lo necesites."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "crear-funciones"
+titulo = "Tu primera función"
+teoria = '''
+Llevas varios capítulos usando funciones: `print`, `input`, `len`. Ahora vas a crear las tuyas.
+
+Una **función** es un grupo de líneas con nombre. Se crea con `def`:
+
+```python
+def avisar():
+    print("¡Atención!")
+    print("Sendero mojado.")
+
+avisar()
+avisar()
+```
+```salida
+¡Atención!
+Sendero mojado.
+¡Atención!
+Sendero mojado.
+```
+
+### Crear no es ejecutar
+
+`def` solo guarda las instrucciones. No pasa nada hasta que escribes el nombre con paréntesis: a eso se le dice **llamar** a la función.
+
+```python
+def avisar():
+    print("¡Atención!")
+
+print("Todo tranquilo.")
+```
+```salida
+Todo tranquilo.
+```
+
+### Primero se crea
+
+Python lee de arriba hacia abajo. Si la llamas antes de crearla, todavía no existe:
+
+```python error
+avisar()
+
+def avisar():
+    print("¡Atención!")
+```
+```error
+NameError, línea 1: name 'avisar' is not defined
+```
+
+### ¿Para qué sirven?
+
+- Escribes el código una vez y lo usas muchas.
+- Si algo cambia, lo corriges en un solo lugar.
+- Un buen nombre explica qué hace, sin tener que leer cómo.
+
+El nombre sigue las mismas reglas que el de una variable. Suele empezar con un verbo: `avisar`, `calcular_total`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+def saludar():
+    print("Hola")
+
+print("Chao")
+'''
+comprobar = true
+opciones = ["Chao", "Hola", "Hola\nChao", "Un error"]
+correcta = 0
+explica = "La función se creó, pero nadie la llamó. Falta una línea con `saludar()`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo se llama a la función `limpiar`?"
+opciones = ["`limpiar()`", "`limpiar`", "`def limpiar():`", "`call limpiar`"]
+correcta = 0
+explica = "Los paréntesis son los que la ejecutan. Sin ellos solo nombras la función."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena las líneas para que el programa muestre primero `Pausa` y después `Sigamos`."
+lineas = ["def pausar():", '    print("Pausa")', "pausar()", 'print("Sigamos")']
+salida = "Pausa\nSigamos"
+explica = "Primero se crea la función con su bloque. Solo después se puede llamar."
+
+[lecciones.reto]
+titulo = "El cartel del sendero"
+enunciado = '''
+Este programa hace un cartel y repite tres veces la misma línea. Si mañana hay que cambiarla, tocaría hacerlo en tres sitios.
+
+Crea una función `linea()` que muestre los 20 guiones y llámala las tres veces. El resultado no cambia. Con `Ruta del Oso` y 6:
+
+```salida
+--------------------
+Ruta del Oso
+--------------------
+Salida: 6 a. m.
+--------------------
+```
+'''
+inicial = '''
+ruta = input()
+hora = input()
+
+print("--------------------")
+print(ruta)
+print("--------------------")
+print(f"Salida: {hora} a. m.")
+print("--------------------")
+'''
+solucion = '''
+def linea():
+    print("-" * 20)
+
+ruta = input()
+hora = input()
+
+linea()
+print(ruta)
+linea()
+print(f"Salida: {hora} a. m.")
+linea()
+'''
+pistas = [
+  "Crea la función arriba del todo, con `def linea():` y su bloque.",
+  "Después cambia cada una de las tres líneas de guiones por `linea()`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "Ruta del Oso\n6"
+salida = "--------------------\nRuta del Oso\n--------------------\nSalida: 6 a. m.\n--------------------"
+
+[[lecciones.reto.pruebas]]
+entrada = "Cascada Azul\n9"
+salida = "--------------------\nCascada Azul\n--------------------\nSalida: 9 a. m.\n--------------------"
+
+[[lecciones.reto.revisiones]]
+texto = "Creas la función `linea` y la llamas 3 veces"
+codigo = "callable(var('linea')) and llamadas('linea') == 3"
+
+[[lecciones.reto.revisiones]]
+texto = "Los guiones se escriben en un solo lugar"
+codigo = "llamadas('print') == 3"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "parametros"
+titulo = "Funciones que reciben datos"
+teoria = '''
+Una función que siempre hace lo mismo se queda corta. Entre los paréntesis puede recibir datos:
+
+```python
+def saludar(nombre):
+    print(f"Hola, {nombre}. Buen camino.")
+
+saludar("Rosa")
+saludar("Tomás")
+```
+```salida
+Hola, Rosa. Buen camino.
+Hola, Tomás. Buen camino.
+```
+
+`nombre` es un **parámetro**: una variable que existe dentro de la función y recibe su valor en cada llamada. El dato que le pasas se llama **argumento**.
+
+### Más de uno
+
+Se separan con comas y se reciben **en orden**:
+
+```python
+def distancia(origen, destino, km):
+    print(f"De {origen} a {destino} hay {km} km.")
+
+distancia("Jardín", "Jericó", 42)
+```
+```salida
+De Jardín a Jericó hay 42 km.
+```
+
+Si cambias el orden al llamarla, el mensaje sale mal, pero Python no se da cuenta.
+
+### Ni de más ni de menos
+
+La llamada debe traer tantos datos como parámetros tenga la función:
+
+```python error
+def presentar(nombre, pueblo):
+    print(nombre, "viene de", pueblo)
+
+presentar("Luz Elena")
+```
+```error
+TypeError, línea 4: presentar() missing 1 required positional argument: 'pueblo'
+```
+
+### También puedes pasar variables
+
+Los nombres no tienen que coincidir. Lo que viaja es el valor:
+
+```python
+def doble(numero):
+    print(numero * 2)
+
+arepas = 7
+doble(arepas)
+```
+```salida
+14
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+def resta(a, b):
+    print(a - b)
+
+resta(3, 10)
+'''
+respuesta = "-7"
+explica = "`a` recibe 3 y `b` recibe 10, en el orden en que se escriben."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con `def reservar(nombre, noches):`, ¿qué llamada está bien?"
+opciones = [
+  '`reservar("Teo", 2)`',
+  '`reservar("Teo")`',
+  '`reservar(2, "Teo")`',
+  '`reservar("Teo" 2)`',
+]
+correcta = 0
+explica = "Van los dos datos, separados con coma y en el orden de los parámetros."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En `def pesar(gramos):`, ¿qué es `gramos`?"
+opciones = [
+  "Un parámetro, que toma un valor en cada llamada",
+  "Una variable que ya debía existir",
+  "El nombre de la función",
+  "Un texto",
+]
+correcta = 0
+explica = "El parámetro se crea solo cuando alguien llama a la función."
+
+[lecciones.reto]
+titulo = "Letreros del camino"
+enunciado = '''
+Crea una función `letrero(lugar, metros)` que muestre a qué distancia queda un lugar. Con 1000 metros o más, debe decirlo en kilómetros con un decimal.
+
+El programa pide dos lugares, cada uno con su distancia, y llama a la función una vez para cada uno. Con `Arroyo`, 300, `Mirador` y 2500, el resultado es:
+
+```salida
+Arroyo: 300 m
+Mirador: 2.5 km
+```
+'''
+inicial = '''
+# Crea la función aquí
+
+
+lugar_1 = input()
+metros_1 = int(input())
+lugar_2 = input()
+metros_2 = int(input())
+
+'''
+solucion = '''
+# Crea la función aquí
+def letrero(lugar, metros):
+    if metros >= 1000:
+        print(f"{lugar}: {metros / 1000:.1f} km")
+    else:
+        print(f"{lugar}: {metros} m")
+
+
+lugar_1 = input()
+metros_1 = int(input())
+lugar_2 = input()
+metros_2 = int(input())
+
+letrero(lugar_1, metros_1)
+letrero(lugar_2, metros_2)
+'''
+pistas = [
+  "Dentro de la función va un `if` con su `else`. Sus líneas llevan ocho espacios.",
+  "Para pasar a kilómetros, divide entre 1000 y usa `:.1f`.",
+  "Al final del programa van las dos llamadas: `letrero(lugar_1, metros_1)` y la del otro lugar.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "Arroyo\n300\nMirador\n2500"
+salida = "Arroyo: 300 m\nMirador: 2.5 km"
+
+[[lecciones.reto.pruebas]]
+entrada = "Refugio\n1000\nPuente\n999"
+salida = "Refugio: 1.0 km\nPuente: 999 m"
+
+[[lecciones.reto.pruebas]]
+entrada = "Cueva\n12400\nLaguna\n4080"
+salida = "Cueva: 12.4 km\nLaguna: 4.1 km"
+
+[[lecciones.reto.revisiones]]
+texto = "Llamas a `letrero` 2 veces"
+codigo = "callable(var('letrero')) and llamadas('letrero') == 2"
+
+[lecciones.extra]
+titulo = "Una gráfica de barras"
+enunciado = '''
+Crea una función `barra(nombre, cantidad)` que muestre el nombre, ajustado a 8 espacios, y una fila de `#` tan larga como la cantidad.
+
+El programa pide cuántas personas visitaron el parque el viernes, el sábado y el domingo. Con 3, 9 y 7, el resultado es:
+
+```salida
+Viernes ###
+Sábado  #########
+Domingo #######
+```
+'''
+inicial = '''
+viernes = int(input())
+sabado = int(input())
+domingo = int(input())
+
+'''
+solucion = '''
+def barra(nombre, cantidad):
+    print(f"{nombre:<8}{'#' * cantidad}")
+
+viernes = int(input())
+sabado = int(input())
+domingo = int(input())
+
+barra("Viernes", viernes)
+barra("Sábado", sabado)
+barra("Domingo", domingo)
+'''
+pistas = [
+  "Para que el nombre ocupe 8 espacios: `{nombre:<8}`.",
+  "La fila de `#` sale de repetir un texto: `\"#\" * cantidad`. Puedes guardarla antes en una variable.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "3\n9\n7"
+salida = "Viernes ###\nSábado  #########\nDomingo #######"
+
+[[lecciones.extra.pruebas]]
+entrada = "1\n0\n12"
+salida = "Viernes #\nSábado\nDomingo ############"
+
+[[lecciones.extra.revisiones]]
+texto = "Llamas a `barra` 3 veces"
+codigo = "callable(var('barra')) and llamadas('barra') == 3"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "devolver"
+titulo = "Funciones que responden"
+teoria = '''
+Hay funciones que muestran algo, como `print`, y otras que **entregan** un resultado, como `len`. Para entregar se usa `return`:
+
+```python
+def en_minutos(horas, minutos):
+    return horas * 60 + minutos
+
+caminata = en_minutos(2, 15)
+print(caminata)
+print(en_minutos(1, 0) + 30)
+```
+```salida
+135
+90
+```
+
+La llamada se reemplaza por su resultado. Lo puedes guardar, sumar, comparar o pasarle a otra función.
+
+### print no es return
+
+`print` muestra un valor en la pantalla, pero el programa no puede hacer nada más con él. Si a una función le falta el `return`, entrega `None`:
+
+```python
+def en_minutos(horas):
+    print(horas * 60)
+
+total = en_minutos(2)
+print("Total:", total)
+```
+```salida
+120
+Total: None
+```
+
+Como regla: la función **calcula y devuelve**, y el programa decide qué mostrar.
+
+### return termina la función
+
+Lo que está después de un `return` ya no se ejecuta. Por eso sirve para responder en cuanto se sabe:
+
+```python
+def tarifa(edad):
+    if edad < 5:
+        return 0
+    if edad < 12:
+        return 8000
+    return 15000
+
+print(tarifa(3), tarifa(9), tarifa(40))
+```
+```salida
+0 8000 15000
+```
+
+No hizo falta ningún `else`: si la función llega a la última línea, es porque no respondió antes.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+def triple(n):
+    return n * 3
+
+print(triple(2) + triple(1))
+'''
+respuesta = "9"
+explica = "Cada llamada se reemplaza por su resultado: 6 + 3."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+def suma(a, b):
+    a + b
+
+print(suma(2, 3))
+'''
+comprobar = true
+opciones = ["None", "5", "0", "Un error"]
+correcta = 0
+explica = "La función calcula la suma, pero no la devuelve. Falta el `return`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+def revisar(n):
+    if n > 10:
+        return "alto"
+    return "bajo"
+
+print(revisar(10))
+'''
+respuesta = "bajo"
+explica = "10 no es mayor que 10, así que la función sigue hasta el último `return`."
+
+[lecciones.reto]
+titulo = "¿Cuánto vale el hospedaje?"
+enunciado = '''
+Un hospedaje cobra **25000** por persona y por noche. Si el grupo se queda **3 noches o más**, descuenta el 10 % del total.
+
+Crea una función `costo(personas, noches)` que **devuelva** el valor como número entero. El programa pide los dos datos y lo muestra. Con 4 y 2, el resultado es:
+
+```salida
+Total: $200,000
+```
+
+Además de las pruebas, se llamará directamente a tu función.
+'''
+inicial = '''
+def costo(personas, noches):
+
+
+personas = int(input())
+noches = int(input())
+
+'''
+solucion = '''
+def costo(personas, noches):
+    total = personas * noches * 25000
+    if noches >= 3:
+        total = total * 90 // 100
+    return total
+
+
+personas = int(input())
+noches = int(input())
+
+print(f"Total: ${costo(personas, noches):,}")
+'''
+pistas = [
+  "Primero calcula el total sin descuento: personas por noches por 25000.",
+  "Para descontar el 10 % sin que aparezcan decimales: `total * 90 // 100`.",
+  "La función termina con `return total`. El `print` va afuera, con el resultado de la llamada.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "4\n2"
+salida = "Total: $200,000"
+
+[[lecciones.reto.pruebas]]
+entrada = "2\n3"
+salida = "Total: $135,000"
+
+[[lecciones.reto.pruebas]]
+entrada = "1\n1"
+salida = "Total: $25,000"
+
+[[lecciones.reto.revisiones]]
+texto = "`costo(1, 3)` devuelve 67500"
+codigo = "var('costo')(1, 3) == 67500"
+
+[[lecciones.reto.revisiones]]
+texto = "`costo(3, 2)` devuelve 150000"
+codigo = "var('costo')(3, 2) == 150000"
+
+[lecciones.extra]
+titulo = "¿Cuál botella conviene?"
+enunciado = '''
+Dos botellas de jugo tienen precios y tamaños distintos. Conviene la que sale más barata **por litro**.
+
+Crea una función `por_litro(precio, litros)` que devuelva cuánto cuesta un litro. El programa pide el precio y los litros de la botella A, luego los de la B, y responde `Conviene la A`, `Conviene la B` o `Da igual`. Los litros pueden tener decimales.
+
+Con 6000 y 1.5 para la A, y 9000 y 2.5 para la B, el resultado es:
+
+```salida
+Conviene la B
+```
+'''
+inicial = '''
+precio_a = int(input())
+litros_a = float(input())
+precio_b = int(input())
+litros_b = float(input())
+
+'''
+solucion = '''
+def por_litro(precio, litros):
+    return precio / litros
+
+precio_a = int(input())
+litros_a = float(input())
+precio_b = int(input())
+litros_b = float(input())
+
+a = por_litro(precio_a, litros_a)
+b = por_litro(precio_b, litros_b)
+
+if a < b:
+    print("Conviene la A")
+elif b < a:
+    print("Conviene la B")
+else:
+    print("Da igual")
+'''
+pistas = [
+  "El costo de un litro es el precio dividido entre los litros.",
+  "Guarda el resultado de cada llamada en una variable y compáralas.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "6000\n1.5\n9000\n2.5"
+salida = "Conviene la B"
+
+[[lecciones.extra.pruebas]]
+entrada = "3000\n1\n8000\n2"
+salida = "Conviene la A"
+
+[[lecciones.extra.pruebas]]
+entrada = "2000\n0.5\n4000\n1"
+salida = "Da igual"
+
+[[lecciones.extra.revisiones]]
+texto = "`por_litro(5000, 2)` devuelve 2500"
+codigo = "var('por_litro')(5000, 2) == 2500"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "valores-por-defecto"
+titulo = "Datos opcionales"
+teoria = '''
+Si un parámetro casi siempre vale lo mismo, puedes darle ese valor al crear la función. Al llamarla, ese dato pasa a ser opcional:
+
+```python
+def reservar(nombre, noches=1):
+    print(f"{nombre}: {noches} noche(s)")
+
+reservar("Iván")
+reservar("Marta", 3)
+```
+```salida
+Iván: 1 noche(s)
+Marta: 3 noche(s)
+```
+
+A eso se le llama **valor por defecto**.
+
+### Los opcionales van al final
+
+Python reparte los datos en orden, así que primero van los obligatorios. `def reservar(noches=1, nombre):` es un error de sintaxis.
+
+### Decir a quién le toca
+
+Al llamar puedes nombrar el parámetro. Sirve para cambiar uno solo y también para que se entienda qué significa cada dato:
+
+```python
+def reservar(nombre, noches=1, desayuno=False):
+    print(nombre, noches, desayuno)
+
+reservar("Teo", desayuno=True)
+reservar(noches=2, nombre="Rosa")
+```
+```salida
+Teo 1 True
+Rosa 2 False
+```
+
+En la primera llamada las noches quedaron en 1, porque nadie dijo otra cosa. En la segunda, con los nombres puestos, el orden ya no importa.
+
+Ya habías usado esto sin saberlo: en `print("Hola", end="")`, `end` es un parámetro opcional que normalmente vale `"\n"`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+def potencia(base, exponente=2):
+    return base ** exponente
+
+print(potencia(5), potencia(2, 3))
+'''
+respuesta = "25 8"
+explica = "Sin el segundo dato, eleva al cuadrado. Con el 3, calcula 2 × 2 × 2."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál de estas definiciones da un error?"
+opciones = [
+  "`def pagar(moneda=\"COP\", valor):`",
+  "`def pagar(valor, moneda=\"COP\"):`",
+  "`def pagar(valor=0, moneda=\"COP\"):`",
+  "`def pagar(valor, moneda):`",
+]
+correcta = 0
+explica = "Un parámetro obligatorio no puede ir después de uno opcional."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+def caja(ancho=4, alto=2):
+    return ancho * alto
+
+print(caja(alto=5))
+'''
+respuesta = "20"
+explica = "Solo cambia el alto. El ancho se queda con su valor por defecto, 4."
+
+[lecciones.reto]
+titulo = "Fichas de las rutas"
+enunciado = '''
+Crea una función `ficha(ruta, km, nivel)` que **devuelva** un texto con los datos de una ruta. Si no se dice el nivel, es `"fácil"`.
+
+El programa ya viene escrito, y la primera llamada no indica el nivel. Con `Laguna`, 6, `Nevado`, 18 y `difícil`, el resultado es:
+
+```salida
+Laguna (6 km), nivel fácil
+Nevado (18 km), nivel difícil
+```
+'''
+inicial = '''
+# Crea la función aquí
+
+
+ruta_1 = input()
+km_1 = int(input())
+ruta_2 = input()
+km_2 = int(input())
+nivel_2 = input()
+
+print(ficha(ruta_1, km_1))
+print(ficha(ruta_2, km_2, nivel=nivel_2))
+'''
+solucion = '''
+# Crea la función aquí
+def ficha(ruta, km, nivel="fácil"):
+    return f"{ruta} ({km} km), nivel {nivel}"
+
+
+ruta_1 = input()
+km_1 = int(input())
+ruta_2 = input()
+km_2 = int(input())
+nivel_2 = input()
+
+print(ficha(ruta_1, km_1))
+print(ficha(ruta_2, km_2, nivel=nivel_2))
+'''
+pistas = [
+  "El valor por defecto se escribe en la definición: `nivel=\"fácil\"`.",
+  "La función no muestra nada: devuelve el texto con `return`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "Laguna\n6\nNevado\n18\ndifícil"
+salida = "Laguna (6 km), nivel fácil\nNevado (18 km), nivel difícil"
+
+[[lecciones.reto.pruebas]]
+entrada = "Mirador\n2\nCañón\n11\nmedio"
+salida = "Mirador (2 km), nivel fácil\nCañón (11 km), nivel medio"
+
+[[lecciones.reto.revisiones]]
+texto = "`ficha(\"Cueva\", 3)` devuelve el texto con el nivel fácil"
+codigo = "var('ficha')('Cueva', 3) == 'Cueva (3 km), nivel fácil'"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "dentro-y-fuera"
+titulo = "Lo que pasa adentro se queda adentro"
+teoria = '''
+Las variables que creas dentro de una función existen solo mientras se ejecuta. Afuera nadie las conoce:
+
+```python error
+def calcular():
+    resultado = 40 + 2
+
+calcular()
+print(resultado)
+```
+```error
+NameError, línea 5: name 'resultado' is not defined
+```
+
+Es una ventaja: puedes usar nombres comunes, como `total`, sin miedo a dañar algo en otra parte del programa.
+
+```python
+def sumar(a, b):
+    total = a + b
+    return total
+
+total = 100
+print(sumar(2, 3))
+print(total)
+```
+```salida
+5
+100
+```
+
+Son dos variables distintas que se llaman igual.
+
+### No puedes cambiar lo de afuera
+
+Una función puede leer una variable de afuera, pero si intenta cambiarla pasa esto:
+
+```python error
+agua = 5
+
+def beber():
+    agua -= 1
+
+beber()
+```
+```error
+UnboundLocalError, línea 4: cannot access local variable 'agua'
+```
+
+Como adentro hay una línea que le da valor a `agua`, Python entiende que es una variable nueva, y todavía no tiene nada.
+
+### Lo que entra y lo que sale
+
+La solución es clara y siempre funciona: recibe el dato como parámetro, devuelve el nuevo y guárdalo afuera.
+
+```python
+def beber(agua):
+    return agua - 1
+
+agua = 5
+agua = beber(agua)
+agua = beber(agua)
+print(agua)
+```
+```salida
+3
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+def cambiar(n):
+    n = 99
+
+n = 7
+cambiar(n)
+print(n)
+'''
+respuesta = "7"
+explica = "Adentro, `n` es otra variable. El 99 desaparece cuando la función termina."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con `def beber(agua): return agua - 1`, ¿qué línea actualiza la variable `agua`?"
+opciones = ["`agua = beber(agua)`", "`beber(agua)`", "`beber(agua) = agua`", "`agua == beber(agua)`"]
+correcta = 0
+explica = "`beber(agua)` calcula el resultado, pero si nadie lo guarda, se pierde."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué conviene que las variables de una función no se vean desde afuera?"
+opciones = [
+  "Para usar el mismo nombre en dos partes sin que se estorben",
+  "Para que el programa sea más rápido",
+  "Para que nadie pueda leer el código",
+]
+correcta = 0
+explica = "Cada función trabaja con sus propias variables. Así, cambiar una no daña las demás."
+
+[lecciones.reto]
+titulo = "La alcancía que no suma"
+enunciado = '''
+Este programa debería guardar dos cantidades en una alcancía, pero falla.
+
+Corrígelo: la función `guardar(saldo, monto)` debe recibir el saldo y **devolver** el nuevo. Afuera, guarda lo que devuelve cada llamada.
+
+Con un saldo de 10000 y montos de 5000 y 2000, el resultado es:
+
+```salida
+Saldo: 17000
+```
+'''
+inicial = '''
+def guardar(monto):
+    saldo += monto
+
+saldo = int(input())
+monto_1 = int(input())
+monto_2 = int(input())
+
+guardar(monto_1)
+guardar(monto_2)
+print("Saldo:", saldo)
+'''
+solucion = '''
+def guardar(saldo, monto):
+    return saldo + monto
+
+saldo = int(input())
+monto_1 = int(input())
+monto_2 = int(input())
+
+saldo = guardar(saldo, monto_1)
+saldo = guardar(saldo, monto_2)
+print("Saldo:", saldo)
+'''
+pistas = [
+  "Agrega `saldo` como primer parámetro y cambia el cuerpo por un `return`.",
+  "Cada llamada queda así: `saldo = guardar(saldo, monto_1)`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "10000\n5000\n2000"
+salida = "Saldo: 17000"
+
+[[lecciones.reto.pruebas]]
+entrada = "0\n300\n700"
+salida = "Saldo: 1000"
+
+[[lecciones.reto.revisiones]]
+texto = "`guardar(100, 50)` devuelve 150"
+codigo = "var('guardar')(100, 50) == 150"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "proyecto-refugio"
+titulo = "Proyecto: la recepción del refugio"
+teoria = '''
+Un refugio de montaña cobra según la edad de cada huésped. Vas a escribir el programa de la recepción, dividido en funciones pequeñas.
+
+### Una función, un trabajo
+
+Si para explicar lo que hace una función necesitas decir «y además», seguramente son dos. En este programa hay dos trabajos distintos:
+
+- **Decidir** cuánto paga alguien según su edad.
+- **Escribir** la línea que se muestra.
+
+### Prueba cada pieza por separado
+
+Una función que devuelve se puede comprobar en un segundo, sin escribir el resto del programa:
+
+```python
+def precio_bici(horas):
+    if horas <= 2:
+        return 10000
+    return 10000 + (horas - 2) * 3000
+
+print(precio_bici(1))
+print(precio_bici(2))
+print(precio_bici(5))
+```
+```salida
+10000
+10000
+19000
+```
+
+Prueba siempre los límites. Aquí, el caso delicado es el de 2 horas.
+
+### Luego únelas
+
+Cuando cada pieza funciona, el programa principal queda corto: pide los datos, llama a las funciones y muestra el resultado.
+
+Las funciones van arriba y el programa, abajo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una función se llama `calcular_y_mostrar_y_guardar`. ¿Qué te dice ese nombre?"
+opciones = [
+  "Que hace demasiadas cosas y conviene dividirla",
+  "Que está muy bien explicada",
+  "Que le falta un parámetro",
+  "Que da un error de sintaxis",
+]
+correcta = 0
+explica = "El nombre es válido, pero cada «y» es una señal de que ahí hay otra función."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+def base(n):
+    return n * 1000
+
+def con_descuento(n):
+    return base(n) - 500
+
+print(con_descuento(4))
+'''
+respuesta = "3500"
+explica = "Una función puede llamar a otra. `base(4)` da 4000 y luego se restan 500."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Los menores de 12 pagan menos. ¿Con qué edades compruebas mejor el límite?"
+opciones = ["11 y 12", "5 y 40", "0 y 100", "12 y 13"]
+correcta = 0
+explica = "Los errores se esconden justo en el borde: 11 debe pagar menos y 12 ya no."
+
+[lecciones.reto]
+titulo = "La recepción"
+enunciado = '''
+Crea una función `precio(edad)` que devuelva cuánto paga alguien por noche:
+
+- Menos de 12 años: **15000**
+- 60 años o más: **20000**
+- Las demás edades: **30000**
+
+El programa pide las `noches`, la cantidad de `personas` y luego la edad de cada una. Muestra el precio por noche de cada persona y el total de la estadía.
+
+Con 2 noches y 3 personas de 8, 35 y 64 años, el resultado es:
+
+```salida
+8 años: $15,000
+35 años: $30,000
+64 años: $20,000
+Total por 2 noches: $130,000
+```
+'''
+inicial = '''
+def precio(edad):
+
+
+noches = int(input())
+personas = int(input())
+
+'''
+solucion = '''
+def precio(edad):
+    if edad < 12:
+        return 15000
+    if edad >= 60:
+        return 20000
+    return 30000
+
+
+noches = int(input())
+personas = int(input())
+
+por_noche = 0
+for i in range(personas):
+    edad = int(input())
+    valor = precio(edad)
+    por_noche += valor
+    print(f"{edad} años: ${valor:,}")
+
+print(f"Total por {noches} noches: ${por_noche * noches:,}")
+'''
+pistas = [
+  "Escribe primero `precio` y compruébala sola, con 11, 12, 59 y 60.",
+  "Luego, un `for` que se repita una vez por persona: pide la edad, calcula, suma y muestra.",
+  "La suma es de una sola noche. Multiplícala por las noches al final.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "2\n3\n8\n35\n64"
+salida = "8 años: $15,000\n35 años: $30,000\n64 años: $20,000\nTotal por 2 noches: $130,000"
+
+[[lecciones.reto.pruebas]]
+entrada = "3\n2\n12\n59"
+salida = "12 años: $30,000\n59 años: $30,000\nTotal por 3 noches: $180,000"
+
+[[lecciones.reto.pruebas]]
+entrada = "2\n2\n11\n60"
+salida = "11 años: $15,000\n60 años: $20,000\nTotal por 2 noches: $70,000"
+
+[[lecciones.reto.revisiones]]
+texto = "`precio` devuelve 15000, 30000 y 20000 para 11, 12 y 60 años"
+codigo = "[var('precio')(e) for e in (11, 12, 60)] == [15000, 30000, 20000]"
+
+[lecciones.extra]
+titulo = "Números que no se reparten"
+enunciado = '''
+Hay cantidades que no se pueden repartir en grupos iguales de más de una persona, como 7 u 11. Son los **números primos**: solo se dividen exacto entre 1 y ellos mismos. El 1 no cuenta.
+
+Crea una función `es_primo(n)` que devuelva `True` o `False`. El programa pide un `limite` y muestra, en una sola línea, todos los primos hasta ese número.
+
+Con 20, el resultado es:
+
+```salida
+2 3 5 7 11 13 17 19
+```
+'''
+inicial = '''
+def es_primo(n):
+
+
+limite = int(input())
+
+'''
+solucion = '''
+def es_primo(n):
+    if n < 2:
+        return False
+    for divisor in range(2, n):
+        if n % divisor == 0:
+            return False
+    return True
+
+
+limite = int(input())
+
+for n in range(2, limite + 1):
+    if es_primo(n):
+        print(n, end=" ")
+'''
+pistas = [
+  "Prueba a dividir `n` entre todos los números desde 2 hasta uno menos que él.",
+  "Si alguno lo divide exacto, devuelve `False` de inmediato: ya no hace falta seguir.",
+  "El `return True` va al final, fuera del bucle. Solo se llega ahí si nadie lo dividió.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "20"
+salida = "2 3 5 7 11 13 17 19"
+
+[[lecciones.extra.pruebas]]
+entrada = "2"
+salida = "2"
+
+[[lecciones.extra.pruebas]]
+entrada = "50"
+salida = "2 3 5 7 11 13 17 19 23 29 31 37 41 43 47"
+
+[[lecciones.extra.revisiones]]
+texto = "`es_primo` responde bien con 1, 9 y 13"
+codigo = "[var('es_primo')(n) for n in (1, 9, 13)] == [False, False, True]"

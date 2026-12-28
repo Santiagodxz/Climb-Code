@@ -5,9 +5,9 @@ const CLAVE_ANTERIOR = 'vereda:v1'; // la aplicación se llamó Vereda al princi
 export const PISOS = [
   { nombre: 'Valle', desde: 0 },
   { nombre: 'Ladera', desde: 150 },
-  { nombre: 'Bosque de niebla', desde: 450 },
-  { nombre: 'Subpáramo', desde: 900 },
-  { nombre: 'Páramo', desde: 1600 },
+  { nombre: 'Bosque de niebla', desde: 600 },
+  { nombre: 'Subpáramo', desde: 1200 },
+  { nombre: 'Páramo', desde: 1900 },
   { nombre: 'Nevado', desde: 2600 },
 ];
 

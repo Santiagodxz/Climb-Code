@@ -6,4 +6,11 @@ capitulos = [
   "01-primeros-pasos",
   "02-variables",
   "03-operadores",
+  "04-entrada-y-salida",
+  "05-decisiones",
+  "06-bucles",
+  "07-funciones",
+  "08-listas",
+  "09-textos-y-secuencias",
+  "10-la-cumbre",
 ]

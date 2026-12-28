@@ -1,0 +1,988 @@
+id = "cumbre"
+titulo = "La cumbre"
+resumen = "Seis desafíos que juntan todo. Aquí no hay un tema nuevo: el tema eres tú resolviendo."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "entender-primero"
+titulo = "Entender antes de escribir"
+teoria = '''
+Ya conoces las piezas. En este capítulo nadie te dice cuáles usar. Cuando un problema te bloquee, casi nunca es por Python: es porque todavía no está claro qué hay que hacer.
+
+### Resuélvelo a mano
+
+Toma un ejemplo pequeño y resuélvelo con lápiz y papel, fijándote en **cómo** lo haces. Eso que haces sin pensar es el programa.
+
+¿Cuál es la racha más larga de `S` en `SSLSSSL`? Tus ojos hacen esto: van letra por letra, cuentan mientras hay `S`, vuelven a cero al ver una `L` y recuerdan la cuenta más alta.
+
+### Dilo en español
+
+Antes del código, escribe los pasos como comentarios:
+
+```python
+dias = "SSL"
+# empiezo con la racha en 0
+racha = 0
+# paso por cada día
+for dia in dias:
+    # si hizo sol, la racha crece; si no, vuelve a 0
+    if dia == "S":
+        racha += 1
+    else:
+        racha = 0
+    print(dia, racha)
+```
+```salida
+S 1
+S 2
+L 0
+```
+
+Ese `print` de la última línea es temporal. Mostrar lo que pasa en cada vuelta es la mejor forma de encontrar un error.
+
+### Busca los casos raros
+
+¿Y si nunca hizo sol? ¿Y si todos los días hizo sol? ¿Y si la mejor racha está justo al final? Los casos raros son donde fallan los programas. Pruébalos tú antes que las pruebas del reto.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Lees un problema y no sabes por dónde empezar. ¿Qué es lo primero que conviene hacer?"
+opciones = [
+  "Resolver a mano un ejemplo pequeño",
+  "Escribir `while True:` y ver qué pasa",
+  "Buscar qué método de Python lo resuelve",
+  "Copiar el código de otro reto",
+]
+correcta = 0
+explica = "Si no puedes explicar cómo lo haces a mano, todavía no puedes explicárselo a Python."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+racha = 0
+for letra in "aabaaa":
+    if letra == "a":
+        racha += 1
+    else:
+        racha = 0
+print(racha)
+'''
+respuesta = "3"
+explica = "La `b` vuelve la racha a 0. Después vienen tres `a` seguidas."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un programa busca el número mayor de una lista. ¿Qué caso raro lo puede hacer fallar si empieza con `mayor = 0`?"
+opciones = [
+  "Que todos los números sean negativos",
+  "Que el mayor esté repetido",
+  "Que el mayor esté de primero",
+  "Que la lista tenga un solo número positivo",
+]
+correcta = 0
+explica = "Con `[-5, -2]` ninguno supera a 0, y el programa diría que el mayor es 0, que ni siquiera está."
+
+[lecciones.reto]
+titulo = "Rachas de sol"
+enunciado = '''
+Una estación del clima resume cada mes en un texto con una letra por día: `S` si hizo sol y `L` si llovió.
+
+Encuentra la racha más larga de días de sol **seguidos**. Con `SSLSSSL`, el resultado es:
+
+```salida
+Racha más larga: 3
+```
+'''
+inicial = '''
+dias = input()
+
+'''
+solucion = '''
+dias = input()
+
+racha = 0
+mejor = 0
+for dia in dias:
+    if dia == "S":
+        racha += 1
+        if racha > mejor:
+            mejor = racha
+    else:
+        racha = 0
+
+print("Racha más larga:", mejor)
+'''
+pistas = [
+  "Necesitas dos variables: la racha que va en curso y la mejor que has visto.",
+  "Cada vez que la racha crece, compárala con la mejor.",
+  "Al llover, solo vuelve a 0 la racha en curso. La mejor no se toca.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "SSLSSSL"
+salida = "Racha más larga: 3"
+
+[[lecciones.reto.pruebas]]
+entrada = "LLLL"
+salida = "Racha más larga: 0"
+
+[[lecciones.reto.pruebas]]
+entrada = "LSLSSSSS"
+salida = "Racha más larga: 5"
+
+[[lecciones.reto.pruebas]]
+entrada = "SSSSLSS"
+salida = "Racha más larga: 4"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "reconocer-moldes"
+titulo = "Reconocer el molde"
+teoria = '''
+Muchos problemas distintos tienen la misma forma. Estos son los moldes que ya usaste:
+
+- **Acumular:** empieza en 0 y suma en cada vuelta.
+- **Contar:** suma 1 solo si se cumple algo.
+- **Filtrar:** lista vacía, y agrega lo que sirve.
+- **El mejor:** recuerda el mejor hasta ahora y cámbialo si aparece otro que lo supere.
+- **Buscar:** recorre y detente en cuanto lo encuentres.
+
+Cuando leas un problema, pregúntate cuál se parece. A veces hay que unir dos.
+
+### Buscar con una función
+
+El molde de buscar queda muy limpio dentro de una función: `return` detiene el bucle y entrega la respuesta. Si el bucle termina, es que no estaba.
+
+```python
+def primer_par(numeros):
+    for n in numeros:
+        if n % 2 == 0:
+            return n
+    return None
+
+print(primer_par([7, 3, 8, 4]))
+print(primer_par([7, 3]))
+```
+```salida
+8
+None
+```
+
+### Todas las parejas
+
+Para comparar cada dato con los demás hacen falta dos bucles. Si el segundo empieza **después** del primero, no comparas un dato consigo mismo ni repites parejas:
+
+```python
+letras = ["a", "b", "c"]
+for i in range(len(letras)):
+    for j in range(i + 1, len(letras)):
+        print(letras[i], letras[j])
+```
+```salida
+a b
+a c
+b c
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "«¿Cuántas mochilas pesan más de 10 kilos?» ¿Qué molde es?"
+opciones = ["Contar", "Acumular", "El mejor", "Buscar"]
+correcta = 0
+explica = "Se recorre todo y se suma 1 cuando se cumple la condición."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+def buscar(lista, limite):
+    for n in lista:
+        if n > limite:
+            return n
+    return -1
+
+print(buscar([3, 9, 12], 5))
+'''
+comprobar = true
+opciones = ["9", "12", "-1", "3"]
+correcta = 0
+explica = "`return` responde con el primero que cumple y la función termina ahí."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con 4 datos, ¿cuántas parejas distintas se pueden formar?"
+opciones = ["6", "4", "8", "16"]
+correcta = 0
+explica = "El primero con tres, el segundo con dos y el tercero con uno: 3 + 2 + 1."
+
+[lecciones.reto]
+titulo = "Equilibrar la carga"
+enunciado = '''
+Una mula lleva dos sacos y entre los dos deben pesar **exactamente** lo que diga el `objetivo`. Encuentra una pareja que sirva.
+
+La primera línea trae los pesos separados por espacios, y la segunda, el objetivo. Con `4 9 7 12` y 16, el resultado es:
+
+```salida
+4 + 12 = 16
+```
+
+Si hay varias parejas, muestra solo la primera, empezando por el primer saco. Si no hay ninguna, muestra `No hay pareja`.
+'''
+inicial = '''
+linea = input()
+objetivo = int(input())
+
+'''
+solucion = '''
+def buscar_pareja(pesos, objetivo):
+    for i in range(len(pesos)):
+        for j in range(i + 1, len(pesos)):
+            if pesos[i] + pesos[j] == objetivo:
+                return f"{pesos[i]} + {pesos[j]} = {objetivo}"
+    return "No hay pareja"
+
+
+linea = input()
+objetivo = int(input())
+
+pesos = []
+for parte in linea.split():
+    pesos.append(int(parte))
+
+print(buscar_pareja(pesos, objetivo))
+'''
+pistas = [
+  "Son dos moldes: recorrer todas las parejas y detenerse en la primera que sirva.",
+  "Ponlo en una función. Un `return` dentro de los dos bucles los termina a la vez; `break` solo saldría de uno.",
+  "Si los bucles terminan sin encontrar nada, devuelve `\"No hay pareja\"`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "4 9 7 12\n16"
+salida = "4 + 12 = 16"
+
+[[lecciones.reto.pruebas]]
+entrada = "5 8 3\n10"
+salida = "No hay pareja"
+
+[[lecciones.reto.pruebas]]
+entrada = "6 1 5 9 4\n10"
+salida = "6 + 4 = 10"
+
+[[lecciones.reto.pruebas]]
+entrada = "5 5\n10"
+salida = "5 + 5 = 10"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "seguir-instrucciones"
+titulo = "Un programa que sigue instrucciones"
+teoria = '''
+Muchos programas reciben una serie de órdenes y las cumplen una por una: un robot, un juego, un cajero. Todos se parecen a la simulación del ascenso: un **estado** y unas **reglas**.
+
+### Posición en un mapa
+
+Para ubicar algo bastan dos números: `x`, qué tan al este está, e `y`, qué tan al norte. Moverse es cambiar uno de los dos:
+
+- `N` suma 1 a `y`, y `S` lo resta.
+- `E` suma 1 a `x`, y `O` lo resta.
+
+```python
+x = 0
+y = 0
+for paso in "NNE":
+    if paso == "N":
+        y += 1
+    elif paso == "E":
+        x += 1
+    print(paso, x, y)
+```
+```salida
+N 0 1
+N 0 2
+E 1 2
+```
+
+### Recordar por dónde pasaste
+
+Guarda cada posición en una lista. Una posición puede ser otra lista con los dos números:
+
+```python
+visitados = [[0, 0]]
+visitados.append([0, 1])
+print([0, 1] in visitados)
+print([5, 5] in visitados)
+```
+```salida
+True
+False
+```
+
+`in` compara el contenido completo: los dos números tienen que coincidir.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un robot empieza en (0, 0) y recibe `NESO`. ¿Dónde termina?"
+opciones = ["En (0, 0)", "En (1, 1)", "En (2, 2)", "En (0, 1)"]
+correcta = 0
+explica = "Sube, va al este, baja y vuelve al oeste. Cada paso deshace otro."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+volumen = 5
+for orden in "++-+":
+    if orden == "+":
+        volumen += 1
+    else:
+        volumen -= 1
+print(volumen)
+'''
+respuesta = "7"
+explica = "Tres veces sube y una baja: 5 + 3 − 1."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál es el estado en un programa que simula un ascensor?"
+opciones = [
+  "El piso en el que está",
+  "Los botones que existen",
+  "La cantidad de personas del edificio",
+  "El nombre del programa",
+]
+correcta = 0
+explica = "El estado es lo que cambia mientras el programa avanza."
+
+[lecciones.reto]
+titulo = "El robot explorador"
+enunciado = '''
+Un robot empieza en la posición 0, 0 y recibe un texto con sus pasos: `N`, `S`, `E` y `O`. Muestra dónde termina y a cuántos lugares **distintos** llegó, contando el del comienzo.
+
+Con `NNESO`, el resultado es:
+
+```salida
+x: 0
+y: 1
+Lugares: 5
+```
+
+Pasó por (0, 0), (0, 1), (0, 2), (1, 2) y (1, 1), y al final volvió a (0, 1).
+'''
+inicial = '''
+pasos = input()
+
+'''
+solucion = '''
+pasos = input()
+
+x = 0
+y = 0
+visitados = [[0, 0]]
+
+for paso in pasos:
+    if paso == "N":
+        y += 1
+    elif paso == "S":
+        y -= 1
+    elif paso == "E":
+        x += 1
+    elif paso == "O":
+        x -= 1
+    if [x, y] not in visitados:
+        visitados.append([x, y])
+
+print("x:", x)
+print("y:", y)
+print("Lugares:", len(visitados))
+'''
+pistas = [
+  "Empieza solo con la posición: un `if` con tres `elif`, uno por cada letra.",
+  "Para los lugares, crea una lista que ya tenga `[0, 0]`.",
+  "Después de cada paso, agrega `[x, y]` solo si no estaba en la lista.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "NNESO"
+salida = "x: 0\ny: 1\nLugares: 5"
+
+[[lecciones.reto.pruebas]]
+entrada = "EEEE"
+salida = "x: 4\ny: 0\nLugares: 5"
+
+[[lecciones.reto.pruebas]]
+entrada = "NSNSNS"
+salida = "x: 0\ny: 0\nLugares: 2"
+
+[[lecciones.reto.pruebas]]
+entrada = "OOS"
+salida = "x: -2\ny: -1\nLugares: 4"
+
+[lecciones.extra]
+titulo = "El robot con cerca"
+enunciado = '''
+Ahora el robot está en un terreno cercado de 5 por 5: `x` y `y` van de **0 a 4**. Empieza en 0, 0. Si un paso lo saca de la cerca, no se mueve y choca.
+
+Muestra dónde termina y cuántas veces chocó. Con `NNSSSE`, el resultado es:
+
+```salida
+x: 1
+y: 0
+Choques: 1
+```
+'''
+inicial = '''
+pasos = input()
+
+'''
+solucion = '''
+pasos = input()
+
+x = 0
+y = 0
+choques = 0
+
+for paso in pasos:
+    nuevo_x = x
+    nuevo_y = y
+    if paso == "N":
+        nuevo_y += 1
+    elif paso == "S":
+        nuevo_y -= 1
+    elif paso == "E":
+        nuevo_x += 1
+    elif paso == "O":
+        nuevo_x -= 1
+
+    if 0 <= nuevo_x <= 4 and 0 <= nuevo_y <= 4:
+        x = nuevo_x
+        y = nuevo_y
+    else:
+        choques += 1
+
+print("x:", x)
+print("y:", y)
+print("Choques:", choques)
+'''
+pistas = [
+  "Calcula primero a dónde **iría** el robot, en dos variables aparte.",
+  "Si ese lugar está dentro de la cerca, muévelo. Si no, suma un choque y déjalo donde está.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "NNSSSE"
+salida = "x: 1\ny: 0\nChoques: 1"
+
+[[lecciones.extra.pruebas]]
+entrada = "EEEEEE"
+salida = "x: 4\ny: 0\nChoques: 2"
+
+[[lecciones.extra.pruebas]]
+entrada = "NENE"
+salida = "x: 2\ny: 2\nChoques: 0"
+
+[[lecciones.extra.pruebas]]
+entrada = "OSNNNNNO"
+salida = "x: 0\ny: 4\nChoques: 4"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "mensaje-secreto"
+titulo = "Un mensaje secreto"
+teoria = '''
+Una forma muy antigua de esconder un mensaje es correr cada letra unos puestos en el abecedario. Con clave 3, la `a` se vuelve `d`, y la `b`, `e`.
+
+### De la letra al número
+
+Un texto con el abecedario sirve de tabla. `index` da la posición de una letra, y los corchetes, la letra de una posición:
+
+```python
+alfabeto = "abcdefghijklmnñopqrstuvwxyz"
+posicion = alfabeto.index("c")
+print(posicion)
+print(alfabeto[posicion + 3])
+```
+```salida
+2
+f
+```
+
+### Dar la vuelta
+
+¿Y la `z`? No hay nada después de ella: hay que volver a la `a`. El módulo hace justo eso, porque nunca pasa del largo:
+
+```python
+alfabeto = "abcdefghijklmnñopqrstuvwxyz"
+print(len(alfabeto))
+print((26 + 3) % 27)
+print(alfabeto[(26 + 3) % 27])
+```
+```salida
+27
+2
+c
+```
+
+También sirve hacia atrás. En Python, `-1 % 27` da 26: de la `a` se pasa a la `z`.
+
+### Lo que no es una letra
+
+Los espacios, los signos y las tildes no están en el abecedario, e `index` fallaría. Pregunta antes con `in` y déjalos como están.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con clave 1, ¿en qué se convierte `casa`?"
+opciones = ["`dbtb`", "`bzrz`", "`dasa`", "`acas`"]
+correcta = 0
+explica = "Cada letra avanza un puesto: c → d, a → b, s → t, a → b."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+dias = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"]
+print(dias[(5 + 4) % 7])
+'''
+respuesta = "mié"
+explica = "5 + 4 es 9, y 9 % 7 da 2. Cuatro días después del sábado es miércoles."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un mensaje se escondió con clave 5. ¿Con qué clave se recupera?"
+opciones = ["−5", "5", "0", "10"]
+correcta = 0
+explica = "Para deshacer un avance de 5 puestos hay que retroceder 5."
+
+[lecciones.reto]
+titulo = "Esconder un mensaje"
+enunciado = '''
+Crea una función `cifrar(texto, clave)` que devuelva el mensaje con cada letra corrida tantos puestos como diga la clave. Lo que no esté en `alfabeto` se queda igual.
+
+El programa pide el texto, en minúsculas, y la clave. Con `nos vemos en la laguna` y 3, el resultado es:
+
+```salida
+prv yhorv hp ñd ñdjxpd
+```
+'''
+inicial = '''
+alfabeto = "abcdefghijklmnñopqrstuvwxyz"
+
+def cifrar(texto, clave):
+
+
+texto = input()
+clave = int(input())
+print(cifrar(texto, clave))
+'''
+solucion = '''
+alfabeto = "abcdefghijklmnñopqrstuvwxyz"
+
+def cifrar(texto, clave):
+    resultado = ""
+    for letra in texto:
+        if letra in alfabeto:
+            posicion = alfabeto.index(letra) + clave
+            resultado += alfabeto[posicion % len(alfabeto)]
+        else:
+            resultado += letra
+    return resultado
+
+
+texto = input()
+clave = int(input())
+print(cifrar(texto, clave))
+'''
+pistas = [
+  "El molde es armar un texto: empieza vacío y agrega una letra en cada vuelta.",
+  "Para cada letra: busca su posición, súmale la clave y aplica `% 27`.",
+  "Si la letra no está en el alfabeto, agrégala tal cual.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "nos vemos en la laguna\n3"
+salida = "prv yhorv hp ñd ñdjxpd"
+
+[[lecciones.reto.pruebas]]
+entrada = "zorro, zorra\n1"
+salida = "apssp, apssb"
+
+[[lecciones.reto.pruebas]]
+entrada = "prv yhorv\n-3"
+salida = "nos vemos"
+
+[[lecciones.reto.revisiones]]
+texto = "`cifrar(\"xyz\", 2)` devuelve `zab`"
+codigo = "var('cifrar')('xyz', 2) == 'zab'"
+
+[lecciones.extra]
+titulo = "Romper la clave"
+enunciado = '''
+Encontraste un mensaje escondido y no sabes la clave. Pero sí sabes una palabra que aparece en él.
+
+Prueba todas las claves, de 1 a 26, hasta que el mensaje descifrado contenga esa palabra. Muestra la clave con la que se escondió y el mensaje.
+
+La primera línea trae el mensaje escondido y la segunda, la palabra. Con `prv yhorv hp ñd fxoeuh` y `cumbre`, el resultado es:
+
+```salida
+Clave: 3
+nos vemos en la cumbre
+```
+'''
+inicial = '''
+alfabeto = "abcdefghijklmnñopqrstuvwxyz"
+
+mensaje = input()
+palabra = input()
+
+'''
+solucion = '''
+alfabeto = "abcdefghijklmnñopqrstuvwxyz"
+
+def cifrar(texto, clave):
+    resultado = ""
+    for letra in texto:
+        if letra in alfabeto:
+            posicion = alfabeto.index(letra) + clave
+            resultado += alfabeto[posicion % len(alfabeto)]
+        else:
+            resultado += letra
+    return resultado
+
+
+mensaje = input()
+palabra = input()
+
+for clave in range(1, 27):
+    intento = cifrar(mensaje, -clave)
+    if palabra in intento:
+        print("Clave:", clave)
+        print(intento)
+        break
+'''
+pistas = [
+  "Usa la función `cifrar` del reto anterior. Para descifrar, pásale la clave en negativo.",
+  "Recorre las claves con un `for`. En cada una, descifra y pregunta si la palabra está en el resultado.",
+  "Cuando la encuentres, muestra las dos líneas y sal con `break`.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "prv yhorv hp ñd fxoeuh\ncumbre"
+salida = "Clave: 3\nnos vemos en la cumbre"
+
+[[lecciones.extra.pruebas]]
+entrada = "bmmí tbmf fm tpm\nsol"
+salida = "Clave: 1\nallí sale el sol"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "ordenar-registros"
+titulo = "Ordenar datos que van juntos"
+teoria = '''
+Ordenar números es fácil. Pero si cada tiempo pertenece a una persona, al ordenar los tiempos se pierde de quién era cada uno.
+
+### Guárdalos como una pareja
+
+Si cada registro es una lista, al ordenar viaja completo:
+
+```python
+registros = [[52, "Rosa"], [47, "Iván"], [60, "Teo"]]
+registros.sort()
+print(registros)
+```
+```salida
+[[47, 'Iván'], [52, 'Rosa'], [60, 'Teo']]
+```
+
+Python compara primero el dato inicial de cada pareja. Por eso el tiempo va adelante: ordena por lo que pongas de primero. Si dos tiempos empatan, compara el segundo dato, y los nombres quedan en orden alfabético.
+
+### De una línea a un registro
+
+`split` separa la línea y las dos variables reciben cada parte:
+
+```python
+linea = "Rosa 52"
+nombre, tiempo = linea.split()
+registro = [int(tiempo), nombre]
+print(registro)
+```
+```salida
+[52, 'Rosa']
+```
+
+No olvides el `int`. Como textos, `"9"` es mayor que `"10"`, porque se compara letra por letra:
+
+```python
+print(sorted(["9", "10", "52"]))
+print(sorted([9, 10, 52]))
+```
+```salida
+['10', '52', '9']
+[9, 10, 52]
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+aves = [[3, "tucán"], [1, "búho"], [2, "garza"]]
+aves.sort()
+print(aves[0][1])
+'''
+respuesta = "búho"
+explica = "Queda de primera la pareja con el número menor, y de ella se toma el nombre."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres ordenar rutas por su distancia. ¿Cómo guardas cada registro?"
+opciones = [
+  '`[8, "Laguna"]`',
+  '`["Laguna", 8]`',
+  '`["Laguna 8"]`',
+  '`["8", "Laguna"]`',
+]
+correcta = 0
+explica = "La distancia va primero y como número. Como texto, `\"12\"` quedaría antes que `\"8\"`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+print(sorted(["5", "30", "100"]))
+'''
+comprobar = true
+opciones = ["['100', '30', '5']", "['5', '30', '100']", "[5, 30, 100]", "Un error"]
+correcta = 0
+explica = "Son textos y se comparan letra por letra: `1` va antes que `3`, y `3` antes que `5`."
+
+[lecciones.reto]
+titulo = "La tabla de llegada"
+enunciado = '''
+La primera línea dice cuántas personas corrieron. Luego viene una por línea, con su nombre y sus minutos. Muestra la tabla ordenada, desde quien tardó menos.
+
+Al lado de cada una, desde el segundo puesto, muestra cuántos minutos tardó **de más** que quien ganó.
+
+Con 3 líneas, `Rosa 52`, `Iván 47` y `Teo 60`, el resultado es:
+
+```salida
+1. Iván (47 min)
+2. Rosa (52 min) +5
+3. Teo (60 min) +13
+```
+
+Los empates se ordenan alfabéticamente.
+'''
+inicial = '''
+cantidad = int(input())
+
+'''
+solucion = '''
+cantidad = int(input())
+
+registros = []
+for i in range(cantidad):
+    nombre, tiempo = input().split()
+    registros.append([int(tiempo), nombre])
+
+registros.sort()
+mejor = registros[0][0]
+
+for puesto, registro in enumerate(registros, start=1):
+    tiempo, nombre = registro
+    linea = f"{puesto}. {nombre} ({tiempo} min)"
+    if puesto > 1:
+        linea += f" +{tiempo - mejor}"
+    print(linea)
+'''
+pistas = [
+  "Guarda cada persona como `[tiempo, nombre]`, con el tiempo convertido en número, y ordena.",
+  "El mejor tiempo es el del primer registro: `registros[0][0]`.",
+  "Recorre con `enumerate(registros, start=1)` y arma cada línea. La diferencia va solo desde el puesto 2.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "3\nRosa 52\nIván 47\nTeo 60"
+salida = "1. Iván (47 min)\n2. Rosa (52 min) +5\n3. Teo (60 min) +13"
+
+[[lecciones.reto.pruebas]]
+entrada = "4\nTomás 9\nLuz 100\nAna 9\nMarta 35"
+salida = "1. Ana (9 min)\n2. Tomás (9 min) +0\n3. Marta (35 min) +26\n4. Luz (100 min) +91"
+
+[[lecciones.reto.pruebas]]
+entrada = "1\nIván 80"
+salida = "1. Iván (80 min)"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "ultimo-tramo"
+titulo = "Último tramo: tu guía de rutas"
+teoria = '''
+Queda un programa. Es el más largo del curso y usa casi todo: una lista de listas, un bucle que lee órdenes, funciones, textos y decisiones.
+
+### Un programa que conversa
+
+El usuario escribe órdenes como `agregar Laguna 8`. La primera palabra dice qué hacer y las demás son los datos:
+
+```python
+partes = "agregar Laguna 8".split()
+orden = partes[0]
+print(orden)
+print(partes[1:])
+```
+```salida
+agregar
+['Laguna', '8']
+```
+
+Con la orden decides el camino en un `if` con varios `elif`.
+
+### Construye por capas
+
+No lo escribas completo. Sigue este orden y ejecuta después de cada capa:
+
+1. El bucle que lee órdenes y termina con `fin`.
+2. La orden `agregar`, y un `print` temporal de la lista.
+3. La orden `lista`.
+4. Las demás, una por una.
+
+### ¿Y después?
+
+Con lo que ya sabes puedes escribir programas útiles. Lo siguiente en Python son los **diccionarios**, que guardan datos por nombre y no por posición, los **archivos**, para que la información no se pierda al cerrar, y los **módulos**, que son código que otras personas ya escribieron.
+
+La mejor forma de seguir es hacer un programa que tú necesites. Piensa en uno pequeño.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+partes = "borrar Laguna".split()
+if partes[0] == "borrar":
+    print("Adiós,", partes[1])
+'''
+respuesta = "Adiós, Laguna"
+explica = "La primera palabra es la orden y la segunda, el dato."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Alguien escribe solo `lista`, sin más palabras. ¿Qué pasa si el programa lee `partes[1]`?"
+opciones = [
+  "Falla con un `IndexError`",
+  "`partes[1]` vale `None`",
+  "`partes[1]` es un texto vacío",
+  "Python espera más datos",
+]
+correcta = 0
+explica = "`partes` tiene un solo dato, en la posición 0. Lee `partes[1]` solo dentro de las órdenes que lo traen."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué conviene construir un programa largo por capas?"
+opciones = [
+  "Si algo falla, sabes que está en lo último que agregaste",
+  "Porque Python solo acepta programas cortos",
+  "Para usar menos variables",
+]
+correcta = 0
+explica = "Cada capa que funciona es un suelo firme para la siguiente."
+
+[lecciones.reto]
+titulo = "La guía de rutas"
+enunciado = '''
+Escribe un programa que guarde rutas y responda a estas órdenes, una por línea:
+
+- `agregar Laguna 8` guarda la ruta con sus kilómetros y responde `Agregada: Laguna`
+- `borrar Laguna` la quita y responde `Borrada: Laguna`. Si no está, `No existe: Laguna`
+- `lista` muestra las rutas numeradas, en el orden en que se agregaron. Si no hay, `No hay rutas`
+- `total` muestra la suma de los kilómetros
+- `fin` termina el programa
+
+Los nombres tienen una sola palabra y no se repiten. Con `agregar Laguna 8`, `agregar Nevado 21`, `lista`, `borrar Laguna`, `borrar Cueva`, `total` y `fin`, el resultado es:
+
+```salida
+Agregada: Laguna
+Agregada: Nevado
+1. Laguna (8 km)
+2. Nevado (21 km)
+Borrada: Laguna
+No existe: Cueva
+Total: 21 km
+```
+'''
+inicial = '''
+rutas = []
+
+while True:
+    partes = input().split()
+    orden = partes[0]
+    if orden == "fin":
+        break
+
+'''
+solucion = '''
+# Devuelve la posición de una ruta, o -1 si no está
+def buscar(rutas, nombre):
+    for i, ruta in enumerate(rutas):
+        if ruta[0] == nombre:
+            return i
+    return -1
+
+
+def mostrar(rutas):
+    if len(rutas) == 0:
+        print("No hay rutas")
+    for numero, ruta in enumerate(rutas, start=1):
+        print(f"{numero}. {ruta[0]} ({ruta[1]} km)")
+
+
+rutas = []
+
+while True:
+    partes = input().split()
+    orden = partes[0]
+    if orden == "fin":
+        break
+    elif orden == "agregar":
+        rutas.append([partes[1], int(partes[2])])
+        print("Agregada:", partes[1])
+    elif orden == "borrar":
+        posicion = buscar(rutas, partes[1])
+        if posicion == -1:
+            print("No existe:", partes[1])
+        else:
+            rutas.pop(posicion)
+            print("Borrada:", partes[1])
+    elif orden == "lista":
+        mostrar(rutas)
+    elif orden == "total":
+        total = 0
+        for ruta in rutas:
+            total += ruta[1]
+        print(f"Total: {total} km")
+'''
+pistas = [
+  "Guarda cada ruta como una lista: `[nombre, km]`, con los kilómetros convertidos en número.",
+  "Para borrar, busca primero en qué posición está la ruta. Una función que devuelva la posición, o -1 si no la encuentra, simplifica mucho.",
+  "Con la posición, `rutas.pop(posicion)` quita la ruta completa.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "agregar Laguna 8\nagregar Nevado 21\nlista\nborrar Laguna\nborrar Cueva\ntotal\nfin"
+salida = "Agregada: Laguna\nAgregada: Nevado\n1. Laguna (8 km)\n2. Nevado (21 km)\nBorrada: Laguna\nNo existe: Cueva\nTotal: 21 km"
+
+[[lecciones.reto.pruebas]]
+entrada = "lista\ntotal\nfin"
+salida = "No hay rutas\nTotal: 0 km"
+
+[[lecciones.reto.pruebas]]
+entrada = "agregar Mirador 3\nagregar Cascada 5\nagregar Bosque 7\nborrar Cascada\nlista\ntotal\nfin"
+salida = "Agregada: Mirador\nAgregada: Cascada\nAgregada: Bosque\nBorrada: Cascada\n1. Mirador (3 km)\n2. Bosque (7 km)\nTotal: 10 km"
+
+[[lecciones.reto.pruebas]]
+entrada = "agregar Río 4\nborrar Río\nborrar Río\nlista\nfin"
+salida = "Agregada: Río\nBorrada: Río\nNo existe: Río\nNo hay rutas"

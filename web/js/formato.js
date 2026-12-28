@@ -57,7 +57,8 @@ export const salida = (texto, titulo = 'Muestra') =>
 
 /**
  * Convierte el texto de una lección en elementos: párrafos, ### títulos,
- * listas con guion y bloques ```. `alCodigo` decide cómo se ve cada ejemplo.
+ * listas con guion y bloques ```. `alCodigo` decide cómo se ve cada ejemplo:
+ * recibe el código, lo que muestra y los datos que lee, o null si no hay.
  */
 export function formato(texto, alCodigo = (codigo) => codigoPintado(codigo)) {
   const partes = texto.trim().split(/^```(\w+)(?: (\w+))?\n([\s\S]*?)^```$/m);
@@ -68,10 +69,14 @@ export function formato(texto, alCodigo = (codigo) => codigoPintado(codigo)) {
     const [lenguaje, , contenido] = partes.slice(i + 1, i + 4);
     const cuerpo = contenido.replace(/\n$/, '');
     if (lenguaje === 'python') {
-      // Un ejemplo y la salida que le sigue forman un solo bloque.
-      const conSalida = partes[i + 5] === 'salida' && !partes[i + 4].trim();
-      bloques.push(alCodigo(cuerpo, conSalida ? partes[i + 7].replace(/\n$/, '') : null));
-      if (conSalida) i += 4;
+      // Un ejemplo, los datos que recibe y la salida que le siguen forman un solo bloque.
+      const siguiente = (nombre) => {
+        if (partes[i + 5] !== nombre || partes[i + 4].trim()) return null;
+        i += 4;
+        return partes[i + 3].replace(/\n$/, '');
+      };
+      const entrada = siguiente('entrada');
+      bloques.push(alCodigo(cuerpo, siguiente('salida'), entrada));
     } else if (lenguaje === 'error') bloques.push(h('pre.mensaje-error', { tabindex: '0', 'aria-label': 'Mensaje de error' }, cuerpo));
     else bloques.push(salida(cuerpo));
   }

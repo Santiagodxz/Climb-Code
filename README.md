@@ -30,15 +30,20 @@ Ejecuta cada ejemplo, pregunta y solución, y avisa si algo no coincide.
 
 ### Partes de una lección
 
-- `teoria`: texto con párrafos, `### títulos`, listas y bloques de código. Un bloque `python` seguido de uno `salida` muestra un ejemplo con su resultado. Si el ejemplo debe fallar, usa `python error`.
+- `teoria`: texto con párrafos, `### títulos`, listas y bloques de código. Un bloque `python` seguido de uno `salida` muestra un ejemplo con su resultado. Si el ejemplo debe fallar, usa `python error`. Si lee datos con `input()`, pon entre los dos un bloque `entrada` con un dato por línea.
 - `preguntas`: hay tres tipos.
   - `opcion`: elegir. `correcta` es la posición de la respuesta, contando desde 0. La página las mezcla.
   - `escribe`: escribir lo que muestra un programa.
   - `ordena`: poner líneas en orden.
+  - Si el programa de una pregunta lee datos, ponlos en `entrada` y cuéntalo en el enunciado.
 - `reto`: el ejercicio. Lleva `enunciado`, `inicial`, `solucion`, `pistas` y `pruebas`.
 - `extra`: un segundo ejercicio, opcional, con la misma forma que `reto`.
 
-Un reto puede tener `revisiones`: condiciones sobre el código, escritas en Python. Por ejemplo, `usa('+')`, `llamadas('print') == 2` o `var('total') == 14`.
+Un reto puede tener `revisiones`: condiciones sobre el código, escritas en Python. Estas son las que más se usan:
+
+- `usa('+')`, `usa('for')`, `usa('f')`: hay ese operador, esa palabra o un texto con `f`.
+- `llamadas('print') == 2`: cuántas veces se llama a una función. Para lo que va después de un punto, como `lista.append(...)`, es `metodo('append')`.
+- `var('total') == 14`: cuánto vale una variable al terminar la primera prueba. También sirve con funciones: `var('doble')(4) == 8`.
 
 No cambies el `id` de una lección que ya hayas hecho: tu progreso está guardado con ese nombre.
 

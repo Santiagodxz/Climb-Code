@@ -1,0 +1,1183 @@
+id = "secuencias"
+titulo = "Textos y secuencias"
+resumen = "Recorta, limpia, separa y combina textos y listas con precisión."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "recorrer-textos"
+titulo = "Un texto, letra por letra"
+teoria = '''
+Un texto se parece mucho a una lista: es una fila de letras, y cada una tiene su posición.
+
+```python
+palabra = "sendero"
+print(palabra[0], palabra[-1])
+print(len(palabra))
+```
+```salida
+s o
+7
+```
+
+### También se recorre
+
+```python
+for letra in "paz":
+    print(letra)
+```
+```salida
+p
+a
+z
+```
+
+Los espacios, las comas y las tildes también cuentan como letras.
+
+### Buscar adentro
+
+`in` funciona con una letra o con un pedazo de texto:
+
+```python
+frase = "Cuidado con el puente"
+print("puente" in frase)
+print("a" in "aeiou")
+print("Puente" in frase)
+```
+```salida
+True
+True
+False
+```
+
+La última es falsa porque la mayúscula importa.
+
+### Un texto no se puede cambiar por partes
+
+Aquí sí hay una diferencia con las listas:
+
+```python error
+palabra = "mesa"
+palabra[0] = "p"
+```
+```error
+TypeError, línea 2: 'str' object does not support item assignment
+```
+
+Para «cambiarlo», arma uno nuevo. Lo más común es empezar con un texto vacío y agregarle letras:
+
+```python
+original = "l a g u n a"
+limpio = ""
+for letra in original:
+    if letra != " ":
+        limpio += letra
+print(limpio)
+```
+```salida
+laguna
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+palabra = "monte"
+print(palabra[1] + palabra[-1])
+'''
+respuesta = "oe"
+explica = "La posición 1 es la segunda letra, `o`. La última es `e`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+veces = 0
+for letra in "cascada":
+    if letra == "a":
+        veces += 1
+print(veces)
+'''
+respuesta = "3"
+explica = "El bucle pasa por cada letra y suma 1 en cada `a`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Tienes `ruta = \"norte\"` y necesitas `\"Norte\"`. ¿Qué línea **no** funciona?"
+opciones = [
+  '`ruta[0] = "N"`',
+  '`ruta = "Norte"`',
+  '`ruta = "N" + "orte"`',
+]
+correcta = 0
+explica = "Un texto no permite cambiar una de sus letras. Hay que guardar un texto nuevo."
+
+[lecciones.reto]
+titulo = "Contar vocales"
+enunciado = '''
+Pide un `texto` en minúsculas y cuenta cuántas vocales tiene. Las que llevan tilde también cuentan.
+
+Con `el cóndor pasa`, el resultado es:
+
+```salida
+Vocales: 5
+```
+'''
+inicial = '''
+texto = input()
+
+'''
+solucion = '''
+texto = input()
+
+vocales = 0
+for letra in texto:
+    if letra in "aeiouáéíóúü":
+        vocales += 1
+
+print("Vocales:", vocales)
+'''
+pistas = [
+  "Recorre el texto letra por letra, con un contador que empieza en 0.",
+  "En vez de comparar con cada vocal, pregunta si está en un texto que las tenga todas: `letra in \"aeiou\"`.",
+  "Agrega también `áéíóú` a ese texto.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "el cóndor pasa"
+salida = "Vocales: 5"
+
+[[lecciones.reto.pruebas]]
+entrada = "páramo"
+salida = "Vocales: 3"
+
+[[lecciones.reto.pruebas]]
+entrada = "brrr"
+salida = "Vocales: 0"
+
+[[lecciones.reto.pruebas]]
+entrada = "aún más allá del río"
+salida = "Vocales: 8"
+
+[lecciones.extra]
+titulo = "Al revés, sin atajos"
+enunciado = '''
+Pide una `palabra` y muéstrala al revés. Hazlo con un bucle, armando el texto letra por letra.
+
+Con `sendero`, el resultado es:
+
+```salida
+orednes
+```
+'''
+inicial = '''
+palabra = input()
+
+'''
+solucion = '''
+palabra = input()
+
+reves = ""
+for letra in palabra:
+    reves = letra + reves
+
+print(reves)
+'''
+pistas = [
+  "Empieza con un texto vacío, `reves = \"\"`.",
+  "Si agregas cada letra **al comienzo** y no al final, la primera termina de última.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "sendero"
+salida = "orednes"
+
+[[lecciones.extra.pruebas]]
+entrada = "luz del sol"
+salida = "los led zul"
+
+[[lecciones.extra.pruebas]]
+entrada = "y"
+salida = "y"
+
+[[lecciones.extra.revisiones]]
+texto = "Usas un bucle"
+codigo = "usa('for') or usa('while')"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "cortar-secuencias"
+titulo = "Sacar un tramo"
+teoria = '''
+Con dos posiciones separadas por `:` sacas un tramo completo, de una lista o de un texto:
+
+```python
+paradas = ["Puente", "Cascada", "Laguna", "Cueva", "Mirador"]
+print(paradas[1:4])
+
+codigo = "RUTA-07"
+print(codigo[0:4])
+```
+```salida
+['Cascada', 'Laguna', 'Cueva']
+RUTA
+```
+
+El comienzo se incluye y el final **no**, igual que en `range`. Por eso `[1:4]` trae tres datos: 4 − 1.
+
+### Dejar un lado vacío
+
+Si no escribes el comienzo, empieza en el primero. Si no escribes el final, llega hasta el último:
+
+```python
+codigo = "RUTA-07"
+print(codigo[:4])
+print(codigo[5:])
+print(codigo[-2:])
+```
+```salida
+RUTA
+07
+07
+```
+
+`[-2:]` significa «los dos últimos», sin importar el largo.
+
+### Los tramos no fallan
+
+Pedir de más no es un error. Python entrega lo que haya:
+
+```python
+print("sol"[:10])
+print([1, 2, 3][5:])
+```
+```salida
+sol
+[]
+```
+
+### El original no cambia
+
+Un tramo es una copia. Guárdalo en una variable si lo vas a necesitar.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+n = [10, 20, 30, 40, 50]
+print(n[1:3])
+'''
+respuesta = "[20, 30]"
+explica = "Van las posiciones 1 y 2. La 3 no se incluye."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo obtienes las tres primeras letras de `palabra`?"
+opciones = ["`palabra[:3]`", "`palabra[3:]`", "`palabra[3]`", "`palabra[1:3]`"]
+correcta = 0
+explica = "`[:3]` va desde el comienzo hasta la posición 2. `[3:]` hace lo contrario: las quita."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+archivo = "mapa.png"
+print(archivo[:-4])
+'''
+respuesta = "mapa"
+explica = "`[:-4]` llega hasta antes de los cuatro últimos, que son `.png`."
+
+[lecciones.reto]
+titulo = "Leer un carné"
+enunciado = '''
+El código de un carné siempre tiene la misma forma: tres letras de la ciudad, un guion, cuatro cifras del año, otro guion y las iniciales, que pueden ser dos o tres.
+
+Separa sus partes. Con `MED-2031-LER`, el resultado es:
+
+```salida
+Ciudad: MED
+Año: 2031
+Iniciales: LER
+```
+'''
+inicial = '''
+codigo = input()
+
+'''
+solucion = '''
+codigo = input()
+
+print("Ciudad:", codigo[:3])
+print("Año:", codigo[4:8])
+print("Iniciales:", codigo[9:])
+'''
+pistas = [
+  "Cuenta las posiciones desde 0. La ciudad ocupa la 0, la 1 y la 2, y el guion, la 3.",
+  "El año va de la 4 a la 7, así que el tramo es `[4:8]`.",
+  "Para las iniciales deja el final vacío: así sirve con dos o con tres.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "MED-2031-LER"
+salida = "Ciudad: MED\nAño: 2031\nIniciales: LER"
+
+[[lecciones.reto.pruebas]]
+entrada = "CAL-1998-TP"
+salida = "Ciudad: CAL\nAño: 1998\nIniciales: TP"
+
+[[lecciones.reto.pruebas]]
+entrada = "BOG-2004-AMB"
+salida = "Ciudad: BOG\nAño: 2004\nIniciales: AMB"
+
+[lecciones.extra]
+titulo = "Turnos de cocina"
+enunciado = '''
+Cada día cocina una persona distinta, y la lista `turnos` dice el orden. Después de varios días, quienes ya cocinaron pasan al final.
+
+Pide cuántos `dias` pasaron, entre 0 y 5, y muestra cómo queda la lista. Con 2, el resultado es:
+
+```salida
+['Teo', 'Marta', 'Luz', 'Rosa', 'Iván']
+```
+'''
+inicial = '''
+turnos = ["Rosa", "Iván", "Teo", "Marta", "Luz"]
+dias = int(input())
+
+'''
+solucion = '''
+turnos = ["Rosa", "Iván", "Teo", "Marta", "Luz"]
+dias = int(input())
+
+print(turnos[dias:] + turnos[:dias])
+'''
+pistas = [
+  "Parte la lista en dos tramos: quienes ya cocinaron y quienes faltan.",
+  "Dos listas se unen con `+`, igual que los textos.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "2"
+salida = "['Teo', 'Marta', 'Luz', 'Rosa', 'Iván']"
+
+[[lecciones.extra.pruebas]]
+entrada = "0"
+salida = "['Rosa', 'Iván', 'Teo', 'Marta', 'Luz']"
+
+[[lecciones.extra.pruebas]]
+entrada = "4"
+salida = "['Luz', 'Rosa', 'Iván', 'Teo', 'Marta']"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "saltos-y-reves"
+titulo = "De a saltos y al revés"
+teoria = '''
+Un tramo acepta un tercer número: el **paso**. Es la misma idea de `range`:
+
+```python
+dias = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"]
+print(dias[0:7:2])
+print(dias[::3])
+```
+```salida
+['lun', 'mié', 'vie', 'dom']
+['lun', 'jue', 'dom']
+```
+
+`[::3]` significa «todo, de 3 en 3», porque el comienzo y el final están vacíos.
+
+### Al revés
+
+Con paso `-1` se recorre desde el final. Es la forma más corta de voltear un texto o una lista:
+
+```python
+print("laguna"[::-1])
+print([1, 2, 3][::-1])
+```
+```salida
+anugal
+[3, 2, 1]
+```
+
+### Elegir desde dónde
+
+Para separar los datos que están intercalados, cambia el comienzo:
+
+```python
+datos = ["Rosa", 52, "Teo", 60]
+print(datos[::2])
+print(datos[1::2])
+```
+```salida
+['Rosa', 'Teo']
+[52, 60]
+```
+
+El primero toma las posiciones pares: 0, 2… El segundo, las impares: 1, 3…
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+print("montaña"[::2])
+'''
+respuesta = "mnaa"
+explica = "Toma las posiciones 0, 2, 4 y 6: m, n, a y a."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué expresión voltea la lista `ruta`?"
+opciones = ["`ruta[::-1]`", "`ruta[-1]`", "`ruta[:-1]`", "`-ruta`"]
+correcta = 0
+explica = "`ruta[-1]` da solo el último dato y `ruta[:-1]` da todos menos el último."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+n = [1, 2, 3, 4, 5, 6]
+print(n[1::2])
+'''
+respuesta = "[2, 4, 6]"
+explica = "Empieza en la posición 1, que guarda el 2, y avanza de a dos."
+
+[lecciones.reto]
+titulo = "Palabras espejo"
+enunciado = '''
+Algunas palabras se leen igual en los dos sentidos, como `reconocer`. Pide una `palabra` en minúsculas y sin tildes, muéstrala al revés y di si es una palabra espejo.
+
+Con `reconocer`, el resultado es:
+
+```salida
+Al revés: reconocer
+Es una palabra espejo
+```
+
+Si no lo es, la segunda línea es `No es una palabra espejo`.
+'''
+inicial = '''
+palabra = input()
+
+'''
+solucion = '''
+palabra = input()
+
+reves = palabra[::-1]
+print("Al revés:", reves)
+if reves == palabra:
+    print("Es una palabra espejo")
+else:
+    print("No es una palabra espejo")
+'''
+pistas = [
+  "Guarda en una variable la palabra al revés, con `[::-1]`.",
+  "Si la palabra y su revés son iguales, es una palabra espejo.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "reconocer"
+salida = "Al revés: reconocer\nEs una palabra espejo"
+
+[[lecciones.reto.pruebas]]
+entrada = "camino"
+salida = "Al revés: onimac\nNo es una palabra espejo"
+
+[[lecciones.reto.pruebas]]
+entrada = "oso"
+salida = "Al revés: oso\nEs una palabra espejo"
+
+[[lecciones.reto.revisiones]]
+texto = "Usas un tramo con paso"
+codigo = "usa('[:]')"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "metodos-de-texto"
+titulo = "Herramientas para textos"
+teoria = '''
+Los textos traen sus propios métodos. Todos entregan un texto **nuevo**, así que hay que guardarlo o usarlo.
+
+### Mayúsculas y minúsculas
+
+```python
+nombre = "luz Elena"
+print(nombre.upper())
+print(nombre.lower())
+print(nombre.title())
+```
+```salida
+LUZ ELENA
+luz elena
+Luz Elena
+```
+
+### Limpiar los bordes
+
+La gente deja espacios de más al escribir. `strip` quita los del comienzo y los del final:
+
+```python
+respuesta = "   Sí "
+print("[" + respuesta.strip() + "]")
+print(respuesta.strip().lower() == "sí")
+```
+```salida
+[Sí]
+True
+```
+
+Los métodos se pueden encadenar: se ejecutan de izquierda a derecha.
+
+### Reemplazar y contar
+
+```python
+nota = "Sale el lunes. El lunes llueve."
+print(nota.replace("lunes", "martes"))
+print(nota.count("lunes"))
+```
+```salida
+Sale el martes. El martes llueve.
+2
+```
+
+### Preguntar
+
+```python
+archivo = "mapa.png"
+print(archivo.startswith("mapa"))
+print(archivo.endswith(".jpg"))
+print("2031".isdigit())
+```
+```salida
+True
+False
+True
+```
+
+`isdigit` dice si todo son cifras. Sirve para revisar un dato antes de usar `int` y evitar un error.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+pueblo = "salento"
+pueblo.upper()
+print(pueblo)
+'''
+comprobar = true
+opciones = ["salento", "SALENTO", "Salento", "Un error"]
+correcta = 0
+explica = "`upper` entrega un texto nuevo, pero nadie lo guardó. Faltó escribir `pueblo = pueblo.upper()`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+clave = " A-7-B "
+print(clave.strip().replace("-", ""))
+'''
+respuesta = "A7B"
+explica = "Primero quita los espacios de los bordes. Después cambia cada guion por nada."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres aceptar `Sí`, `SÍ` y `sí` como la misma respuesta. ¿Qué haces antes de comparar?"
+opciones = [
+  "Pasar la respuesta a minúsculas con `lower()`",
+  "Convertirla con `str()`",
+  "Contar sus letras con `len()`",
+  "Usar tres variables",
+]
+correcta = 0
+explica = "En minúsculas las tres quedan iguales y basta una comparación."
+
+[lecciones.reto]
+titulo = "Respuestas con mala letra"
+enunciado = '''
+Un formulario pregunta si alguien va a la caminata, pero cada persona responde a su manera: con espacios, con mayúsculas o sin tilde.
+
+Pide la `respuesta`. Si después de limpiarla es `sí`, `si` o `s`, muestra `Va a la caminata`. Si no, `No va`.
+
+Con `  SÍ `, el resultado es:
+
+```salida
+Va a la caminata
+```
+'''
+inicial = '''
+respuesta = input()
+
+'''
+solucion = '''
+respuesta = input()
+
+limpia = respuesta.strip().lower()
+if limpia in ["sí", "si", "s"]:
+    print("Va a la caminata")
+else:
+    print("No va")
+'''
+pistas = [
+  "Encadena los dos métodos que limpian: `respuesta.strip().lower()`.",
+  "En vez de tres comparaciones con `or`, pregunta si está en una lista con las tres opciones.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "  SÍ "
+salida = "Va a la caminata"
+
+[[lecciones.reto.pruebas]]
+entrada = "Si"
+salida = "Va a la caminata"
+
+[[lecciones.reto.pruebas]]
+entrada = "s"
+salida = "Va a la caminata"
+
+[[lecciones.reto.pruebas]]
+entrada = "simón"
+salida = "No va"
+
+[[lecciones.reto.pruebas]]
+entrada = " NO"
+salida = "No va"
+
+[lecciones.extra]
+titulo = "Precios con punto"
+enunciado = '''
+El formato `:,` separa los miles con comas, pero en muchos países se usa el punto.
+
+Crea una función `pesos(valor)` que devuelva el precio con el signo `$` y puntos. El programa pide un número entero y lo muestra. Con 1250000, el resultado es:
+
+```salida
+$1.250.000
+```
+'''
+inicial = '''
+def pesos(valor):
+
+
+valor = int(input())
+print(pesos(valor))
+'''
+solucion = '''
+def pesos(valor):
+    return "$" + f"{valor:,}".replace(",", ".")
+
+
+valor = int(input())
+print(pesos(valor))
+'''
+pistas = [
+  "Primero consigue el texto con comas: `f\"{valor:,}\"`.",
+  "Ese texto tiene métodos como cualquier otro. Cambia cada `,` por un `.` con `replace`.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "1250000"
+salida = "$1.250.000"
+
+[[lecciones.extra.pruebas]]
+entrada = "800"
+salida = "$800"
+
+[[lecciones.extra.pruebas]]
+entrada = "45900"
+salida = "$45.900"
+
+[[lecciones.extra.revisiones]]
+texto = "`pesos(3000)` devuelve `$3.000`"
+codigo = "var('pesos')(3000) == '$3.000'"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "separar-y-unir"
+titulo = "Separar un texto y volver a unirlo"
+teoria = '''
+Pedir los datos uno por línea es lento. Con `split` puedes recibirlos todos juntos y separarlos:
+
+```python
+linea = "Rosa Teo Iván"
+nombres = linea.split()
+print(nombres)
+print(nombres[1])
+```
+```salida
+['Rosa', 'Teo', 'Iván']
+Teo
+```
+
+`split()` corta por los espacios y entrega una lista de textos.
+
+### Cortar por otra cosa
+
+Dile qué separa los datos:
+
+```python
+fila = "Laguna,8,fácil"
+partes = fila.split(",")
+print(partes)
+```
+```salida
+['Laguna', '8', 'fácil']
+```
+
+### Siempre son textos
+
+El `'8'` tiene comillas. Si vas a calcular, conviértelo. Con varios números, usa un bucle:
+
+```python
+numeros = []
+for parte in "12 7 15".split():
+    numeros.append(int(parte))
+print(numeros)
+print(sum(numeros))
+```
+```salida
+[12, 7, 15]
+34
+```
+
+### Unir
+
+`join` hace el camino contrario. Se escribe al revés de lo que uno espera: primero el separador y después la lista.
+
+```python
+nombres = ["Rosa", "Teo", "Iván"]
+print(", ".join(nombres))
+print(" > ".join(["Puente", "Laguna"]))
+```
+```salida
+Rosa, Teo, Iván
+Puente > Laguna
+```
+
+`join` solo une textos. Si la lista tiene números, conviértelos antes con `str`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+hora = "14:35"
+partes = hora.split(":")
+print(partes[1])
+'''
+respuesta = "35"
+explica = "`split(\":\")` da `['14', '35']`, y la posición 1 es la segunda parte."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+dias = ["lun", "mié", "vie"]
+print("-".join(dias))
+'''
+respuesta = "lun-mié-vie"
+explica = "El separador queda entre los datos, pero no al comienzo ni al final."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Después de `datos = \"5 8\".split()`, ¿qué da `datos[0] + datos[1]`?"
+opciones = ["`\"58\"`", "`13`", "`\"5 8\"`", "Un error"]
+correcta = 0
+explica = "Son textos, así que `+` los une. Para sumar hay que convertirlos con `int`."
+
+[lecciones.reto]
+titulo = "La cuenta completa"
+enunciado = '''
+Llegan varios números en **una sola línea**, separados por espacios. Muestra la suma completa, con todos sus pasos.
+
+Con `12 7 15`, el resultado es:
+
+```salida
+12 + 7 + 15 = 34
+```
+'''
+inicial = '''
+linea = input()
+
+'''
+solucion = '''
+linea = input()
+
+partes = linea.split()
+total = 0
+for parte in partes:
+    total += int(parte)
+
+print(" + ".join(partes), "=", total)
+'''
+pistas = [
+  "Separa la línea con `split()`. Te da una lista de textos.",
+  "Recorre la lista y suma cada parte convertida con `int`.",
+  "Para la primera mitad, une las mismas partes con `\" + \".join(partes)`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "12 7 15"
+salida = "12 + 7 + 15 = 34"
+
+[[lecciones.reto.pruebas]]
+entrada = "100"
+salida = "100 = 100"
+
+[[lecciones.reto.pruebas]]
+entrada = "1 2 3 4 5"
+salida = "1 + 2 + 3 + 4 + 5 = 15"
+
+[lecciones.extra]
+titulo = "Solo las iniciales"
+enunciado = '''
+Pide un nombre completo y muestra sus iniciales en mayúscula, cada una con un punto y separadas por un espacio.
+
+Con `luz elena rojas`, el resultado es:
+
+```salida
+L. E. R.
+```
+'''
+inicial = '''
+nombre = input()
+
+'''
+solucion = '''
+nombre = input()
+
+iniciales = []
+for palabra in nombre.split():
+    iniciales.append(palabra[0].upper() + ".")
+
+print(" ".join(iniciales))
+'''
+pistas = [
+  "Separa el nombre en palabras y toma la primera letra de cada una: `palabra[0]`.",
+  "Guarda cada inicial, con su punto, en una lista. Al final, únelas con `join`.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "luz elena rojas"
+salida = "L. E. R."
+
+[[lecciones.extra.pruebas]]
+entrada = "Teo Gil"
+salida = "T. G."
+
+[[lecciones.extra.pruebas]]
+entrada = "ana maría de la torre"
+salida = "A. M. D. L. T."
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "listas-de-listas"
+titulo = "Listas dentro de listas"
+teoria = '''
+Una lista puede guardar otras listas. Así se representan cosas con filas y columnas, como un tablero o una tabla:
+
+```python
+plano = [
+    [1, 0, 1],
+    [0, 0, 1],
+]
+print(plano[0])
+print(plano[0][2])
+print(len(plano), "filas")
+```
+```salida
+[1, 0, 1]
+1
+2 filas
+```
+
+`plano[0]` es la primera fila completa. `plano[0][2]` es, dentro de esa fila, la tercera columna. Siempre va primero la fila.
+
+### Recorrer todo
+
+Hace falta un bucle para las filas y otro para lo que hay en cada una:
+
+```python
+plano = [
+    [1, 0, 1],
+    [0, 0, 1],
+]
+ocupados = 0
+for fila in plano:
+    for puesto in fila:
+        if puesto == 1:
+            ocupados += 1
+print("Ocupados:", ocupados)
+```
+```salida
+Ocupados: 3
+```
+
+### Datos que van juntos
+
+También sirve para guardar varios datos de cada cosa. Al recorrerla puedes repartirlos en variables:
+
+```python
+cimas = [["Cristóbal", 5700], ["Ruiz", 5321], ["Puracé", 4646]]
+for nombre, altura in cimas:
+    if altura > 5000:
+        print(nombre, "supera los 5000 m")
+```
+```salida
+Cristóbal supera los 5000 m
+Ruiz supera los 5000 m
+```
+
+Es más cómodo que tener dos listas separadas: cada nombre viaja con su altura.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+t = [[1, 2], [3, 4], [5, 6]]
+print(t[1][0])
+'''
+respuesta = "3"
+explica = "`t[1]` es la segunda fila, `[3, 4]`. De ella se toma la posición 0."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+total = 0
+for fila in [[1, 2], [3, 4]]:
+    total += sum(fila)
+print(total)
+'''
+respuesta = "10"
+explica = "En cada vuelta `fila` es una lista completa: primero suma 3 y luego 7."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En `sala[f][c]`, ¿qué indica `f`?"
+opciones = ["La fila", "La columna", "El valor guardado", "La cantidad de filas"]
+correcta = 0
+explica = "El primer corchete elige la fila. El segundo, el puesto dentro de ella."
+
+[lecciones.reto]
+titulo = "Las carpas libres"
+enunciado = '''
+En la lista `campamento`, cada fila es una fila de carpas: `1` significa ocupada y `0`, libre.
+
+El programa pide una `fila` y un `puesto`, contando **desde 1**. Di si esa carpa está libre u ocupada, y cuántas hay libres en total. Con 2 y 1, el resultado es:
+
+```salida
+Carpa 2-1: libre
+Libres en total: 5
+```
+'''
+inicial = '''
+campamento = [
+    [1, 0, 1, 1],
+    [0, 0, 1, 0],
+    [1, 1, 1, 0],
+]
+fila = int(input())
+puesto = int(input())
+
+'''
+solucion = '''
+campamento = [
+    [1, 0, 1, 1],
+    [0, 0, 1, 0],
+    [1, 1, 1, 0],
+]
+fila = int(input())
+puesto = int(input())
+
+if campamento[fila - 1][puesto - 1] == 0:
+    estado = "libre"
+else:
+    estado = "ocupada"
+
+libres = 0
+for f in campamento:
+    libres += f.count(0)
+
+print(f"Carpa {fila}-{puesto}: {estado}")
+print("Libres en total:", libres)
+'''
+pistas = [
+  "Las posiciones empiezan en 0 y los datos en 1: resta 1 a la fila y al puesto.",
+  "Para contar las libres, recorre todas las filas. En cada una puedes usar otro bucle o `count(0)`.",
+  "No uses el nombre `fila` en el bucle: borrarías el dato que pidió el programa.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "2\n1"
+salida = "Carpa 2-1: libre\nLibres en total: 5"
+
+[[lecciones.reto.pruebas]]
+entrada = "1\n4"
+salida = "Carpa 1-4: ocupada\nLibres en total: 5"
+
+[[lecciones.reto.pruebas]]
+entrada = "3\n4"
+salida = "Carpa 3-4: libre\nLibres en total: 5"
+
+[[lecciones.reto.revisiones]]
+texto = "Recorres el campamento con un bucle"
+codigo = "usa('for') or usa('while')"
+
+# ------------------------------------------------------------------ Lección 7
+[[lecciones]]
+id = "proyecto-perfil"
+titulo = "Proyecto: el perfil de la ruta"
+teoria = '''
+Los mapas de senderismo traen un dibujo que muestra cómo sube y baja el camino: el **perfil**. Vas a dibujar uno con texto, a partir de una línea de alturas.
+
+### Dibujar de arriba hacia abajo
+
+La pantalla se escribe por filas, y la primera es la más alta. Entonces hay que empezar por el nivel mayor y bajar:
+
+```python
+for nivel in range(3, 0, -1):
+    print("Nivel", nivel)
+```
+```salida
+Nivel 3
+Nivel 2
+Nivel 1
+```
+
+### ¿Aquí hay montaña?
+
+En cada nivel se revisan todos los puntos. Si la altura de un punto llega hasta ese nivel, se pinta un `#`. Si no, un espacio.
+
+Esta es una sola fila, la del nivel 2:
+
+```python
+alturas = [1, 3, 2]
+nivel = 2
+fila = ""
+for altura in alturas:
+    if altura >= nivel:
+        fila += "#"
+    else:
+        fila += " "
+print("[" + fila + "]")
+```
+```salida
+[ ##]
+```
+
+Los corchetes solo están para que se vea el espacio. El dibujo completo sale de repetir esto en cada nivel.
+
+### Piensa en funciones
+
+Una función que recibe las alturas y un nivel, y devuelve la fila, deja el programa muy corto.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué el dibujo empieza por el nivel más alto?"
+opciones = [
+  "Porque la pantalla se escribe de arriba hacia abajo",
+  "Porque `range` solo puede bajar",
+  "Porque así se usan menos espacios",
+]
+correcta = 0
+explica = "Lo primero que se muestra queda arriba, y arriba va la cima."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+fila = ""
+for altura in [2, 5, 1, 4]:
+    if altura >= 3:
+        fila += "#"
+    else:
+        fila += "."
+print(fila)
+'''
+respuesta = ".#.#"
+explica = "Solo el 5 y el 4 llegan al nivel 3."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "La ruta tiene alturas `[1, 4, 2]`. ¿Cuántas filas tiene su dibujo?"
+opciones = ["4", "3", "7", "2"]
+correcta = 0
+explica = "Hay una fila por cada nivel, y el más alto es `max(alturas)`."
+
+[lecciones.reto]
+titulo = "Dibuja el perfil"
+enunciado = '''
+Las alturas llegan en una sola línea, separadas por espacios. Dibuja el perfil, del nivel más alto al 1, y al final muestra cuánto se **sube** en total. Las bajadas no se restan.
+
+Con `1 3 2 4`, el resultado es:
+
+```salida
+   #
+ # #
+ ###
+####
+Subida total: 4
+```
+
+Se suben 2 del primer punto al segundo, y otros 2 del tercero al cuarto.
+'''
+inicial = '''
+linea = input()
+
+# 1. Convertir la línea en una lista de números
+
+# 2. Dibujar cada nivel, de arriba hacia abajo
+
+# 3. Calcular la subida
+'''
+solucion = '''
+def dibujar_fila(alturas, nivel):
+    fila = ""
+    for altura in alturas:
+        if altura >= nivel:
+            fila += "#"
+        else:
+            fila += " "
+    return fila
+
+
+linea = input()
+
+# 1. Convertir la línea en una lista de números
+alturas = []
+for parte in linea.split():
+    alturas.append(int(parte))
+
+# 2. Dibujar cada nivel, de arriba hacia abajo
+for nivel in range(max(alturas), 0, -1):
+    print(dibujar_fila(alturas, nivel))
+
+# 3. Calcular la subida
+subida = 0
+for i in range(1, len(alturas)):
+    if alturas[i] > alturas[i - 1]:
+        subida += alturas[i] - alturas[i - 1]
+
+print("Subida total:", subida)
+'''
+pistas = [
+  "Convierte la línea en números como en la lección de `split`. Muestra la lista para comprobar.",
+  "Los niveles van de `max(alturas)` a 1: `range(max(alturas), 0, -1)`.",
+  "Para la subida, compara cada punto con el anterior y suma la diferencia solo si es positiva.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "1 3 2 4"
+salida = "   #\n # #\n ###\n####\nSubida total: 4"
+
+[[lecciones.reto.pruebas]]
+entrada = "3 2 1"
+salida = "#\n##\n###\nSubida total: 0"
+
+[[lecciones.reto.pruebas]]
+entrada = "2 5 5 1 3 4"
+salida = " ##\n ##  #\n ## ##\n### ##\n######\nSubida total: 6"

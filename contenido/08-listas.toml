@@ -1,0 +1,1200 @@
+id = "listas"
+titulo = "Listas"
+resumen = "Guarda muchos datos en una sola variable y trabaja con todos a la vez."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "crear-listas"
+titulo = "Muchos datos, un solo nombre"
+teoria = '''
+Para guardar las paradas de una ruta podrías crear `parada_1`, `parada_2`, `parada_3`… Con una **lista** basta una variable:
+
+```python
+paradas = ["Puente", "Cascada", "Laguna", "Mirador"]
+print(paradas)
+print(len(paradas))
+```
+```salida
+['Puente', 'Cascada', 'Laguna', 'Mirador']
+4
+```
+
+Los datos van entre corchetes, separados por comas. `len` dice cuántos hay. Una lista vacía se escribe `[]`.
+
+### Cada dato tiene una posición
+
+Para sacar uno, escribe su posición entre corchetes. Se cuenta desde **0**:
+
+```python
+paradas = ["Puente", "Cascada", "Laguna", "Mirador"]
+print(paradas[0])
+print(paradas[2])
+```
+```salida
+Puente
+Laguna
+```
+
+El segundo dato está en la posición 1, y el tercero, en la 2. Es el mismo conteo de `range`.
+
+### Desde el final
+
+Con números negativos se cuenta hacia atrás. `-1` es el último, sin importar cuántos haya:
+
+```python
+paradas = ["Puente", "Cascada", "Laguna", "Mirador"]
+print(paradas[-1])
+print(paradas[-2])
+```
+```salida
+Mirador
+Laguna
+```
+
+### Posiciones que no existen
+
+Si hay 4 datos, la última posición es la 3:
+
+```python error
+paradas = ["Puente", "Cascada", "Laguna", "Mirador"]
+print(paradas[4])
+```
+```error
+IndexError, línea 2: list index out of range
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+notas = [40, 35, 50]
+print(notas[1])
+'''
+respuesta = "35"
+explica = "La posición 1 es la segunda, porque la primera es la 0."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una lista tiene 10 datos. ¿Cuál es la posición del último?"
+opciones = ["9", "10", "11", "0"]
+correcta = 0
+explica = "Van de la 0 a la 9. También sirve `-1`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+n = [4, 8, 15]
+print(n[0] + n[-1])
+'''
+respuesta = "19"
+explica = "Suma el primero, 4, con el último, 15."
+
+[lecciones.reto]
+titulo = "¿Cuál es la parada?"
+enunciado = '''
+La lista `paradas` ya está creada. El programa pide un número de parada, contando **desde 1** como en un mapa. Muestra tres cosas: el nombre de esa parada, el de la última y cuántas hay.
+
+Con 2, el resultado es:
+
+```salida
+Parada 2: Cascada
+Última: Mirador
+En total: 5
+```
+'''
+inicial = '''
+paradas = ["Puente", "Cascada", "Laguna", "Cueva", "Mirador"]
+numero = int(input())
+
+'''
+solucion = '''
+paradas = ["Puente", "Cascada", "Laguna", "Cueva", "Mirador"]
+numero = int(input())
+
+print(f"Parada {numero}: {paradas[numero - 1]}")
+print("Última:", paradas[-1])
+print("En total:", len(paradas))
+'''
+pistas = [
+  "En el mapa la primera es la 1, pero en la lista es la 0. Resta 1 al número.",
+  "La última siempre está en la posición `-1`, y `len` te dice cuántas hay.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "2"
+salida = "Parada 2: Cascada\nÚltima: Mirador\nEn total: 5"
+
+[[lecciones.reto.pruebas]]
+entrada = "1"
+salida = "Parada 1: Puente\nÚltima: Mirador\nEn total: 5"
+
+[[lecciones.reto.pruebas]]
+entrada = "5"
+salida = "Parada 5: Mirador\nÚltima: Mirador\nEn total: 5"
+
+[[lecciones.reto.revisiones]]
+texto = "Usas `len` para contar las paradas"
+codigo = "llamadas('len') >= 1"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "cambiar-listas"
+titulo = "Agregar y cambiar datos"
+teoria = '''
+Una lista puede cambiar después de creada. Para reemplazar un dato, asígnale otro valor a su posición:
+
+```python
+menu = ["arepa", "caldo", "café"]
+menu[1] = "huevos"
+print(menu)
+```
+```salida
+['arepa', 'huevos', 'café']
+```
+
+### Agregar al final
+
+`append` pone un dato nuevo al final. Se escribe después de la lista, con un punto:
+
+```python
+menu = ["arepa", "café"]
+menu.append("fruta")
+print(menu)
+```
+```salida
+['arepa', 'café', 'fruta']
+```
+
+Las funciones que van después de un punto se llaman **métodos**. Este cambia la lista directamente, así que no hace falta escribir `menu =`.
+
+### Agregar en otro lugar
+
+`insert` recibe dos datos: la posición y el valor. Lo que estaba ahí se corre un puesto:
+
+```python
+menu = ["arepa", "café"]
+menu.insert(0, "jugo")
+print(menu)
+```
+```salida
+['jugo', 'arepa', 'café']
+```
+
+### Llenar una lista desde cero
+
+Es lo más común: empieza vacía y agrega un dato en cada vuelta de un bucle.
+
+```python
+nombres = []
+for i in range(3):
+    nombres.append(input())
+print(nombres)
+```
+```entrada
+Rosa
+Teo
+Iván
+```
+```salida
+Rosa
+Teo
+Iván
+['Rosa', 'Teo', 'Iván']
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+n = [1, 2, 3]
+n[0] = 9
+n.append(4)
+print(n)
+'''
+respuesta = "[9, 2, 3, 4]"
+explica = "El 9 reemplaza al 1, y el 4 entra al final."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo pones `\"sal\"` de primera en la lista `mercado`, sin perder nada?"
+opciones = [
+  '`mercado.insert(0, "sal")`',
+  '`mercado[0] = "sal"`',
+  '`mercado.append("sal")`',
+  '`mercado.insert("sal", 0)`',
+]
+correcta = 0
+explica = "`insert` corre los demás. Con `mercado[0] = ...` borrarías el que estaba de primero."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena las líneas para que el programa muestre `[0, 1, 2]`."
+lineas = ["lista = []", "for i in range(3):", "    lista.append(i)", "print(lista)"]
+salida = "[0, 1, 2]"
+explica = "La lista vacía se crea antes del bucle. Si estuviera adentro, se vaciaría en cada vuelta."
+
+[lecciones.reto]
+titulo = "La lista del mercado"
+enunciado = '''
+El primer dato dice cuántos productos vienen. Después llega cada uno en su línea. Guárdalos en una lista, en el mismo orden.
+
+Antes de mostrarla, pon `agua` de primera: nunca puede faltar. Muestra la lista y cuántas cosas tiene.
+
+Con 3 productos, `arroz`, `panela` y `queso`, el resultado es:
+
+```salida
+['agua', 'arroz', 'panela', 'queso']
+4 cosas
+```
+'''
+inicial = '''
+cantidad = int(input())
+
+'''
+solucion = '''
+cantidad = int(input())
+
+mercado = []
+for i in range(cantidad):
+    producto = input()
+    mercado.append(producto)
+
+mercado.insert(0, "agua")
+print(mercado)
+print(len(mercado), "cosas")
+'''
+pistas = [
+  "Empieza con una lista vacía, antes del bucle.",
+  "En cada vuelta, pide un producto y agrégalo con `append`.",
+  "Al final, `insert(0, \"agua\")` la pone de primera.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "3\narroz\npanela\nqueso"
+salida = "['agua', 'arroz', 'panela', 'queso']\n4 cosas"
+
+[[lecciones.reto.pruebas]]
+entrada = "1\npan"
+salida = "['agua', 'pan']\n2 cosas"
+
+[[lecciones.reto.pruebas]]
+entrada = "4\nleche\nyuca\nmora\nsal"
+salida = "['agua', 'leche', 'yuca', 'mora', 'sal']\n5 cosas"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "quitar-de-listas"
+titulo = "Buscar y quitar datos"
+teoria = '''
+### ¿Está o no está?
+
+`in` pregunta si un dato está en la lista. Responde `True` o `False`:
+
+```python
+equipaje = ["carpa", "linterna", "cobija"]
+print("linterna" in equipaje)
+print("brújula" in equipaje)
+print("brújula" not in equipaje)
+```
+```salida
+True
+False
+True
+```
+
+### Quitar por posición
+
+`pop` saca un dato y además te lo entrega. Sin nada entre los paréntesis, saca el último:
+
+```python
+equipaje = ["carpa", "linterna", "cobija"]
+ultimo = equipaje.pop()
+primero = equipaje.pop(0)
+print(ultimo, primero)
+print(equipaje)
+```
+```salida
+cobija carpa
+['linterna']
+```
+
+### Quitar por valor
+
+`remove` busca un dato y lo quita. Si está repetido, solo quita el primero:
+
+```python
+equipaje = ["pan", "carpa", "pan"]
+equipaje.remove("pan")
+print(equipaje)
+```
+```salida
+['carpa', 'pan']
+```
+
+Si el dato no está, el programa falla:
+
+```python error
+equipaje = ["carpa", "cobija"]
+equipaje.remove("linterna")
+```
+```error
+ValueError, línea 2: list.remove(x): x not in list
+```
+
+Por eso conviene preguntar antes con `in`:
+
+```python
+equipaje = ["carpa", "cobija"]
+if "linterna" in equipaje:
+    equipaje.remove("linterna")
+else:
+    print("No la llevas.")
+```
+```salida
+No la llevas.
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+n = [5, 6, 7, 8]
+n.pop(1)
+print(n)
+'''
+respuesta = "[5, 7, 8]"
+explica = "`pop(1)` saca el de la posición 1, que es el 6."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿En qué se diferencian `pop(2)` y `remove(2)`?"
+opciones = [
+  "`pop` usa la posición 2 y `remove` busca el valor 2",
+  "`remove` usa la posición 2 y `pop` busca el valor 2",
+  "`pop` quita dos datos y `remove`, uno",
+  "En nada",
+]
+correcta = 0
+explica = "Uno pregunta «¿dónde?» y el otro «¿cuál?»."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+fila = ["Ana", "Leo", "Paz"]
+turno = fila.pop(0)
+print(turno, len(fila))
+'''
+respuesta = "Ana 2"
+explica = "`pop` entrega el dato que saca. En la fila quedan dos."
+
+[lecciones.reto]
+titulo = "La mochila pesa mucho"
+enunciado = '''
+Hay que sacar cosas de la mochila. El programa pide nombres de objetos hasta que alguien escribe `listo`.
+
+Si el objeto está en la lista, sácalo y dilo. Si no, avisa. Al final, muestra lo que queda.
+
+Con `libro`, `radio` y `listo`, el resultado es:
+
+```salida
+Sacaste libro
+No llevas radio
+Quedan: ['carpa', 'cobija', 'olla']
+```
+'''
+inicial = '''
+mochila = ["carpa", "libro", "cobija", "olla"]
+
+'''
+solucion = '''
+mochila = ["carpa", "libro", "cobija", "olla"]
+
+while True:
+    objeto = input()
+    if objeto == "listo":
+        break
+    if objeto in mochila:
+        mochila.remove(objeto)
+        print("Sacaste", objeto)
+    else:
+        print("No llevas", objeto)
+
+print("Quedan:", mochila)
+'''
+pistas = [
+  "Usa `while True:` y sal con `break` cuando escriban `listo`.",
+  "Antes de quitar algo, pregunta si está: `if objeto in mochila:`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "libro\nradio\nlisto"
+salida = "Sacaste libro\nNo llevas radio\nQuedan: ['carpa', 'cobija', 'olla']"
+
+[[lecciones.reto.pruebas]]
+entrada = "olla\nolla\ncarpa\nlisto"
+salida = "Sacaste olla\nNo llevas olla\nSacaste carpa\nQuedan: ['libro', 'cobija']"
+
+[[lecciones.reto.pruebas]]
+entrada = "listo"
+salida = "Quedan: ['carpa', 'libro', 'cobija', 'olla']"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "recorrer-listas"
+titulo = "Pasar por todos los datos"
+teoria = '''
+`for` no solo trabaja con `range`. También recorre una lista, dato por dato:
+
+```python
+rutas = ["Laguna", "Cañón", "Nevado"]
+for ruta in rutas:
+    print("Hoy vamos a:", ruta)
+```
+```salida
+Hoy vamos a: Laguna
+Hoy vamos a: Cañón
+Hoy vamos a: Nevado
+```
+
+En cada vuelta, `ruta` toma el siguiente valor. No hay posiciones ni cuentas que hacer. Un truco para los nombres: la lista en plural y cada dato en singular.
+
+### Combinarlo con lo que ya sabes
+
+Todo lo que hacías con `range` sirve igual: sumar, contar, preguntar.
+
+```python
+precios = [12000, 4500, 30000, 8000]
+caros = 0
+for precio in precios:
+    if precio > 10000:
+        caros += 1
+print("Más de 10000:", caros)
+```
+```salida
+Más de 10000: 2
+```
+
+### Crear una lista a partir de otra
+
+Empieza con una lista vacía y agrega solo lo que te interesa:
+
+```python
+km = [4, 12, 7, 20]
+largas = []
+for distancia in km:
+    if distancia >= 10:
+        largas.append(distancia)
+print(largas)
+```
+```salida
+[12, 20]
+```
+
+La lista original no cambia.
+
+### Un cuidado
+
+No agregues ni quites datos de una lista mientras la recorres: Python se puede saltar algunos. Es más seguro crear una nueva.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+total = 0
+for n in [10, 20, 5]:
+    total += n
+print(total)
+'''
+respuesta = "35"
+explica = "`n` toma los valores de la lista, no las posiciones: 10 + 20 + 5."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En `for ave in aves:`, ¿qué es `ave`?"
+opciones = [
+  "El dato que toca en cada vuelta",
+  "La posición del dato",
+  "La lista completa",
+  "Una palabra especial de Python",
+]
+correcta = 0
+explica = "El nombre lo eliges tú. En cada vuelta guarda un dato distinto de la lista."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena las líneas para que quede una lista con el doble de cada número. El programa muestra `[4, 10]`."
+lineas = [
+  "dobles = []",
+  "for n in [2, 5]:",
+  "    dobles.append(n * 2)",
+  "print(dobles)",
+]
+salida = "[4, 10]"
+explica = "La lista nueva empieza vacía y crece dentro del bucle."
+
+[lecciones.reto]
+titulo = "Separar las rutas largas"
+enunciado = '''
+El programa ya lee los kilómetros de varias rutas y los guarda en la lista `rutas`. Recórrela y reparte los datos en dos listas: las `cortas`, de **menos de 10** km, y las `largas`.
+
+Con 5 rutas de 4, 15, 10, 9 y 22, el resultado es:
+
+```salida
+Cortas: [4, 9]
+Largas: [15, 10, 22]
+```
+'''
+inicial = '''
+cantidad = int(input())
+rutas = []
+for i in range(cantidad):
+    rutas.append(int(input()))
+
+'''
+solucion = '''
+cantidad = int(input())
+rutas = []
+for i in range(cantidad):
+    rutas.append(int(input()))
+
+cortas = []
+largas = []
+for ruta in rutas:
+    if ruta < 10:
+        cortas.append(ruta)
+    else:
+        largas.append(ruta)
+
+print("Cortas:", cortas)
+print("Largas:", largas)
+'''
+pistas = [
+  "Crea las dos listas vacías antes de recorrer `rutas`.",
+  "En cada vuelta, un `if` con `else` decide a cuál de las dos va.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "5\n4\n15\n10\n9\n22"
+salida = "Cortas: [4, 9]\nLargas: [15, 10, 22]"
+
+[[lecciones.reto.pruebas]]
+entrada = "2\n3\n5"
+salida = "Cortas: [3, 5]\nLargas: []"
+
+[[lecciones.reto.pruebas]]
+entrada = "3\n30\n8\n30"
+salida = "Cortas: [8]\nLargas: [30, 30]"
+
+[lecciones.extra]
+titulo = "Sin repetir"
+enunciado = '''
+En el libro de visitas hay nombres repetidos. Crea una lista que tenga cada nombre una sola vez, en el orden en que apareció.
+
+El programa ya lee los nombres. Con `Rosa`, `Teo`, `Rosa`, `Iván` y `Teo`, el resultado es:
+
+```salida
+['Rosa', 'Teo', 'Iván']
+Personas: 3
+```
+'''
+inicial = '''
+cantidad = int(input())
+visitas = []
+for i in range(cantidad):
+    visitas.append(input())
+
+'''
+solucion = '''
+cantidad = int(input())
+visitas = []
+for i in range(cantidad):
+    visitas.append(input())
+
+personas = []
+for nombre in visitas:
+    if nombre not in personas:
+        personas.append(nombre)
+
+print(personas)
+print("Personas:", len(personas))
+'''
+pistas = [
+  "Recorre las visitas y ve llenando una lista nueva.",
+  "Agrega un nombre solo si **todavía no está** en la lista nueva: `not in`.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "5\nRosa\nTeo\nRosa\nIván\nTeo"
+salida = "['Rosa', 'Teo', 'Iván']\nPersonas: 3"
+
+[[lecciones.extra.pruebas]]
+entrada = "3\nLuz\nLuz\nLuz"
+salida = "['Luz']\nPersonas: 1"
+
+[[lecciones.extra.pruebas]]
+entrada = "2\nMarta\nAndrés"
+salida = "['Marta', 'Andrés']\nPersonas: 2"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "resumir-listas"
+titulo = "Resumir y ordenar"
+teoria = '''
+Sumar o buscar el mayor es tan común que Python ya trae funciones para hacerlo:
+
+```python
+temperaturas = [12, 9, 15, 8]
+print(sum(temperaturas))
+print(min(temperaturas), max(temperaturas))
+print(sum(temperaturas) / len(temperaturas))
+```
+```salida
+44
+8 15
+11.0
+```
+
+`sum` suma, `min` da el menor y `max`, el mayor. El promedio sale de combinar `sum` y `len`.
+
+### Ordenar
+
+`sorted` entrega una lista **nueva**, de menor a mayor. La original queda igual:
+
+```python
+tiempos = [52, 47, 60]
+print(sorted(tiempos))
+print(sorted(tiempos, reverse=True))
+print(tiempos)
+```
+```salida
+[47, 52, 60]
+[60, 52, 47]
+[52, 47, 60]
+```
+
+Con textos ordena alfabéticamente, aunque pone las mayúsculas antes que las minúsculas y las letras con tilde al final.
+
+### sort cambia la lista
+
+El método `sort` hace lo mismo, pero sobre la propia lista. No entrega nada, y ahí está la trampa:
+
+```python
+tiempos = [52, 47, 60]
+tiempos.sort()
+print(tiempos)
+
+otros = [3, 1, 2]
+otros = otros.sort()
+print(otros)
+```
+```salida
+[47, 52, 60]
+None
+```
+
+Escribe `lista.sort()` solo, o usa `lista = sorted(lista)`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+n = [7, 2, 9]
+print(max(n) - min(n))
+'''
+respuesta = "7"
+explica = "El mayor es 9 y el menor, 2."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+letras = ["c", "a", "b"]
+sorted(letras)
+print(letras)
+'''
+comprobar = true
+opciones = ["['c', 'a', 'b']", "['a', 'b', 'c']", "None", "Un error"]
+correcta = 0
+explica = "`sorted` entrega una lista nueva, pero nadie la guardó. `letras` sigue igual."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+n = [30, 10, 20]
+n.sort()
+print(n[0], n[-1])
+'''
+respuesta = "10 30"
+explica = "Una vez ordenada, el menor queda de primero y el mayor, de último."
+
+[lecciones.reto]
+titulo = "Una semana en el páramo"
+enunciado = '''
+El programa ya lee las temperaturas de varios días en la lista `temperaturas`. Muestra un resumen: la menor, la mayor, el promedio con un decimal y todas en orden, de la más alta a la más baja.
+
+Con 4 días de 8, 3, 11 y 6, el resultado es:
+
+```salida
+Mínima: 3
+Máxima: 11
+Promedio: 7.0
+En orden: [11, 8, 6, 3]
+```
+'''
+inicial = '''
+dias = int(input())
+temperaturas = []
+for i in range(dias):
+    temperaturas.append(int(input()))
+
+'''
+solucion = '''
+dias = int(input())
+temperaturas = []
+for i in range(dias):
+    temperaturas.append(int(input()))
+
+promedio = sum(temperaturas) / len(temperaturas)
+
+print("Mínima:", min(temperaturas))
+print("Máxima:", max(temperaturas))
+print(f"Promedio: {promedio:.1f}")
+print("En orden:", sorted(temperaturas, reverse=True))
+'''
+pistas = [
+  "Las tres primeras líneas salen de `min`, `max`, `sum` y `len`.",
+  "Para ordenar de mayor a menor: `sorted(temperaturas, reverse=True)`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "4\n8\n3\n11\n6"
+salida = "Mínima: 3\nMáxima: 11\nPromedio: 7.0\nEn orden: [11, 8, 6, 3]"
+
+[[lecciones.reto.pruebas]]
+entrada = "3\n-2\n0\n4"
+salida = "Mínima: -2\nMáxima: 4\nPromedio: 0.7\nEn orden: [4, 0, -2]"
+
+[[lecciones.reto.pruebas]]
+entrada = "1\n10"
+salida = "Mínima: 10\nMáxima: 10\nPromedio: 10.0\nEn orden: [10]"
+
+[lecciones.extra]
+titulo = "La nota del jurado"
+enunciado = '''
+En un concurso de cometas, cada jurado pone una nota de 0 a 10. Para ser justos, se quitan **la más alta y la más baja** y se promedian las demás.
+
+El programa ya lee las notas. Con 5 notas de 7, 10, 8, 3 y 9, quedan 7, 8 y 9:
+
+```salida
+Nota final: 8.00
+```
+
+Si una nota se repite, quita solo una de ellas. Siempre hay 3 notas o más.
+'''
+inicial = '''
+cantidad = int(input())
+notas = []
+for i in range(cantidad):
+    notas.append(int(input()))
+
+'''
+solucion = '''
+cantidad = int(input())
+notas = []
+for i in range(cantidad):
+    notas.append(int(input()))
+
+notas.remove(max(notas))
+notas.remove(min(notas))
+print(f"Nota final: {sum(notas) / len(notas):.2f}")
+'''
+pistas = [
+  "`max(notas)` te da la más alta, y `remove` la quita. Haz lo mismo con la más baja.",
+  "Otra forma: ordena la lista y saca el primero y el último con `pop`.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "5\n7\n10\n8\n3\n9"
+salida = "Nota final: 8.00"
+
+[[lecciones.extra.pruebas]]
+entrada = "4\n10\n10\n9\n6"
+salida = "Nota final: 9.50"
+
+[[lecciones.extra.pruebas]]
+entrada = "3\n5\n5\n5"
+salida = "Nota final: 5.00"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "posicion-y-dato"
+titulo = "La posición y el dato a la vez"
+teoria = '''
+A veces necesitas el dato **y** su puesto. `enumerate` te da los dos en cada vuelta:
+
+```python
+llegada = ["Iván", "Rosa", "Teo"]
+for i, nombre in enumerate(llegada):
+    print(i, nombre)
+```
+```salida
+0 Iván
+1 Rosa
+2 Teo
+```
+
+Después del `for` van dos variables: la primera recibe la posición y la segunda, el dato. Si prefieres empezar en 1, dilo con `start`:
+
+```python
+llegada = ["Iván", "Rosa", "Teo"]
+for puesto, nombre in enumerate(llegada, start=1):
+    print(f"{puesto}. {nombre}")
+```
+```salida
+1. Iván
+2. Rosa
+3. Teo
+```
+
+### Dos listas que van juntas
+
+Si dos listas guardan datos de las mismas personas, en el mismo orden, la posición las une:
+
+```python
+nombres = ["Iván", "Rosa"]
+tiempos = [47, 52]
+for i in range(len(nombres)):
+    print(nombres[i], "tardó", tiempos[i], "minutos")
+```
+```salida
+Iván tardó 47 minutos
+Rosa tardó 52 minutos
+```
+
+### Cambiar los datos de una lista
+
+`for precio in precios` te da una copia del número: si la cambias, la lista no se entera. Para modificarla, usa la posición:
+
+```python
+precios = [1000, 2000]
+for i in range(len(precios)):
+    precios[i] += 500
+print(precios)
+```
+```salida
+[1500, 2500]
+```
+
+### Encontrar una posición
+
+`index` dice dónde está un dato. Si no está, da un `ValueError`.
+
+```python
+nombres = ["Iván", "Rosa", "Teo"]
+print(nombres.index("Teo"))
+```
+```salida
+2
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+letras = ["x", "y", "z"]
+for i, letra in enumerate(letras):
+    if letra == "z":
+        print(i)
+'''
+respuesta = "2"
+explica = "`enumerate` empieza en 0, así que la tercera letra tiene la posición 2."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+n = [1, 2, 3]
+for x in n:
+    x = x * 10
+print(n)
+'''
+comprobar = true
+opciones = ["[1, 2, 3]", "[10, 20, 30]", "[1, 2, 30]", "Un error"]
+correcta = 0
+explica = "`x` es una variable aparte. Para cambiar la lista habría que escribir en `n[i]`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Tienes las listas `aves` y `cantidades`, en el mismo orden. ¿Cómo sabes la cantidad de la primera ave?"
+opciones = ["`cantidades[0]`", "`cantidades[aves]`", "`aves[0].cantidades`", "`cantidades[1]`"]
+correcta = 0
+explica = "La misma posición en las dos listas se refiere a la misma ave."
+
+[lecciones.reto]
+titulo = "Resultados de la carrera"
+enunciado = '''
+El programa ya lee dos listas que van juntas: los `nombres` y los `tiempos` en minutos. Muéstralos numerados desde 1 y, al final, di quién tardó **menos**.
+
+Con `Rosa` 52, `Iván` 47 y `Teo` 60, el resultado es:
+
+```salida
+1. Rosa: 52 min
+2. Iván: 47 min
+3. Teo: 60 min
+Menor tiempo: Iván
+```
+
+No hay empates.
+'''
+inicial = '''
+cantidad = int(input())
+nombres = []
+tiempos = []
+for i in range(cantidad):
+    nombres.append(input())
+    tiempos.append(int(input()))
+
+'''
+solucion = '''
+cantidad = int(input())
+nombres = []
+tiempos = []
+for i in range(cantidad):
+    nombres.append(input())
+    tiempos.append(int(input()))
+
+for i in range(cantidad):
+    print(f"{i + 1}. {nombres[i]}: {tiempos[i]} min")
+
+mejor = tiempos.index(min(tiempos))
+print("Menor tiempo:", nombres[mejor])
+'''
+pistas = [
+  "Recorre las posiciones con `range(cantidad)` y usa `nombres[i]` y `tiempos[i]`.",
+  "El menor tiempo es `min(tiempos)`, y su posición, `tiempos.index(...)`.",
+  "Esa misma posición, en la lista de nombres, dice de quién es.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "3\nRosa\n52\nIván\n47\nTeo\n60"
+salida = "1. Rosa: 52 min\n2. Iván: 47 min\n3. Teo: 60 min\nMenor tiempo: Iván"
+
+[[lecciones.reto.pruebas]]
+entrada = "2\nMarta\n39\nTomás\n41"
+salida = "1. Marta: 39 min\n2. Tomás: 41 min\nMenor tiempo: Marta"
+
+[[lecciones.reto.pruebas]]
+entrada = "4\nLuz\n70\nTeo\n68\nIván\n66\nAna\n65"
+salida = "1. Luz: 70 min\n2. Teo: 68 min\n3. Iván: 66 min\n4. Ana: 65 min\nMenor tiempo: Ana"
+
+[lecciones.extra]
+titulo = "Subidas y bajadas"
+enunciado = '''
+El programa ya lee la altura de cada punto de una ruta. Compara cada punto con el **anterior** y cuenta cuántas veces se sube y cuántas se baja. Si la altura es igual, no cuenta.
+
+Con 6 puntos de 100, 250, 200, 200, 400 y 500, el resultado es:
+
+```salida
+Subidas: 3
+Bajadas: 1
+```
+'''
+inicial = '''
+cantidad = int(input())
+alturas = []
+for i in range(cantidad):
+    alturas.append(int(input()))
+
+'''
+solucion = '''
+cantidad = int(input())
+alturas = []
+for i in range(cantidad):
+    alturas.append(int(input()))
+
+subidas = 0
+bajadas = 0
+for i in range(1, len(alturas)):
+    if alturas[i] > alturas[i - 1]:
+        subidas += 1
+    elif alturas[i] < alturas[i - 1]:
+        bajadas += 1
+
+print("Subidas:", subidas)
+print("Bajadas:", bajadas)
+'''
+pistas = [
+  "El primer punto no tiene anterior: empieza en la posición 1, con `range(1, len(alturas))`.",
+  "El punto actual es `alturas[i]` y el anterior, `alturas[i - 1]`.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "6\n100\n250\n200\n200\n400\n500"
+salida = "Subidas: 3\nBajadas: 1"
+
+[[lecciones.extra.pruebas]]
+entrada = "1\n800"
+salida = "Subidas: 0\nBajadas: 0"
+
+[[lecciones.extra.pruebas]]
+entrada = "4\n900\n700\n500\n600"
+salida = "Subidas: 1\nBajadas: 2"
+
+# ------------------------------------------------------------------ Lección 7
+[[lecciones]]
+id = "proyecto-aves"
+titulo = "Proyecto: la libreta de aves"
+teoria = '''
+Un grupo anota cada ave que ve en la reserva. Al final del día quiere un resumen: qué especies vio, cuántas veces cada una y cuál fue la más común.
+
+### Contar repeticiones
+
+`count` dice cuántas veces aparece un dato en una lista:
+
+```python
+anotadas = ["tucán", "colibrí", "tucán"]
+print(anotadas.count("tucán"))
+print(anotadas.count("cóndor"))
+```
+```salida
+2
+0
+```
+
+### Dos listas para dos preguntas
+
+La lista con todo lo anotado responde «¿cuántas?». Pero para recorrer cada especie **una sola vez** necesitas otra, sin repetidas:
+
+```python
+anotadas = ["tucán", "colibrí", "tucán"]
+especies = []
+for ave in anotadas:
+    if ave not in especies:
+        especies.append(ave)
+
+for especie in especies:
+    print(especie, anotadas.count(especie))
+```
+```salida
+tucán 2
+colibrí 1
+```
+
+### El mayor, paso a paso
+
+Para encontrar la más vista, recuerda la mejor que llevas hasta el momento y cámbiala solo si aparece una que la supere. Es la misma idea que usaste para encontrar el día más largo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+n = [3, 1, 3, 3, 2]
+print(n.count(3), len(n))
+'''
+respuesta = "3 5"
+explica = "El 3 aparece tres veces y la lista tiene cinco datos."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Si recorres la lista completa y muestras `anotadas.count(ave)` en cada vuelta, ¿qué problema aparece?"
+opciones = [
+  "Las aves repetidas salen varias veces en el resumen",
+  "`count` siempre da 1",
+  "La lista se va vaciando",
+  "Python muestra un error",
+]
+correcta = 0
+explica = "Un ave anotada tres veces pasaría tres veces por el bucle. Por eso hace falta la lista sin repetidas."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena las líneas para encontrar el número más grande de la lista. El programa muestra 9."
+lineas = [
+  "mayor = 0",
+  "for n in [4, 9, 6]:",
+  "    if n > mayor:",
+  "        mayor = n",
+  "print(mayor)",
+]
+salida = "9"
+explica = "`mayor` guarda el mejor hasta el momento y solo cambia cuando llega uno más grande."
+
+[lecciones.reto]
+titulo = "El resumen del día"
+enunciado = '''
+El programa recibe un ave por línea hasta que alguien escribe `fin`. Muestra cada especie una vez, en el orden en que apareció, con la cantidad de veces que se vio. Después, el total y la más vista.
+
+Con `colibrí`, `tucán`, `colibrí`, `barranquero`, `colibrí`, `tucán` y `fin`, el resultado es:
+
+```salida
+colibrí: 3
+tucán: 2
+barranquero: 1
+Total: 6
+Más vista: colibrí
+```
+
+Si hay empate, vale la que apareció primero. Siempre hay al menos un ave.
+'''
+inicial = '''
+# 1. Leer las aves hasta "fin"
+
+# 2. Hacer la lista de especies, sin repetir
+
+# 3. Mostrar el resumen
+'''
+solucion = '''
+# 1. Leer las aves hasta "fin"
+anotadas = []
+while True:
+    ave = input()
+    if ave == "fin":
+        break
+    anotadas.append(ave)
+
+# 2. Hacer la lista de especies, sin repetir
+especies = []
+for ave in anotadas:
+    if ave not in especies:
+        especies.append(ave)
+
+# 3. Mostrar el resumen
+mayor = 0
+mas_vista = ""
+for especie in especies:
+    veces = anotadas.count(especie)
+    print(f"{especie}: {veces}")
+    if veces > mayor:
+        mayor = veces
+        mas_vista = especie
+
+print("Total:", len(anotadas))
+print("Más vista:", mas_vista)
+'''
+pistas = [
+  "Hazlo por partes. Primero lee todo en una lista y muéstrala para comprobar.",
+  "Luego crea la lista sin repetidas con `not in`.",
+  "En el último bucle, cuenta con `anotadas.count(especie)`, muestra y compara con el mayor que llevas.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "colibrí\ntucán\ncolibrí\nbarranquero\ncolibrí\ntucán\nfin"
+salida = "colibrí: 3\ntucán: 2\nbarranquero: 1\nTotal: 6\nMás vista: colibrí"
+
+[[lecciones.reto.pruebas]]
+entrada = "cóndor\nfin"
+salida = "cóndor: 1\nTotal: 1\nMás vista: cóndor"
+
+[[lecciones.reto.pruebas]]
+entrada = "mirla\ngarza\ngarza\nmirla\nbúho\nfin"
+salida = "mirla: 2\ngarza: 2\nbúho: 1\nTotal: 5\nMás vista: mirla"
