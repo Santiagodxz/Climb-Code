@@ -1,13 +1,43 @@
 // Inicio: la ruta con todas las lecciones.
 import { h, icono } from '../formato.js';
 import * as estado from '../estado.js';
-import { capitulos, actual, estaAbierta, todas } from '../datos.js';
+import { partes, actual, estaAbierta, todas } from '../datos.js';
 import { escena, terreno, huellasDeRuta } from '../montana.js';
 
 const ALTO = 270;
 
 export function vistaMapa() {
-  return { titulo: 'Ruta', contenido: [portada(), ...capitulos.map(capitulo)] };
+  return { titulo: 'Ruta', contenido: [portada(), curso()] };
+}
+
+// La parte que se eligió a mano. Se olvida al avanzar de lección, para mostrar otra vez la que toca.
+let elegida = null;
+
+/** Los capítulos de una parte, y arriba cómo pasar a otra. */
+function curso() {
+  const caja = h('div.curso');
+  const sigue = actual();
+  const visible = () => (elegida?.en === sigue ? elegida.parte : sigue?.capitulo.parte ?? partes.at(-1));
+
+  function pintar(foco) {
+    const activa = visible();
+    caja.replaceChildren(
+      h('nav.partes', { 'aria-label': 'Partes del curso' }, partes.map((parte) => {
+        const lecciones = parte.capitulos.flatMap((c) => c.lecciones);
+        const hechas = lecciones.filter((l) => estado.estaHecha(l.id)).length;
+        return h('button.parte', {
+          type: 'button', 'aria-pressed': String(parte === activa),
+          onclick: () => { elegida = { parte, en: sigue }; pintar(true); },
+        },
+        h('span.parte-titulo', null, parte.titulo),
+        h('span.parte-resumen', null, parte.resumen),
+        h('span.parte-avance', null, `${hechas} de ${lecciones.length} lecciones`));
+      })),
+      ...activa.capitulos.map(capitulo));
+    if (foco) caja.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+  }
+  pintar();
+  return caja;
 }
 
 function portada() {

@@ -822,7 +822,7 @@ salida = "1. Iván (80 min)"
 id = "ultimo-tramo"
 titulo = "Último tramo: tu guía de rutas"
 teoria = '''
-Queda un programa. Es el más largo del curso y usa casi todo: una lista de listas, un bucle que lee órdenes, funciones, textos y decisiones.
+Queda un programa. Es el más largo de esta parte y usa casi todo: una lista de listas, un bucle que lee órdenes, funciones, textos y decisiones.
 
 ### Un programa que conversa
 
@@ -852,9 +852,9 @@ No lo escribas completo. Sigue este orden y ejecuta después de cada capa:
 
 ### ¿Y después?
 
-Con lo que ya sabes puedes escribir programas útiles. Lo siguiente en Python son los **diccionarios**, que guardan datos por nombre y no por posición, los **archivos**, para que la información no se pierda al cerrar, y los **módulos**, que son código que otras personas ya escribieron.
+Con lo que ya sabes puedes escribir programas útiles. La mejor forma de afianzarlo es hacer uno que tú necesites. Piensa en uno pequeño.
 
-La mejor forma de seguir es hacer un programa que tú necesites. Piensa en uno pequeño.
+Luego te espera la segunda parte, **Datos y herramientas**: diccionarios, que guardan datos por nombre y no por posición; módulos, que son código que otras personas ya escribieron; y archivos, para que la información no se pierda al cerrar.
 '''
 
 [[lecciones.preguntas]]

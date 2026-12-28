@@ -1,5 +1,5 @@
 // Preguntas de los cuestionarios y del repaso.
-import { h, icono, enLinea, codigoPintado, mezclar } from './formato.js';
+import { h, icono, enLinea, codigoPintado, archivo, mezclar } from './formato.js';
 
 /**
  * Hace las preguntas una por una. Las que se fallan vuelven al final hasta
@@ -60,6 +60,7 @@ function tarjeta(pregunta, { alResponder, alSeguir, ultima }) {
   });
   return h('section.pregunta', null,
     h('p.pregunta-enunciado', { tabindex: '-1' }, enLinea(pregunta.enunciado)),
+    Object.entries(pregunta.archivos ?? {}).map(([nombre, texto]) => archivo(nombre, texto)),
     pregunta.codigo && codigoPintado(pregunta.codigo.trimEnd()),
     cuerpo,
     pie);

@@ -1,0 +1,1318 @@
+id = "diccionarios"
+titulo = "Diccionarios"
+resumen = "Guarda cada dato con un nombre y encuéntralo sin buscar en una lista."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "crear-diccionarios"
+titulo = "Datos que se buscan por nombre"
+teoria = '''
+Con una lista tienes que saber en qué **posición** está cada cosa. Con un **diccionario** la buscas por su nombre, como en un directorio telefónico:
+
+```python
+alturas = {"Laguna": 3100, "Mirador": 3650, "Nevado": 5215}
+print(alturas["Mirador"])
+print(len(alturas))
+```
+```salida
+3650
+3
+```
+
+Va entre llaves `{}`. Cada dato es una pareja: la **clave**, dos puntos y el **valor**. Las parejas se separan con comas.
+
+Para leer un valor, escribe su clave entre corchetes. No importa en qué orden estén.
+
+### Una ficha
+
+Un diccionario también sirve para describir **una sola cosa** con varios datos. Cada valor puede ser de un tipo distinto:
+
+```python
+refugio = {
+    "nombre": "El Frailejón",
+    "camas": 12,
+    "abierto": True,
+}
+print(refugio["nombre"], "tiene", refugio["camas"], "camas")
+```
+```salida
+El Frailejón tiene 12 camas
+```
+
+Cuando hay muchas parejas, se escribe una por línea. La coma del final es opcional.
+
+Dentro de un texto con `f` funciona igual: `f"{refugio['camas']} camas"`. Usa comillas simples adentro si afuera hay dobles.
+
+### Si la clave no existe
+
+Python no adivina. La clave tiene que estar escrita exactamente igual, con mayúsculas y tildes:
+
+```python error
+alturas = {"Laguna": 3100, "Mirador": 3650}
+print(alturas["laguna"])
+```
+```error
+KeyError, línea 2: 'laguna'
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+precios = {"café": 2500, "pan": 800, "jugo": 4000}
+print(precios["pan"])
+'''
+respuesta = "800"
+explica = "`\"pan\"` es la clave y 800, su valor."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál de estos datos conviene guardar en un diccionario?"
+opciones = [
+  "El teléfono de cada persona del grupo",
+  "Los pasos de una receta, en orden",
+  "Las temperaturas de la semana, de lunes a domingo",
+  "Las letras de una palabra",
+]
+correcta = 0
+explica = "El teléfono se busca por nombre. En los otros casos lo que importa es el orden, y para eso está la lista."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En `{\"perro\": 4, \"gallina\": 2}`, ¿qué es `\"gallina\"`?"
+opciones = ["Una clave", "Un valor", "Una posición", "Una variable"]
+correcta = 0
+explica = "La clave va antes de los dos puntos. El 2 es su valor."
+
+[lecciones.reto]
+titulo = "El letrero de alturas"
+enunciado = '''
+El diccionario `alturas` ya está creado. El programa pide el nombre de un lugar y muestra su altura. Después dice cuánto le falta a ese lugar para llegar a la altura del `Nevado`.
+
+Con `Laguna`, el resultado es:
+
+```salida
+Laguna: 3100 m
+Le faltan 2115 m para el Nevado
+Lugares en el letrero: 4
+```
+
+La última línea cuenta los lugares del diccionario.
+'''
+inicial = '''
+alturas = {
+    "Pueblo": 2600,
+    "Laguna": 3100,
+    "Mirador": 3650,
+    "Nevado": 5215,
+}
+lugar = input()
+
+'''
+solucion = '''
+alturas = {
+    "Pueblo": 2600,
+    "Laguna": 3100,
+    "Mirador": 3650,
+    "Nevado": 5215,
+}
+lugar = input()
+
+altura = alturas[lugar]
+print(f"{lugar}: {altura} m")
+print(f"Le faltan {alturas['Nevado'] - altura} m para el Nevado")
+print("Lugares en el letrero:", len(alturas))
+'''
+pistas = [
+  "La clave es lo que escribió la persona: `alturas[lugar]`, sin comillas alrededor de `lugar`.",
+  "La altura del nevado es `alturas[\"Nevado\"]`. Réstale la del lugar.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "Laguna"
+salida = "Laguna: 3100 m\nLe faltan 2115 m para el Nevado\nLugares en el letrero: 4"
+
+[[lecciones.reto.pruebas]]
+entrada = "Pueblo"
+salida = "Pueblo: 2600 m\nLe faltan 2615 m para el Nevado\nLugares en el letrero: 4"
+
+[[lecciones.reto.pruebas]]
+entrada = "Mirador"
+salida = "Mirador: 3650 m\nLe faltan 1565 m para el Nevado\nLugares en el letrero: 4"
+
+[[lecciones.reto.revisiones]]
+texto = "Usas el diccionario en vez de escribir las alturas en un `if`"
+codigo = "not usa('if') and codigo.count('3100') == 1"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "cambiar-diccionarios"
+titulo = "Agregar, cambiar y quitar"
+teoria = '''
+Para cambiar un valor, asígnalo a su clave. Y si la clave no existía, la misma línea la **crea**:
+
+```python
+bodega = {"arroz": 5, "sal": 2}
+bodega["arroz"] = 8
+bodega["panela"] = 3
+print(bodega)
+```
+```salida
+{'arroz': 8, 'sal': 2, 'panela': 3}
+```
+
+No hay un `append`: agregar y cambiar se escriben igual. Eso significa que una clave **no se puede repetir**. Si la asignas dos veces, queda el último valor.
+
+También puedes partir del valor que ya estaba:
+
+```python
+bodega = {"arroz": 5}
+bodega["arroz"] -= 2
+print(bodega["arroz"])
+```
+```salida
+3
+```
+
+### Empezar vacío
+
+Igual que con las listas, muchas veces se empieza sin nada y se llena en un bucle. El diccionario vacío es `{}`:
+
+```python
+telefonos = {}
+for i in range(2):
+    nombre = input()
+    telefonos[nombre] = input()
+print(telefonos)
+```
+```entrada
+Rosa
+3104567
+Teo
+3129876
+```
+```salida
+Rosa
+3104567
+Teo
+3129876
+{'Rosa': '3104567', 'Teo': '3129876'}
+```
+
+### Quitar
+
+`pop` saca una clave y te entrega su valor. `del` solo la borra:
+
+```python
+bodega = {"arroz": 5, "sal": 2, "panela": 3}
+sacado = bodega.pop("sal")
+del bodega["arroz"]
+print(sacado)
+print(bodega)
+```
+```salida
+2
+{'panela': 3}
+```
+
+Los dos dan un `KeyError` si la clave no está.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+puntos = {"Ana": 3}
+puntos["Leo"] = 1
+puntos["Ana"] = 5
+print(len(puntos), puntos["Ana"])
+'''
+respuesta = "2 5"
+explica = "`Leo` es una clave nueva. `Ana` ya existía, así que solo cambia su valor."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo agregas 4 linternas al diccionario `equipo`?"
+opciones = [
+  '`equipo["linterna"] = 4`',
+  '`equipo.append("linterna", 4)`',
+  '`equipo["linterna": 4]`',
+  '`equipo = {"linterna": 4}`',
+]
+correcta = 0
+explica = "Asignar a una clave nueva la crea. La última opción borraría todo lo que ya tenías."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena las líneas para que el programa muestre `{'sal': 6}`."
+lineas = [
+  "bodega = {}",
+  'bodega["sal"] = 4',
+  'bodega["sal"] += 2',
+  "print(bodega)",
+]
+salida = "{'sal': 6}"
+explica = "Antes de sumar, la clave ya debe tener un valor. Si no, daría un `KeyError`."
+
+[lecciones.reto]
+titulo = "Los puestos de la feria"
+enunciado = '''
+En la feria del pueblo cada puesto tiene un encargado. La primera línea dice cuántos cambios hay. Cada cambio trae un puesto y una persona, separados por un espacio:
+
+- Si llega un nombre, esa persona queda a cargo. Si el puesto ya tenía a alguien, lo reemplaza.
+- Si en vez de un nombre llega `-`, el puesto se cierra y sale del diccionario.
+
+Muestra el diccionario al final y cuántos puestos quedan. Con `flores Rosa`, `quesos Teo`, `flores Luz` y `quesos -`, el resultado es:
+
+```salida
+{'flores': 'Luz'}
+Puestos: 1
+```
+
+Solo se cierran puestos que existen.
+'''
+inicial = '''
+cambios = int(input())
+puestos = {}
+
+'''
+solucion = '''
+cambios = int(input())
+puestos = {}
+
+for i in range(cambios):
+    puesto, persona = input().split()
+    if persona == "-":
+        del puestos[puesto]
+    else:
+        puestos[puesto] = persona
+
+print(puestos)
+print("Puestos:", len(puestos))
+'''
+pistas = [
+  "Separa cada línea con `split()` en dos variables: `puesto` y `persona`.",
+  "Si la persona es `\"-\"`, borra la clave. Si no, asígnala: sirve tanto para crear como para reemplazar.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "4\nflores Rosa\nquesos Teo\nflores Luz\nquesos -"
+salida = "{'flores': 'Luz'}\nPuestos: 1"
+
+[[lecciones.reto.pruebas]]
+entrada = "3\npan Iván\nmiel Marta\ncafé Ana"
+salida = "{'pan': 'Iván', 'miel': 'Marta', 'café': 'Ana'}\nPuestos: 3"
+
+[[lecciones.reto.pruebas]]
+entrada = "2\npan Iván\npan -"
+salida = "{}\nPuestos: 0"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "buscar-con-cuidado"
+titulo = "Preguntar antes de buscar"
+teoria = '''
+Cuando la clave viene de una persona, puede que no exista. Hay dos formas de cuidarse.
+
+### Con in
+
+`in` mira las **claves**, no los valores:
+
+```python
+precios = {"caldo": 9000, "arepa": 3000}
+print("caldo" in precios)
+print(9000 in precios)
+```
+```salida
+True
+False
+```
+
+Úsalo cuando quieras hacer algo distinto si no está:
+
+```python
+precios = {"caldo": 9000, "arepa": 3000}
+plato = "sancocho"
+if plato in precios:
+    print("Vale", precios[plato])
+else:
+    print("Hoy no hay", plato)
+```
+```salida
+Hoy no hay sancocho
+```
+
+### Con get
+
+`get` busca la clave y, si no está, entrega el valor que tú digas en vez de fallar:
+
+```python
+bodega = {"arroz": 5}
+print(bodega.get("arroz", 0))
+print(bodega.get("sal", 0))
+print(bodega.get("sal"))
+```
+```salida
+5
+0
+None
+```
+
+Sin un segundo dato, entrega `None`. Buscar con `get` no agrega la clave: el diccionario queda igual.
+
+### ¿Cuál usar?
+
+- Si hay un valor razonable para lo que falta, `get`. Si no hay sal, quedan 0.
+- Si hay que avisar o tomar otro camino, `in`.
+- Si la clave **tiene** que estar, usa los corchetes. Así, si falta, el error te lo dice.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+visitas = {"lunes": 4, "martes": 7}
+print(visitas.get("jueves", 0) + visitas.get("lunes", 0))
+'''
+respuesta = "4"
+explica = "El jueves no está, así que cuenta como 0. El lunes aporta 4."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+capitales = {"Perú": "Lima", "Chile": "Santiago"}
+print("Lima" in capitales)
+'''
+comprobar = true
+opciones = ["False", "True", "Perú", "Un error"]
+correcta = 0
+explica = "`in` busca entre las claves, y `\"Lima\"` es un valor."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Pides `datos.get(\"edad\", 0)` y la clave no existe. ¿Cómo queda el diccionario?"
+opciones = [
+  "Igual que antes",
+  "Con la clave `edad` en 0",
+  "Con la clave `edad` en `None`",
+  "Vacío",
+]
+correcta = 0
+explica = "`get` solo pregunta. Para agregar la clave hay que asignarla."
+
+[lecciones.reto]
+titulo = "La cuenta de la fonda"
+enunciado = '''
+El programa pide platos hasta que alguien escribe `cuenta`. Si el plato está en `menu`, suma su precio. Si no, avisa. Al final, muestra el total.
+
+Con `arepa`, `pizza`, `caldo` y `cuenta`, el resultado es:
+
+```salida
+No tenemos pizza
+Total: $12,000
+```
+'''
+inicial = '''
+menu = {"caldo": 9000, "arepa": 3000, "café": 2500, "trucha": 28000}
+total = 0
+
+'''
+solucion = '''
+menu = {"caldo": 9000, "arepa": 3000, "café": 2500, "trucha": 28000}
+total = 0
+
+while True:
+    plato = input()
+    if plato == "cuenta":
+        break
+    if plato in menu:
+        total += menu[plato]
+    else:
+        print("No tenemos", plato)
+
+print(f"Total: ${total:,}")
+'''
+pistas = [
+  "El bucle es `while True:` con un `break` cuando escriban `cuenta`.",
+  "Pregunta con `if plato in menu:` antes de sumar `menu[plato]`.",
+  "Para el separador de miles: `f\"Total: ${total:,}\"`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "arepa\npizza\ncaldo\ncuenta"
+salida = "No tenemos pizza\nTotal: $12,000"
+
+[[lecciones.reto.pruebas]]
+entrada = "trucha\ntrucha\ncafé\ncuenta"
+salida = "Total: $58,500"
+
+[[lecciones.reto.pruebas]]
+entrada = "Caldo\ncuenta"
+salida = "No tenemos Caldo\nTotal: $0"
+
+[lecciones.extra]
+titulo = "Traducir una frase"
+enunciado = '''
+El programa pide una frase en español y la traduce palabra por palabra con el diccionario `ingles`. Las palabras que no están se quedan como llegaron.
+
+Con `el perro duerme en la montaña`, el resultado es:
+
+```salida
+the dog duerme en the mountain
+Sin traducir: 2
+```
+'''
+inicial = '''
+ingles = {
+    "el": "the",
+    "la": "the",
+    "perro": "dog",
+    "montaña": "mountain",
+    "agua": "water",
+    "fría": "cold",
+}
+frase = input()
+
+'''
+solucion = '''
+ingles = {
+    "el": "the",
+    "la": "the",
+    "perro": "dog",
+    "montaña": "mountain",
+    "agua": "water",
+    "fría": "cold",
+}
+frase = input()
+
+traducida = []
+faltan = 0
+for palabra in frase.split():
+    traducida.append(ingles.get(palabra, palabra))
+    if palabra not in ingles:
+        faltan += 1
+
+print(" ".join(traducida))
+print("Sin traducir:", faltan)
+'''
+pistas = [
+  "Separa la frase con `split()` y arma una lista nueva con cada palabra traducida.",
+  "`ingles.get(palabra, palabra)` entrega la traducción o, si no la hay, la misma palabra.",
+  "Al final, une la lista con `\" \".join(...)`.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "el perro duerme en la montaña"
+salida = "the dog duerme en the mountain\nSin traducir: 2"
+
+[[lecciones.extra.pruebas]]
+entrada = "agua fría"
+salida = "water cold\nSin traducir: 0"
+
+[[lecciones.extra.pruebas]]
+entrada = "hola"
+salida = "hola\nSin traducir: 1"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "recorrer-diccionarios"
+titulo = "Pasar por todas las parejas"
+teoria = '''
+Al recorrer un diccionario con `for`, cada vuelta te da una **clave**:
+
+```python
+alturas = {"Laguna": 3100, "Nevado": 5215}
+for lugar in alturas:
+    print(lugar, alturas[lugar])
+```
+```salida
+Laguna 3100
+Nevado 5215
+```
+
+Las claves salen en el orden en que se agregaron.
+
+### La clave y el valor a la vez
+
+Casi siempre necesitas los dos. `items()` te los da juntos, y los recibes en dos variables, como con `enumerate`:
+
+```python
+alturas = {"Laguna": 3100, "Nevado": 5215}
+for lugar, altura in alturas.items():
+    print(f"{lugar} está a {altura} m")
+```
+```salida
+Laguna está a 3100 m
+Nevado está a 5215 m
+```
+
+### Solo los valores
+
+`values()` entrega los valores, sin las claves. Sirve para resumir:
+
+```python
+km = {"lunes": 8, "martes": 12, "jueves": 5}
+print(sum(km.values()))
+print(max(km.values()))
+```
+```salida
+25
+12
+```
+
+### En orden
+
+`sorted` sobre un diccionario entrega una lista con sus claves ordenadas:
+
+```python
+km = {"Teo": 8, "Ana": 12, "Luz": 5}
+for nombre in sorted(km):
+    print(nombre, km[nombre])
+```
+```salida
+Ana 12
+Luz 5
+Teo 8
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+edades = {"Ana": 30, "Leo": 25}
+for x in edades:
+    print(x)
+'''
+comprobar = true
+opciones = ["Ana\nLeo", "30\n25", "Ana 30\nLeo 25", "0\n1"]
+correcta = 0
+explica = "Sin `items()` ni `values()`, el bucle entrega las claves."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+votos = {"sí": 6, "no": 3, "nulo": 1}
+print(sum(votos.values()))
+'''
+respuesta = "10"
+explica = "`values()` da 6, 3 y 1."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena las líneas para subir 100 a cada precio. El programa muestra `{'pan': 900, 'miel': 9100}`."
+lineas = [
+  'precios = {"pan": 800, "miel": 9000}',
+  "for producto in precios:",
+  "    precios[producto] += 100",
+  "print(precios)",
+]
+salida = "{'pan': 900, 'miel': 9100}"
+explica = "El bucle da cada clave, y con ella se cambia su valor. El `print` va al final, sin espacios."
+
+[lecciones.reto]
+titulo = "La tienda del refugio"
+enunciado = '''
+El diccionario `existencias` dice cuántas unidades hay de cada producto. El programa pide un mínimo. Muestra los productos que tienen **menos** de ese mínimo, con lo que falta comprar para llegar a él. Después, el total de unidades que hay en la tienda.
+
+Con un mínimo de 10, el resultado es:
+
+```salida
+panela: comprar 6
+fósforos: comprar 10
+Unidades en total: 41
+```
+
+Recórrelos en el orden del diccionario.
+'''
+inicial = '''
+existencias = {"arroz": 12, "panela": 4, "atún": 25, "fósforos": 0}
+minimo = int(input())
+
+'''
+solucion = '''
+existencias = {"arroz": 12, "panela": 4, "atún": 25, "fósforos": 0}
+minimo = int(input())
+
+for producto, cantidad in existencias.items():
+    if cantidad < minimo:
+        print(f"{producto}: comprar {minimo - cantidad}")
+
+print("Unidades en total:", sum(existencias.values()))
+'''
+pistas = [
+  "Con `for producto, cantidad in existencias.items():` tienes los dos datos en cada vuelta.",
+  "Lo que falta es `minimo - cantidad`.",
+  "El total no necesita bucle: `sum(existencias.values())`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "10"
+salida = "panela: comprar 6\nfósforos: comprar 10\nUnidades en total: 41"
+
+[[lecciones.reto.pruebas]]
+entrada = "0"
+salida = "Unidades en total: 41"
+
+[[lecciones.reto.pruebas]]
+entrada = "20"
+salida = "arroz: comprar 8\npanela: comprar 16\nfósforos: comprar 20\nUnidades en total: 41"
+
+[[lecciones.reto.revisiones]]
+texto = "Recorres el diccionario con `items`"
+codigo = "metodo('items') >= 1"
+
+[lecciones.extra]
+titulo = "La ruta más larga"
+enunciado = '''
+El programa lee cuántas rutas hay y luego cada una con sus kilómetros, como `Laguna 8`. Guárdalas en un diccionario.
+
+Muestra las rutas en orden alfabético y, al final, el nombre de la más larga. No hay empates. Con `Nevado 21`, `Laguna 8` y `Bosque 5`, el resultado es:
+
+```salida
+Bosque: 5 km
+Laguna: 8 km
+Nevado: 21 km
+La más larga: Nevado
+```
+'''
+inicial = '''
+cantidad = int(input())
+rutas = {}
+
+'''
+solucion = '''
+cantidad = int(input())
+rutas = {}
+
+for i in range(cantidad):
+    nombre, km = input().split()
+    rutas[nombre] = int(km)
+
+for nombre in sorted(rutas):
+    print(f"{nombre}: {rutas[nombre]} km")
+
+mayor = 0
+mas_larga = ""
+for nombre, km in rutas.items():
+    if km > mayor:
+        mayor = km
+        mas_larga = nombre
+print("La más larga:", mas_larga)
+'''
+pistas = [
+  "Para el orden alfabético, recorre `sorted(rutas)`.",
+  "La más larga sale con el molde del mejor: guarda el mayor hasta ahora **y** su nombre.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "3\nNevado 21\nLaguna 8\nBosque 5"
+salida = "Bosque: 5 km\nLaguna: 8 km\nNevado: 21 km\nLa más larga: Nevado"
+
+[[lecciones.extra.pruebas]]
+entrada = "1\nCueva 3"
+salida = "Cueva: 3 km\nLa más larga: Cueva"
+
+[[lecciones.extra.pruebas]]
+entrada = "4\nRío 9\nMina 100\nAlto 12\nCampo 40"
+salida = "Alto: 12 km\nCampo: 40 km\nMina: 100 km\nRío: 9 km\nLa más larga: Mina"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "contar-y-agrupar"
+titulo = "Contar y agrupar"
+teoria = '''
+Este es el uso más famoso de los diccionarios: contar cuántas veces aparece cada cosa **pasando una sola vez** por los datos.
+
+La clave es la cosa y el valor, su cuenta:
+
+```python
+aves = ["tucán", "colibrí", "tucán", "tucán"]
+cuenta = {}
+for ave in aves:
+    cuenta[ave] = cuenta.get(ave, 0) + 1
+print(cuenta)
+```
+```salida
+{'tucán': 3, 'colibrí': 1}
+```
+
+Lee la línea del centro despacio: «toma lo que llevas de esta ave, o 0 si es la primera, y súmale 1». Con listas, en la libreta de aves necesitabas dos listas y `count`. Aquí basta una línea.
+
+### Sumar por grupo
+
+Cambia el 1 por una cantidad y ya no cuentas: sumas.
+
+```python
+ventas = [["Rosa", 5000], ["Teo", 2000], ["Rosa", 1500]]
+total = {}
+for persona, valor in ventas:
+    total[persona] = total.get(persona, 0) + valor
+print(total)
+```
+```salida
+{'Rosa': 6500, 'Teo': 2000}
+```
+
+`for persona, valor in ventas` reparte cada lista de dos datos en dos variables.
+
+### Agrupar en listas
+
+Si quieres guardar **cuáles** son, y no solo cuántos, el valor es una lista. La primera vez hay que crearla vacía:
+
+```python
+nombres = ["Ana", "Luis", "Alma", "Leo", "Ada"]
+grupos = {}
+for nombre in nombres:
+    letra = nombre[0]
+    if letra not in grupos:
+        grupos[letra] = []
+    grupos[letra].append(nombre)
+print(grupos)
+```
+```salida
+{'A': ['Ana', 'Alma', 'Ada'], 'L': ['Luis', 'Leo']}
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+cuenta = {}
+for letra in "cascada":
+    cuenta[letra] = cuenta.get(letra, 0) + 1
+print(cuenta["a"], cuenta["c"])
+'''
+respuesta = "3 2"
+explica = "En `cascada` hay tres `a` y dos `c`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué pasa si escribes `cuenta[ave] = cuenta[ave] + 1` con el diccionario vacío?"
+opciones = [
+  "Un `KeyError`: la primera vez no hay nada que leer",
+  "Empieza a contar en 1",
+  "Empieza a contar en 0",
+  "El valor queda en `None`",
+]
+correcta = 0
+explica = "Por eso se usa `get(ave, 0)`: le da un punto de partida a la primera."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres saber **qué** excursionistas eligieron cada ruta. ¿Cómo debe ser el diccionario?"
+opciones = [
+  "Cada ruta con una lista de nombres",
+  "Cada ruta con un número",
+  "Cada nombre con un número",
+  "Cada ruta con `True` o `False`",
+]
+correcta = 0
+explica = "Un número diría cuántos son, pero no quiénes."
+
+[lecciones.reto]
+titulo = "La votación del destino"
+enunciado = '''
+El grupo vota a dónde ir. El programa recibe un voto por línea hasta que llega `fin`. Muestra cuántos votos tuvo cada destino, en el orden en que aparecieron, y cuál ganó. No hay empates en el primer lugar.
+
+Con `playa`, `laguna`, `playa`, `nevado`, `playa`, `laguna` y `fin`, el resultado es:
+
+```salida
+playa: 3
+laguna: 2
+nevado: 1
+Gana playa
+```
+
+`Playa` y `playa ` valen como el mismo voto: pasa todo a minúsculas y quita los espacios de los lados.
+'''
+inicial = '''
+votos = {}
+
+'''
+solucion = '''
+votos = {}
+
+while True:
+    voto = input().strip().lower()
+    if voto == "fin":
+        break
+    votos[voto] = votos.get(voto, 0) + 1
+
+mayor = 0
+ganador = ""
+for destino, cantidad in votos.items():
+    print(f"{destino}: {cantidad}")
+    if cantidad > mayor:
+        mayor = cantidad
+        ganador = destino
+
+print("Gana", ganador)
+'''
+pistas = [
+  "Limpia el voto apenas llega: `input().strip().lower()`.",
+  "La línea que cuenta es `votos[voto] = votos.get(voto, 0) + 1`.",
+  "En un solo recorrido puedes mostrar cada destino y, a la vez, recordar el que lleva más votos.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "playa\nlaguna\nplaya\nnevado\nplaya\nlaguna\nfin"
+salida = "playa: 3\nlaguna: 2\nnevado: 1\nGana playa"
+
+[[lecciones.reto.pruebas]]
+entrada = "Desierto\ndesierto \n  selva\nDESIERTO\nfin"
+salida = "desierto: 3\nselva: 1\nGana desierto"
+
+[[lecciones.reto.pruebas]]
+entrada = "río\nmar\nmar\nfin"
+salida = "río: 1\nmar: 2\nGana mar"
+
+[[lecciones.reto.revisiones]]
+texto = "Cuentas con el diccionario, sin usar `count`"
+codigo = "metodo('count') == 0"
+
+[lecciones.extra]
+titulo = "Quién va en cada carro"
+enunciado = '''
+La primera línea dice cuántas personas van. Cada línea trae un nombre y su carro, como `Rosa rojo`. Agrúpalas y muestra los pasajeros de cada carro, separados por coma y espacio.
+
+Los carros salen en el orden en que aparecieron. Con `Rosa rojo`, `Teo azul`, `Luz rojo` y `Ana rojo`, el resultado es:
+
+```salida
+rojo (3): Rosa, Luz, Ana
+azul (1): Teo
+```
+'''
+inicial = '''
+cantidad = int(input())
+carros = {}
+
+'''
+solucion = '''
+cantidad = int(input())
+carros = {}
+
+for i in range(cantidad):
+    nombre, carro = input().split()
+    if carro not in carros:
+        carros[carro] = []
+    carros[carro].append(nombre)
+
+for carro, personas in carros.items():
+    print(f"{carro} ({len(personas)}): {', '.join(personas)}")
+'''
+pistas = [
+  "La clave es el carro y el valor, la lista de nombres.",
+  "Si el carro todavía no está, créalo con una lista vacía. Después, siempre agrega el nombre.",
+  "Para unir los nombres usa `\", \".join(personas)`.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "4\nRosa rojo\nTeo azul\nLuz rojo\nAna rojo"
+salida = "rojo (3): Rosa, Luz, Ana\nazul (1): Teo"
+
+[[lecciones.extra.pruebas]]
+entrada = "2\nIván verde\nMarta gris"
+salida = "verde (1): Iván\ngris (1): Marta"
+
+[[lecciones.extra.pruebas]]
+entrada = "3\nLuz azul\nAna azul\nTeo azul"
+salida = "azul (3): Luz, Ana, Teo"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "registros"
+titulo = "Listas de fichas"
+teoria = '''
+Una ficha describe una cosa. Para varias, guarda las fichas en una lista:
+
+```python
+rutas = [
+    {"nombre": "Laguna", "km": 8, "difícil": False},
+    {"nombre": "Nevado", "km": 21, "difícil": True},
+]
+print(rutas[1]["nombre"])
+print(len(rutas))
+```
+```salida
+Nevado
+2
+```
+
+Primero la posición, `rutas[1]`, y te queda una ficha. Luego la clave, `["nombre"]`.
+
+En «La tabla de llegada» usabas `registro[0]` y tenías que recordar que ahí iba el tiempo. Con `registro["tiempo"]` el código se explica solo.
+
+### Recorrer las fichas
+
+Cada vuelta entrega un diccionario completo:
+
+```python
+rutas = [
+    {"nombre": "Laguna", "km": 8},
+    {"nombre": "Nevado", "km": 21},
+    {"nombre": "Bosque", "km": 5},
+]
+for ruta in rutas:
+    if ruta["km"] < 10:
+        print(ruta["nombre"])
+```
+```salida
+Laguna
+Bosque
+```
+
+### Un diccionario de fichas
+
+Si vas a buscar por nombre muchas veces, usa el nombre como clave y la ficha como valor:
+
+```python
+rutas = {
+    "Laguna": {"km": 8, "horas": 3},
+    "Nevado": {"km": 21, "horas": 9},
+}
+print(rutas["Nevado"]["horas"])
+rutas["Laguna"]["horas"] = 4
+print(rutas["Laguna"])
+```
+```salida
+9
+{'km': 8, 'horas': 4}
+```
+
+¿Lista o diccionario? Si importa el orden o las recorres todas, lista. Si buscas una por su nombre, diccionario.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+aves = [{"nombre": "tucán", "vistas": 3}, {"nombre": "garza", "vistas": 7}]
+print(aves[0]["vistas"] + aves[1]["vistas"])
+'''
+respuesta = "10"
+explica = "La posición elige la ficha y la clave, el dato: 3 + 7."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Tienes `rutas = [{\"nombre\": \"Laguna\"}]` y escribes `rutas[\"nombre\"]`. ¿Qué pasa?"
+opciones = [
+  "Un error: `rutas` es una lista y se lee por posición",
+  "Muestra `Laguna`",
+  "Muestra una lista con todos los nombres",
+  "Devuelve `None`",
+]
+correcta = 0
+explica = "Primero hay que escoger una ficha: `rutas[0][\"nombre\"]`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+camas = {"norte": {"libres": 2}, "sur": {"libres": 5}}
+camas["norte"]["libres"] -= 1
+print(camas["norte"]["libres"])
+'''
+comprobar = true
+opciones = ["1", "2", "4", "{'libres': 1}"]
+correcta = 0
+explica = "Se llega a la ficha del norte, y de ella se cambia `libres`: 2 − 1."
+
+[lecciones.reto]
+titulo = "Escoger una ruta"
+enunciado = '''
+El programa ya tiene una lista de fichas. Pide cuántas horas libres tiene la persona y muestra las rutas que alcanza a hacer, con sus kilómetros. Después, cuál de ellas es la más larga.
+
+Con 6 horas, el resultado es:
+
+```salida
+Laguna (8 km, 3 h)
+Cañón (14 km, 6 h)
+Bosque (5 km, 2 h)
+Te recomiendo: Cañón
+```
+
+Si no alcanza ninguna, muestra solo `Mejor descansa`.
+'''
+inicial = '''
+rutas = [
+    {"nombre": "Laguna", "km": 8, "horas": 3},
+    {"nombre": "Nevado", "km": 21, "horas": 9},
+    {"nombre": "Cañón", "km": 14, "horas": 6},
+    {"nombre": "Bosque", "km": 5, "horas": 2},
+]
+libres = int(input())
+
+'''
+solucion = '''
+rutas = [
+    {"nombre": "Laguna", "km": 8, "horas": 3},
+    {"nombre": "Nevado", "km": 21, "horas": 9},
+    {"nombre": "Cañón", "km": 14, "horas": 6},
+    {"nombre": "Bosque", "km": 5, "horas": 2},
+]
+libres = int(input())
+
+mejor = None
+for ruta in rutas:
+    if ruta["horas"] <= libres:
+        print(f"{ruta['nombre']} ({ruta['km']} km, {ruta['horas']} h)")
+        if mejor is None or ruta["km"] > mejor["km"]:
+            mejor = ruta
+
+if mejor is None:
+    print("Mejor descansa")
+else:
+    print("Te recomiendo:", mejor["nombre"])
+'''
+pistas = [
+  "Recorre las fichas y compara `ruta[\"horas\"]` con las horas libres.",
+  "Para la más larga, guarda la ficha completa en una variable que empieza en `None`.",
+  "Al final, si esa variable sigue en `None`, ninguna ruta alcanzó.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "6"
+salida = "Laguna (8 km, 3 h)\nCañón (14 km, 6 h)\nBosque (5 km, 2 h)\nTe recomiendo: Cañón"
+
+[[lecciones.reto.pruebas]]
+entrada = "1"
+salida = "Mejor descansa"
+
+[[lecciones.reto.pruebas]]
+entrada = "2"
+salida = "Bosque (5 km, 2 h)\nTe recomiendo: Bosque"
+
+[[lecciones.reto.pruebas]]
+entrada = "10"
+salida = "Laguna (8 km, 3 h)\nNevado (21 km, 9 h)\nCañón (14 km, 6 h)\nBosque (5 km, 2 h)\nTe recomiendo: Nevado"
+
+[lecciones.extra]
+titulo = "El promedio de cada estudiante"
+enunciado = '''
+La primera línea dice cuántas líneas vienen. Cada una trae un nombre, una materia y una nota, como `Ana arte 4.0`. Una persona puede tener varias.
+
+Guarda las notas en un diccionario de diccionarios: cada nombre con sus materias, y cada materia con su nota. Muestra el promedio de cada persona con un decimal y su mejor materia.
+
+Con `Ana arte 4.0`, `Leo música 3.5`, `Ana física 5.0` y `Leo arte 3.0`, el resultado es:
+
+```salida
+Ana: 4.5, mejor en física
+Leo: 3.2, mejor en música
+```
+
+Si una nota se repite como la más alta, vale la que apareció primero.
+'''
+inicial = '''
+cantidad = int(input())
+notas = {}
+
+'''
+solucion = '''
+cantidad = int(input())
+notas = {}
+
+for i in range(cantidad):
+    nombre, materia, nota = input().split()
+    if nombre not in notas:
+        notas[nombre] = {}
+    notas[nombre][materia] = float(nota)
+
+for nombre, materias in notas.items():
+    promedio = sum(materias.values()) / len(materias)
+    mejor = ""
+    mayor = -1
+    for materia, nota in materias.items():
+        if nota > mayor:
+            mayor = nota
+            mejor = materia
+    print(f"{nombre}: {promedio:.1f}, mejor en {mejor}")
+'''
+pistas = [
+  "Si el nombre todavía no está, créalo con un diccionario vacío. Luego asigna `notas[nombre][materia]`.",
+  "Al recorrer `notas.items()`, el valor es otro diccionario: puedes usar `sum(materias.values())`.",
+  "Dentro de cada persona, busca la mejor materia con otro bucle.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "4\nAna arte 4.0\nLeo música 3.5\nAna física 5.0\nLeo arte 3.0"
+salida = "Ana: 4.5, mejor en física\nLeo: 3.2, mejor en música"
+
+[[lecciones.extra.pruebas]]
+entrada = "1\nPaz arte 2.0"
+salida = "Paz: 2.0, mejor en arte"
+
+[[lecciones.extra.pruebas]]
+entrada = "3\nTeo arte 3.0\nTeo inglés 3.0\nTeo física 0.0"
+salida = "Teo: 2.0, mejor en arte"
+
+# ------------------------------------------------------------------ Lección 7
+[[lecciones]]
+id = "proyecto-bodega"
+titulo = "Proyecto: la bodega del refugio"
+teoria = '''
+Vas a escribir el programa que lleva la bodega: qué entra, qué sale y qué hace falta. Es parecido a la guía de rutas, pero ahora cada producto se busca por su nombre.
+
+### El estado es un diccionario
+
+La clave es el producto y el valor, cuántas unidades hay. Que **entre** algo es sumar, exista o no:
+
+```python
+bodega = {}
+bodega["arroz"] = bodega.get("arroz", 0) + 10
+bodega["arroz"] = bodega.get("arroz", 0) + 5
+print(bodega)
+```
+```salida
+{'arroz': 15}
+```
+
+### Sacar tiene más de un caso
+
+Antes de restar hay que hacerse dos preguntas: ¿existe el producto? ¿alcanza? Con `get` se vuelven una sola, porque lo que no existe tiene 0 unidades:
+
+```python
+bodega = {"arroz": 15}
+print(bodega.get("arroz", 0) >= 4)
+print(bodega.get("sal", 0) >= 4)
+```
+```salida
+True
+False
+```
+
+### Lo que llega a cero
+
+Si sacan todo, ¿el producto se queda en la lista con 0 o desaparece? No hay una respuesta correcta: depende de lo que necesite quien usa el programa. Aquí desaparece. Decidir esos detalles **antes** de escribir te ahorra problemas.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+bodega = {"sal": 3}
+bodega["sal"] -= 3
+if bodega["sal"] == 0:
+    del bodega["sal"]
+print(bodega)
+'''
+respuesta = "{}"
+explica = "Al llegar a 0 se borra la clave, y el diccionario queda vacío."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué aquí conviene un diccionario y no una lista como en la guía de rutas?"
+opciones = [
+  "Porque cada orden busca un producto por su nombre",
+  "Porque los diccionarios permiten claves repetidas",
+  "Porque una lista no puede guardar números",
+  "Porque así el programa no necesita `if`",
+]
+correcta = 0
+explica = "Con la lista había que recorrerla para encontrar la ruta. Aquí se llega directo con la clave."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+bodega = {"sal": 3, "miel": 1}
+total = 0
+for cantidad in bodega.values():
+    total += cantidad
+print(total, len(bodega))
+'''
+comprobar = true
+opciones = ["4 2", "2 4", "4 4", "2 2"]
+correcta = 0
+explica = "Hay 4 unidades en total, de 2 productos distintos."
+
+[lecciones.reto]
+titulo = "La bodega"
+enunciado = '''
+El programa atiende estas órdenes, una por línea:
+
+- `entra arroz 10` suma las unidades y responde `arroz: 10`, con las que quedan
+- `sale arroz 4` las resta y responde igual. Si no alcanzan, `No alcanza: arroz`, y no cambia nada
+- `lista` muestra los productos en orden alfabético. Si no hay, `Bodega vacía`
+- `fin` termina
+
+Cuando un producto llega a 0, responde `Se acabó: arroz` y lo quita de la bodega.
+
+Con `entra sal 3`, `entra arroz 10`, `sale arroz 4`, `sale miel 1`, `sale sal 3`, `lista` y `fin`, el resultado es:
+
+```salida
+sal: 3
+arroz: 10
+arroz: 6
+No alcanza: miel
+Se acabó: sal
+- arroz (6)
+```
+'''
+inicial = '''
+bodega = {}
+
+while True:
+    partes = input().split()
+    orden = partes[0]
+    if orden == "fin":
+        break
+
+'''
+solucion = '''
+def mostrar(bodega):
+    if len(bodega) == 0:
+        print("Bodega vacía")
+    for producto in sorted(bodega):
+        print(f"- {producto} ({bodega[producto]})")
+
+
+def sacar(bodega, producto, cantidad):
+    if bodega.get(producto, 0) < cantidad:
+        print("No alcanza:", producto)
+        return
+    bodega[producto] -= cantidad
+    if bodega[producto] == 0:
+        del bodega[producto]
+        print("Se acabó:", producto)
+    else:
+        print(f"{producto}: {bodega[producto]}")
+
+
+bodega = {}
+
+while True:
+    partes = input().split()
+    orden = partes[0]
+    if orden == "fin":
+        break
+    elif orden == "lista":
+        mostrar(bodega)
+    elif orden == "entra":
+        producto = partes[1]
+        bodega[producto] = bodega.get(producto, 0) + int(partes[2])
+        print(f"{producto}: {bodega[producto]}")
+    elif orden == "sale":
+        sacar(bodega, partes[1], int(partes[2]))
+'''
+pistas = [
+  "Empieza por `entra` y `lista`. Con eso ya puedes comprobar que el diccionario se llena bien.",
+  "En `sale`, compara primero `bodega.get(producto, 0)` con la cantidad. Si es menor, no alcanza.",
+  "Después de restar, pregunta si quedó en 0. En ese caso, borra la clave con `del`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "entra sal 3\nentra arroz 10\nsale arroz 4\nsale miel 1\nsale sal 3\nlista\nfin"
+salida = "sal: 3\narroz: 10\narroz: 6\nNo alcanza: miel\nSe acabó: sal\n- arroz (6)"
+
+[[lecciones.reto.pruebas]]
+entrada = "lista\nentra café 2\nentra café 5\nlista\nfin"
+salida = "Bodega vacía\ncafé: 2\ncafé: 7\n- café (7)"
+
+[[lecciones.reto.pruebas]]
+entrada = "entra yuca 4\nentra atún 6\nsale yuca 5\nsale yuca 4\nsale yuca 1\nentra lenteja 1\nlista\nfin"
+salida = "yuca: 4\natún: 6\nNo alcanza: yuca\nSe acabó: yuca\nNo alcanza: yuca\nlenteja: 1\n- atún (6)\n- lenteja (1)"

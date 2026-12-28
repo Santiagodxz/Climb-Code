@@ -1,7 +1,13 @@
 app = "climbcode"
 titulo = "Python desde cero"
 
+# El curso tiene partes, y cada parte, capítulos.
 # Cada nombre corresponde a un archivo .toml de esta carpeta, en orden.
+
+[[partes]]
+id = "fundamentos"
+titulo = "Fundamentos"
+resumen = "Desde la primera línea hasta programas que deciden, repiten y recuerdan."
 capitulos = [
   "01-primeros-pasos",
   "02-variables",
@@ -13,4 +19,17 @@ capitulos = [
   "08-listas",
   "09-textos-y-secuencias",
   "10-la-cumbre",
+]
+
+[[partes]]
+id = "datos"
+titulo = "Datos y herramientas"
+resumen = "Diccionarios, errores, módulos y archivos: lo que usan los programas de verdad."
+capitulos = [
+  "11-diccionarios",
+  "12-tuplas-y-conjuntos",
+  "13-errores",
+  "14-modulos",
+  "15-archivos",
+  "16-la-travesia",
 ]

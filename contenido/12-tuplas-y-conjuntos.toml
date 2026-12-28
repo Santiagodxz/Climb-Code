@@ -1,0 +1,1037 @@
+id = "tuplas-y-conjuntos"
+titulo = "Tuplas y conjuntos"
+resumen = "Dos formas más de juntar datos: una que no cambia y otra que no repite."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "tuplas"
+titulo = "Datos que no cambian"
+teoria = '''
+Una **tupla** se parece a una lista, pero va entre paréntesis y no se puede modificar:
+
+```python
+punto = (4, 7)
+print(punto[0])
+print(len(punto))
+```
+```salida
+4
+2
+```
+
+Se lee igual que una lista: con posiciones, `len`, `in` y `for`. Lo que no puedes hacer es cambiarla:
+
+```python error
+punto = (4, 7)
+punto[0] = 5
+```
+```error
+TypeError, línea 2: 'tuple' object does not support item assignment
+```
+
+### ¿Para qué sirve algo que no cambia?
+
+Para datos que van siempre juntos y en el mismo orden: las coordenadas de un lugar, un día y un mes, un nombre y su tiempo. Si alguien intenta cambiarlos por error, Python avisa.
+
+La costumbre es: **lista** para muchas cosas del mismo tipo, **tupla** para las partes de una sola cosa.
+
+### Repartir en variables
+
+Es la forma más cómoda de leer una tupla:
+
+```python
+punto = (4, 7)
+x, y = punto
+print("Este:", x)
+print("Norte:", y)
+```
+```salida
+Este: 4
+Norte: 7
+```
+
+### Una tupla puede ser clave
+
+Las claves de un diccionario tienen que ser datos que no cambian. Una lista no sirve, pero una tupla sí:
+
+```python
+mapa = {(0, 0): "refugio", (2, 5): "cascada"}
+print(mapa[(2, 5)])
+print((1, 1) in mapa)
+```
+```salida
+cascada
+False
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+dia, mes, año = (9, 3, 2026)
+print(mes)
+'''
+respuesta = "3"
+explica = "Cada variable recibe el dato que está en su misma posición."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál de estos datos encaja mejor en una tupla?"
+opciones = [
+  "La latitud y la longitud de un refugio",
+  "Las compras que se van agregando durante el día",
+  "Los mensajes de un chat",
+  "Las personas que esperan en una fila",
+]
+correcta = 0
+explica = "Son dos partes de una sola cosa y no cambian. En las otras, los datos entran y salen."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+visitados = {(0, 0): 2, (0, 1): 1}
+visitados[(0, 0)] += 1
+print(visitados[(0, 0)])
+'''
+comprobar = true
+opciones = ["3", "2", "(0, 0)", "Un error"]
+correcta = 0
+explica = "La tupla no cambia: es la clave. Lo que cambia es el valor guardado con ella."
+
+[lecciones.reto]
+titulo = "Un mapa del tesoro"
+enunciado = '''
+El diccionario `mapa` dice qué hay en cada punto. El programa recibe varias posiciones, una por línea y con sus dos números separados por un espacio, hasta que llega `fin`. Muestra qué hay en cada una. Si no hay nada anotado, `terreno vacío`.
+
+Con `2 5`, `1 1`, `0 0` y `fin`, el resultado es:
+
+```salida
+(2, 5): cascada
+(1, 1): terreno vacío
+(0, 0): refugio
+```
+'''
+inicial = '''
+mapa = {
+    (0, 0): "refugio",
+    (2, 5): "cascada",
+    (3, 1): "cueva",
+}
+
+'''
+solucion = '''
+mapa = {
+    (0, 0): "refugio",
+    (2, 5): "cascada",
+    (3, 1): "cueva",
+}
+
+while True:
+    linea = input()
+    if linea == "fin":
+        break
+    x, y = linea.split()
+    punto = (int(x), int(y))
+    print(f"{punto}: {mapa.get(punto, 'terreno vacío')}")
+'''
+pistas = [
+  "Las claves son tuplas de números enteros. Lo que llega son textos: conviértelos con `int`.",
+  "Arma la tupla con `punto = (int(x), int(y))` y búscala en el mapa.",
+  "`get` te deja decir qué responder si no está.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "2 5\n1 1\n0 0\nfin"
+salida = "(2, 5): cascada\n(1, 1): terreno vacío\n(0, 0): refugio"
+
+[[lecciones.reto.pruebas]]
+entrada = "3 1\n1 3\nfin"
+salida = "(3, 1): cueva\n(1, 3): terreno vacío"
+
+[[lecciones.reto.pruebas]]
+entrada = "-4 0\nfin"
+salida = "(-4, 0): terreno vacío"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "varios-resultados"
+titulo = "Funciones que responden varias cosas"
+teoria = '''
+`return` puede entregar más de un dato. Sepáralos con comas:
+
+```python
+def extremos(numeros):
+    return min(numeros), max(numeros)
+
+menor, mayor = extremos([12, 5, 30])
+print(menor, mayor)
+```
+```salida
+5 30
+```
+
+Lo que devuelve la función es una tupla. Los paréntesis se pueden omitir: la coma es la que la crea.
+
+```python
+def extremos(numeros):
+    return min(numeros), max(numeros)
+
+print(extremos([12, 5, 30]))
+```
+```salida
+(5, 30)
+```
+
+### Horas y minutos, por ejemplo
+
+Una respuesta con varias partes es muy común. Así no tienes que hacer dos funciones ni repetir la cuenta:
+
+```python
+def partir_minutos(total):
+    horas = total // 60
+    minutos = total % 60
+    return horas, minutos
+
+h, m = partir_minutos(135)
+print(f"{h} h {m} min")
+```
+```salida
+2 h 15 min
+```
+
+### El mismo truco para intercambiar
+
+`a, b = b, a` intercambia dos variables sin usar una tercera. A la derecha se arma una tupla con los valores de ese momento, y luego se reparte:
+
+```python
+adelante, atras = "Rosa", "Teo"
+adelante, atras = atras, adelante
+print(adelante, atras)
+```
+```salida
+Teo Rosa
+```
+
+### Cuántas variables
+
+A la izquierda debe haber tantas variables como datos lleguen. Si sobra o falta una, da un `ValueError`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+def repartir(total, grupo):
+    return total // grupo, total % grupo
+
+cada_uno, sobran = repartir(17, 5)
+print(sobran)
+'''
+respuesta = "2"
+explica = "17 entre 5 da 3 para cada uno y sobran 2, que es el segundo dato."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+a, b, c = 1, 2, 3
+a, b, c = c, a, b
+print(a, b, c)
+'''
+respuesta = "3 1 2"
+explica = "Primero se toman los tres valores viejos y después se reparten, sin que uno pise a otro."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una función termina en `return nombre, edad`. ¿Qué queda en `x` si escribes `x = funcion()`?"
+opciones = [
+  "Una tupla con los dos datos",
+  "Solo el nombre",
+  "Solo la edad",
+  "Un error, porque falta una variable",
+]
+correcta = 0
+explica = "Con una sola variable, recibe la tupla completa. Puedes leer sus partes con `x[0]` y `x[1]`."
+
+[lecciones.reto]
+titulo = "Resumen de una caminata"
+enunciado = '''
+Crea una función `resumir(alturas)` que reciba la lista de alturas de una ruta y devuelva **tres** datos, en este orden: la altura mínima, la máxima y el desnivel entre las dos.
+
+El programa lee las alturas en una línea y usa la función. Con `2600 3100 2950 3400`, el resultado es:
+
+```salida
+Mínima: 2600 m
+Máxima: 3400 m
+Desnivel: 800 m
+```
+'''
+inicial = '''
+def resumir(alturas):
+
+
+alturas = []
+for parte in input().split():
+    alturas.append(int(parte))
+
+'''
+solucion = '''
+def resumir(alturas):
+    minima = min(alturas)
+    maxima = max(alturas)
+    return minima, maxima, maxima - minima
+
+
+alturas = []
+for parte in input().split():
+    alturas.append(int(parte))
+
+minima, maxima, desnivel = resumir(alturas)
+print(f"Mínima: {minima} m")
+print(f"Máxima: {maxima} m")
+print(f"Desnivel: {desnivel} m")
+'''
+pistas = [
+  "Dentro de la función usa `min` y `max`. El desnivel es la resta.",
+  "Devuelve los tres separados por comas, y recíbelos en tres variables.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "2600 3100 2950 3400"
+salida = "Mínima: 2600 m\nMáxima: 3400 m\nDesnivel: 800 m"
+
+[[lecciones.reto.pruebas]]
+entrada = "1500"
+salida = "Mínima: 1500 m\nMáxima: 1500 m\nDesnivel: 0 m"
+
+[[lecciones.reto.pruebas]]
+entrada = "900 400 1200 50"
+salida = "Mínima: 50 m\nMáxima: 1200 m\nDesnivel: 1150 m"
+
+[[lecciones.reto.revisiones]]
+texto = "`resumir([5, 9])` devuelve `(5, 9, 4)`"
+codigo = "var('resumir')([5, 9]) == (5, 9, 4)"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "conjuntos"
+titulo = "Sin repetir"
+teoria = '''
+Un **conjunto** guarda datos sin repetir. Va entre llaves, pero sin los dos puntos de los diccionarios:
+
+```python
+vistos = {3, 8, 3, 3}
+print(len(vistos))
+```
+```salida
+2
+```
+
+El 3 está una sola vez, aunque lo escribiste tres.
+
+### Quitar repetidos de una lista
+
+`set(...)` convierte una lista en conjunto. En «Sin repetir» usaste un bucle con `not in`. Ahora es una línea:
+
+```python
+visitas = ["Rosa", "Teo", "Rosa", "Iván", "Teo"]
+personas = set(visitas)
+print(len(personas))
+print(sorted(personas))
+```
+```salida
+3
+['Iván', 'Rosa', 'Teo']
+```
+
+¿Por qué `sorted`? Porque un conjunto **no guarda el orden**. Si lo muestras directamente, los datos pueden salir en cualquier orden. `sorted` te devuelve una lista ordenada.
+
+Por lo mismo, no tiene posiciones: `personas[0]` da un error.
+
+### Agregar y quitar
+
+`add` agrega un dato. Si ya estaba, no pasa nada. `discard` lo quita y, si no estaba, tampoco falla:
+
+```python
+sellos = set()
+sellos.add("Laguna")
+sellos.add("Nevado")
+sellos.add("Laguna")
+sellos.discard("Cueva")
+print(len(sellos), "Nevado" in sellos)
+```
+```salida
+2 True
+```
+
+El conjunto vacío se escribe `set()`, porque `{}` es un diccionario vacío.
+
+### Preguntar es muy rápido
+
+`in` funciona con listas y con conjuntos, pero en una lista Python la recorre dato por dato. En un conjunto va directo, aunque haya un millón.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+letras = set("banana")
+print(len(letras))
+'''
+respuesta = "3"
+explica = "Solo hay tres letras distintas: `b`, `a` y `n`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuándo es mejor una lista que un conjunto?"
+opciones = [
+  "Cuando importa el orden o hay datos repetidos",
+  "Cuando hay muchos datos",
+  "Cuando solo quieres saber si algo está",
+  "Cuando los datos son textos",
+]
+correcta = 0
+explica = "Un conjunto olvida las dos cosas: el orden y cuántas veces estaba cada dato."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+s = set()
+for n in [4, 4, 7]:
+    s.add(n)
+s.add(4)
+print(len(s))
+'''
+comprobar = true
+opciones = ["2", "3", "4", "Un error"]
+correcta = 0
+explica = "Por más veces que agregues el 4, solo está una vez. Quedan el 4 y el 7."
+
+[lecciones.reto]
+titulo = "Palabras distintas"
+enunciado = '''
+¿Qué tan variado es un texto? El programa pide una frase y muestra cuántas palabras tiene, cuántas son **distintas** y cuáles son, en orden alfabético y separadas por espacios.
+
+Mayúsculas y minúsculas valen igual. Con `El río baja y el río canta`, el resultado es:
+
+```salida
+Palabras: 7
+Distintas: 5
+baja canta el río y
+```
+'''
+inicial = '''
+frase = input()
+
+'''
+solucion = '''
+frase = input()
+
+palabras = frase.lower().split()
+distintas = set(palabras)
+
+print("Palabras:", len(palabras))
+print("Distintas:", len(distintas))
+print(" ".join(sorted(distintas)))
+'''
+pistas = [
+  "Pasa la frase a minúsculas y sepárala: `frase.lower().split()`.",
+  "`set(palabras)` deja una de cada una.",
+  "`sorted` las ordena y `\" \".join(...)` las une.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "El río baja y el río canta"
+salida = "Palabras: 7\nDistintas: 5\nbaja canta el río y"
+
+[[lecciones.reto.pruebas]]
+entrada = "Sube sube SUBE"
+salida = "Palabras: 3\nDistintas: 1\nsube"
+
+[[lecciones.reto.pruebas]]
+entrada = "nada como un buen café"
+salida = "Palabras: 5\nDistintas: 5\nbuen café como nada un"
+
+[[lecciones.reto.revisiones]]
+texto = "Usas un conjunto con `set`"
+codigo = "llamadas('set') >= 1"
+
+[lecciones.extra]
+titulo = "El primero que se repite"
+enunciado = '''
+Una máquina entrega boletas numeradas y alguien sospecha que está fallando. La línea trae los números en el orden en que salieron. Encuentra el primero que **ya había salido** antes y di en qué puesto apareció la segunda vez, contando desde 1.
+
+Con `15 8 23 8 15`, el resultado es:
+
+```salida
+Se repite 8 en el puesto 4
+```
+
+Si ninguno se repite, muestra `Todo en orden`.
+'''
+inicial = '''
+boletas = input().split()
+
+'''
+solucion = '''
+boletas = input().split()
+
+vistas = set()
+respuesta = "Todo en orden"
+for puesto, boleta in enumerate(boletas, start=1):
+    if boleta in vistas:
+        respuesta = f"Se repite {boleta} en el puesto {puesto}"
+        break
+    vistas.add(boleta)
+
+print(respuesta)
+'''
+pistas = [
+  "Recorre las boletas y guarda en un conjunto las que ya viste.",
+  "Antes de agregar cada una, pregunta si ya estaba. Si es así, la encontraste: usa `break`.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "15 8 23 8 15"
+salida = "Se repite 8 en el puesto 4"
+
+[[lecciones.extra.pruebas]]
+entrada = "1 2 3"
+salida = "Todo en orden"
+
+[[lecciones.extra.pruebas]]
+entrada = "7 7"
+salida = "Se repite 7 en el puesto 2"
+
+[[lecciones.extra.pruebas]]
+entrada = "5 9 2 6 9 5 2"
+salida = "Se repite 9 en el puesto 5"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "comparar-conjuntos"
+titulo = "Lo que comparten y lo que falta"
+teoria = '''
+Dos conjuntos se pueden comparar completos, sin bucles. Imagina lo que llevan dos personas:
+
+```python
+rosa = {"carpa", "olla", "linterna"}
+teo = {"linterna", "cobija", "olla"}
+
+print(sorted(rosa & teo))
+print(sorted(rosa | teo))
+print(sorted(rosa - teo))
+```
+```salida
+['linterna', 'olla']
+['carpa', 'cobija', 'linterna', 'olla']
+['carpa']
+```
+
+- `a & b`: lo que está en **los dos**.
+- `a | b`: lo que está en **alguno**, sin repetir.
+- `a - b`: lo que está en `a` pero **no** en `b`.
+
+En la resta importa el orden: `rosa - teo` es lo que solo lleva Rosa, y `teo - rosa`, lo que solo lleva Teo.
+
+### ¿Está completo?
+
+`<=` pregunta si todo lo de la izquierda está en la derecha:
+
+```python
+necesario = {"agua", "botiquín"}
+mochila = {"agua", "botiquín", "libro"}
+print(necesario <= mochila)
+print(necesario - mochila)
+```
+```salida
+True
+set()
+```
+
+La resta da un conjunto vacío: no falta nada. `set()` es la forma en que Python lo muestra.
+
+### De varias listas a un resultado
+
+Los operadores se pueden encadenar o usar en un bucle. Para juntar lo de todo un grupo:
+
+```python
+grupo = [["pan", "sal"], ["sal", "agua"], ["pan"]]
+todo = set()
+for lista in grupo:
+    todo |= set(lista)
+print(sorted(todo))
+```
+```salida
+['agua', 'pan', 'sal']
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+a = {1, 2, 3, 4}
+b = {3, 4, 5}
+print(len(a & b), len(a | b))
+'''
+respuesta = "2 5"
+explica = "Comparten el 3 y el 4. Entre los dos hay cinco números distintos."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "`invitados` y `llegaron` son conjuntos de nombres. ¿Cómo sabes quiénes no llegaron?"
+opciones = [
+  "`invitados - llegaron`",
+  "`llegaron - invitados`",
+  "`invitados & llegaron`",
+  "`invitados | llegaron`",
+]
+correcta = 0
+explica = "De todos los invitados se quitan los que sí llegaron. Al revés, saldrían los colados."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+pide = {"pan", "sal"}
+hay = {"sal", "arroz"}
+print(pide <= hay)
+'''
+comprobar = true
+opciones = ["False", "True", "{'pan'}", "{'sal'}"]
+correcta = 0
+explica = "Falta el pan, así que `pide` no está completo dentro de `hay`."
+
+[lecciones.reto]
+titulo = "Revisar la mochila"
+enunciado = '''
+La primera línea trae lo que lleva una persona, separado por espacios. La segunda, lo que exige el parque. Muestra, en orden alfabético y separado por espacios:
+
+- lo que le **falta**;
+- lo que lleva **de más**;
+- y si puede entrar: solo si no le falta nada.
+
+Con `agua libro abrigo` y `agua abrigo botiquín`, el resultado es:
+
+```salida
+Falta: botiquín
+De más: libro
+No puede entrar
+```
+
+Si en una línea no hay nada, escribe `nada`.
+'''
+inicial = '''
+lleva = set(input().split())
+exigen = set(input().split())
+
+'''
+solucion = '''
+def unir(conjunto):
+    if len(conjunto) == 0:
+        return "nada"
+    return " ".join(sorted(conjunto))
+
+
+lleva = set(input().split())
+exigen = set(input().split())
+
+falta = exigen - lleva
+print("Falta:", unir(falta))
+print("De más:", unir(lleva - exigen))
+if len(falta) == 0:
+    print("Puede entrar")
+else:
+    print("No puede entrar")
+'''
+pistas = [
+  "Lo que falta es `exigen - lleva`. Lo que sobra es la resta al revés.",
+  "Como hay que mostrar dos conjuntos de la misma forma, conviene una función que devuelva el texto.",
+  "Esa función devuelve `\"nada\"` si el conjunto está vacío.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "agua libro abrigo\nagua abrigo botiquín"
+salida = "Falta: botiquín\nDe más: libro\nNo puede entrar"
+
+[[lecciones.reto.pruebas]]
+entrada = "agua abrigo\nabrigo agua"
+salida = "Falta: nada\nDe más: nada\nPuede entrar"
+
+[[lecciones.reto.pruebas]]
+entrada = "radio cámara\nmapa agua pito"
+salida = "Falta: agua mapa pito\nDe más: cámara radio\nNo puede entrar"
+
+[[lecciones.reto.pruebas]]
+entrada = "agua silla mesa\nagua"
+salida = "Falta: nada\nDe más: mesa silla\nPuede entrar"
+
+[lecciones.extra]
+titulo = "Un día que les sirva a todos"
+enunciado = '''
+La primera línea dice cuántas personas hay. Cada línea trae los días que esa persona tiene libres, como `lun mar vie`. Encuentra los días en que pueden **todas**, en orden alfabético.
+
+Con `lun mar vie`, `mar vie sáb` y `dom mar vie`, el resultado es:
+
+```salida
+mar vie
+```
+
+Si no hay ninguno, muestra `No coinciden`.
+'''
+inicial = '''
+cantidad = int(input())
+
+'''
+solucion = '''
+cantidad = int(input())
+
+comunes = set(input().split())
+for i in range(cantidad - 1):
+    comunes &= set(input().split())
+
+if len(comunes) == 0:
+    print("No coinciden")
+else:
+    print(" ".join(sorted(comunes)))
+'''
+pistas = [
+  "Empieza con los días de la primera persona. No empieces con un conjunto vacío: de ahí no sale nada en común.",
+  "Con cada persona siguiente, quédate con lo que comparten: `comunes &= set(...)`.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "3\nlun mar vie\nmar vie sáb\ndom mar vie"
+salida = "mar vie"
+
+[[lecciones.extra.pruebas]]
+entrada = "2\nlun mar\nmié jue"
+salida = "No coinciden"
+
+[[lecciones.extra.pruebas]]
+entrada = "1\nvie dom"
+salida = "dom vie"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "ordenar-a-tu-manera"
+titulo = "Ordenar a tu manera"
+teoria = '''
+`sorted` compara los datos como vienen. A veces quieres otra regla: por largo, por precio, por el segundo dato. Para eso está `key`:
+
+```python
+palabras = ["cordillera", "río", "bosque"]
+print(sorted(palabras, key=len))
+```
+```salida
+['río', 'bosque', 'cordillera']
+```
+
+`key` recibe **una función**. Python la aplica a cada dato y ordena según lo que responda. Fíjate en que va sin paréntesis: `len`, no `len()`. No la estás usando tú; se la estás prestando a `sorted`.
+
+### Con una función tuya
+
+Para ordenar fichas, escribe una función que diga qué mirar:
+
+```python
+def por_km(ruta):
+    return ruta["km"]
+
+rutas = [
+    {"nombre": "Nevado", "km": 21},
+    {"nombre": "Laguna", "km": 8},
+]
+for ruta in sorted(rutas, key=por_km):
+    print(ruta["nombre"])
+```
+```salida
+Laguna
+Nevado
+```
+
+Ya no hay que poner el dato más importante de primero, como en la tabla de llegada.
+
+### De mayor a menor, y el mejor
+
+`reverse=True` invierte el orden. Y `min` y `max` también aceptan `key`:
+
+```python
+def por_votos(pareja):
+    return pareja[1]
+
+votos = {"playa": 3, "laguna": 7, "nevado": 5}
+print(sorted(votos.items(), key=por_votos, reverse=True))
+print(max(votos.items(), key=por_votos))
+```
+```salida
+[('laguna', 7), ('nevado', 5), ('playa', 3)]
+('laguna', 7)
+```
+
+`items()` entrega tuplas con la clave y el valor. Por eso la función mira la posición 1.
+
+### Dos reglas a la vez
+
+Si la función devuelve una tupla, primero se compara el primer dato y, si empatan, el segundo:
+
+```python
+def por_largo_y_letra(palabra):
+    return len(palabra), palabra
+
+print(sorted(["sol", "mar", "río", "ola", "nube"], key=por_largo_y_letra))
+```
+```salida
+['mar', 'ola', 'río', 'sol', 'nube']
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+def ultima(palabra):
+    return palabra[-1]
+
+print(sorted(["sol", "mar", "ola"], key=ultima)[0])
+'''
+respuesta = "ola"
+explica = "Se compara solo la última letra de cada una: `l`, `r` y `a`. La `a` va primero."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Tienes la función `por_edad`. ¿Cómo ordenas `personas` con ella?"
+opciones = [
+  "`sorted(personas, key=por_edad)`",
+  "`sorted(personas, key=por_edad())`",
+  "`sorted(personas, por_edad)`",
+  "`por_edad(sorted(personas))`",
+]
+correcta = 0
+explica = "Va el nombre de la función, sin paréntesis. Con ellos la estarías usando en ese momento, sin darle un dato."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+def precio(pareja):
+    return pareja[1]
+
+carta = {"pan": 800, "miel": 9000, "jugo": 4000}
+print(min(carta.items(), key=precio)[0])
+'''
+comprobar = true
+opciones = ["pan", "800", "('pan', 800)", "jugo"]
+correcta = 0
+explica = "`min` entrega la pareja `('pan', 800)`, y `[0]` toma su clave."
+
+[lecciones.reto]
+titulo = "Los más vendidos"
+enunciado = '''
+La primera línea dice cuántas ventas hay. Cada una trae un producto y sus unidades, como `miel 3`. Un producto puede aparecer varias veces: suma sus unidades.
+
+Muestra los productos del más vendido al menos vendido. Si dos empatan, van en orden alfabético.
+
+Con `miel 3`, `pan 10`, `queso 4`, `miel 1` y `café 10`, el resultado es:
+
+```salida
+café: 10
+pan: 10
+miel: 4
+queso: 4
+```
+'''
+inicial = '''
+cantidad = int(input())
+ventas = {}
+
+'''
+solucion = '''
+def orden(pareja):
+    producto, unidades = pareja
+    return -unidades, producto
+
+
+cantidad = int(input())
+ventas = {}
+
+for i in range(cantidad):
+    producto, unidades = input().split()
+    ventas[producto] = ventas.get(producto, 0) + int(unidades)
+
+for producto, unidades in sorted(ventas.items(), key=orden):
+    print(f"{producto}: {unidades}")
+'''
+pistas = [
+  "Primero suma por producto con el diccionario. Después ordena `ventas.items()`.",
+  "Hay dos reglas, así que la función de `key` devuelve una tupla: las unidades y el nombre.",
+  "Con `reverse=True` también se invertirían los nombres. El truco es devolver las unidades **en negativo**: `-10` va antes que `-4`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "5\nmiel 3\npan 10\nqueso 4\nmiel 1\ncafé 10"
+salida = "café: 10\npan: 10\nmiel: 4\nqueso: 4"
+
+[[lecciones.reto.pruebas]]
+entrada = "2\nsal 1\nsal 1"
+salida = "sal: 2"
+
+[[lecciones.reto.pruebas]]
+entrada = "4\narroz 9\nyuca 100\nmora 20\narroz 11"
+salida = "yuca: 100\narroz: 20\nmora: 20"
+
+[[lecciones.reto.revisiones]]
+texto = "Ordenas con `sorted` y una función en `key`"
+codigo = "llamadas('sorted') >= 1 and 'key' in codigo"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "proyecto-laminas"
+titulo = "Proyecto: cambiar láminas"
+teoria = '''
+Dos personas llenan el mismo álbum de láminas y quieren cambiar las que tienen repetidas. ¿Qué le puede dar cada una a la otra?
+
+### Con qué guardar cada cosa
+
+El problema mezcla dos preguntas distintas, y cada una pide su propia herramienta:
+
+- **¿Cuáles tiene?** Un conjunto. No importa cuántas veces.
+- **¿Cuáles le sobran?** Las que aparecen más de una vez. Para eso hay que contar, con un diccionario.
+
+```python
+laminas = [4, 9, 4, 12, 9, 4]
+cuenta = {}
+for n in laminas:
+    cuenta[n] = cuenta.get(n, 0) + 1
+
+repetidas = set()
+for n, veces in cuenta.items():
+    if veces > 1:
+        repetidas.add(n)
+
+print(sorted(set(laminas)))
+print(sorted(repetidas))
+```
+```salida
+[4, 9, 12]
+[4, 9]
+```
+
+### La pregunta, en español y en Python
+
+«Lo que Ana le puede dar a Leo» son las láminas que **a Ana le sobran** y que **Leo no tiene**. Dicho así, casi se escribe solo: las repetidas de Ana menos las de Leo.
+
+### Un cambio justo
+
+Se cambia una por una. Si Ana puede dar 5 y Leo solo 2, harán 2 cambios.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Ana tiene repetidas la 3 y la 7. Leo tiene la 7 y la 9. ¿Qué le puede dar Ana a Leo?"
+opciones = ["La 3", "La 7", "La 3 y la 7", "La 9"]
+correcta = 0
+explica = "La 7 ya la tiene Leo: `{3, 7} - {7, 9}` es `{3}`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+puede_dar = {3, 8, 20}
+puede_recibir = {5}
+print(min(len(puede_dar), len(puede_recibir)))
+'''
+respuesta = "1"
+explica = "Los cambios son uno a uno, así que manda el conjunto más pequeño."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué no basta con `set(laminas)` para saber cuáles están repetidas?"
+opciones = [
+  "Porque el conjunto olvida cuántas veces estaba cada una",
+  "Porque un conjunto no acepta números",
+  "Porque el conjunto las ordena",
+  "Porque `set` borra las repetidas de la lista original",
+]
+correcta = 0
+explica = "En el conjunto, una lámina que estaba cinco veces se ve igual que una que estaba una."
+
+[lecciones.reto]
+titulo = "El cambio de láminas"
+enunciado = '''
+La primera línea trae las láminas de Ana y la segunda, las de Leo, con números separados por espacios. Muestra, de menor a mayor:
+
+- qué le puede dar Ana a Leo: las que a ella le sobran y él no tiene;
+- qué le puede dar Leo a Ana;
+- cuántos cambios de una por una pueden hacer.
+
+Con `1 1 2 3 3 5` y `2 4 4 5 5 6 6 3`, el resultado es:
+
+```salida
+Ana da: 1
+Leo da: 4 6
+Cambios: 1
+```
+
+Si alguien no tiene nada para dar, escribe `nada`.
+'''
+inicial = '''
+def sobrantes(laminas):
+
+
+ana = input().split()
+leo = input().split()
+
+'''
+solucion = '''
+def sobrantes(laminas):
+    cuenta = {}
+    for n in laminas:
+        cuenta[n] = cuenta.get(n, 0) + 1
+    repetidas = set()
+    for n, veces in cuenta.items():
+        if veces > 1:
+            repetidas.add(n)
+    return repetidas
+
+
+def unir(laminas):
+    if len(laminas) == 0:
+        return "nada"
+    return " ".join(sorted(laminas, key=int))
+
+
+ana = input().split()
+leo = input().split()
+
+ana_da = sobrantes(ana) - set(leo)
+leo_da = sobrantes(leo) - set(ana)
+
+print("Ana da:", unir(ana_da))
+print("Leo da:", unir(leo_da))
+print("Cambios:", min(len(ana_da), len(leo_da)))
+'''
+pistas = [
+  "La función `sobrantes` cuenta con un diccionario y devuelve un conjunto con las que están más de una vez.",
+  "Lo que da Ana es `sobrantes(ana) - set(leo)`. Lo de Leo es igual, al revés.",
+  "Ojo con el orden: como textos, `\"10\"` va antes que `\"9\"`. Convierte a número, o usa `sorted(..., key=int)`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "1 1 2 3 3 5\n2 4 4 5 5 6 6 3"
+salida = "Ana da: 1\nLeo da: 4 6\nCambios: 1"
+
+[[lecciones.reto.pruebas]]
+entrada = "9 9 10 10 100 100\n1 1 2 2"
+salida = "Ana da: 9 10 100\nLeo da: 1 2\nCambios: 2"
+
+[[lecciones.reto.pruebas]]
+entrada = "1 2 3\n4 4 5"
+salida = "Ana da: nada\nLeo da: 4\nCambios: 0"
+
+[[lecciones.reto.pruebas]]
+entrada = "7 7 7 8\n7 8 8"
+salida = "Ana da: nada\nLeo da: nada\nCambios: 0"

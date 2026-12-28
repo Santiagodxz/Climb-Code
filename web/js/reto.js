@@ -1,5 +1,5 @@
 // Pantalla de un reto: enunciado, editor, pistas y resultado de las pruebas.
-import { h, icono, enLinea, formato, codigoPintado, salida, plural } from './formato.js';
+import { h, icono, enLinea, formato, codigoPintado, salida, archivo, archivosQueQuedan, plural } from './formato.js';
 import { crearEditor } from './editor.js';
 import { calificar, ejecutar, explicarFalla } from './ejecutor.js';
 import * as estado from './estado.js';
@@ -10,6 +10,7 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
   const inicial = reto.inicial.trimEnd() + '\n';
   const guardado = estado.verReto(leccion.id, cual);
   const conDatos = reto.pruebas.some((p) => p.entrada);
+  const archivos = { ...reto.archivos, ...reto.pruebas[0].archivos };
   let intentos = 0;
   let ocupado = false;
 
@@ -56,10 +57,11 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
   }
 
   const soloEjecutar = () => trabajar(botonEjecutar, async () => {
-    const r = await ejecutar(editor.leer(), datos.value);
+    const r = await ejecutar(editor.leer(), { entrada: datos.value, archivos });
     editor.marcarLinea(r.error?.linea);
     resultado.replaceChildren(
       salida(r.salida || '(nada todavía)', 'Tu programa muestra'),
+      ...archivosQueQuedan(r.archivos),
       ...(r.error ? [tarjetaError(r.error)] : []));
   });
 
@@ -136,6 +138,9 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
       h('h2', null, reto.titulo),
       valor,
       formato(reto.enunciado),
+      Object.keys(archivos).length > 0 && h('div.archivos', null,
+        h('h3', null, 'Ya están en la carpeta'),
+        Object.entries(archivos).map(([nombre, texto]) => archivo(nombre, texto || '(vacío)'))),
       reto.revisiones?.length > 0 && h('div.condiciones', null, h('h3', null, 'También se revisa'), h('ul', null, reto.revisiones.map((x) => h('li', null, enLinea(x.texto))))),
       ayudas),
     h('section.reto-trabajo', { 'aria-label': 'Editor y resultados' },
@@ -186,19 +191,36 @@ function detalleFallos(informe, error) {
   partes.push(...pruebas.map((p, i) => h('details.prueba', { clase: p.ok ? 'bien' : 'mal', open: i === primera },
     h('summary', null, icono(p.ok ? 'listo' : 'no'), pruebas.length === 1 ? 'Comparación' : `Prueba ${i + 1}`, h('span.oculto', null, p.ok ? ' (pasa)' : ' (no pasa)')),
     p.entrada && salida(p.entrada, 'Datos que recibe'),
-    h('div.comparar', null, salida(p.esperada.trimEnd(), 'Se espera'), salidaMarcada(p)),
+    Object.entries(p.archivos).filter(([nombre]) => !nombre.endsWith('.py')).map(([nombre, texto]) => archivo(nombre, texto || '(vacío)', `${nombre} al empezar`)),
+    (p.esperada || p.obtenida) && comparar(p, 'Se espera', 'Tu programa muestra'),
+    p.quedan.map(parejo).map((q) => comparar(q, `Se espera en ${q.nombre}`, q.obtenida === null ? `${q.nombre} no existe` : `Tu programa deja en ${q.nombre}`)),
     !p.ok && !p.error && consejo(p))));
   return partes;
 }
 
+/** Un JSON se compara por sus datos: los dos lados se muestran con el mismo formato. */
+function parejo(q) {
+  if (!q.nombre.endsWith('.json') || q.obtenida === null) return q;
+  const ordenar = (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v);
+  const legible = (texto) => JSON.stringify(JSON.parse(texto), ordenar, 2);
+  try {
+    return { ...q, esperada: legible(q.esperada), obtenida: legible(q.obtenida) };
+  } catch {
+    return q; // lo que dejó el programa no es JSON: se muestra tal cual
+  }
+}
+
 const lineasDe = (texto) => texto.replace(/\s+$/, '').split('\n').map((l) => l.trimEnd());
 
+const comparar = (p, esperado, obtenido) =>
+  h('div.comparar', null, salida(p.esperada.trimEnd(), esperado), salidaMarcada(p, obtenido));
+
 /** Tu salida, con las líneas distintas resaltadas. */
-function salidaMarcada(p) {
+function salidaMarcada(p, titulo) {
   const esperadas = lineasDe(p.esperada);
-  const caja = salida('', 'Tu programa muestra');
+  const caja = salida('', titulo);
   const pre = caja.querySelector('pre');
-  if (!p.obtenida.trim()) {
+  if (!p.obtenida?.trim()) {
     pre.append(h('span.nada', null, 'Nada todavía'));
     return caja;
   }
@@ -208,12 +230,15 @@ function salidaMarcada(p) {
   return caja;
 }
 
-function consejo(p) {
+function consejo(prueba) {
+  // Si la pantalla está bien, lo que falla es un archivo.
+  const p = lineasDe(prueba.obtenida).join('\n') === lineasDe(prueba.esperada).join('\n') ? parejo(prueba.quedan.find((q) => !q.ok)) : prueba;
+  if (p.obtenida === null) return h('p.consejo', null, enLinea(`Tu programa no creó \`${p.nombre}\`. Revisa el nombre y el modo con que lo abres.`));
   const una = lineasDe(p.obtenida);
   const otra = lineasDe(p.esperada);
   const junto = (l) => l.join('\n');
   let texto;
-  if (!p.obtenida.trim()) texto = 'Tu programa no mostró nada. ¿Falta un `print`?';
+  if (!p.obtenida.trim()) texto = p === prueba ? 'Tu programa no mostró nada. ¿Falta un `print`?' : `\`${p.nombre}\` quedó vacío. ¿Falta un \`write\`?`;
   else if (junto(una).toLowerCase() === junto(otra).toLowerCase()) texto = 'Solo cambian las mayúsculas y minúsculas.';
   else if (junto(una).replace(/\s/g, '') === junto(otra).replace(/\s/g, '')) texto = 'Solo cambian los espacios o los saltos de línea.';
   else if (una.length < otra.length && una.every((l, i) => l === otra[i])) texto = 'Vas bien: faltan líneas al final.';

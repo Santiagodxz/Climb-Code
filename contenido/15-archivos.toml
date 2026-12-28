@@ -1,0 +1,1464 @@
+id = "archivos"
+titulo = "Archivos"
+resumen = "Que la información siga ahí después de cerrar el programa."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "leer-archivos"
+titulo = "Abrir y leer"
+teoria = '''
+Las variables se olvidan cuando el programa termina. Lo que está en un **archivo** se queda. Supón que en la carpeta de tu programa hay uno así:
+
+```archivo rutas.txt
+Laguna
+Mirador
+Nevado
+```
+
+Este programa lo lee completo:
+
+```python
+with open("rutas.txt", encoding="utf-8") as archivo:
+    texto = archivo.read()
+print(texto)
+```
+```salida
+Laguna
+Mirador
+Nevado
+```
+
+Vamos por partes:
+
+- `open` abre el archivo. Va el nombre completo, con su extensión.
+- `as archivo` le da un nombre dentro del programa. Puedes usar otro.
+- `read()` entrega todo el contenido como un solo texto.
+- `with` lo **cierra solo** cuando termina el bloque, aunque algo falle.
+
+### ¿Y encoding?
+
+Es la forma en que se guardan las letras. Con `utf-8` las tildes y la ñ se leen bien en cualquier equipo. Sin eso, en Windows `Cañón` puede salir como `CaÃ±Ã³n`. Escríbelo siempre.
+
+### Ya es un texto normal
+
+Después de leerlo, sirve todo lo que sabes de textos. Y puedes usarlo fuera del `with`, porque ya está en la variable:
+
+```python
+with open("rutas.txt", encoding="utf-8") as archivo:
+    texto = archivo.read()
+
+print(len(texto.split()), "rutas")
+print("Nevado" in texto)
+```
+```salida
+3 rutas
+True
+```
+
+### Si el nombre está mal
+
+```python error
+with open("ruta.txt", encoding="utf-8") as archivo:
+    print(archivo.read())
+```
+```error
+FileNotFoundError, línea 1: [Errno 2] No such file or directory: 'ruta.txt'
+```
+
+Python busca en la misma carpeta desde la que se ejecuta el programa.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+archivos = { "aves.txt" = "tucán\ngarza\nbúho\ntucán\n" }
+codigo = '''
+with open("aves.txt", encoding="utf-8") as archivo:
+    texto = archivo.read()
+print(texto.count("tucán"))
+'''
+respuesta = "2"
+explica = "`read` entrega todo el archivo como un texto, y `count` busca en él."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Para qué sirve `with` al abrir un archivo?"
+opciones = [
+  "Para que se cierre solo al terminar el bloque",
+  "Para que se lea más rápido",
+  "Para crear el archivo si no existe",
+  "Para que no se pueda modificar",
+]
+correcta = 0
+explica = "Cerrar es importante: mientras está abierto, otros programas pueden no poder usarlo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "El archivo se llama `notas.txt` y tu programa dice `open(\"notas\", encoding=\"utf-8\")`. ¿Qué pasa?"
+opciones = [
+  "Un `FileNotFoundError`: falta la extensión",
+  "Lo abre: Python agrega `.txt`",
+  "Crea un archivo nuevo llamado `notas`",
+  "Muestra un texto vacío",
+]
+correcta = 0
+explica = "`.txt` es parte del nombre. Windows a veces la esconde, pero ahí está."
+
+[lecciones.reto]
+titulo = "El mensaje de la cumbre"
+enunciado = '''
+Quien llega a la cumbre deja un mensaje en `cumbre.txt`. Lee el archivo y muestra cuántas palabras tiene. Después, el programa pide una palabra y dice cuántas veces aparece, sin importar las mayúsculas.
+
+Con `cielo`, el resultado es:
+
+```salida
+Palabras: 13
+cielo: 2
+```
+'''
+inicial = '''
+buscada = input()
+
+'''
+solucion = '''
+buscada = input()
+
+with open("cumbre.txt", encoding="utf-8") as archivo:
+    texto = archivo.read()
+
+palabras = texto.lower().split()
+print("Palabras:", len(palabras))
+print(f"{buscada}: {palabras.count(buscada.lower())}")
+'''
+pistas = [
+  "Abre el archivo con `with open(\"cumbre.txt\", encoding=\"utf-8\") as archivo:` y léelo con `read()`.",
+  "`texto.lower().split()` te da la lista de palabras, todas en minúsculas.",
+  "Una lista también tiene `count`.",
+]
+
+[lecciones.reto.archivos]
+"cumbre.txt" = '''
+Cielo arriba y nubes abajo
+Nunca vi un cielo tan cerca
+Volveré pronto
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "cielo"
+salida = "Palabras: 13\ncielo: 2"
+
+[[lecciones.reto.pruebas]]
+entrada = "Nubes"
+salida = "Palabras: 13\nNubes: 1"
+
+[[lecciones.reto.pruebas]]
+entrada = "frío"
+archivos = { "cumbre.txt" = "Frío frío\nmucho frío\n" }
+salida = "Palabras: 4\nfrío: 3"
+
+[[lecciones.reto.revisiones]]
+texto = "Abres el archivo con `with`"
+codigo = "usa('with')"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "linea-por-linea"
+titulo = "Línea por línea"
+teoria = '''
+Casi siempre cada línea de un archivo es un dato. Puedes recorrerlo con `for`, igual que una lista:
+
+```archivo km.txt
+8
+12
+5
+```
+```python
+total = 0
+with open("km.txt", encoding="utf-8") as archivo:
+    for linea in archivo:
+        total += int(linea)
+print("Total:", total)
+```
+```salida
+Total: 25
+```
+
+Lo que se lee de un archivo es siempre **texto**, como con `input()`. Para calcular hay que convertirlo.
+
+### El salto de línea escondido
+
+Cada línea trae al final un carácter invisible, `\n`, que es el salto. Al mostrarla, se suma al salto del `print`:
+
+```archivo rutas.txt
+Laguna
+Nevado
+```
+```python
+with open("rutas.txt", encoding="utf-8") as archivo:
+    for linea in archivo:
+        print(linea)
+        print(linea.strip())
+```
+```salida
+Laguna
+
+Laguna
+Nevado
+
+Nevado
+```
+
+`strip()` lo quita, junto con los espacios de los lados. Úsalo apenas leas cada línea. `int` y `float` no lo necesitan: ignoran ese salto.
+
+### Guardar en una lista
+
+Si vas a usar los datos varias veces, pásalos a una lista y sigue afuera del `with`:
+
+```python
+rutas = []
+with open("rutas.txt", encoding="utf-8") as archivo:
+    for linea in archivo:
+        rutas.append(linea.strip())
+print(rutas)
+```
+```salida
+['Laguna', 'Nevado']
+```
+
+### Líneas vacías
+
+Una línea vacía al final es muy común, y haría fallar a `int`. Sáltala: `if linea.strip() == "": continue`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+archivos = { "turnos.txt" = "Rosa\nTeo\nLuz\n" }
+codigo = '''
+letras = 0
+with open("turnos.txt", encoding="utf-8") as archivo:
+    for linea in archivo:
+        letras += len(linea.strip())
+print(letras)
+'''
+respuesta = "10"
+explica = "4 + 3 + 3. Sin `strip`, el salto de cada línea también contaría y daría 13."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Lees una línea con `Teo` y la comparas: `linea == \"Teo\"`. Da `False`. ¿Por qué?"
+opciones = [
+  "Porque la línea termina en un salto, `\\n`",
+  "Porque los archivos guardan todo en minúsculas",
+  "Porque `linea` es una lista",
+  "Porque falta convertirla con `str`",
+]
+correcta = 0
+explica = "La línea es `\"Teo\\n\"`. Con `linea.strip()` queda solo el nombre."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "El archivo `n.txt` tiene un 4 y un 6, cada uno en su línea. Ordena las líneas para que el programa muestre 10."
+archivos = { "n.txt" = "4\n6\n" }
+lineas = [
+  "total = 0",
+  'with open("n.txt", encoding="utf-8") as archivo:',
+  "    for linea in archivo:",
+  "        total += int(linea)",
+  "print(total)",
+]
+salida = "10"
+explica = "El bucle va dentro del `with`: afuera, el archivo ya estaría cerrado."
+
+[lecciones.reto]
+titulo = "Los kilómetros anotados"
+enunciado = '''
+El archivo `caminatas.txt` tiene una caminata por línea: el nombre de la ruta y sus kilómetros. Puede haber líneas vacías, que se ignoran.
+
+Muestra cuántas caminatas hay, el total de kilómetros con un decimal y la más larga. Con el archivo de la carpeta, el resultado es:
+
+```salida
+Caminatas: 4
+Total: 43.5 km
+Más larga: Nevado
+```
+
+No hay empates.
+'''
+inicial = '''
+with open("caminatas.txt", encoding="utf-8") as archivo:
+
+'''
+solucion = '''
+cantidad = 0
+total = 0
+mayor = 0
+mas_larga = ""
+
+with open("caminatas.txt", encoding="utf-8") as archivo:
+    for linea in archivo:
+        if linea.strip() == "":
+            continue
+        ruta, texto = linea.split()
+        km = float(texto)
+        cantidad += 1
+        total += km
+        if km > mayor:
+            mayor = km
+            mas_larga = ruta
+
+print("Caminatas:", cantidad)
+print(f"Total: {total:.1f} km")
+print("Más larga:", mas_larga)
+'''
+pistas = [
+  "Recorre el archivo con `for linea in archivo:` y salta las líneas vacías con `continue`.",
+  "`linea.split()` separa el nombre y los kilómetros, y de paso quita el salto.",
+  "Los kilómetros tienen decimales: usa `float`.",
+]
+
+[lecciones.reto.archivos]
+"caminatas.txt" = '''
+Laguna 8.5
+Cañón 14
+
+Nevado 21
+Bosque 0
+'''
+
+[[lecciones.reto.pruebas]]
+salida = "Caminatas: 4\nTotal: 43.5 km\nMás larga: Nevado"
+
+[[lecciones.reto.pruebas]]
+archivos = { "caminatas.txt" = "Cueva 3.2\n" }
+salida = "Caminatas: 1\nTotal: 3.2 km\nMás larga: Cueva"
+
+[[lecciones.reto.pruebas]]
+archivos = { "caminatas.txt" = "\nRío 4\n\nPáramo 17.5\nPuente 2\n\n" }
+salida = "Caminatas: 3\nTotal: 23.5 km\nMás larga: Páramo"
+
+[lecciones.extra]
+titulo = "Buscar en el libro de visitas"
+enunciado = '''
+El programa pide un texto y busca en `visitas.txt` las líneas que lo contienen, sin importar las mayúsculas. Muestra cada una con su **número de línea**, contando desde 1.
+
+Con `lluvia`, el resultado es:
+
+```salida
+2: Mucha lluvia en la subida
+4: Lluvia y neblina, pero valió la pena
+Encontradas: 2
+```
+
+Si no hay ninguna, muestra solo `Sin resultados`.
+'''
+inicial = '''
+buscado = input()
+
+'''
+solucion = '''
+buscado = input()
+
+encontradas = 0
+with open("visitas.txt", encoding="utf-8") as archivo:
+    for numero, linea in enumerate(archivo, start=1):
+        if buscado.lower() in linea.lower():
+            print(f"{numero}: {linea.strip()}")
+            encontradas += 1
+
+if encontradas == 0:
+    print("Sin resultados")
+else:
+    print("Encontradas:", encontradas)
+'''
+pistas = [
+  "`enumerate(archivo, start=1)` te da el número y la línea a la vez.",
+  "Compara las dos en minúsculas con `in`, pero muestra la línea original.",
+]
+
+[lecciones.extra.archivos]
+"visitas.txt" = '''
+Día perfecto para subir
+Mucha lluvia en la subida
+El café del refugio es el mejor
+Lluvia y neblina, pero valió la pena
+'''
+
+[[lecciones.extra.pruebas]]
+entrada = "lluvia"
+salida = "2: Mucha lluvia en la subida\n4: Lluvia y neblina, pero valió la pena\nEncontradas: 2"
+
+[[lecciones.extra.pruebas]]
+entrada = "nieve"
+salida = "Sin resultados"
+
+[[lecciones.extra.pruebas]]
+entrada = "CAFÉ"
+salida = "3: El café del refugio es el mejor\nEncontradas: 1"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "escribir-archivos"
+titulo = "Guardar en un archivo"
+teoria = '''
+Para escribir, abre el archivo en modo `"w"`, de *write*. Si no existe, Python lo crea:
+
+```python
+with open("mercado.txt", "w", encoding="utf-8") as archivo:
+    archivo.write("panela\n")
+    archivo.write("café\n")
+print("Guardado")
+```
+```salida
+Guardado
+```
+```queda mercado.txt
+panela
+café
+```
+
+Lo que escribes no sale en la pantalla: queda en el archivo.
+
+### El salto lo pones tú
+
+`print` cambia de línea solo. `write` no: escribe exactamente lo que le das. Si olvidas el `\n`, todo queda pegado:
+
+```python
+with open("mercado.txt", "w", encoding="utf-8") as archivo:
+    for producto in ["panela", "café"]:
+        archivo.write(producto)
+```
+```queda mercado.txt
+panelacafé
+```
+
+### Solo textos
+
+`write` recibe un solo texto. Para guardar números, usa un texto con `f`:
+
+```python
+km = {"Laguna": 8, "Nevado": 21}
+with open("km.txt", "w", encoding="utf-8") as archivo:
+    for ruta, distancia in km.items():
+        archivo.write(f"{ruta} {distancia}\n")
+```
+```queda km.txt
+Laguna 8
+Nevado 21
+```
+
+### Cuidado: "w" borra lo anterior
+
+Al abrir con `"w"`, el archivo queda vacío **de inmediato**, antes de escribir nada:
+
+```archivo notas.txt
+Una nota importante
+```
+```python
+with open("notas.txt", "w", encoding="utf-8") as archivo:
+    archivo.write("Otra nota\n")
+```
+```queda notas.txt
+Otra nota
+```
+
+No hay papelera ni forma de deshacer. Revisa el nombre antes de ejecutar.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un archivo tiene 50 líneas. Lo abres con `\"w\"`, escribes una y lo cierras. ¿Cuántas quedan?"
+opciones = ["1", "51", "50", "0"]
+correcta = 0
+explica = "`\"w\"` empieza de cero: las 50 anteriores se pierden."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué pasa con `archivo.write(25)`?"
+opciones = [
+  "Un `TypeError`: `write` solo acepta textos",
+  "Guarda el número 25",
+  "Guarda 25 líneas vacías",
+  "Guarda `\"25\"` con comillas",
+]
+correcta = 0
+explica = "Conviértelo con `str(25)` o usa `f\"{25}\\n\"`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Este programa guarda un archivo y luego lo lee. Escribe exactamente lo que muestra."
+codigo = '''
+with open("a.txt", "w", encoding="utf-8") as archivo:
+    archivo.write("sol")
+    archivo.write("mar\n")
+
+with open("a.txt", encoding="utf-8") as archivo:
+    print(archivo.read().strip())
+'''
+respuesta = "solmar"
+explica = "El primer `write` no tiene `\\n`, así que los dos textos quedan en la misma línea."
+
+[lecciones.reto]
+titulo = "La lista para el mercado"
+enunciado = '''
+El programa pide productos hasta que alguien escribe `fin`. Guárdalos en `mercado.txt`, uno por línea, numerados y en **orden alfabético**. En la pantalla, di cuántos guardaste.
+
+Con `yuca`, `arroz`, `panela` y `fin`, el programa muestra:
+
+```salida
+Guardados: 3
+```
+
+Y el archivo queda así:
+
+```queda mercado.txt
+1. arroz
+2. panela
+3. yuca
+```
+'''
+inicial = '''
+productos = []
+
+'''
+solucion = '''
+productos = []
+
+while True:
+    producto = input()
+    if producto == "fin":
+        break
+    productos.append(producto)
+
+with open("mercado.txt", "w", encoding="utf-8") as archivo:
+    for numero, producto in enumerate(sorted(productos), start=1):
+        archivo.write(f"{numero}. {producto}\n")
+
+print("Guardados:", len(productos))
+'''
+pistas = [
+  "Primero lee todos los productos en una lista. Abre el archivo solo cuando ya los tengas.",
+  "Recorre `enumerate(sorted(productos), start=1)` para tener el número y el producto.",
+  "Cada línea es `archivo.write(f\"{numero}. {producto}\\n\")`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "yuca\narroz\npanela\nfin"
+salida = "Guardados: 3"
+quedan = { "mercado.txt" = "1. arroz\n2. panela\n3. yuca\n" }
+
+[[lecciones.reto.pruebas]]
+entrada = "sal\nfin"
+salida = "Guardados: 1"
+quedan = { "mercado.txt" = "1. sal\n" }
+
+[[lecciones.reto.pruebas]]
+entrada = "queso\nmiel\ncafé\npan\nfin"
+salida = "Guardados: 4"
+quedan = { "mercado.txt" = "1. café\n2. miel\n3. pan\n4. queso\n" }
+
+[lecciones.extra]
+titulo = "Limpiar una lista"
+enunciado = '''
+El archivo `inscritos.txt` tiene nombres con espacios de más, mayúsculas al azar, líneas vacías y repetidos. Lee los nombres y guarda en `limpio.txt` la lista arreglada:
+
+- sin líneas vacías ni espacios a los lados;
+- con la primera letra de cada palabra en mayúscula;
+- sin repetidos y en orden alfabético.
+
+El programa muestra cuántos había y cuántos quedaron:
+
+```salida
+Había 5, quedan 3
+```
+
+Y el archivo nuevo queda así:
+
+```queda limpio.txt
+Ana Ruiz
+Rosa
+Teo
+```
+'''
+inicial = '''
+
+'''
+solucion = '''
+habia = 0
+nombres = set()
+
+with open("inscritos.txt", encoding="utf-8") as archivo:
+    for linea in archivo:
+        nombre = linea.strip().title()
+        if nombre != "":
+            habia += 1
+            nombres.add(nombre)
+
+with open("limpio.txt", "w", encoding="utf-8") as archivo:
+    for nombre in sorted(nombres):
+        archivo.write(nombre + "\n")
+
+print(f"Había {habia}, quedan {len(nombres)}")
+'''
+pistas = [
+  "`linea.strip().title()` quita los espacios y arregla las mayúsculas.",
+  "Un conjunto se encarga de los repetidos. Al final, `sorted` los ordena.",
+  "Usa dos `with`, uno después del otro: el primero lee y el segundo escribe.",
+]
+
+[lecciones.extra.archivos]
+"inscritos.txt" = '''
+  rosa
+TEO
+ana ruiz
+
+Rosa
+ teo
+'''
+
+[[lecciones.extra.pruebas]]
+salida = "Había 5, quedan 3"
+quedan = { "limpio.txt" = "Ana Ruiz\nRosa\nTeo\n" }
+
+[[lecciones.extra.pruebas]]
+archivos = { "inscritos.txt" = "luz\n" }
+salida = "Había 1, quedan 1"
+quedan = { "limpio.txt" = "Luz\n" }
+
+[[lecciones.extra.pruebas]]
+archivos = { "inscritos.txt" = "MARTA DÍAZ\n\n\niván\n  marta díaz  \nIVÁN\n" }
+salida = "Había 4, quedan 2"
+quedan = { "limpio.txt" = "Iván\nMarta Díaz\n" }
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "agregar-a-archivos"
+titulo = "Agregar sin borrar"
+teoria = '''
+Un diario crece un poco cada día. Para escribir **al final** sin tocar lo anterior, usa el modo `"a"`, de *append*:
+
+```archivo diario.txt
+Lunes: llovió
+```
+```python
+with open("diario.txt", "a", encoding="utf-8") as archivo:
+    archivo.write("Martes: salió el sol\n")
+```
+```queda diario.txt
+Lunes: llovió
+Martes: salió el sol
+```
+
+Si el archivo no existe, `"a"` también lo crea.
+
+### Los tres modos
+
+- `"r"` lee. Es el que se usa si no pones nada. Falla si el archivo no existe.
+- `"w"` escribe desde cero. Borra lo anterior.
+- `"a"` agrega al final.
+
+### La primera vez no hay archivo
+
+Muchos programas leen lo que guardaron la última vez. ¿Y si nunca se han usado? Ahí sirve lo que aprendiste de errores:
+
+```python
+try:
+    with open("visitas.txt", encoding="utf-8") as archivo:
+        visitas = int(archivo.read())
+except FileNotFoundError:
+    visitas = 0
+
+print("Visitas antes de hoy:", visitas)
+```
+```salida
+Visitas antes de hoy: 0
+```
+
+### Leer, cambiar y guardar
+
+No se puede cambiar una línea del medio de un archivo. Lo que se hace es leer todo, cambiarlo en una variable y escribirlo de nuevo con `"w"`:
+
+```archivo cuenta.txt
+7
+```
+```python
+with open("cuenta.txt", encoding="utf-8") as archivo:
+    cuenta = int(archivo.read())
+
+cuenta += 1
+
+with open("cuenta.txt", "w", encoding="utf-8") as archivo:
+    archivo.write(str(cuenta))
+```
+```queda cuenta.txt
+8
+```
+
+Son dos `with` separados. Abrir con `"w"` antes de leer borraría justo lo que necesitas.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres anotar cada venta del día sin perder las anteriores. ¿Qué modo usas?"
+opciones = ["`\"a\"`", "`\"w\"`", "`\"r\"`", "Cualquiera de los tres"]
+correcta = 0
+explica = "`\"a\"` agrega al final. `\"w\"` dejaría solo la última venta."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "El archivo no existe todavía. Escribe exactamente lo que muestra este programa."
+codigo = '''
+for palabra in ["uno", "dos"]:
+    with open("p.txt", "a", encoding="utf-8") as archivo:
+        archivo.write(palabra + " ")
+
+with open("p.txt", encoding="utf-8") as archivo:
+    print(archivo.read().strip())
+'''
+respuesta = "uno dos"
+explica = "La primera vuelta crea el archivo y la segunda agrega al final. Con `\"w\"` quedaría solo `dos`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa si `precio.txt` no existe?"
+codigo = '''
+try:
+    with open("precio.txt", encoding="utf-8") as archivo:
+        precio = int(archivo.read())
+except FileNotFoundError:
+    precio = 500
+print(precio)
+'''
+comprobar = true
+opciones = ["500", "0", "None", "Un error"]
+correcta = 0
+explica = "`open` falla, el `except` lo atrapa y pone un valor para empezar."
+
+[lecciones.reto]
+titulo = "El contador de visitas"
+enunciado = '''
+Cada vez que alguien entra al refugio se ejecuta este programa. El archivo `visitas.txt` guarda cuántas personas han entrado. El programa pide un nombre y:
+
+- lee el número del archivo, o empieza en 0 si todavía no existe;
+- le suma 1 y lo guarda;
+- agrega el nombre al final de `nombres.txt`, sin borrar los anteriores;
+- y saluda.
+
+Con el archivo en 41 y `Rosa`, el resultado es:
+
+```salida
+Hola, Rosa. Eres la visita 42
+```
+
+Y los archivos quedan así:
+
+```queda visitas.txt
+42
+```
+```queda nombres.txt
+Teo
+Rosa
+```
+'''
+inicial = '''
+nombre = input()
+
+'''
+solucion = '''
+nombre = input()
+
+try:
+    with open("visitas.txt", encoding="utf-8") as archivo:
+        visitas = int(archivo.read())
+except FileNotFoundError:
+    visitas = 0
+
+visitas += 1
+
+with open("visitas.txt", "w", encoding="utf-8") as archivo:
+    archivo.write(str(visitas))
+
+with open("nombres.txt", "a", encoding="utf-8") as archivo:
+    archivo.write(nombre + "\n")
+
+print(f"Hola, {nombre}. Eres la visita {visitas}")
+'''
+pistas = [
+  "Son tres momentos: leer el número con `try`, guardarlo con `\"w\"` y agregar el nombre con `\"a\"`.",
+  "Al guardar el número, conviértelo en texto con `str(visitas)`.",
+  "No olvides el `\\n` después del nombre.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "Rosa"
+archivos = { "visitas.txt" = "41\n", "nombres.txt" = "Teo\n" }
+salida = "Hola, Rosa. Eres la visita 42"
+quedan = { "visitas.txt" = "42", "nombres.txt" = "Teo\nRosa\n" }
+
+[[lecciones.reto.pruebas]]
+entrada = "Iván"
+salida = "Hola, Iván. Eres la visita 1"
+quedan = { "visitas.txt" = "1", "nombres.txt" = "Iván\n" }
+
+[[lecciones.reto.pruebas]]
+entrada = "Luz"
+archivos = { "visitas.txt" = "99", "nombres.txt" = "Ana\nLeo\n" }
+salida = "Hola, Luz. Eres la visita 100"
+quedan = { "visitas.txt" = "100", "nombres.txt" = "Ana\nLeo\nLuz\n" }
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "tablas-csv"
+titulo = "Tablas: archivos CSV"
+teoria = '''
+Una tabla de Excel se puede guardar como texto: cada fila es una línea y las columnas se separan con comas. Eso es un archivo **CSV**. La primera línea suele traer los nombres de las columnas:
+
+```archivo rutas.csv
+nombre,km,horas
+Laguna,8,3
+Nevado,21,9
+Bosque,5,2
+```
+
+Con lo que sabes ya puedes leerlo: `split(",")` separa cada fila. Pero Python trae un módulo que hace algo mejor.
+
+### Cada fila, un diccionario
+
+`csv.DictReader` usa la primera línea como claves y te entrega cada fila como una ficha:
+
+```python
+import csv
+
+with open("rutas.csv", encoding="utf-8") as archivo:
+    for fila in csv.DictReader(archivo):
+        print(fila["nombre"], fila["km"])
+```
+```salida
+Laguna 8
+Nevado 21
+Bosque 5
+```
+
+No tienes que saltar el encabezado ni recordar en qué columna está cada dato.
+
+### Todo llega como texto
+
+`fila["km"]` es `"8"`, no `8`. Convierte los números al leerlos, y guarda las fichas en una lista:
+
+```python
+import csv
+
+rutas = []
+with open("rutas.csv", encoding="utf-8") as archivo:
+    for fila in csv.DictReader(archivo):
+        rutas.append({"nombre": fila["nombre"], "km": int(fila["km"])})
+
+print(rutas[0])
+print(sum(ruta["km"] for ruta in rutas))
+```
+```salida
+{'nombre': 'Laguna', 'km': 8}
+34
+```
+
+La última línea suma los kilómetros de todas las fichas sin escribir el bucle aparte. Se lee «suma `ruta["km"]` para cada `ruta` en `rutas`».
+
+### Escribir un CSV
+
+Es un archivo de texto: escribe el encabezado y luego cada fila.
+
+```python
+pesos = {"Rosa": 7, "Teo": 9}
+with open("pesos.csv", "w", encoding="utf-8") as archivo:
+    archivo.write("nombre,kilos\n")
+    for nombre, kilos in pesos.items():
+        archivo.write(f"{nombre},{kilos}\n")
+```
+```queda pesos.csv
+nombre,kilos
+Rosa,7
+Teo,9
+```
+
+Ese archivo lo puedes abrir en Excel o en Google Sheets.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+archivos = { "aves.csv" = "ave,vistas\ntucán,3\ngarza,5\n" }
+codigo = '''
+import csv
+total = 0
+with open("aves.csv", encoding="utf-8") as archivo:
+    for fila in csv.DictReader(archivo):
+        total += int(fila["vistas"])
+print(total)
+'''
+respuesta = "8"
+explica = "El encabezado no cuenta como fila: solo se suman 3 y 5."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+archivos = { "ropa.csv" = "prenda,talla\ngorra,8\n" }
+codigo = '''
+import csv
+with open("ropa.csv", encoding="utf-8") as archivo:
+    for fila in csv.DictReader(archivo):
+        print(fila["talla"] * 2)
+'''
+comprobar = true
+opciones = ["88", "16", "8 8", "Un error"]
+correcta = 0
+explica = "La talla es el texto `\"8\"`, y al multiplicarlo se repite. Falta convertirla con `int`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿De dónde salen las claves de cada fila en `csv.DictReader`?"
+opciones = [
+  "De la primera línea del archivo",
+  "Del nombre del archivo",
+  "Las escribes tú en el programa",
+  "Son siempre `a`, `b` y `c`",
+]
+correcta = 0
+explica = "Por eso el encabezado importa. Si falta, tomaría la primera fila de datos como nombres."
+
+[lecciones.reto]
+titulo = "Filtrar la tabla de rutas"
+enunciado = '''
+El archivo `rutas.csv` tiene el nombre, los kilómetros y el nivel de cada ruta. El programa pide un nivel. Muestra las rutas de ese nivel, de la más corta a la más larga, y guárdalas en `elegidas.csv` con las columnas `nombre,km`.
+
+Con `media`, el resultado es:
+
+```salida
+Mirador (6 km)
+Cañón (14 km)
+```
+
+Y el archivo queda así:
+
+```queda elegidas.csv
+nombre,km
+Mirador,6
+Cañón,14
+```
+
+Si no hay ninguna, muestra `No hay rutas` y no crees el archivo.
+'''
+inicial = '''
+import csv
+
+nivel = input()
+
+'''
+solucion = '''
+import csv
+
+def por_km(ruta):
+    return ruta["km"]
+
+
+nivel = input()
+
+elegidas = []
+with open("rutas.csv", encoding="utf-8") as archivo:
+    for fila in csv.DictReader(archivo):
+        if fila["nivel"] == nivel:
+            elegidas.append({"nombre": fila["nombre"], "km": int(fila["km"])})
+
+if len(elegidas) == 0:
+    print("No hay rutas")
+else:
+    elegidas.sort(key=por_km)
+    with open("elegidas.csv", "w", encoding="utf-8") as archivo:
+        archivo.write("nombre,km\n")
+        for ruta in elegidas:
+            print(f"{ruta['nombre']} ({ruta['km']} km)")
+            archivo.write(f"{ruta['nombre']},{ruta['km']}\n")
+'''
+pistas = [
+  "Recorre las filas con `csv.DictReader` y guarda en una lista las que tengan ese nivel, con los kilómetros convertidos en número.",
+  "Para ordenar las fichas, usa `sort` o `sorted` con una función en `key` que devuelva `ruta[\"km\"]`.",
+  "Abre `elegidas.csv` solo si la lista no está vacía. Escribe primero el encabezado.",
+]
+
+[lecciones.reto.archivos]
+"rutas.csv" = '''
+nombre,km,nivel
+Cañón,14,media
+Bosque,5,fácil
+Nevado,21,difícil
+Mirador,6,media
+Pueblo,12,fácil
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "media"
+salida = "Mirador (6 km)\nCañón (14 km)"
+quedan = { "elegidas.csv" = "nombre,km\nMirador,6\nCañón,14\n" }
+
+[[lecciones.reto.pruebas]]
+entrada = "fácil"
+salida = "Bosque (5 km)\nPueblo (12 km)"
+quedan = { "elegidas.csv" = "nombre,km\nBosque,5\nPueblo,12\n" }
+
+[[lecciones.reto.pruebas]]
+entrada = "extrema"
+salida = "No hay rutas"
+
+[[lecciones.reto.pruebas]]
+entrada = "única"
+archivos = { "rutas.csv" = "nombre,km,nivel\nA,100,única\nB,20,única\nC,9,única\n" }
+salida = "C (9 km)\nB (20 km)\nA (100 km)"
+quedan = { "elegidas.csv" = "nombre,km\nC,9\nB,20\nA,100\n" }
+
+[lecciones.extra]
+titulo = "Ventas por persona"
+enunciado = '''
+El archivo `ventas.csv` tiene una fila por venta: quién vendió, qué producto, cuántas unidades y a qué precio. Calcula cuánto dinero vendió cada persona y guárdalo en `resumen.csv`, de quien vendió más a quien vendió menos. No hay empates.
+
+En la pantalla muestra solo el total de todas las ventas:
+
+```salida
+Total: $61,500
+```
+
+El archivo queda así:
+
+```queda resumen.csv
+persona,total
+Teo,40000
+Rosa,21500
+```
+'''
+inicial = '''
+import csv
+
+'''
+solucion = '''
+import csv
+
+def por_total(pareja):
+    return pareja[1]
+
+
+totales = {}
+with open("ventas.csv", encoding="utf-8") as archivo:
+    for fila in csv.DictReader(archivo):
+        valor = int(fila["unidades"]) * int(fila["precio"])
+        persona = fila["persona"]
+        totales[persona] = totales.get(persona, 0) + valor
+
+with open("resumen.csv", "w", encoding="utf-8") as archivo:
+    archivo.write("persona,total\n")
+    for persona, total in sorted(totales.items(), key=por_total, reverse=True):
+        archivo.write(f"{persona},{total}\n")
+
+print(f"Total: ${sum(totales.values()):,}")
+'''
+pistas = [
+  "El valor de cada venta es unidades por precio. Los dos llegan como texto.",
+  "Suma por persona con un diccionario y `get`.",
+  "Ordena `totales.items()` por el segundo dato, con `reverse=True`, y escribe cada pareja.",
+]
+
+[lecciones.extra.archivos]
+"ventas.csv" = '''
+persona,producto,unidades,precio
+Rosa,miel,2,9000
+Teo,queso,5,8000
+Rosa,pan,5,700
+'''
+
+[[lecciones.extra.pruebas]]
+salida = "Total: $61,500"
+quedan = { "resumen.csv" = "persona,total\nTeo,40000\nRosa,21500\n" }
+
+[[lecciones.extra.pruebas]]
+archivos = { "ventas.csv" = "persona,producto,unidades,precio\nLuz,sal,1,500\n" }
+salida = "Total: $500"
+quedan = { "resumen.csv" = "persona,total\nLuz,500\n" }
+
+[[lecciones.extra.pruebas]]
+archivos = { "ventas.csv" = "persona,producto,unidades,precio\nAna,x,1,900\nLeo,x,1,10000\nPaz,x,2,1000\nAna,x,3,100\n" }
+salida = "Total: $13,200"
+quedan = { "resumen.csv" = "persona,total\nLeo,10000\nPaz,2000\nAna,1200\n" }
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "guardar-json"
+titulo = "Guardar listas y diccionarios"
+teoria = '''
+Un CSV sirve para tablas. Pero ¿cómo guardas un diccionario que tiene listas adentro? Para eso existe **JSON**: un formato de texto que se escribe casi igual que los diccionarios de Python y que usan programas de todos los lenguajes.
+
+### Guardar
+
+El módulo `json` hace todo. `dump` recibe el dato y el archivo:
+
+```python
+import json
+
+refugio = {"nombre": "El Frailejón", "camas": 12, "servicios": ["cocina", "ducha"]}
+with open("refugio.json", "w", encoding="utf-8") as archivo:
+    json.dump(refugio, archivo, ensure_ascii=False, indent=2)
+```
+```queda refugio.json
+{
+  "nombre": "El Frailejón",
+  "camas": 12,
+  "servicios": [
+    "cocina",
+    "ducha"
+  ]
+}
+```
+
+`ensure_ascii=False` deja las tildes como son, e `indent=2` lo acomoda en varias líneas para que se pueda leer. Son opcionales.
+
+### Recuperar
+
+`load` lee el archivo y te devuelve el dato, con los números como números y las listas como listas:
+
+```archivo refugio.json
+{"nombre": "El Frailejón", "camas": 12, "servicios": ["cocina", "ducha"]}
+```
+```python
+import json
+
+with open("refugio.json", encoding="utf-8") as archivo:
+    refugio = json.load(archivo)
+
+print(refugio["camas"] + 1)
+print(refugio["servicios"][0])
+```
+```salida
+13
+cocina
+```
+
+No hay que separar ni convertir nada.
+
+### Dos diferencias con Python
+
+- Las claves siempre se guardan como **texto**. Si guardas `{1: "uno"}`, al leerlo la clave será `"1"`.
+- No existen las tuplas ni los conjuntos. Las tuplas vuelven como listas, y un conjunto da un error: conviértelo antes con `sorted(...)`.
+
+### El molde completo
+
+Casi todo programa que recuerda algo hace esto: **cargar** al comienzo, trabajar con el diccionario y **guardar** al final.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué ventaja tiene JSON frente a guardar cada dato con `write`?"
+opciones = [
+  "Recuperas los datos con su forma y su tipo, sin convertirlos",
+  "El archivo no se puede leer a simple vista",
+  "Ocupa siempre una sola línea",
+  "No hace falta abrir el archivo",
+]
+correcta = 0
+explica = "Las listas vuelven como listas y los números, como números."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+archivos = { "datos.json" = "{\"puntos\": [4, 9, 2]}\n" }
+codigo = '''
+import json
+with open("datos.json", encoding="utf-8") as archivo:
+    datos = json.load(archivo)
+print(max(datos["puntos"]))
+'''
+respuesta = "9"
+explica = "`datos[\"puntos\"]` ya es una lista de números."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Guardas `{\"rutas\": {\"Laguna\", \"Nevado\"}}` con `json.dump`. ¿Qué pasa?"
+opciones = [
+  "Un error: JSON no conoce los conjuntos",
+  "Se guarda como una lista",
+  "Se guarda como un texto",
+  "Se guarda vacío",
+]
+correcta = 0
+explica = "`{\"Laguna\", \"Nevado\"}` es un conjunto. Conviértelo antes en lista con `sorted(...)`."
+
+[lecciones.reto]
+titulo = "La tabla de puntajes"
+enunciado = '''
+Un juego guarda los puntos de cada persona en `puntos.json`. El programa pide un nombre y los puntos que acaba de ganar. Súmalos a los que tenía, o empieza desde 0 si es alguien nuevo. Guarda el archivo y muestra la tabla, de mayor a menor.
+
+Si el archivo no existe, empieza con un diccionario vacío. No hay empates. Con `Ana` y 30, el resultado es:
+
+```salida
+Ana: 50
+Leo: 35
+```
+
+El archivo queda con estos datos:
+
+```queda puntos.json
+{
+  "Leo": 35,
+  "Ana": 50
+}
+```
+
+En los archivos JSON solo se revisan los datos: no importan los espacios ni el orden de las claves.
+'''
+inicial = '''
+import json
+
+nombre = input()
+ganados = int(input())
+
+'''
+solucion = '''
+import json
+
+def por_puntos(pareja):
+    return pareja[1]
+
+
+nombre = input()
+ganados = int(input())
+
+try:
+    with open("puntos.json", encoding="utf-8") as archivo:
+        puntos = json.load(archivo)
+except FileNotFoundError:
+    puntos = {}
+
+puntos[nombre] = puntos.get(nombre, 0) + ganados
+
+with open("puntos.json", "w", encoding="utf-8") as archivo:
+    json.dump(puntos, archivo, ensure_ascii=False, indent=2)
+
+for persona, total in sorted(puntos.items(), key=por_puntos, reverse=True):
+    print(f"{persona}: {total}")
+'''
+pistas = [
+  "Carga con `json.load(archivo)` dentro de un `try`. Si no hay archivo, usa `{}`.",
+  "Suma con `puntos[nombre] = puntos.get(nombre, 0) + ganados`.",
+  "Guarda con `json.dump(puntos, archivo)`: primero el dato y después el archivo, abierto con `\"w\"`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "Ana\n30"
+archivos = { "puntos.json" = "{\"Leo\": 35, \"Ana\": 20}\n" }
+salida = "Ana: 50\nLeo: 35"
+quedan = { "puntos.json" = "{\"Leo\": 35, \"Ana\": 50}" }
+
+[[lecciones.reto.pruebas]]
+entrada = "Paz\n5"
+salida = "Paz: 5"
+quedan = { "puntos.json" = "{\"Paz\": 5}" }
+
+[[lecciones.reto.pruebas]]
+entrada = "Íngrid\n12"
+archivos = { "puntos.json" = "{\"Leo\": 100, \"Ana\": 9}\n" }
+salida = "Leo: 100\nÍngrid: 12\nAna: 9"
+quedan = { "puntos.json" = "{\"Leo\": 100, \"Ana\": 9, \"Íngrid\": 12}" }
+
+[[lecciones.reto.revisiones]]
+texto = "Usas el módulo `json`"
+codigo = "importa('json')"
+
+# ------------------------------------------------------------------ Lección 7
+[[lecciones]]
+id = "proyecto-diario"
+titulo = "Proyecto: un diario que recuerda"
+teoria = '''
+La libreta de aves que hiciste con listas tenía un problema: al cerrar el programa, se borraba. Ahora vas a hacer una que recuerda lo de días anteriores.
+
+### Tres funciones
+
+Separa lo que toca el archivo de lo demás. Así, si mañana cambias de formato, solo cambian dos funciones:
+
+```python
+import json
+
+def cargar():
+    try:
+        with open("aves.json", encoding="utf-8") as archivo:
+            return json.load(archivo)
+    except FileNotFoundError:
+        return {}
+
+def guardar(aves):
+    with open("aves.json", "w", encoding="utf-8") as archivo:
+        json.dump(aves, archivo, ensure_ascii=False, indent=2)
+
+aves = cargar()
+aves["tucán"] = aves.get("tucán", 0) + 1
+guardar(aves)
+print(cargar())
+```
+```salida
+{'tucán': 1}
+```
+```queda aves.json
+{
+  "tucán": 1
+}
+```
+
+En «Probar» el archivo empieza de nuevo cada vez. Si copias este código en tu equipo y lo ejecutas varias veces, verás crecer la cuenta.
+
+### ¿Cuándo guardar?
+
+- Al final: es simple, pero si el programa se cae se pierde lo de esa sesión.
+- Después de cada cambio: escribe más veces, pero nunca pierdes nada.
+
+Para un programa como este, guardar después de cada cambio es lo mejor. El archivo es pequeño y no se nota.
+
+### Ya puedes hacerlo de verdad
+
+Con esto tienes las piezas de un programa útil: órdenes, datos, errores y memoria. En tu equipo, guarda el código en un archivo `.py` y ejecútalo con Python.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué `cargar` devuelve `{}` cuando no hay archivo?"
+opciones = [
+  "Para que el resto del programa funcione igual la primera vez",
+  "Porque `json.load` lo exige",
+  "Para borrar los datos viejos",
+  "Porque una función siempre debe devolver un diccionario",
+]
+correcta = 0
+explica = "El programa trabaja con un diccionario, vacío o lleno, sin preguntarse de dónde salió."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un programa carga los datos, los cambia y nunca los guarda. ¿Qué pasa la próxima vez que se abra?"
+opciones = [
+  "Aparecen los datos de antes, sin los cambios",
+  "Aparecen los datos nuevos",
+  "El archivo no existe",
+  "`json.load` da un error",
+]
+correcta = 0
+explica = "Cambiar el diccionario no cambia el archivo. Son dos cosas separadas hasta que uses `json.dump`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+archivos = { "n.json" = "[1, 2]\n" }
+codigo = '''
+import json
+with open("n.json", encoding="utf-8") as archivo:
+    lista = json.load(archivo)
+lista.append(3)
+with open("n.json", encoding="utf-8") as archivo:
+    print(len(json.load(archivo)))
+'''
+respuesta = "2"
+explica = "El 3 se agregó a la variable, pero nadie lo guardó. En el archivo siguen dos números."
+
+[lecciones.reto]
+titulo = "La libreta que recuerda"
+enunciado = '''
+El programa carga `aves.json`, si existe, y atiende estas órdenes:
+
+- `vi tucán 2` suma 2 a los tucanes y responde `tucán: 5`, con el total que llevan
+- `borrar tucán` quita el ave y responde `Borrada: tucán`. Si no está, `No está: tucán`
+- `resumen` muestra las aves en orden alfabético y luego `Total: ...`
+- `fin` termina
+
+Si la cantidad no es un número entero, responde `No entendí` y sigue. El archivo debe quedar al día con todos los cambios.
+
+Con `vi tucán 2`, `vi búho x`, `vi garza 1`, `resumen` y `fin`, el resultado es:
+
+```salida
+tucán: 5
+No entendí
+garza: 1
+- garza: 1
+- tucán: 5
+Total: 6
+```
+'''
+inicial = '''
+import json
+
+def cargar():
+
+
+def guardar(aves):
+
+
+aves = cargar()
+
+'''
+solucion = '''
+import json
+
+def cargar():
+    try:
+        with open("aves.json", encoding="utf-8") as archivo:
+            return json.load(archivo)
+    except FileNotFoundError:
+        return {}
+
+
+def guardar(aves):
+    with open("aves.json", "w", encoding="utf-8") as archivo:
+        json.dump(aves, archivo, ensure_ascii=False, indent=2)
+
+
+aves = cargar()
+
+while True:
+    partes = input().split()
+    orden = partes[0]
+    if orden == "fin":
+        break
+    elif orden == "vi":
+        ave = partes[1]
+        try:
+            aves[ave] = aves.get(ave, 0) + int(partes[2])
+        except ValueError:
+            print("No entendí")
+            continue
+        guardar(aves)
+        print(f"{ave}: {aves[ave]}")
+    elif orden == "borrar":
+        ave = partes[1]
+        if ave in aves:
+            del aves[ave]
+            guardar(aves)
+            print("Borrada:", ave)
+        else:
+            print("No está:", ave)
+    elif orden == "resumen":
+        for ave in sorted(aves):
+            print(f"- {ave}: {aves[ave]}")
+        print("Total:", sum(aves.values()))
+'''
+pistas = [
+  "Completa primero `cargar` y `guardar`, y pruébalas solas antes de escribir las órdenes.",
+  "El bucle de órdenes es el de la bodega: separar la línea, mirar la primera palabra y un `if` con varios `elif`.",
+  "En `vi`, pon la conversión en un `try`. Llama a `guardar(aves)` después de cada cambio.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "vi tucán 2\nvi búho x\nvi garza 1\nresumen\nfin"
+archivos = { "aves.json" = "{\"tucán\": 3}\n" }
+salida = "tucán: 5\nNo entendí\ngarza: 1\n- garza: 1\n- tucán: 5\nTotal: 6"
+quedan = { "aves.json" = "{\"tucán\": 5, \"garza\": 1}" }
+
+[[lecciones.reto.pruebas]]
+entrada = "resumen\nvi mirla 4\nfin"
+salida = "Total: 0\nmirla: 4"
+quedan = { "aves.json" = "{\"mirla\": 4}" }
+
+[[lecciones.reto.pruebas]]
+entrada = "borrar cóndor\nborrar garza\nresumen\nfin"
+archivos = { "aves.json" = "{\"garza\": 2, \"búho\": 1}\n" }
+salida = "No está: cóndor\nBorrada: garza\n- búho: 1\nTotal: 1"
+quedan = { "aves.json" = "{\"búho\": 1}" }

@@ -9,6 +9,8 @@ export const PISOS = [
   { nombre: 'Subpáramo', desde: 1200 },
   { nombre: 'Páramo', desde: 1900 },
   { nombre: 'Nevado', desde: 2600 },
+  { nombre: 'Glaciar', desde: 3300 },
+  { nombre: 'Cumbre', desde: 4000 },
 ];
 
 export const VALOR = { reto: 30, extra: 40, pista: 5, minimo: 15, conSolucion: 10, cuestionario: 10, sinFallos: 5, repaso: 2, mision: 10 };

@@ -57,10 +57,10 @@ async function atender(peticion) {
   });
 }
 
-export const ejecutar = (codigo, entrada = '') => pedir({ tipo: 'ejecutar', codigo, entrada });
+export const ejecutar = (codigo, { entrada = '', archivos = {} } = {}) => pedir({ tipo: 'ejecutar', codigo, entrada, archivos });
 
 export const calificar = (codigo, reto) =>
-  pedir({ tipo: 'calificar', codigo, pruebas: reto.pruebas, revisiones: reto.revisiones ?? [] });
+  pedir({ tipo: 'calificar', codigo, pruebas: reto.pruebas, revisiones: reto.revisiones ?? [], archivos: reto.archivos ?? {} });
 
 /** Explica en español por qué no se pudo ejecutar algo. */
 export function explicarFalla(error) {

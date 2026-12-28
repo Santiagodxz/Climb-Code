@@ -142,7 +142,16 @@ button { cursor: pointer; }
 .cumplida { color: var(--tinta-suave); }
 .cumplida .icono { color: var(--bien); stroke-width: 2.4; vertical-align: -.2em; }
 
-.capitulo { padding-top: 72px; }
+.partes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; margin-top: 56px; }
+.parte { display: grid; grid-template-rows: auto 1fr auto; gap: 4px; padding: 18px 0 20px; border: 0; border-top: 2px solid var(--linea); background: none; color: var(--tinta-suave); text-align: left; transition: border-color .15s, color .15s; }
+.parte:hover { border-color: var(--borde); }
+.parte[aria-pressed="true"] { border-color: var(--tinta); }
+.parte-titulo { font-family: var(--titulos); font-size: 1.35rem; font-weight: 600; letter-spacing: -.02em; line-height: 1.25; }
+.parte:hover .parte-titulo, .parte[aria-pressed="true"] .parte-titulo { color: var(--tinta); }
+.parte-resumen { max-width: 46ch; }
+.parte-avance { margin-top: 6px; font-weight: 500; }
+
+.capitulo { padding-top: 64px; }
 .capitulo-titulo { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 24px; align-items: baseline; }
 .capitulo-titulo h2 { font-size: 1.9rem; }
 .capitulo-titulo > p { color: var(--tinta-suave); }
@@ -284,6 +293,8 @@ a.punto-enlace:hover .punto-texto { text-decoration: underline; text-underline-o
 .reto-valor { display: flex; align-items: center; gap: 5px; margin-top: 4px !important; color: var(--tinta-suave); }
 .reto-valor .icono { color: var(--bien); stroke-width: 2.4; }
 .condiciones h3, .ayudas h3 { margin-bottom: 6px; }
+.archivos { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 28px !important; }
+.modulo .codigo { padding: 4px 0 0; background: none; }
 .ayudas { margin-top: 32px !important; padding-top: 24px; border-top: 1px solid var(--linea); }
 .ayudas > .boton { margin-right: 24px; }
 .pistas { display: grid; gap: 8px; margin: 12px 0; }
@@ -413,7 +424,10 @@ input[role="switch"]:checked::before { background: var(--fondo); transform: tran
   .secciones a[aria-current] .icono { color: var(--cuerda); }
   .globo { position: absolute; top: 5px; left: calc(50% + 8px); }
   #avisos { right: 20px; top: 68px; }
-  .capitulo { padding-top: 56px; }
+  .partes { gap: 0 20px; margin-top: 40px; }
+  .parte-titulo { font-size: 1.15rem; }
+  .parte-resumen { display: none; }
+  .capitulo { padding-top: 48px; }
   .comparar { grid-template-columns: minmax(0, 1fr); }
   .pasos { justify-content: space-between; gap: 0 10px; }
   .pasos a { gap: 3px; font-size: 1rem; }

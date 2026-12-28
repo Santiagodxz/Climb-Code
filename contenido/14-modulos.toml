@@ -1,0 +1,1139 @@
+id = "modulos"
+titulo = "Módulos"
+resumen = "Usa lo que otras personas ya escribieron y reparte tus programas en varios archivos."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "importar"
+titulo = "Código que ya existe"
+teoria = '''
+Python trae mucho más de lo que has usado. Está guardado en **módulos**: archivos con funciones listas para un tema. Para usar uno, impórtalo al comienzo del programa:
+
+```python
+import math
+
+print(math.sqrt(16))
+print(math.pi)
+```
+```salida
+4.0
+3.141592653589793
+```
+
+`math` es el módulo de matemáticas. Después de importarlo, escribes su nombre, un punto y lo que necesitas. `sqrt` es la raíz cuadrada.
+
+### Redondear hacia un lado
+
+Dos funciones de `math` que sirven todo el tiempo:
+
+```python
+import math
+
+print(math.ceil(7 / 2))
+print(math.floor(7 / 2))
+```
+```salida
+4
+3
+```
+
+`ceil` redondea hacia **arriba** y `floor`, hacia **abajo**. Si 7 personas van en carpas de 2, hacen falta 4 carpas, no 3.5.
+
+### Traer solo una cosa
+
+Con `from` traes una función y la usas sin escribir el módulo:
+
+```python
+from math import ceil
+
+print(ceil(4.1))
+```
+```salida
+5
+```
+
+Las dos formas son buenas. `math.ceil` deja claro de dónde sale cada cosa; `from` es más corto si la usas mucho.
+
+### Si el nombre está mal
+
+```python error
+import matematicas
+```
+```error
+ModuleNotFoundError, línea 1: No module named 'matematicas'
+```
+
+Los módulos que vienen con Python forman la **biblioteca estándar**. Hay miles más en internet, hechos por otras personas. Esos se instalan aparte, con un programa llamado `pip`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+import math
+print(math.ceil(21 / 5))
+'''
+respuesta = "5"
+explica = "21 / 5 es 4.2, y `ceil` lo lleva al entero de arriba."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Escribiste `from math import floor`. ¿Cómo la usas?"
+opciones = ["`floor(3.9)`", "`math.floor(3.9)`", "`from.floor(3.9)`", "`import floor(3.9)`"]
+correcta = 0
+explica = "Con `from` traes solo la función. El nombre `math` no queda disponible."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Dónde se escriben los `import`?"
+opciones = [
+  "Al comienzo del programa",
+  "Justo antes de cada uso",
+  "Al final, después del código",
+  "En un comentario",
+]
+correcta = 0
+explica = "Así se ve de una vez qué necesita el programa, y todo lo que sigue ya lo puede usar."
+
+[lecciones.reto]
+titulo = "El cable del teleférico"
+enunciado = '''
+Un cable va en línea recta desde la base hasta un mirador. El programa pide la distancia horizontal y la altura, en metros. El largo del cable es la raíz cuadrada de `distancia² + altura²`.
+
+El cable se vende en rollos de 30 metros completos. Muestra el largo, con dos decimales, y cuántos rollos hay que comprar.
+
+Con 40 y 30, el resultado es:
+
+```salida
+Largo: 50.00 m
+Rollos: 2
+```
+'''
+inicial = '''
+distancia = float(input())
+altura = float(input())
+
+'''
+solucion = '''
+import math
+
+distancia = float(input())
+altura = float(input())
+
+largo = math.sqrt(distancia ** 2 + altura ** 2)
+rollos = math.ceil(largo / 30)
+
+print(f"Largo: {largo:.2f} m")
+print("Rollos:", rollos)
+'''
+pistas = [
+  "Empieza el programa con `import math`.",
+  "El largo es `math.sqrt(distancia ** 2 + altura ** 2)`.",
+  "Los rollos se redondean hacia arriba: `math.ceil(largo / 30)`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "40\n30"
+salida = "Largo: 50.00 m\nRollos: 2"
+
+[[lecciones.reto.pruebas]]
+entrada = "60\n0"
+salida = "Largo: 60.00 m\nRollos: 2"
+
+[[lecciones.reto.pruebas]]
+entrada = "100\n75.5"
+salida = "Largo: 125.30 m\nRollos: 5"
+
+[[lecciones.reto.revisiones]]
+texto = "Importas el módulo `math`"
+codigo = "importa('math')"
+
+[lecciones.extra]
+titulo = "La huerta redonda"
+enunciado = '''
+Una huerta tiene forma de círculo. El programa pide el radio en metros. Muestra el área y el borde, con un decimal, y cuántas matas caben si cada una necesita 2 metros cuadrados completos.
+
+El área es `π × radio²` y el borde, `2 × π × radio`. Con 5, el resultado es:
+
+```salida
+Área: 78.5 m²
+Borde: 31.4 m
+Matas: 39
+```
+'''
+inicial = '''
+radio = float(input())
+
+'''
+solucion = '''
+import math
+
+radio = float(input())
+
+area = math.pi * radio ** 2
+borde = 2 * math.pi * radio
+
+print(f"Área: {area:.1f} m²")
+print(f"Borde: {borde:.1f} m")
+print("Matas:", math.floor(area / 2))
+'''
+pistas = [
+  "El número π está en `math.pi`.",
+  "Una mata no cabe a medias: las matas se redondean hacia abajo, con `math.floor`.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "5"
+salida = "Área: 78.5 m²\nBorde: 31.4 m\nMatas: 39"
+
+[[lecciones.extra.pruebas]]
+entrada = "0.5"
+salida = "Área: 0.8 m²\nBorde: 3.1 m\nMatas: 0"
+
+[[lecciones.extra.pruebas]]
+entrada = "12"
+salida = "Área: 452.4 m²\nBorde: 75.4 m\nMatas: 226"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "azar"
+titulo = "Un poco de azar"
+teoria = '''
+El módulo `random` elige al azar. Sirve para juegos, sorteos y simulaciones:
+
+```python
+import random
+
+random.seed(4)
+print(random.randint(1, 6))
+print(random.choice(["norte", "sur", "este"]))
+```
+```salida
+2
+sur
+```
+
+- `randint(1, 6)` da un entero entre 1 y 6, **incluidos los dos**. En eso es distinto de `range`.
+- `choice(lista)` elige uno de los datos.
+
+La línea `random.seed(4)` está para que a ti te salga lo mismo que a mí. Bórrala en «Probar» y ejecuta varias veces: el resultado cambiará.
+
+### La semilla
+
+El computador no tira dados de verdad: calcula números que parecen al azar a partir de un punto de partida, la **semilla**. Con la misma semilla, siempre salen los mismos:
+
+```python
+import random
+
+for vuelta in range(2):
+    random.seed(10)
+    print(random.randint(1, 100), random.randint(1, 100))
+```
+```salida
+74 5
+74 5
+```
+
+Fijar la semilla es útil para probar un programa. En un juego de verdad, no la pongas. En los retos de esta lección la recibirás como dato, para que se puedan revisar.
+
+### Mezclar y escoger varios
+
+`shuffle` revuelve una lista, y `sample` saca varios datos sin repetir:
+
+```python
+import random
+
+random.seed(3)
+grupo = ["Ana", "Leo", "Paz", "Teo"]
+random.shuffle(grupo)
+print(grupo)
+print(random.sample(grupo, 2))
+```
+```salida
+['Teo', 'Ana', 'Paz', 'Leo']
+['Paz', 'Leo']
+```
+
+`shuffle` cambia la misma lista y no devuelve nada, igual que `sort`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué números puede dar `random.randint(1, 3)`?"
+opciones = ["1, 2 o 3", "1 o 2", "0, 1, 2 o 3", "Cualquier decimal entre 1 y 3"]
+correcta = 0
+explica = "`randint` incluye los dos extremos."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+import random
+random.seed(99)
+a = random.randint(1, 1000)
+random.seed(99)
+b = random.randint(1, 1000)
+print(a == b)
+'''
+comprobar = true
+opciones = ["True", "False", "Un número al azar", "Un error"]
+correcta = 0
+explica = "La misma semilla da los mismos números, sin importar cuáles sean."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué queda en `x` después de `x = random.shuffle(cartas)`?"
+opciones = [
+  "`None`: la lista se mezcla en su lugar",
+  "La lista mezclada",
+  "Una carta al azar",
+  "La cantidad de cartas",
+]
+correcta = 0
+explica = "Escribe `random.shuffle(cartas)` sola y sigue usando `cartas`."
+
+[lecciones.reto]
+titulo = "Lanzar los dados"
+enunciado = '''
+El programa recibe una semilla y cuántas veces lanzar un dado de seis caras. Fija la semilla **una sola vez**, al comienzo. Lanza con `random.randint(1, 6)` y muestra los resultados, la suma y cuántos seis salieron.
+
+Con 7 y 5, el resultado es:
+
+```salida
+Dados: 3 2 4 6 1
+Suma: 16
+Seises: 1
+```
+'''
+inicial = '''
+semilla = int(input())
+lanzamientos = int(input())
+
+'''
+solucion = '''
+import random
+
+semilla = int(input())
+lanzamientos = int(input())
+
+random.seed(semilla)
+dados = []
+for i in range(lanzamientos):
+    dados.append(random.randint(1, 6))
+
+textos = []
+for dado in dados:
+    textos.append(str(dado))
+
+print("Dados:", " ".join(textos))
+print("Suma:", sum(dados))
+print("Seises:", dados.count(6))
+'''
+pistas = [
+  "Después de `random.seed(semilla)`, lanza dentro de un bucle y guarda cada resultado en una lista.",
+  "La suma es `sum(dados)` y los seises, `dados.count(6)`.",
+  "Para mostrarlos en una línea, ve armando un texto o usa `join` con cada número convertido en texto.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "7\n5"
+salida = "Dados: 3 2 4 6 1\nSuma: 16\nSeises: 1"
+
+[[lecciones.reto.pruebas]]
+entrada = "20\n8"
+salida = "Dados: 6 6 2 3 6 6 1 3\nSuma: 33\nSeises: 4"
+
+[[lecciones.reto.pruebas]]
+entrada = "5\n1"
+salida = "Dados: 5\nSuma: 5\nSeises: 0"
+
+[[lecciones.reto.revisiones]]
+texto = "Importas el módulo `random`"
+codigo = "importa('random')"
+
+[lecciones.extra]
+titulo = "Amigo secreto"
+enunciado = '''
+Cada persona del grupo le da un regalo a otra, y nadie se lo da a sí mismo. Una forma sencilla: mezcla la lista y que cada quien le dé **a la persona siguiente**. La última le da a la primera.
+
+El programa recibe la semilla y los nombres en una línea. Fija la semilla, mezcla la lista con `random.shuffle` y muestra quién le da a quién. Con 8 y `Rosa Teo Luz Iván`, el resultado es:
+
+```salida
+Rosa -> Luz
+Luz -> Iván
+Iván -> Teo
+Teo -> Rosa
+```
+'''
+inicial = '''
+semilla = int(input())
+nombres = input().split()
+
+'''
+solucion = '''
+import random
+
+semilla = int(input())
+nombres = input().split()
+
+random.seed(semilla)
+random.shuffle(nombres)
+
+for i in range(len(nombres)):
+    siguiente = nombres[(i + 1) % len(nombres)]
+    print(nombres[i], "->", siguiente)
+'''
+pistas = [
+  "Después de mezclar, recorre las posiciones con `range(len(nombres))`.",
+  "La persona siguiente está en `i + 1`. Para que la última vuelva a la primera, usa `% len(nombres)`, como en el mensaje secreto.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "8\nRosa Teo Luz Iván"
+salida = "Rosa -> Luz\nLuz -> Iván\nIván -> Teo\nTeo -> Rosa"
+
+[[lecciones.extra.pruebas]]
+entrada = "2\nAna Leo"
+salida = "Leo -> Ana\nAna -> Leo"
+
+[[lecciones.extra.pruebas]]
+entrada = "15\nPaz Luis Marta Teo Ana"
+salida = "Ana -> Teo\nTeo -> Marta\nMarta -> Paz\nPaz -> Luis\nLuis -> Ana"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "fechas"
+titulo = "Días y fechas"
+teoria = '''
+¿Cuántos días faltan para una fecha? Hacerlo a mano es un enredo de meses de 30 y 31 días, y años bisiestos. El módulo `datetime` ya lo sabe:
+
+```python
+from datetime import date
+
+salida = date(2026, 3, 9)
+regreso = date(2026, 4, 1)
+print(salida)
+print((regreso - salida).days)
+```
+```salida
+2026-03-09
+23
+```
+
+`date` recibe año, mes y día, en ese orden. Al restar dos fechas se obtiene una diferencia, y `.days` dice cuántos días son.
+
+La fecha de hoy es `date.today()`.
+
+### Avanzar en el calendario
+
+`timedelta` es una cantidad de tiempo que se puede sumar a una fecha:
+
+```python
+from datetime import date, timedelta
+
+salida = date(2026, 3, 9)
+print(salida + timedelta(days=30))
+print(salida < date(2026, 12, 1))
+```
+```salida
+2026-04-08
+True
+```
+
+Las fechas también se comparan: una es «menor» si ocurre antes.
+
+### De un texto a una fecha
+
+La forma año-mes-día se llama formato ISO, y `fromisoformat` la convierte. Si la fecha no existe, da un `ValueError`:
+
+```python
+from datetime import date
+
+for texto in ["2026-02-28", "2026-02-30"]:
+    try:
+        fecha = date.fromisoformat(texto)
+        print(fecha.day, fecha.month, fecha.year)
+    except ValueError:
+        print("No existe:", texto)
+```
+```salida
+28 2 2026
+No existe: 2026-02-30
+```
+
+### Mostrarla como quieras
+
+`strftime` arma un texto: `%d` es el día, `%m` el mes y `%Y` el año. `weekday()` da el día de la semana como número, con el lunes en 0. Una lista lo convierte en palabra:
+
+```python
+from datetime import date
+
+dias = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+fecha = date(2026, 3, 9)
+print(dias[fecha.weekday()], fecha.strftime("%d/%m/%Y"))
+```
+```salida
+lunes 09/03/2026
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+from datetime import date
+a = date(2026, 5, 10)
+b = date(2026, 5, 25)
+print((b - a).days)
+'''
+respuesta = "15"
+explica = "Son 15 días entre las dos fechas. `.days` entrega solo el número."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+from datetime import date, timedelta
+print(date(2026, 12, 31) + timedelta(days=1))
+'''
+comprobar = true
+opciones = ["2027-01-01", "2026-12-32", "2026-01-01", "Un error"]
+correcta = 0
+explica = "Al sumar días, Python cambia solo de mes y de año."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres guardar el 7 de abril de 2026. ¿Cuál es la forma correcta?"
+opciones = ["`date(2026, 4, 7)`", "`date(7, 4, 2026)`", "`date(\"7 de abril\")`", "`date(2026, 7, 4)`"]
+correcta = 0
+explica = "Va del más grande al más pequeño: año, mes y día."
+
+[lecciones.reto]
+titulo = "Cuenta regresiva"
+enunciado = '''
+El programa recibe dos fechas en formato ISO: la de hoy y la de una salida. Muestra cuántos días faltan, y qué día de la semana será.
+
+Con `2026-03-09` y `2026-03-21`, el resultado es:
+
+```salida
+Faltan 12 días
+Será el sábado 21/03/2026
+```
+
+Si es el mismo día, muestra solo `¡Es hoy!`. Si ya pasó, solo `Esa salida ya pasó`.
+'''
+inicial = '''
+dias = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+hoy = input()
+salida = input()
+
+'''
+solucion = '''
+from datetime import date
+
+dias = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+hoy = date.fromisoformat(input())
+salida = date.fromisoformat(input())
+
+faltan = (salida - hoy).days
+if faltan < 0:
+    print("Esa salida ya pasó")
+elif faltan == 0:
+    print("¡Es hoy!")
+else:
+    print(f"Faltan {faltan} días")
+    print(f"Será el {dias[salida.weekday()]} {salida.strftime('%d/%m/%Y')}")
+'''
+pistas = [
+  "Convierte cada texto con `date.fromisoformat(...)`.",
+  "Los días que faltan son `(salida - hoy).days`. Si ya pasó, el número es negativo.",
+  "El nombre del día es `dias[salida.weekday()]`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "2026-03-09\n2026-03-21"
+salida = "Faltan 12 días\nSerá el sábado 21/03/2026"
+
+[[lecciones.reto.pruebas]]
+entrada = "2026-12-28\n2027-01-01"
+salida = "Faltan 4 días\nSerá el viernes 01/01/2027"
+
+[[lecciones.reto.pruebas]]
+entrada = "2026-06-15\n2026-06-15"
+salida = "¡Es hoy!"
+
+[[lecciones.reto.pruebas]]
+entrada = "2026-06-15\n2025-06-15"
+salida = "Esa salida ya pasó"
+
+[[lecciones.reto.pruebas]]
+entrada = "2028-02-28\n2028-03-01"
+salida = "Faltan 2 días\nSerá el miércoles 01/03/2028"
+
+[lecciones.extra]
+titulo = "Las vacunas de la mula"
+enunciado = '''
+A la mula del refugio le ponen varias dosis, cada cierta cantidad de días. El programa recibe la fecha de la primera, cuántas dosis son y cada cuántos días.
+
+El veterinario no trabaja los domingos: si una dosis cae en domingo, se pone el **lunes siguiente**, y la próxima se cuenta desde ese lunes. Muestra todas las fechas, incluida la primera.
+
+Con `2026-03-02`, 3 dosis y cada 13 días, el resultado es:
+
+```salida
+Dosis 1: 02/03/2026
+Dosis 2: 16/03/2026
+Dosis 3: 30/03/2026
+```
+
+La segunda caía el domingo 15 y pasó al lunes 16. La tercera caía el domingo 29.
+'''
+inicial = '''
+primera = input()
+dosis = int(input())
+cada = int(input())
+
+'''
+solucion = '''
+from datetime import date, timedelta
+
+fecha = date.fromisoformat(input())
+dosis = int(input())
+cada = int(input())
+
+for numero in range(1, dosis + 1):
+    if fecha.weekday() == 6:
+        fecha += timedelta(days=1)
+    print(f"Dosis {numero}: {fecha.strftime('%d/%m/%Y')}")
+    fecha += timedelta(days=cada)
+'''
+pistas = [
+  "El domingo es el día 6 de `weekday()`.",
+  "En cada vuelta: si cae en domingo, suma un día. Muestra la fecha. Después, suma los días que faltan para la próxima.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "2026-03-02\n3\n13"
+salida = "Dosis 1: 02/03/2026\nDosis 2: 16/03/2026\nDosis 3: 30/03/2026"
+
+[[lecciones.extra.pruebas]]
+entrada = "2026-03-08\n2\n7"
+salida = "Dosis 1: 09/03/2026\nDosis 2: 16/03/2026"
+
+[[lecciones.extra.pruebas]]
+entrada = "2026-12-20\n4\n10"
+salida = "Dosis 1: 21/12/2026\nDosis 2: 31/12/2026\nDosis 3: 11/01/2027\nDosis 4: 21/01/2027"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "contar-con-modulos"
+titulo = "Contar y resumir en una línea"
+teoria = '''
+Ya sabes contar con un diccionario. Es tan común que Python trae uno que cuenta solo: `Counter`, del módulo `collections`.
+
+```python
+from collections import Counter
+
+aves = ["tucán", "garza", "tucán", "búho", "tucán", "garza"]
+cuenta = Counter(aves)
+print(cuenta["tucán"])
+print(cuenta["cóndor"])
+```
+```salida
+3
+0
+```
+
+Funciona como cualquier diccionario, con una diferencia cómoda: lo que no está vale 0, sin error.
+
+### Los más comunes
+
+`most_common` los entrega de mayor a menor, como tuplas. Entre los paréntesis va cuántos quieres:
+
+```python
+from collections import Counter
+
+cuenta = Counter(["tucán", "garza", "tucán", "búho", "tucán", "garza"])
+for ave, veces in cuenta.most_common(2):
+    print(ave, veces)
+```
+```salida
+tucán 3
+garza 2
+```
+
+Si dos empatan, va primero el que apareció antes.
+
+### El promedio engaña
+
+El módulo `statistics` resume listas de números. `mean` es el promedio y `median`, el valor que queda **en la mitad** al ordenarlos:
+
+```python
+import statistics
+
+minutos = [40, 42, 45, 47, 300]
+print(statistics.mean(minutos))
+print(statistics.median(minutos))
+```
+```salida
+94.8
+45
+```
+
+Una persona se perdió y tardó 300 minutos. El promedio dice que la ruta toma hora y media, cuando casi todos la hicieron en 45 minutos. La mediana no se deja arrastrar por un dato raro.
+
+### ¿Hay un módulo para esto?
+
+Antes de escribir algo largo, vale la pena preguntarlo. Pero saber hacerlo a mano, como ya sabes, es lo que te permite elegir bien y entender qué hace.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+from collections import Counter
+cuenta = Counter("montaña")
+print(cuenta["a"] + cuenta["z"])
+'''
+respuesta = "2"
+explica = "Hay dos `a`. La `z` no está, así que cuenta 0."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+import statistics
+print(statistics.median([9, 1, 5]))
+'''
+respuesta = "5"
+explica = "En orden son 1, 5 y 9. El de la mitad es el 5, aunque en la lista esté de último."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Nueve personas ganan un salario parecido y una gana cien veces más. ¿Qué describe mejor lo que gana una persona del grupo?"
+opciones = ["La mediana", "El promedio", "La suma", "El máximo"]
+correcta = 0
+explica = "El salario enorme infla el promedio. La mediana se queda con alguien de la mitad."
+
+[lecciones.reto]
+titulo = "La encuesta del parque"
+enunciado = '''
+El programa recibe dos líneas: los destinos favoritos de los visitantes y sus edades. Muestra los **tres** destinos más votados, numerados, y luego el promedio y la mediana de las edades, con un decimal.
+
+Si solo hay uno o dos destinos, muestra los que haya. En los empates va primero el que apareció antes.
+
+Con `playa laguna playa nevado playa laguna cueva` y `20 25 31 50`, el resultado es:
+
+```salida
+1. playa (3)
+2. laguna (2)
+3. nevado (1)
+Promedio: 31.5
+Mediana: 28.0
+```
+'''
+inicial = '''
+destinos = input().split()
+edades = []
+for texto in input().split():
+    edades.append(int(texto))
+
+'''
+solucion = '''
+from collections import Counter
+import statistics
+
+destinos = input().split()
+edades = []
+for texto in input().split():
+    edades.append(int(texto))
+
+for puesto, pareja in enumerate(Counter(destinos).most_common(3), start=1):
+    destino, votos = pareja
+    print(f"{puesto}. {destino} ({votos})")
+
+print(f"Promedio: {statistics.mean(edades):.1f}")
+print(f"Mediana: {statistics.median(edades):.1f}")
+'''
+pistas = [
+  "`Counter(destinos).most_common(3)` te da hasta tres tuplas, ya ordenadas.",
+  "Para numerarlas, recórrelas con `enumerate(..., start=1)`.",
+  "El formato `:.1f` deja un decimal, también cuando la mediana es un entero.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "playa laguna playa nevado playa laguna cueva\n20 25 31 50"
+salida = "1. playa (3)\n2. laguna (2)\n3. nevado (1)\nPromedio: 31.5\nMediana: 28.0"
+
+[[lecciones.reto.pruebas]]
+entrada = "selva selva\n40 10 13"
+salida = "1. selva (2)\nPromedio: 21.0\nMediana: 13.0"
+
+[[lecciones.reto.pruebas]]
+entrada = "río mar cueva mar río\n18 19 90 20 21"
+salida = "1. río (2)\n2. mar (2)\n3. cueva (1)\nPromedio: 33.6\nMediana: 20.0"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "modulos-propios"
+titulo = "Tus propios módulos"
+teoria = '''
+Un módulo no tiene nada de especial: es un archivo de Python. Cualquier archivo tuyo con funciones puede ser uno.
+
+Imagina que en la misma carpeta de tu programa está este archivo:
+
+```archivo distancias.py
+KM_POR_HORA = 4
+
+def horas(km):
+    return km / KM_POR_HORA
+
+def total(tramos):
+    return sum(tramos)
+```
+
+Para usarlo, impórtalo por su nombre, **sin** el `.py`:
+
+```python
+import distancias
+
+km = distancias.total([5, 3, 4])
+print(km, "km en", distancias.horas(km), "horas")
+print(distancias.KM_POR_HORA)
+```
+```salida
+12 km en 3.0 horas
+4
+```
+
+También funciona `from distancias import horas`.
+
+### ¿Para qué repartir el código?
+
+- Lo usas en varios programas sin copiarlo. Si lo corriges, se corrige en todos.
+- Cada archivo queda corto y con un solo tema.
+- El programa principal se lee como un resumen.
+
+### Lo que se ejecuta al importar
+
+Al importar, Python ejecuta el archivo **completo**. Si tiene líneas sueltas, también se ejecutan:
+
+```archivo saludos.py
+def saludar(nombre):
+    return f"Hola, {nombre}"
+
+print(saludar("prueba"))
+```
+```python
+import saludos
+
+print(saludos.saludar("Rosa"))
+```
+```salida
+Hola, prueba
+Hola, Rosa
+```
+
+Esa prueba servía mientras escribías el módulo, pero ahora estorba. La solución es esta condición, que verás en muchos programas:
+
+```archivo saludos.py
+def saludar(nombre):
+    return f"Hola, {nombre}"
+
+if __name__ == "__main__":
+    print(saludar("prueba"))
+```
+```python
+import saludos
+
+print(saludos.saludar("Rosa"))
+```
+```salida
+Hola, Rosa
+```
+
+`__name__` es una variable que crea Python. Vale `"__main__"` solo en el archivo que abriste directamente. Así, el bloque se ejecuta al abrir `saludos.py`, pero no al importarlo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Tienes un archivo `recetas.py` en la carpeta. ¿Cómo lo importas?"
+opciones = ["`import recetas`", "`import recetas.py`", "`import \"recetas\"`", "`from recetas.py import *`"]
+correcta = 0
+explica = "Va el nombre del archivo, sin comillas y sin la extensión."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "En la carpeta está este módulo. Escribe exactamente lo que muestra el programa de abajo."
+archivos = { "tienda.py" = "IMPUESTO = 10\n\ndef con_impuesto(precio):\n    return precio + precio * IMPUESTO // 100\n" }
+codigo = '''
+import tienda
+print(tienda.con_impuesto(2000))
+'''
+respuesta = "2200"
+explica = "El 10 % de 2000 es 200. La función usa `IMPUESTO`, que está en su propio archivo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuándo se ejecuta lo que está dentro de `if __name__ == \"__main__\":`?"
+opciones = [
+  "Cuando abres ese archivo directamente",
+  "Cuando otro programa lo importa",
+  "Siempre",
+  "Nunca: es solo una nota",
+]
+correcta = 0
+explica = "Al importarlo, `__name__` vale el nombre del módulo y la condición no se cumple."
+
+[lecciones.reto]
+titulo = "Reservar con el módulo del refugio"
+enunciado = '''
+Alguien del equipo ya escribió `refugio.py`, con los datos y las cuentas. Úsalo: no copies nada en tu programa, porque si cambian los precios solo cambiarán ese archivo.
+
+El programa pide el cuarto, cuántas camas ya están ocupadas, cuántas personas llegan y cuántas noches. Si no caben, dilo. Si caben, muestra el costo.
+
+Con `laguna`, 5, 3 y 2, el resultado es:
+
+```salida
+Reserva en laguna: $150,000
+```
+
+Si con esos mismos datos llegaran 4 personas, sería `No caben: quedan 3 camas`.
+'''
+inicial = '''
+cuarto = input()
+ocupadas = int(input())
+personas = int(input())
+noches = int(input())
+
+'''
+solucion = '''
+import refugio
+
+cuarto = input()
+ocupadas = int(input())
+personas = int(input())
+noches = int(input())
+
+libres = refugio.camas_libres(cuarto, ocupadas)
+if personas > libres:
+    print(f"No caben: quedan {libres} camas")
+else:
+    print(f"Reserva en {cuarto}: ${refugio.costo(personas, noches):,}")
+'''
+pistas = [
+  "Lee primero el módulo: ¿qué funciones tiene y qué datos recibe cada una?",
+  "Escribe `import refugio` al comienzo y usa `refugio.camas_libres(...)`.",
+  "Si caben, el valor es `refugio.costo(personas, noches)`.",
+]
+
+[lecciones.reto.archivos]
+"refugio.py" = '''
+CAMAS = {"laguna": 8, "cumbre": 4, "bosque": 6}
+PRECIO = 25000
+
+# Cuántas camas quedan en un cuarto
+def camas_libres(cuarto, ocupadas):
+    return CAMAS[cuarto] - ocupadas
+
+# Desde 3 noches hay 10 % de descuento
+def costo(personas, noches):
+    total = personas * noches * PRECIO
+    if noches >= 3:
+        total = total * 90 // 100
+    return total
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "laguna\n5\n3\n2"
+salida = "Reserva en laguna: $150,000"
+
+[[lecciones.reto.pruebas]]
+entrada = "laguna\n5\n4\n2"
+salida = "No caben: quedan 3 camas"
+
+[[lecciones.reto.pruebas]]
+entrada = "cumbre\n0\n4\n3"
+salida = "Reserva en cumbre: $270,000"
+
+[[lecciones.reto.pruebas]]
+entrada = "bosque\n6\n1\n1"
+salida = "No caben: quedan 0 camas"
+
+[[lecciones.reto.revisiones]]
+texto = "Importas el módulo `refugio`"
+codigo = "importa('refugio')"
+
+[[lecciones.reto.revisiones]]
+texto = "No copias el precio ni las camas en tu programa"
+codigo = "'25000' not in codigo and '{\"laguna\"' not in codigo"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "proyecto-turnos"
+titulo = "Proyecto: el calendario de turnos"
+teoria = '''
+En el refugio siempre hay alguien de guardia, menos los domingos. Vas a repartir los turnos en orden, uno por día, empezando otra vez cuando se acaba la lista de personas.
+
+### Dar la vuelta a la lista
+
+Es el truco del mensaje secreto: el módulo `%` hace que la posición nunca se pase del largo.
+
+```python
+equipo = ["Rosa", "Teo", "Luz"]
+for turno in range(5):
+    print(turno, equipo[turno % len(equipo)])
+```
+```salida
+0 Rosa
+1 Teo
+2 Luz
+3 Rosa
+4 Teo
+```
+
+### Avanzar hasta un día que sirva
+
+No sabes cuántos días de calendario hacen falta para cierta cantidad de turnos, porque algunos se saltan. Un `while` resuelve eso: avanza la fecha mientras no sirva.
+
+```python
+from datetime import date, timedelta
+
+fecha = date(2026, 3, 15)
+while fecha.weekday() == 6:
+    fecha += timedelta(days=1)
+print(fecha)
+```
+```salida
+2026-03-16
+```
+
+Hoy solo se salta el domingo. Si mañana también se saltan los festivos, basta con cambiar la condición.
+
+### El módulo ya está
+
+En la carpeta hay un `calendario.py` con dos funciones que te ahorran trabajo. Léelo antes de empezar.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+equipo = ["Ana", "Leo", "Paz", "Teo"]
+print(equipo[9 % len(equipo)])
+'''
+respuesta = "Leo"
+explica = "9 % 4 da 1, y en la posición 1 está Leo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Hay 6 turnos y el primero es un lunes. Los domingos no hay. ¿Qué día cae el último?"
+opciones = ["Sábado", "Domingo", "Viernes", "Lunes"]
+correcta = 0
+explica = "Lunes, martes, miércoles, jueves, viernes y sábado: seis turnos sin llegar al domingo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué `while` y no `if` para saltar los días que no sirven?"
+opciones = [
+  "Porque podría haber varios seguidos",
+  "Porque `if` no funciona con fechas",
+  "Porque `while` es más rápido",
+  "Porque siempre hay que repetir algo",
+]
+correcta = 0
+explica = "Si el lunes fuera festivo, habría que saltar dos días. `while` sigue hasta encontrar uno bueno."
+
+[lecciones.reto]
+titulo = "Los turnos del refugio"
+enunciado = '''
+El programa recibe la fecha del primer turno, cuántos turnos hay que repartir y los nombres del equipo. Asigna una persona por día, en orden y dando la vuelta, y salta los domingos. Al final, muestra cuántos turnos le tocaron a cada persona.
+
+Usa el módulo `calendario` para mostrar las fechas. Con `2026-03-13`, 4 y `Rosa Teo Luz`, el resultado es:
+
+```salida
+vie 13/03: Rosa
+sáb 14/03: Teo
+lun 16/03: Luz
+mar 17/03: Rosa
+Rosa: 2
+Teo: 1
+Luz: 1
+```
+
+Si la fecha no existe o está mal escrita, muestra solo `Fecha no válida`.
+'''
+inicial = '''
+primera = input()
+turnos = int(input())
+equipo = input().split()
+
+'''
+solucion = '''
+from datetime import date, timedelta
+import calendario
+
+primera = input()
+turnos = int(input())
+equipo = input().split()
+
+
+def repartir(fecha, turnos, equipo):
+    cuenta = {}
+    for persona in equipo:
+        cuenta[persona] = 0
+
+    for turno in range(turnos):
+        while calendario.es_domingo(fecha):
+            fecha += timedelta(days=1)
+        persona = equipo[turno % len(equipo)]
+        cuenta[persona] += 1
+        print(f"{calendario.corta(fecha)}: {persona}")
+        fecha += timedelta(days=1)
+    return cuenta
+
+
+try:
+    fecha = date.fromisoformat(primera)
+except ValueError:
+    print("Fecha no válida")
+else:
+    for persona, cantidad in repartir(fecha, turnos, equipo).items():
+        print(f"{persona}: {cantidad}")
+'''
+pistas = [
+  "Convierte la fecha con `date.fromisoformat` dentro de un `try`. Un `else` después del `except` se ejecuta solo si no hubo error.",
+  "En cada turno: avanza la fecha mientras sea domingo, asigna a la persona y suma un día.",
+  "La persona es `equipo[turno % len(equipo)]`. Lleva la cuenta en un diccionario que empiece con todas en 0.",
+]
+
+[lecciones.reto.archivos]
+"calendario.py" = '''
+DIAS = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"]
+
+def es_domingo(fecha):
+    return fecha.weekday() == 6
+
+# Devuelve la fecha así: lun 09/03
+def corta(fecha):
+    return f"{DIAS[fecha.weekday()]} {fecha.strftime('%d/%m')}"
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "2026-03-13\n4\nRosa Teo Luz"
+salida = "vie 13/03: Rosa\nsáb 14/03: Teo\nlun 16/03: Luz\nmar 17/03: Rosa\nRosa: 2\nTeo: 1\nLuz: 1"
+
+[[lecciones.reto.pruebas]]
+entrada = "2026-03-15\n2\nAna Leo Paz"
+salida = "lun 16/03: Ana\nmar 17/03: Leo\nAna: 1\nLeo: 1\nPaz: 0"
+
+[[lecciones.reto.pruebas]]
+entrada = "2026-02-30\n3\nAna Leo"
+salida = "Fecha no válida"
+
+[[lecciones.reto.pruebas]]
+entrada = "2026-12-30\n4\nIván"
+salida = "mié 30/12: Iván\njue 31/12: Iván\nvie 01/01: Iván\nsáb 02/01: Iván\nIván: 4"
+
+[[lecciones.reto.revisiones]]
+texto = "Usas el módulo `calendario`"
+codigo = "importa('calendario')"

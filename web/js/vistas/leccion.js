@@ -1,5 +1,5 @@
 // Una lección: leer, comprobar y practicar.
-import { h, icono, formato, codigoPintado, salida } from '../formato.js';
+import { h, icono, formato, codigoPintado, salida, archivosQueQuedan } from '../formato.js';
 import { crearEditor } from '../editor.js';
 import { ejecutar, explicarFalla, preparar } from '../ejecutor.js';
 import { sesion } from '../preguntas.js';
@@ -101,27 +101,41 @@ const VISTAS = {
 };
 
 /** Un ejemplo de la teoría que se puede modificar y ejecutar ahí mismo. */
-function ejemplo(codigo, muestra, entrada) {
+function ejemplo({ codigo, muestra, entrada, archivos, quedan }) {
   const caja = h('div.ejemplo', null,
     codigoPintado(codigo),
     h('button.probar', { type: 'button', 'aria-label': 'Probar este ejemplo', onclick: editar }, 'Probar'),
     entrada !== null && salida(entrada, 'Recibe'),
-    muestra !== null && salida(muestra));
+    muestra !== null && salida(muestra),
+    archivosQueQuedan(quedan));
 
   function editar() {
     const resultado = h('div', { 'aria-live': 'polite' });
     const boton = h('button.boton', { type: 'button', onclick: correr }, 'Ejecutar');
-    const datos = entrada !== null && h('textarea.campo', { rows: String(entrada.split('\n').length), spellcheck: 'false' });
-    if (datos) datos.value = entrada;
+    const campo = (texto) => {
+      const caja = h('textarea.campo', { rows: String(texto.split('\n').length), spellcheck: 'false' });
+      caja.value = texto;
+      return caja;
+    };
+    const datos = entrada !== null && campo(entrada);
+    // Los archivos que usa el ejemplo también se pueden cambiar.
+    const usados = Object.entries(archivos).filter(([nombre]) => codigo.includes(nombre.replace(/\.py$/, '')))
+      .map(([nombre, texto]) => [nombre, campo(texto.replace(/\n$/, ''))]);
     const editor = crearEditor({ valor: codigo, etiqueta: 'Ejemplo editable. Pulsa Escape para salir del editor.', alEnviar: correr, alSalir: () => boton.focus() });
     async function correr() {
       if (boton.getAttribute('aria-busy')) return;
       boton.setAttribute('aria-busy', 'true');
       const aviso = setTimeout(() => { boton.textContent = 'Preparando Python…'; }, 900);
       try {
-        const r = await ejecutar(editor.leer(), datos ? datos.value : '');
+        const r = await ejecutar(editor.leer(), {
+          entrada: datos ? datos.value : '',
+          archivos: { ...archivos, ...Object.fromEntries(usados.map(([nombre, caja]) => [nombre, caja.value && `${caja.value}\n`])) },
+        });
         editor.marcarLinea(r.error?.linea);
-        resultado.replaceChildren(salida(r.salida || '(nada)', 'Ahora muestra'), ...(r.error ? [tarjetaError(r.error)] : []));
+        resultado.replaceChildren(
+          salida(r.salida || '(nada)', 'Ahora muestra'),
+          ...archivosQueQuedan(r.archivos),
+          ...(r.error ? [tarjetaError(r.error)] : []));
       } catch (error) {
         resultado.replaceChildren(h('p.nota', null, explicarFalla(error)));
       } finally {
@@ -133,6 +147,7 @@ function ejemplo(codigo, muestra, entrada) {
     caja.replaceChildren(...[
       editor.caja,
       datos && h('label.ejemplo-datos', null, 'Datos que recibe, uno por línea', datos),
+      ...usados.map(([nombre, caja]) => h('label.ejemplo-datos', null, `Contenido de ${nombre}`, caja)),
       h('div.acciones', null, boton),
       resultado,
     ].filter(Boolean));

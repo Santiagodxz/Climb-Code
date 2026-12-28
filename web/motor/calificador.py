@@ -8,17 +8,22 @@ import ast
 import builtins
 import contextlib
 import difflib
+import importlib
 import io
 import json
+import os
 import re
+import sys
+import tempfile
 import tokenize
+from pathlib import Path
 
 ARCHIVO = "<tu código>"
 MAX_SALIDA = 20_000
 
 
-class SalidaExcesiva(Exception):
-    """El programa escribió demasiado texto."""
+class SalidaExcesiva(BaseException):
+    """El programa escribió demasiado texto. Un `except Exception` no la atrapa."""
 
 
 class _Salida(io.StringIO):
@@ -31,12 +36,15 @@ class _Salida(io.StringIO):
 # ---------------------------------------------------------------- ejecución
 
 
-def ejecutar(codigo, entrada="", mostrar_entrada=False):
-    """Ejecuta `codigo` y devuelve su salida, sus variables y el error, si hubo.
+def ejecutar(codigo, entrada="", archivos=None, mostrar_entrada=False, al_terminar=None):
+    """Ejecuta `codigo` y devuelve su salida, sus variables, sus archivos y el error, si hubo.
 
     Con `mostrar_entrada`, lo que lee input() también aparece en la salida,
     como en una terminal. Al calificar no se muestra, para que el mensaje de
     un input("Nombre: ") no cuente como un error.
+
+    `archivos` son los que el programa encuentra al empezar: {nombre: texto}.
+    `al_terminar` recibe el resultado mientras esos archivos todavía existen.
     """
     salida = _Salida()
     pendientes = iter(entrada.splitlines())
@@ -52,32 +60,106 @@ def ejecutar(codigo, entrada="", mostrar_entrada=False):
             salida.write(valor + "\n")
         return valor
 
-    variables = {"__name__": "__main__", "input": leer}
+    variables = {"__name__": "__main__"}
     error = None
-    with contextlib.redirect_stdout(salida):
+    with _carpeta(archivos or {}) as carpeta, _con_input(leer):
+        with contextlib.redirect_stdout(salida):
+            try:
+                exec(compile(codigo, ARCHIVO, "exec"), variables)
+            except SystemExit:
+                pass
+            except BaseException as e:  # el error se le explica a quien aprende
+                error = describir_error(e, variables, codigo)
+        _cerrar_archivos(variables)
+        resultado = {
+            "salida": salida.getvalue(),
+            "variables": variables,
+            "archivos": _leer_carpeta(carpeta),
+            "error": error,
+        }
+        if al_terminar:
+            with contextlib.redirect_stdout(io.StringIO()):
+                al_terminar(resultado)
+    return resultado
+
+
+@contextlib.contextmanager
+def _carpeta(archivos):
+    """Una carpeta temporal solo para este programa, con sus archivos dentro."""
+    antes, sin_cache = os.getcwd(), sys.dont_write_bytecode
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as ruta:
+        carpeta = Path(ruta).resolve()
+        for nombre, texto in archivos.items():
+            (carpeta / nombre).write_text(texto, encoding="utf-8")
+        os.chdir(carpeta)
+        sys.path.insert(0, str(carpeta))
+        sys.dont_write_bytecode = True
+        importlib.invalidate_caches()
         try:
-            exec(compile(codigo, ARCHIVO, "exec"), variables)
-        except SystemExit:
-            pass
-        except BaseException as e:  # el error se le explica a quien aprende
-            error = describir_error(e, variables)
-    return {"salida": salida.getvalue(), "variables": variables, "error": error}
+            yield carpeta
+        finally:
+            os.chdir(antes)
+            sys.path.remove(str(carpeta))
+            sys.dont_write_bytecode = sin_cache
+            # Los módulos propios se olvidan: el siguiente programa puede traer otros.
+            for nombre in archivos:
+                if nombre.endswith(".py"):
+                    sys.modules.pop(nombre[:-3], None)
+
+
+@contextlib.contextmanager
+def _con_input(leer):
+    original, builtins.input = builtins.input, leer
+    try:
+        yield
+    finally:
+        builtins.input = original
+
+
+def _cerrar_archivos(variables):
+    """Python cierra al final los archivos que quedaron abiertos. Aquí se imita."""
+    for valor in list(variables.values()):
+        if isinstance(valor, io.TextIOWrapper) and not valor.closed and valor.fileno() > 2:
+            valor.close()
+
+
+def _leer_carpeta(carpeta):
+    textos = {}
+    for ruta in sorted(carpeta.iterdir()):
+        if ruta.is_file():
+            textos[ruta.name] = ruta.read_text(encoding="utf-8", errors="replace")
+    return textos
 
 
 # ---------------------------------------------------------- errores en español
 
 
-def describir_error(e, variables=None):
+def describir_error(e, variables=None, codigo=""):
     if isinstance(e, SyntaxError):
         linea, detalle = e.lineno, e.msg
     else:
         linea, detalle = _linea_del_error(e), str(e)
+    if _es_propio(e, codigo):
+        explicacion = "Tu código lanzó este error con `raise` y ningún `except` lo atrapó."
+    else:
+        explicacion = _explicar(e, detalle or "", variables or {})
     return {
         "tipo": type(e).__name__,
         "linea": linea,
         "detalle": detalle,
-        "explicacion": _explicar(e, detalle or "", variables or {}),
+        "explicacion": explicacion,
     }
+
+
+def _es_propio(e, codigo):
+    """¿El error salió de un `raise` escrito en el programa?"""
+    tb = e.__traceback__
+    while tb and tb.tb_next:
+        tb = tb.tb_next
+    if not tb or tb.tb_frame.f_code.co_filename != ARCHIVO:
+        return False
+    lineas = codigo.splitlines()
+    return tb.tb_lineno <= len(lineas) and lineas[tb.tb_lineno - 1].strip().startswith("raise")
 
 
 def _linea_del_error(e):
@@ -108,6 +190,12 @@ def _explicar(e, detalle, variables):
             if linea.startswith("else"):
                 return "`else` va solo, sin condición. Para hacer otra pregunta se usa `elif`."
             return "Faltan los dos puntos `:` al final de la línea."
+        if "expected 'except'" in detalle:
+            return "A este `try` le falta su `except`, alineado con él."
+        if "dictionary key" in detalle:
+            return "En un diccionario, cada clave va seguida de dos puntos `:` y su valor."
+        if "invalid syntax" in detalle and linea.startswith("except"):
+            return "`except` va justo después del bloque de su `try`, alineado con él."
         if "invalid syntax" in detalle and linea.startswith(("else", "elif")):
             return "`else` y `elif` van justo después del bloque de su `if`, alineados con él."
         if "Maybe you meant '=='" in detalle:
@@ -121,11 +209,11 @@ def _explicar(e, detalle, variables):
         if "f-string" in detalle:
             return "Hay algo mal escrito en el texto con `f`. Revisa que cada llave `{` tenga su `}`."
         if "was never closed" in detalle:
-            return "Abriste un paréntesis o corchete y falta cerrarlo."
+            return "Abriste un paréntesis, corchete o llave y falta cerrarlo."
         if "unterminated string" in detalle:
             return "Falta la comilla que cierra el texto."
         if "unmatched" in detalle:
-            return "Hay un paréntesis o corchete de cierre que sobra."
+            return "Hay un paréntesis, corchete o llave de cierre que sobra."
         if "Missing parentheses" in detalle:
             return "A `print` le faltan los paréntesis: `print(...)`."
         if "decimal literal" in detalle:
@@ -166,10 +254,27 @@ def _explicar(e, detalle, variables):
             )
         if "unsupported operand" in detalle and "NoneType" in detalle:
             return "Estás operando con `None`, que significa «sin valor». ¿A una función le falta el `return`?"
+        if "unsupported operand" in detalle and "datetime.date" in detalle:
+            return "A una fecha solo se le suma o resta tiempo. Para sumar días usa `timedelta(days=...)`."
         for parte, explicacion in _ERRORES_DE_TIPO:
             if parte in detalle:
                 return explicacion
         return "Estás usando un dato de un tipo que esta operación no acepta."
+
+    if isinstance(e, ModuleNotFoundError):
+        nombre = e.name or ""
+        propios = [ruta.stem for ruta in Path().glob("*.py")]
+        parecido = _parecido(nombre, propios + sorted(sys.stdlib_module_names))
+        texto = f"No existe ningún módulo llamado `{nombre}`."
+        return f"{texto} ¿Querías escribir `{parecido}`?" if parecido else f"{texto} Revisa cómo está escrito."
+    if isinstance(e, ImportError):
+        nombre = re.search(r"cannot import name '(\w+)' from '([\w.]+)'", detalle)
+        if nombre:
+            disponibles = [n for n in dir(sys.modules.get(nombre[2])) if not n.startswith("_")]
+            parecido = _parecido(nombre[1], disponibles)
+            texto = f"El módulo `{nombre[2]}` no tiene nada llamado `{nombre[1]}`."
+            return f"{texto} ¿Querías escribir `{parecido}`?" if parecido else texto
+        return "No se pudo traer ese módulo."
 
     if isinstance(e, AttributeError):
         if "'NoneType'" in detalle:
@@ -179,10 +284,18 @@ def _explicar(e, detalle, variables):
             )
         nombre = e.name or ""
         parecido = _parecido(nombre, [n for n in dir(e.obj) if not n.startswith("_")])
-        texto = f"Este tipo de dato no tiene nada llamado `{nombre}`."
+        modulo = re.search(r"module '([\w.]+)' has no", detalle)
+        texto = f"{f'El módulo `{modulo[1]}`' if modulo else 'Este tipo de dato'} no tiene nada llamado `{nombre}`."
         return f"{texto} ¿Querías escribir `{parecido}`?" if parecido else texto
 
+    if isinstance(e, KeyError):
+        return (
+            f"No está `{detalle}`. Revisa cómo está escrito, con mayúsculas y tildes. "
+            "Si puede faltar, compruébalo antes con `in`."
+        )
     if isinstance(e, IndexError):
+        if "empty sequence" in detalle:
+            return "La lista está vacía: no hay nada que elegir."
         if "empty list" in detalle:
             return "La lista está vacía: no hay nada que sacar."
         return "Esa posición no existe. Se cuenta desde 0, así que la última es una menos que el largo."
@@ -191,7 +304,36 @@ def _explicar(e, detalle, variables):
         return "No se puede dividir entre cero."
     if isinstance(e, EOFError):
         return "Tu programa pidió más datos con `input()` de los que había disponibles."
+    if isinstance(e, FileNotFoundError):
+        presentes = sorted(os.listdir())
+        sin_extension = [n for n in presentes if Path(n).stem == e.filename]
+        parecido = sin_extension[0] if sin_extension else _parecido(str(e.filename), presentes)
+        texto = f"No existe ningún archivo llamado `{e.filename}`."
+        return f"{texto} ¿Querías escribir `{parecido}`?" if parecido else f"{texto} Revisa el nombre y su extensión."
+    if isinstance(e, FileExistsError):
+        return f"Ya existe un archivo llamado `{e.filename}`, y el modo `x` solo crea archivos nuevos."
+    if isinstance(e, io.UnsupportedOperation):
+        if "readable" in detalle:
+            return "Abriste el archivo para escribir y estás intentando leerlo. Para leer se usa el modo `\"r\"`."
+        return "Abriste el archivo para leer y estás intentando escribir en él. Usa el modo `\"w\"` o `\"a\"`."
+    if isinstance(e, RuntimeError) and "changed size during iteration" in detalle:
+        return "No agregues ni quites datos mientras recorres. Recorre una copia: `for x in list(...)`."
+    if isinstance(e, json.JSONDecodeError):
+        return "Ese texto no tiene formato JSON. ¿Está vacío, o le falta una comilla o una llave?"
+
     if isinstance(e, ValueError):
+        if "closed file" in detalle:
+            return "El archivo ya está cerrado. Trabaja con él dentro del bloque `with`."
+        if "isoformat" in detalle:
+            return "La fecha debe tener la forma año-mes-día, como `2026-03-09`."
+        if "out of range for month" in detalle or "month must be" in detalle:
+            return "Esa fecha no existe en el calendario."
+        if "math domain error" in detalle or "nonnegative input" in detalle:
+            return "Esa operación no existe para este número. Por ejemplo, un número negativo no tiene raíz cuadrada."
+        if "at least one data point" in detalle or "no median" in detalle:
+            return "La lista está vacía: no hay datos para resumir."
+        if "larger than population" in detalle:
+            return "Pides más datos distintos de los que hay para elegir."
         if "invalid literal for int" in detalle:
             return "`int` no pudo convertir ese texto: solo acepta números enteros, sin letras ni punto."
         if "could not convert string to float" in detalle:
@@ -215,14 +357,25 @@ _ERRORES_DE_TIPO = [
     ("required positional argument", "A la función le faltan datos: compara lo que le pasas con los parámetros que recibe."),
     ("positional argument", "Le pasas a la función más datos de los que recibe."),
     ("unexpected keyword argument", "La función no tiene ningún parámetro con ese nombre."),
+    ("'module' object is not callable", "Un módulo no se puede llamar. Usa una de las funciones que trae, como `random.randint(...)`."),
     ("not callable", "Hay paréntesis después de algo que no es una función. ¿Falta un operador, o le pusiste a una variable el nombre de una función?"),
-    ("not iterable", "Solo se puede recorrer una secuencia: una lista, un texto o un `range(...)`."),
+    ("unpack non-iterable", "A la izquierda del `=` hay varias variables y a la derecha, un solo dato."),
+    ("not iterable", "Solo se puede recorrer algo que tenga varios datos: una lista, un texto, un diccionario o un `range(...)`."),
     ("interpreted as an integer", "Aquí hace falta un número entero. Si viene de `input()`, conviértelo con `int(...)`."),
+    ("string indices must be integers", "Estás buscando una clave dentro de un texto. Al recorrer un diccionario, cada vuelta entrega la clave, no el dato."),
+    ("list indices must be integers", "Una lista se lee por posición, no por nombre. ¿Falta escoger antes uno de sus datos?"),
     ("indices must be integers", "La posición entre corchetes debe ser un número entero."),
-    ("does not support item assignment", "Un texto no se puede cambiar por partes. Crea uno nuevo."),
+    ("'tuple' object does not support item", "Una tupla no se puede cambiar. Crea otra, o usa una lista."),
+    ("'str' object does not support item", "Un texto no se puede cambiar por partes. Crea uno nuevo."),
+    ("does not support item assignment", "Este tipo de dato no se puede cambiar con corchetes."),
+    ("unhashable type", "Una lista o un diccionario no pueden ser clave ni estar en un conjunto, porque cambian. Usa una tupla."),
+    ("write() argument must be str", "`write` solo guarda textos. Convierte el dato con `str(...)` o ponlo en un texto con `f`."),
+    ("TextIOWrapper is not JSON", "En `json.dump` va primero el dato y después el archivo."),
+    ("not JSON serializable", "JSON solo guarda textos, números, `True`, `False`, `None`, listas y diccionarios."),
     ("concatenate list", "`+` solo une una lista con otra lista. Para agregar un dato usa `append`."),
     ("expected str instance", "`join` solo une textos. Convierte antes cada dato con `str(...)`."),
-    ("not subscriptable","Los corchetes sirven con listas y textos, y este dato no es ninguno de los dos."),
+    ("'set' object is not subscriptable", "Un conjunto no tiene posiciones. Conviértelo en lista con `sorted(...)`."),
+    ("not subscriptable", "Los corchetes sirven con listas, textos, tuplas y diccionarios, y este dato no es nada de eso."),
 ]
 
 
@@ -247,6 +400,17 @@ def _normalizar(texto):
 
 def misma_salida(obtenida, esperada):
     return _normalizar(obtenida) == _normalizar(esperada)
+
+
+def mismo_archivo(nombre, obtenido, esperado):
+    if obtenido is None:
+        return False
+    if nombre.endswith(".json"):  # importan los datos, no los espacios ni el orden
+        try:
+            return json.loads(obtenido) == json.loads(esperado)
+        except json.JSONDecodeError:
+            return False
+    return misma_salida(obtenido, esperado)
 
 
 _OPERADORES = {
@@ -277,6 +441,9 @@ _PALABRAS = {
     "or": ast.Or,
     "not": ast.Not,
     "in": ast.In,
+    "try": ast.Try,
+    "raise": ast.Raise,
+    "with": ast.With,
     "f": ast.JoinedStr,  # un texto con f, como f"Hola, {nombre}"
     "[:]": ast.Slice,  # un tramo, como lista[1:4]
 }
@@ -319,6 +486,13 @@ def _ayudantes(codigo, resultado):
             for n in nodos
         )
 
+    def importa(nombre):
+        return any(
+            (isinstance(n, ast.Import) and any(a.name == nombre for a in n.names))
+            or (isinstance(n, ast.ImportFrom) and n.module == nombre)
+            for n in nodos
+        )
+
     comentarios = [
         t.string
         for t in tokenize.generate_tokens(io.StringIO(codigo).readline)
@@ -330,6 +504,7 @@ def _ayudantes(codigo, resultado):
         "comentarios": comentarios,
         "llamadas": llamadas,
         "metodo": metodo,
+        "importa": importa,
         "usa": usa,
         "lee": lee,
         "var": variables.get,
@@ -338,35 +513,50 @@ def _ayudantes(codigo, resultado):
     }
 
 
-def calificar(codigo, pruebas, revisiones=()):
+def calificar(codigo, pruebas, revisiones=(), archivos=None):
+    """Compara el programa con cada prueba. `archivos` son los que existen en todas."""
     informe = {"ok": False, "error": None, "pruebas": [], "revisiones": []}
-    primero = None
 
-    for prueba in pruebas:
-        r = ejecutar(codigo, prueba.get("entrada", ""))
-        primero = primero or r
-        informe["pruebas"].append(
-            {
-                "entrada": prueba.get("entrada", ""),
-                "esperada": prueba["salida"],
-                "obtenida": r["salida"],
-                "error": r["error"],
-                "ok": r["error"] is None and misma_salida(r["salida"], prueba["salida"]),
-            }
-        )
-        # Un error de sintaxis es igual en todas las pruebas: basta con mostrarlo una vez.
-        if r["error"] and r["error"]["tipo"] in ("SyntaxError", "IndentationError", "TabError"):
-            informe["error"] = r["error"]
-            return informe
-
-    if primero and primero["error"] is None:
-        ayudantes = _ayudantes(codigo, primero)
+    def revisar(resultado):
+        if resultado["error"]:
+            return
+        ayudantes = _ayudantes(codigo, resultado)
         for revision in revisiones:
             try:
                 ok = bool(eval(revision["codigo"], dict(ayudantes)))
             except Exception:
                 ok = False
             informe["revisiones"].append({"texto": revision["texto"], "ok": ok})
+
+    for i, prueba in enumerate(pruebas):
+        dados = {**(archivos or {}), **prueba.get("archivos", {})}
+        r = ejecutar(codigo, prueba.get("entrada", ""), dados, al_terminar=None if i else revisar)
+        quedan = [
+            {
+                "nombre": nombre,
+                "esperada": texto,
+                "obtenida": r["archivos"].get(nombre),
+                "ok": mismo_archivo(nombre, r["archivos"].get(nombre), texto),
+            }
+            for nombre, texto in prueba.get("quedan", {}).items()
+        ]
+        informe["pruebas"].append(
+            {
+                "entrada": prueba.get("entrada", ""),
+                "archivos": dados,
+                "esperada": prueba["salida"],
+                "obtenida": r["salida"],
+                "quedan": quedan,
+                "error": r["error"],
+                "ok": r["error"] is None
+                and misma_salida(r["salida"], prueba["salida"])
+                and all(q["ok"] for q in quedan),
+            }
+        )
+        # Un error de sintaxis es igual en todas las pruebas: basta con mostrarlo una vez.
+        if r["error"] and r["error"]["tipo"] in ("SyntaxError", "IndentationError", "TabError"):
+            informe["error"] = r["error"]
+            return informe
 
     informe["ok"] = (
         all(p["ok"] for p in informe["pruebas"])
@@ -379,9 +569,11 @@ def calificar(codigo, pruebas, revisiones=()):
 def atender(peticion_json):
     """Punto de entrada desde el navegador: recibe y devuelve JSON."""
     p = json.loads(peticion_json)
+    archivos = p.get("archivos", {})
     if p["tipo"] == "calificar":
-        respuesta = calificar(p["codigo"], p["pruebas"], p.get("revisiones", []))
+        respuesta = calificar(p["codigo"], p["pruebas"], p.get("revisiones", []), archivos)
     else:
-        r = ejecutar(p["codigo"], p.get("entrada", ""), mostrar_entrada=True)
-        respuesta = {"salida": r["salida"], "error": r["error"]}
+        r = ejecutar(p["codigo"], p.get("entrada", ""), archivos, mostrar_entrada=True)
+        cambiados = {n: texto for n, texto in r["archivos"].items() if archivos.get(n) != texto}
+        respuesta = {"salida": r["salida"], "error": r["error"], "archivos": cambiados}
     return json.dumps(respuesta, ensure_ascii=False)

@@ -55,29 +55,48 @@ export function codigoPintado(codigo) {
 export const salida = (texto, titulo = 'Muestra') =>
   h('div.salida', null, h('span.salida-titulo', null, titulo), h('pre', { tabindex: '0', 'aria-label': titulo }, texto));
 
+/** Un archivo con su nombre. Los módulos propios se ven como código. */
+export function archivo(nombre, texto, titulo = nombre) {
+  if (!nombre.endsWith('.py')) return salida(texto.replace(/\n$/, ''), titulo);
+  return h('div.salida.modulo', null, h('span.salida-titulo', null, titulo), codigoPintado(texto.trim()));
+}
+
+/** Cómo quedaron los archivos que cambió un programa: { nombre: texto }. */
+export const archivosQueQuedan = (archivos) =>
+  Object.entries(archivos).map(([nombre, texto]) => archivo(nombre, texto || '(vacío)', `Queda en ${nombre}`));
+
 /**
  * Convierte el texto de una lección en elementos: párrafos, ### títulos,
  * listas con guion y bloques ```. `alCodigo` decide cómo se ve cada ejemplo:
- * recibe el código, lo que muestra y los datos que lee, o null si no hay.
+ * recibe el código, lo que muestra y los datos que lee (null si no hay), los
+ * archivos que encuentra y los que deja.
  */
-export function formato(texto, alCodigo = (codigo) => codigoPintado(codigo)) {
-  const partes = texto.trim().split(/^```(\w+)(?: (\w+))?\n([\s\S]*?)^```$/m);
+export function formato(texto, alCodigo = ({ codigo }) => codigoPintado(codigo)) {
+  const partes = texto.trim().split(/^```(\w+)(?: ([\w.-]+))?\n([\s\S]*?)^```$/m);
   const bloques = [];
+  const archivos = {}; // los que ya se mostraron sirven para todos los ejemplos que siguen
   for (let i = 0; i < partes.length; i += 4) {
     bloques.push(...parrafos(partes[i]));
     if (i + 1 >= partes.length) break;
-    const [lenguaje, , contenido] = partes.slice(i + 1, i + 4);
+    const [lenguaje, nombre, contenido] = partes.slice(i + 1, i + 4);
     const cuerpo = contenido.replace(/\n$/, '');
     if (lenguaje === 'python') {
       // Un ejemplo, los datos que recibe y la salida que le siguen forman un solo bloque.
-      const siguiente = (nombre) => {
-        if (partes[i + 5] !== nombre || partes[i + 4].trim()) return null;
+      const siguiente = (tipo) => {
+        if (partes[i + 5] !== tipo || partes[i + 4].trim()) return null;
         i += 4;
         return partes[i + 3].replace(/\n$/, '');
       };
       const entrada = siguiente('entrada');
-      bloques.push(alCodigo(cuerpo, siguiente('salida'), entrada));
-    } else if (lenguaje === 'error') bloques.push(h('pre.mensaje-error', { tabindex: '0', 'aria-label': 'Mensaje de error' }, cuerpo));
+      const muestra = siguiente('salida');
+      const quedan = {};
+      for (let q; (q = siguiente('queda')) !== null;) quedan[partes[i + 2]] = q;
+      bloques.push(alCodigo({ codigo: cuerpo, entrada, muestra, quedan, archivos: { ...archivos } }));
+    } else if (lenguaje === 'archivo') {
+      archivos[nombre] = contenido;
+      bloques.push(archivo(nombre, contenido));
+    } else if (lenguaje === 'queda') bloques.push(...archivosQueQuedan({ [nombre]: contenido }));
+    else if (lenguaje === 'error') bloques.push(h('pre.mensaje-error', { tabindex: '0', 'aria-label': 'Mensaje de error' }, cuerpo));
     else bloques.push(salida(cuerpo));
   }
   return bloques;

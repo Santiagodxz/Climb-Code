@@ -1,7 +1,7 @@
 """Comprueba que todas las lecciones estén bien: python verificar.py
 
 Ejecuta cada ejemplo, cada pregunta y cada solución, y confirma que:
-- los ejemplos muestran la salida que promete la teoría;
+- los ejemplos muestran la salida que promete la teoría y dejan los archivos que dice;
 - las respuestas correctas de los cuestionarios lo son de verdad;
 - las líneas para ordenar tienen un solo orden posible;
 - cada solución pasa todas sus pruebas;
@@ -10,19 +10,22 @@ Ejecuta cada ejemplo, cada pregunta y cada solución, y confirma que:
 
 import re
 import sys
+from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
 from itertools import permutations
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent / "web" / "motor"))
 sys.stdout.reconfigure(encoding="utf-8")
 
-from calificador import ARCHIVO, calificar, ejecutar, misma_salida  # noqa: E402
+from calificador import ARCHIVO, calificar, ejecutar, misma_salida, mismo_archivo  # noqa: E402
 from contenido import cargar_curso  # noqa: E402
 
-BLOQUE = re.compile(r"^```(\w+)(?: (\w+))?\n(.*?)^```$", re.M | re.S)
+BLOQUE = re.compile(r"^```(\w+)(?: ([\w.-]+))?\n(.*?)^```$", re.M | re.S)
+CONOCIDOS = ("python", "entrada", "salida", "error", "archivo", "queda")
 
 fallos = []
-cuenta = {"lecciones": 0, "ejemplos": 0, "preguntas": 0, "retos": 0, "extras": 0, "pruebas": 0}
+cuenta = Counter()
 
 
 def exigir(condicion, donde, mensaje):
@@ -32,15 +35,24 @@ def exigir(condicion, donde, mensaje):
 
 def revisar_teoria(donde, teoria):
     bloques = BLOQUE.findall(teoria)
+    archivos = {}  # los que ya mostró la lección; sirven para todos los ejemplos que siguen
     for i, (lenguaje, marca, codigo) in enumerate(bloques):
-        exigir(lenguaje in ("python", "entrada", "salida", "error"), donde, f"bloque desconocido «{lenguaje}»")
+        exigir(lenguaje in CONOCIDOS, donde, f"bloque desconocido «{lenguaje}»")
+        if lenguaje == "archivo":
+            archivos[marca] = codigo
         if lenguaje != "python":
             continue
         cuenta["ejemplos"] += 1
-        siguientes = bloques[i + 1 : i + 4]
+        siguientes = bloques[i + 1 : i + 5]
         entrada = siguientes.pop(0)[2] if siguientes and siguientes[0][0] == "entrada" else ""
-        r = ejecutar(codigo, entrada, mostrar_entrada=True)
+        r = ejecutar(codigo, entrada, archivos, mostrar_entrada=True)
         esperada = siguientes[0][2] if siguientes and siguientes[0][0] == "salida" else None
+        cambiados = {n: t for n, t in r["archivos"].items() if archivos.get(n) != t}
+        for tipo, nombre, texto in siguientes[esperada is not None :]:
+            if tipo != "queda":
+                break
+            exigir(misma_salida(cambiados.pop(nombre, ""), texto), donde, f"{nombre} no queda así:\n{codigo}→ {r['archivos'].get(nombre)!r}")
+        exigir(not cambiados, donde, f"falta mostrar cómo quedan {list(cambiados)}:\n{codigo}")
         if esperada is not None:
             exigir(misma_salida(r["salida"], esperada), donde, f"la salida no coincide:\n{codigo}→ {r['salida']!r}")
         if marca == "error":
@@ -58,6 +70,11 @@ def revisar_teoria(donde, teoria):
 def da_la_salida(orden, p):
     """Un orden equivocado puede no terminar nunca: se corta a las 5000 líneas."""
     quedan = 5000
+    codigo = "\n".join(orden)
+    try:
+        compile(codigo, ARCHIVO, "exec")
+    except SyntaxError:  # la mayoría: así no hace falta prepararles una carpeta
+        return False
 
     def contar(marco, *_):
         nonlocal quedan
@@ -70,7 +87,7 @@ def da_la_salida(orden, p):
 
     sys.settrace(contar)
     try:
-        r = ejecutar("\n".join(orden), p.get("entrada", ""))
+        r = ejecutar(codigo, p.get("entrada", ""), p.get("archivos"))
     finally:
         sys.settrace(None)
     return not r["error"] and misma_salida(r["salida"], p["salida"])
@@ -83,13 +100,14 @@ def revisar_pregunta(donde, p):
         exigir(0 <= p["correcta"] < len(p["opciones"]), donde, "la respuesta correcta no existe")
         exigir(len(set(p["opciones"])) == len(p["opciones"]) >= 2, donde, "opciones repetidas o insuficientes")
         if p.get("comprobar"):
-            r = ejecutar(p["codigo"], p.get("entrada", ""))
+            r = ejecutar(p["codigo"], p.get("entrada", ""), p.get("archivos"))
             exigir(not r["error"] and misma_salida(r["salida"], p["opciones"][p["correcta"]]), donde, f"la correcta no coincide con {r['salida']!r}")
     elif p["tipo"] == "escribe":
-        r = ejecutar(p["codigo"], p.get("entrada", ""))
+        exigir("\n" not in p["respuesta"], donde, "la respuesta tiene varias líneas y la casilla solo admite una")
+        r = ejecutar(p["codigo"], p.get("entrada", ""), p.get("archivos"))
         exigir(not r["error"] and misma_salida(r["salida"], p["respuesta"]), donde, f"la respuesta no coincide con {r['salida']!r}")
     elif p["tipo"] == "ordena":
-        r = ejecutar("\n".join(p["lineas"]), p.get("entrada", ""))
+        r = ejecutar("\n".join(p["lineas"]), p.get("entrada", ""), p.get("archivos"))
         exigir(not r["error"] and misma_salida(r["salida"], p["salida"]), donde, f"el orden correcto no da la salida: {r['salida']!r} {r['error']}")
         exigir(len(set(p["lineas"])) == len(p["lineas"]), donde, "líneas repetidas")
         for orden in permutations(p["lineas"]):
@@ -103,38 +121,53 @@ def revisar_pregunta(donde, p):
 def revisar_reto(donde, reto):
     cuenta["pruebas"] += len(reto["pruebas"])
     exigir(reto["pruebas"] and reto["pistas"], donde, "faltan pruebas o pistas")
-    revisiones = reto.get("revisiones", [])
-    con_solucion = calificar(reto["solucion"], reto["pruebas"], revisiones)
+    comunes = (reto["pruebas"], reto.get("revisiones", []), reto.get("archivos"))
+    con_solucion = calificar(reto["solucion"], *comunes)
     exigir(con_solucion["ok"], donde, f"la solución no pasa: {con_solucion}")
-    exigir(not calificar(reto["inicial"], reto["pruebas"], revisiones)["ok"], donde, "el código inicial ya pasa las pruebas")
+    exigir(not calificar(reto["inicial"], *comunes)["ok"], donde, "el código inicial ya pasa las pruebas")
     # El resultado que muestra el enunciado debe ser el de la primera prueba.
-    for lenguaje, _, texto in BLOQUE.findall(reto["enunciado"]):
+    primera = reto["pruebas"][0]
+    for lenguaje, marca, texto in BLOQUE.findall(reto["enunciado"]):
         if lenguaje == "salida":
-            exigir(misma_salida(texto, reto["pruebas"][0]["salida"]), donde, "el enunciado muestra otra salida")
+            exigir(misma_salida(texto, primera["salida"]), donde, "el enunciado muestra otra salida")
+        if lenguaje == "queda":
+            exigir(mismo_archivo(marca, texto, primera.get("quedan", {}).get(marca, "")), donde, f"el enunciado muestra otro {marca}")
+
+
+def revisar_capitulo(capitulo):
+    fallos.clear()
+    cuenta.clear()
+    for leccion in capitulo["lecciones"]:
+        cuenta["lecciones"] += 1
+        donde = f"{capitulo['id']}/{leccion['id']}"
+        revisar_teoria(donde, leccion["teoria"])
+        for i, pregunta in enumerate(leccion["preguntas"], 1):
+            revisar_pregunta(f"{donde} pregunta {i}", pregunta)
+        cuenta["retos"] += 1
+        revisar_reto(f"{donde} reto", leccion["reto"])
+        if "extra" in leccion:
+            cuenta["extras"] += 1
+            revisar_reto(f"{donde} extra", leccion["extra"])
+    return list(fallos), Counter(cuenta)
 
 
 def main():
-    curso = cargar_curso()
-    vistos = set()
-    for capitulo in curso["capitulos"]:
-        for leccion in capitulo["lecciones"]:
-            cuenta["lecciones"] += 1
-            donde = f"{capitulo['id']}/{leccion['id']}"
-            exigir(leccion["id"] not in vistos, donde, "id repetido")
-            vistos.add(leccion["id"])
-            revisar_teoria(donde, leccion["teoria"])
-            for i, pregunta in enumerate(leccion["preguntas"], 1):
-                revisar_pregunta(f"{donde} pregunta {i}", pregunta)
-            cuenta["retos"] += 1
-            revisar_reto(f"{donde} reto", leccion["reto"])
-            if "extra" in leccion:
-                cuenta["extras"] += 1
-                revisar_reto(f"{donde} extra", leccion["extra"])
+    capitulos = [c for parte in cargar_curso()["partes"] for c in parte["capitulos"]]
+    problemas = []
+    total = Counter()
+    # Un proceso por capítulo: cada programa cambia de carpeta y no deben estorbarse.
+    with ProcessPoolExecutor(max_workers=4) as procesos:
+        for suyos, cantidades in procesos.map(revisar_capitulo, capitulos):
+            problemas += suyos
+            total += cantidades
 
-    print("Revisado: " + ", ".join(f"{n} {que}" for que, n in cuenta.items()))
-    if fallos:
-        print(f"\n{len(fallos)} problemas:\n")
-        print("\n\n".join(fallos))
+    ids = Counter(leccion["id"] for c in capitulos for leccion in c["lecciones"])
+    problemas += [f"{i}: id repetido" for i, veces in ids.items() if veces > 1]
+
+    print("Revisado: " + ", ".join(f"{total[que]} {que}" for que in ("lecciones", "ejemplos", "preguntas", "retos", "extras", "pruebas")))
+    if problemas:
+        print(f"\n{len(problemas)} problemas:\n")
+        print("\n\n".join(problemas))
         sys.exit(1)
     print("Todo está bien.")
 

@@ -1,16 +1,18 @@
 // El curso y las formas de recorrerlo.
 import { ajuste, estaHecha } from './estado.js';
 
-export let capitulos = [];
+export let partes = [];
 let lecciones = [];
 let preguntas = new Map();
 
 export async function cargarCurso() {
   const respuesta = await fetch('curso.json');
   if (!respuesta.ok) throw new Error(await respuesta.text());
-  capitulos = (await respuesta.json()).capitulos;
-  lecciones = capitulos.flatMap((capitulo) =>
-    capitulo.lecciones.map((leccion, i) => Object.assign(leccion, { capitulo, numero: i + 1 })));
+  partes = (await respuesta.json()).partes;
+  lecciones = partes.flatMap((parte) => parte.capitulos.flatMap((capitulo) => {
+    capitulo.parte = parte;
+    return capitulo.lecciones.map((leccion, i) => Object.assign(leccion, { capitulo, numero: i + 1 }));
+  }));
   preguntas = new Map(lecciones.flatMap((l) => l.preguntas.map((p, i) => [`${l.id}:${i}`, p])));
 }
 

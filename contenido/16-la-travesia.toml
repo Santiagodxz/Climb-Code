@@ -1,0 +1,924 @@
+id = "travesia"
+titulo = "La travesía"
+resumen = "Cuatro desafíos con datos como los de la vida real: incompletos, repartidos y con sorpresas."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "datos-sucios"
+titulo = "Datos reales, datos sucios"
+teoria = '''
+Los archivos de los ejercicios vienen perfectos. Los de verdad, no: alguien dejó una casilla vacía, otra persona escribió `12 mm` en vez de `12`, y hay un 30 de febrero. Buena parte del trabajo con datos es limpiarlos.
+
+### No adivines
+
+Ante una fila mala, tienes dos opciones honestas: arreglarla si **no hay duda** de qué quiso decir, o apartarla y avisar. Lo peor es cambiarla en silencio. Un 0 inventado se ve igual que un 0 real.
+
+### Una función que revisa una fila
+
+Es más fácil pensar en una sola fila que en todo el archivo. La función devuelve los datos limpios o lanza un error que explica el problema:
+
+```python
+def limpiar(fila):
+    try:
+        mm = float(fila["mm"])
+    except ValueError:
+        raise ValueError("la lluvia no es un número")
+    return {"lugar": fila["lugar"].strip(), "mm": mm}
+
+for fila in [{"lugar": " Laguna", "mm": "12"}, {"lugar": "Mirador", "mm": "?"}]:
+    try:
+        print(limpiar(fila))
+    except ValueError as error:
+        print("Fila mala:", error)
+```
+```salida
+{'lugar': 'Laguna', 'mm': 12.0}
+Fila mala: la lluvia no es un número
+```
+
+El `raise` dentro del `except` cambia el mensaje de Python, que es confuso, por uno que cualquiera entiende.
+
+### Decir dónde está el problema
+
+«Hay una fila mala» no ayuda en un archivo de mil. Di el número de línea. Si la primera es el encabezado, los datos empiezan en la 2:
+
+```archivo lluvias.csv
+lugar,mm
+Laguna,12
+Mirador,?
+```
+```python
+import csv
+
+with open("lluvias.csv", encoding="utf-8") as archivo:
+    for numero, fila in enumerate(csv.DictReader(archivo), start=2):
+        print(numero, fila["lugar"])
+```
+```salida
+2 Laguna
+3 Mirador
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En una encuesta, alguien dejó la edad vacía. ¿Qué es lo menos recomendable?"
+opciones = [
+  "Poner 0 y seguir como si nada",
+  "Apartar la fila y avisar",
+  "Contar cuántas edades faltan y decirlo en el informe",
+]
+correcta = 0
+explica = "Ese 0 bajaría el promedio y nadie sabría por qué."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un archivo CSV tiene encabezado. ¿En qué línea está la primera fila de datos?"
+opciones = ["En la 2", "En la 1", "En la 0", "Depende del tamaño del archivo"]
+correcta = 0
+explica = "La línea 1 es el encabezado. Por eso se cuenta con `start=2`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+buenos = []
+for texto in ["7", "", "3 kg", " 5 "]:
+    try:
+        buenos.append(int(texto))
+    except ValueError:
+        pass
+print(sum(buenos))
+'''
+respuesta = "12"
+explica = "`int` ignora los espacios de los lados, así que `\" 5 \"` sirve. El vacío y `3 kg`, no: 7 + 5."
+
+[lecciones.reto]
+titulo = "Las estaciones de lluvia"
+enunciado = '''
+El archivo `lluvias.csv` tiene la fecha, la estación y los milímetros de lluvia. Revisa cada fila en este orden. Si encuentras un problema, avisa con su número de línea y no la uses:
+
+- si la fecha no existe, `la fecha no es válida`;
+- si los milímetros no son un número, `la lluvia no es un número`;
+- si son menos de 0, `la lluvia es negativa`.
+
+Después, muestra el total de cada estación con un decimal, en orden alfabético. Con el archivo de la carpeta, el resultado es:
+
+```salida
+Línea 4: la lluvia no es un número
+Línea 5: la fecha no es válida
+Línea 6: la lluvia es negativa
+Laguna: 12.0 mm
+Mirador: 13.5 mm
+```
+'''
+inicial = '''
+import csv
+from datetime import date
+
+def limpiar(fila):
+
+
+'''
+solucion = '''
+import csv
+from datetime import date
+
+def limpiar(fila):
+    try:
+        date.fromisoformat(fila["fecha"])
+    except ValueError:
+        raise ValueError("la fecha no es válida")
+    try:
+        mm = float(fila["mm"])
+    except ValueError:
+        raise ValueError("la lluvia no es un número")
+    if mm < 0:
+        raise ValueError("la lluvia es negativa")
+    return fila["estacion"], mm
+
+
+totales = {}
+with open("lluvias.csv", encoding="utf-8") as archivo:
+    for numero, fila in enumerate(csv.DictReader(archivo), start=2):
+        try:
+            estacion, mm = limpiar(fila)
+        except ValueError as error:
+            print(f"Línea {numero}: {error}")
+            continue
+        totales[estacion] = totales.get(estacion, 0) + mm
+
+for estacion in sorted(totales):
+    print(f"{estacion}: {totales[estacion]:.1f} mm")
+'''
+pistas = [
+  "Escribe primero `limpiar`. Que devuelva la estación y los milímetros, o lance un `ValueError` con el mensaje.",
+  "Para la fecha basta con intentar `date.fromisoformat(fila[\"fecha\"])` dentro de un `try`.",
+  "En el bucle: si `limpiar` falla, muestra la línea y usa `continue`. Si no, suma en un diccionario.",
+]
+
+[lecciones.reto.archivos]
+"lluvias.csv" = '''
+fecha,estacion,mm
+2026-03-01,Laguna,12
+2026-03-01,Mirador,4.5
+2026-03-02,Laguna,
+2026-02-30,Mirador,8
+2026-03-03,Laguna,-5
+2026-03-03,Mirador,9
+'''
+
+[[lecciones.reto.pruebas]]
+salida = "Línea 4: la lluvia no es un número\nLínea 5: la fecha no es válida\nLínea 6: la lluvia es negativa\nLaguna: 12.0 mm\nMirador: 13.5 mm"
+
+[[lecciones.reto.pruebas]]
+archivos = { "lluvias.csv" = "fecha,estacion,mm\n2026-01-01,Cueva,0\n2026-01-02,Bosque,3.25\n2026-01-03,Cueva,1\n" }
+salida = "Bosque: 3.2 mm\nCueva: 1.0 mm"
+
+[[lecciones.reto.pruebas]]
+archivos = { "lluvias.csv" = "fecha,estacion,mm\nayer,Cueva,mucha\n2026-01-02,Cueva,mucha\n" }
+salida = "Línea 2: la fecha no es válida\nLínea 3: la lluvia no es un número"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "cruzar-archivos"
+titulo = "Cruzar dos archivos"
+teoria = '''
+La información casi nunca está en un solo lugar. En un archivo están las personas inscritas y en otro, los pagos que han hecho. Para saber quién debe, hay que **cruzarlos**.
+
+### Un dato en común
+
+Los dos archivos comparten algo, como un código. No uses el nombre: puede haber dos personas que se llamen igual, o estar escrito de dos formas.
+
+```archivo inscritos.csv
+codigo,nombre
+A1,Rosa
+A2,Teo
+```
+```archivo pagos.csv
+codigo,valor
+A2,30000
+A1,50000
+A2,10000
+```
+
+### Primero resume, después cruza
+
+La idea ingenua es: por cada persona, recorrer todos los pagos. Funciona, pero lee el segundo archivo una y otra vez. Es mejor convertirlo **antes** en un diccionario con el código como clave:
+
+```python
+import csv
+
+pagado = {}
+with open("pagos.csv", encoding="utf-8") as archivo:
+    for fila in csv.DictReader(archivo):
+        codigo = fila["codigo"]
+        pagado[codigo] = pagado.get(codigo, 0) + int(fila["valor"])
+
+with open("inscritos.csv", encoding="utf-8") as archivo:
+    for fila in csv.DictReader(archivo):
+        print(fila["nombre"], pagado.get(fila["codigo"], 0))
+```
+```salida
+Rosa 50000
+Teo 40000
+```
+
+Cada archivo se lee una sola vez, y buscar en el diccionario es inmediato. Con 10 personas no se nota. Con 100 000, es la diferencia entre un segundo y varias horas.
+
+### Lo que no cruza
+
+Siempre pregúntate por los que quedan solos:
+
+- Personas sin ningún pago. Para eso está el 0 de `get`.
+- Pagos con un código que no es de nadie. Con conjuntos se encuentran fácil: los códigos de los pagos menos los de las personas.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué se cruza por código y no por nombre?"
+opciones = [
+  "Porque el código no se repite y se escribe de una sola forma",
+  "Porque los nombres no pueden ser claves de un diccionario",
+  "Porque el código es más corto",
+  "Porque `csv` solo acepta códigos",
+]
+correcta = 0
+explica = "Dos personas pueden llamarse Ana, y `José` a veces llega como `jose`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+personas = {"A1": "Rosa", "A2": "Teo"}
+pagos = {"A2": 500, "A7": 900}
+print(set(pagos) - set(personas))
+'''
+respuesta = "{'A7'}"
+explica = "`set` de un diccionario toma sus claves. El código A7 pagó, pero no es de nadie inscrito."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Hay 1000 personas y 5000 pagos. Si por cada persona recorres todos los pagos, ¿cuántas filas miras?"
+opciones = ["5 000 000", "6000", "5000", "1000"]
+correcta = 0
+explica = "1000 veces 5000. Con el diccionario serían 6000: cada archivo una vez."
+
+[lecciones.reto]
+titulo = "¿Quién debe?"
+enunciado = '''
+`inscritos.csv` tiene el código, el nombre y la cuota de cada persona. `pagos.csv`, los pagos, que pueden ser varios por persona. Para cada inscrito, en el orden del archivo, muestra cómo va:
+
+- `al día` si pagó exacto;
+- `debe $...` si le falta;
+- `le sobran $...` si pagó de más.
+
+Luego di cuántos pagos tienen un código que **no es de nadie**. Además, guarda en `deudas.csv` solo a quienes deben, con las columnas `codigo,nombre,debe`.
+
+```salida
+Rosa: al día
+Teo: debe $60,000
+Luz: le sobran $5,000
+Pagos sin dueño: 1
+```
+```queda deudas.csv
+codigo,nombre,debe
+A2,Teo,60000
+```
+
+Si nadie debe, el archivo queda solo con el encabezado.
+'''
+inicial = '''
+import csv
+
+'''
+solucion = '''
+import csv
+
+pagado = {}
+codigos_de_pagos = []
+with open("pagos.csv", encoding="utf-8") as archivo:
+    for fila in csv.DictReader(archivo):
+        codigo = fila["codigo"]
+        codigos_de_pagos.append(codigo)
+        pagado[codigo] = pagado.get(codigo, 0) + int(fila["valor"])
+
+inscritos = set()
+deudas = []
+with open("inscritos.csv", encoding="utf-8") as archivo:
+    for fila in csv.DictReader(archivo):
+        codigo = fila["codigo"]
+        nombre = fila["nombre"]
+        inscritos.add(codigo)
+        falta = int(fila["cuota"]) - pagado.get(codigo, 0)
+        if falta > 0:
+            print(f"{nombre}: debe ${falta:,}")
+            deudas.append(f"{codigo},{nombre},{falta}")
+        elif falta < 0:
+            print(f"{nombre}: le sobran ${-falta:,}")
+        else:
+            print(f"{nombre}: al día")
+
+sin_dueño = 0
+for codigo in codigos_de_pagos:
+    if codigo not in inscritos:
+        sin_dueño += 1
+print("Pagos sin dueño:", sin_dueño)
+
+with open("deudas.csv", "w", encoding="utf-8") as archivo:
+    archivo.write("codigo,nombre,debe\n")
+    for linea in deudas:
+        archivo.write(linea + "\n")
+'''
+pistas = [
+  "Lee primero los pagos y súmalos por código en un diccionario. Guarda también la lista de códigos, con repetidos.",
+  "Al leer los inscritos, calcula `cuota - pagado.get(codigo, 0)`. El signo te dice en cuál de los tres casos está.",
+  "Se cuentan **pagos**, no códigos: si alguien sin dueño pagó dos veces, son 2.",
+]
+
+[lecciones.reto.archivos]
+"inscritos.csv" = '''
+codigo,nombre,cuota
+A1,Rosa,80000
+A2,Teo,80000
+A3,Luz,50000
+'''
+"pagos.csv" = '''
+codigo,valor
+A1,50000
+A3,55000
+A1,30000
+A9,10000
+A2,20000
+'''
+
+[[lecciones.reto.pruebas]]
+salida = "Rosa: al día\nTeo: debe $60,000\nLuz: le sobran $5,000\nPagos sin dueño: 1"
+quedan = { "deudas.csv" = "codigo,nombre,debe\nA2,Teo,60000\n" }
+
+[[lecciones.reto.pruebas]]
+archivos = { "inscritos.csv" = "codigo,nombre,cuota\nB1,Ana,1000\nB2,Ana,2000\n", "pagos.csv" = "codigo,valor\nB2,2000\nX,1\nX,1\nZ,5\n" }
+salida = "Ana: debe $1,000\nAna: al día\nPagos sin dueño: 3"
+quedan = { "deudas.csv" = "codigo,nombre,debe\nB1,Ana,1000\n" }
+
+[[lecciones.reto.pruebas]]
+archivos = { "inscritos.csv" = "codigo,nombre,cuota\nC5,Iván,700\n", "pagos.csv" = "codigo,valor\nC5,700\n" }
+salida = "Iván: al día\nPagos sin dueño: 0"
+quedan = { "deudas.csv" = "codigo,nombre,debe\n" }
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "camino-mas-corto"
+titulo = "El camino más corto"
+teoria = '''
+Un mapa de senderos conecta unos lugares con otros. ¿Cuál es el camino con menos tramos entre dos de ellos? Es la misma pregunta que resuelven los mapas del celular.
+
+### El mapa como diccionario
+
+Cada lugar tiene la lista de sus vecinos. Como los senderos se caminan en los dos sentidos, cada uno se anota dos veces:
+
+```python
+senderos = [("Pueblo", "Puente"), ("Puente", "Laguna")]
+vecinos = {}
+for a, b in senderos:
+    vecinos.setdefault(a, []).append(b)
+    vecinos.setdefault(b, []).append(a)
+print(vecinos)
+```
+```salida
+{'Pueblo': ['Puente'], 'Puente': ['Pueblo', 'Laguna'], 'Laguna': ['Puente']}
+```
+
+`setdefault(clave, valor)` entrega lo que hay en la clave y, si no existe, la crea con ese valor. Es el `if letra not in grupos` de «Contar y agrupar» en una sola línea.
+
+### Avanzar por oleadas
+
+Imagina que viertes agua en el punto de partida. Primero moja los lugares a **1** tramo. Desde ellos, los que están a **2**. Y así. La primera vez que el agua toca un lugar, llegó por el camino más corto.
+
+En código, cada oleada es una lista. De ella sale la siguiente, con los vecinos que todavía no se han mojado:
+
+```python
+vecinos = {
+    "Pueblo": ["Puente", "Bosque"],
+    "Puente": ["Pueblo", "Laguna"],
+    "Bosque": ["Pueblo", "Laguna"],
+    "Laguna": ["Puente", "Bosque"],
+}
+vistos = {"Pueblo", "Puente", "Bosque"}
+oleada = ["Puente", "Bosque"]
+
+siguiente = []
+for lugar in oleada:
+    for vecino in vecinos[lugar]:
+        if vecino not in vistos:
+            vistos.add(vecino)
+            siguiente.append(vecino)
+print(siguiente)
+```
+```salida
+['Laguna']
+```
+
+Laguna aparece una sola vez aunque se llegue por dos lados, gracias a `vistos`. Ese conjunto también evita dar vueltas para siempre.
+
+### Cuándo parar
+
+- Si el destino está en la oleada, lo encontraste. El número de oleada es la respuesta.
+- Si la oleada queda vacía, el agua ya no puede avanzar: no hay camino.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Para qué sirve el conjunto `vistos`?"
+opciones = [
+  "Para no volver a lugares por los que ya se pasó",
+  "Para guardar el camino en orden",
+  "Para contar los tramos",
+  "Para ordenar los lugares",
+]
+correcta = 0
+explica = "Sin él, el agua iría y volvería entre dos vecinos, y el programa no terminaría."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+grupos = {}
+grupos.setdefault("a", []).append(1)
+grupos.setdefault("a", []).append(2)
+print(grupos["a"])
+'''
+respuesta = "[1, 2]"
+explica = "La primera vez crea la lista. La segunda encuentra la que ya había y le agrega el 2."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "La oleada queda vacía y no se ha llegado al destino. ¿Qué significa?"
+opciones = [
+  "Que no hay camino",
+  "Que hay que empezar de nuevo",
+  "Que el destino está a 0 tramos",
+  "Que falta una oleada más",
+]
+correcta = 0
+explica = "Ya se visitó todo lo que se puede alcanzar, y el destino no estaba ahí."
+
+[lecciones.reto]
+titulo = "¿A cuántos tramos está?"
+enunciado = '''
+El archivo `senderos.txt` tiene un sendero por línea: los dos lugares que une, separados por un espacio. Todos se caminan en los dos sentidos.
+
+El programa pide de dónde sales y a dónde vas. Muestra la menor cantidad de tramos. Con `Pueblo` y `Nevado`, el resultado es:
+
+```salida
+Tramos: 3
+```
+
+Si no se puede llegar, muestra `No hay camino`. Si sales y llegas al mismo lugar, son 0 tramos. Los dos lugares siempre están en el archivo.
+'''
+inicial = '''
+desde = input()
+hasta = input()
+
+'''
+solucion = '''
+def leer_mapa():
+    vecinos = {}
+    with open("senderos.txt", encoding="utf-8") as archivo:
+        for linea in archivo:
+            a, b = linea.split()
+            vecinos.setdefault(a, []).append(b)
+            vecinos.setdefault(b, []).append(a)
+    return vecinos
+
+
+# Devuelve la cantidad de tramos, o None si no se puede llegar
+def contar_tramos(vecinos, desde, hasta):
+    vistos = {desde}
+    oleada = [desde]
+    tramos = 0
+    while len(oleada) > 0:
+        if hasta in oleada:
+            return tramos
+        siguiente = []
+        for lugar in oleada:
+            for vecino in vecinos[lugar]:
+                if vecino not in vistos:
+                    vistos.add(vecino)
+                    siguiente.append(vecino)
+        oleada = siguiente
+        tramos += 1
+    return None
+
+
+desde = input()
+hasta = input()
+
+tramos = contar_tramos(leer_mapa(), desde, hasta)
+if tramos is None:
+    print("No hay camino")
+else:
+    print("Tramos:", tramos)
+'''
+pistas = [
+  "Empieza por el mapa: lee el archivo y arma el diccionario de vecinos, en los dos sentidos. Muéstralo para comprobar.",
+  "La primera oleada es `[desde]`, a 0 tramos. Repite mientras la oleada no esté vacía.",
+  "En cada vuelta: ¿está el destino? Si no, arma la siguiente oleada como en el ejemplo, reemplaza la anterior y suma un tramo.",
+]
+
+[lecciones.reto.archivos]
+"senderos.txt" = '''
+Pueblo Puente
+Pueblo Bosque
+Puente Mirador
+Bosque Cueva
+Cueva Mirador
+Mirador Nevado
+Isla Faro
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "Pueblo\nNevado"
+salida = "Tramos: 3"
+
+[[lecciones.reto.pruebas]]
+entrada = "Pueblo\nFaro"
+salida = "No hay camino"
+
+[[lecciones.reto.pruebas]]
+entrada = "Cueva\nCueva"
+salida = "Tramos: 0"
+
+[[lecciones.reto.pruebas]]
+entrada = "Nevado\nBosque"
+salida = "Tramos: 3"
+
+[[lecciones.reto.pruebas]]
+entrada = "A\nE"
+archivos = { "senderos.txt" = "A B\nB C\nC D\nD E\nA D\n" }
+salida = "Tramos: 2"
+
+[lecciones.extra]
+titulo = "Muéstrame el camino"
+enunciado = '''
+Saber que son 3 tramos no basta: ahora muestra por dónde ir. Con el mismo archivo, `Pueblo` y `Nevado`, el resultado es:
+
+```salida
+Pueblo > Puente > Mirador > Nevado
+```
+
+Si no se puede llegar, muestra `No hay camino`. Siempre hay un solo camino más corto.
+'''
+inicial = '''
+desde = input()
+hasta = input()
+
+'''
+solucion = '''
+def leer_mapa():
+    vecinos = {}
+    with open("senderos.txt", encoding="utf-8") as archivo:
+        for linea in archivo:
+            a, b = linea.split()
+            vecinos.setdefault(a, []).append(b)
+            vecinos.setdefault(b, []).append(a)
+    return vecinos
+
+
+def buscar_camino(vecinos, desde, hasta):
+    # Desde dónde se llegó a cada lugar. También sirve para saber cuáles ya se vieron.
+    anterior = {desde: None}
+    oleada = [desde]
+    while len(oleada) > 0 and hasta not in anterior:
+        siguiente = []
+        for lugar in oleada:
+            for vecino in vecinos[lugar]:
+                if vecino not in anterior:
+                    anterior[vecino] = lugar
+                    siguiente.append(vecino)
+        oleada = siguiente
+
+    if hasta not in anterior:
+        return []
+    camino = []
+    lugar = hasta
+    while lugar is not None:
+        camino.append(lugar)
+        lugar = anterior[lugar]
+    return camino[::-1]
+
+
+desde = input()
+hasta = input()
+
+camino = buscar_camino(leer_mapa(), desde, hasta)
+if len(camino) == 0:
+    print("No hay camino")
+else:
+    print(" > ".join(camino))
+'''
+pistas = [
+  "Cambia el conjunto `vistos` por un diccionario que diga **desde dónde** llegaste a cada lugar.",
+  "Al encontrar el destino, camina hacia atrás: del destino a su anterior, y así hasta el comienzo.",
+  "Ese recorrido sale al revés. Dale la vuelta con `[::-1]` antes de mostrarlo.",
+]
+
+[lecciones.extra.archivos]
+"senderos.txt" = '''
+Pueblo Puente
+Pueblo Bosque
+Puente Mirador
+Bosque Cueva
+Cueva Mirador
+Mirador Nevado
+Isla Faro
+'''
+
+[[lecciones.extra.pruebas]]
+entrada = "Pueblo\nNevado"
+salida = "Pueblo > Puente > Mirador > Nevado"
+
+[[lecciones.extra.pruebas]]
+entrada = "Nevado\nCueva"
+salida = "Nevado > Mirador > Cueva"
+
+[[lecciones.extra.pruebas]]
+entrada = "Isla\nPueblo"
+salida = "No hay camino"
+
+[[lecciones.extra.pruebas]]
+entrada = "Bosque\nPuente"
+salida = "Bosque > Pueblo > Puente"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "proyecto-reservas"
+titulo = "Último tramo: las reservas del refugio"
+teoria = '''
+Este es el programa más completo del curso. Tiene órdenes, fechas, errores, un archivo que recuerda y una regla que no se puede romper: nunca aceptar más personas que camas.
+
+### Cómo guardar una reserva
+
+Cada reserva es una ficha, y todas van en una lista. Las fechas se guardan como texto, porque JSON no conoce las fechas:
+
+```python
+reserva = {"nombre": "Rosa", "llegada": "2026-03-13", "noches": 2, "personas": 8}
+print(reserva["llegada"])
+```
+```salida
+2026-03-13
+```
+
+### ¿Qué noches ocupa?
+
+Si Rosa llega el 13 y se queda 2 noches, ocupa la del 13 y la del 14. El 15 ya se fue. Una reserva ocupa una noche si **llegó antes o ese día** y **todavía no se ha ido**:
+
+```python
+from datetime import date, timedelta
+
+llegada = date(2026, 3, 13)
+salida = llegada + timedelta(days=2)
+for dia in [12, 13, 14, 15]:
+    noche = date(2026, 3, dia)
+    print(dia, llegada <= noche < salida)
+```
+```salida
+12 False
+13 True
+14 True
+15 False
+```
+
+El `<` del final es la clave del programa. Con `<=` cobrarías una noche de más y rechazarías reservas que sí caben.
+
+### Revisar antes de aceptar
+
+Una reserva de 3 noches puede caber en la primera y no en la segunda. Hay que revisarlas **todas** antes de guardarla.
+
+### Divide el trabajo
+
+1. `cargar` y `guardar`, como en la libreta de aves.
+2. `ocupadas(reservas, noche)`: cuántas camas hay ocupadas esa noche. Es la función más importante.
+3. Una función por orden. Con `ocupadas` lista, casi todas son cortas.
+
+### Lo que viene
+
+Después de esto ya no necesitas un curso para empezar tus propios proyectos. Cuando quieras más, busca estos temas: **clases**, para crear tus propios tipos de datos; **comprensiones**, para armar listas en una línea; y **pip**, para instalar módulos hechos por otras personas.
+
+Y vuelve a los retos que te costaron. Vas a notar cuánto subiste.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Teo llega el 10 y se queda 3 noches. ¿Puede alguien usar su cama el 13?"
+opciones = [
+  "Sí: ocupa las noches del 10, el 11 y el 12",
+  "No: se va el 13",
+  "No: se va el 14",
+  "Solo si Teo cancela",
+]
+correcta = 0
+explica = "Se va el 13, así que esa noche la cama ya está libre."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+reservas = [
+    {"nombre": "Ana", "personas": 4},
+    {"nombre": "Leo", "personas": 5},
+]
+print(12 - sum(r["personas"] for r in reservas))
+'''
+respuesta = "3"
+explica = "De 12 camas, 9 están ocupadas."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué conviene escribir primero la función `ocupadas`?"
+opciones = [
+  "Porque varias órdenes dependen de ella y se puede probar sola",
+  "Porque Python exige ese orden",
+  "Porque es la que guarda el archivo",
+  "Porque es la más corta",
+]
+correcta = 0
+explica = "Si la base está bien probada, lo que construyas encima tiene menos dónde fallar."
+
+[lecciones.reto]
+titulo = "Las reservas del refugio"
+enunciado = '''
+El refugio tiene **12 camas**. El programa carga `reservas.json`, si existe, y atiende estas órdenes:
+
+- `reservar Rosa 2026-03-13 2 8`: nombre, llegada, noches y personas. Si hay cupo **todas** las noches, la guarda y responde `Reservado: Rosa`. Si no, `Sin cupo el 2026-03-14`, con la primera noche en que no caben
+- `cancelar Rosa`: la quita y responde `Cancelado: Rosa`, o `No existe: Rosa`
+- `noche 2026-03-14`: responde `8 de 12 camas`
+- `lista`: muestra las reservas por fecha de llegada. Si coinciden, en el orden en que se hicieron
+- `fin`: termina
+
+Si a una orden le faltan o le sobran datos, la fecha no existe, o las noches o las personas no son números mayores que cero, responde `No entendí`. No hay nombres repetidos.
+
+Con las órdenes `reservar Rosa 2026-03-13 2 8`, `reservar Teo 2026-03-14 3 6`, `reservar Luz 2026-03-15 1 5`, `noche 2026-03-14`, `reservar Iván mañana 1 1`, `lista` y `fin`, el resultado es:
+
+```salida
+Reservado: Rosa
+Sin cupo el 2026-03-14
+Reservado: Luz
+8 de 12 camas
+No entendí
+2026-03-13 Rosa (noches: 2, personas: 8)
+2026-03-15 Luz (noches: 1, personas: 5)
+```
+
+El archivo guarda una lista con las reservas, en el orden en que se hicieron:
+
+```queda reservas.json
+[
+  {"nombre": "Rosa", "llegada": "2026-03-13", "noches": 2, "personas": 8},
+  {"nombre": "Luz", "llegada": "2026-03-15", "noches": 1, "personas": 5}
+]
+```
+'''
+inicial = '''
+import json
+from datetime import date, timedelta
+
+CAMAS = 12
+
+def cargar():
+
+
+def guardar(reservas):
+
+
+# Cuántas camas están ocupadas esa noche
+def ocupadas(reservas, noche):
+
+
+'''
+solucion = '''
+import json
+from datetime import date, timedelta
+
+CAMAS = 12
+
+def cargar():
+    try:
+        with open("reservas.json", encoding="utf-8") as archivo:
+            return json.load(archivo)
+    except FileNotFoundError:
+        return []
+
+
+def guardar(reservas):
+    with open("reservas.json", "w", encoding="utf-8") as archivo:
+        json.dump(reservas, archivo, ensure_ascii=False, indent=2)
+
+
+# Cuántas camas están ocupadas esa noche
+def ocupadas(reservas, noche):
+    total = 0
+    for reserva in reservas:
+        llegada = date.fromisoformat(reserva["llegada"])
+        salida = llegada + timedelta(days=reserva["noches"])
+        if llegada <= noche < salida:
+            total += reserva["personas"]
+    return total
+
+
+# Un número mayor que cero, o un error
+def positivo(texto):
+    numero = int(texto)
+    if numero < 1:
+        raise ValueError("debe ser mayor que cero")
+    return numero
+
+
+def reservar(reservas, datos):
+    nombre, fecha, noches, personas = datos
+    llegada = date.fromisoformat(fecha)
+    noches = positivo(noches)
+    personas = positivo(personas)
+
+    for i in range(noches):
+        noche = llegada + timedelta(days=i)
+        if ocupadas(reservas, noche) + personas > CAMAS:
+            print("Sin cupo el", noche)
+            return
+
+    reservas.append({"nombre": nombre, "llegada": str(llegada), "noches": noches, "personas": personas})
+    guardar(reservas)
+    print("Reservado:", nombre)
+
+
+def cancelar(reservas, datos):
+    [nombre] = datos
+    for i, reserva in enumerate(reservas):
+        if reserva["nombre"] == nombre:
+            reservas.pop(i)
+            guardar(reservas)
+            print("Cancelado:", nombre)
+            return
+    print("No existe:", nombre)
+
+
+def mostrar_noche(reservas, datos):
+    [fecha] = datos
+    print(ocupadas(reservas, date.fromisoformat(fecha)), "de", CAMAS, "camas")
+
+
+def por_llegada(reserva):
+    return reserva["llegada"]
+
+
+def listar(reservas):
+    for r in sorted(reservas, key=por_llegada):
+        print(f"{r['llegada']} {r['nombre']} (noches: {r['noches']}, personas: {r['personas']})")
+
+
+reservas = cargar()
+
+while True:
+    partes = input().split()
+    orden = partes[0]
+    datos = partes[1:]
+    if orden == "fin":
+        break
+    try:
+        if orden == "reservar":
+            reservar(reservas, datos)
+        elif orden == "cancelar":
+            cancelar(reservas, datos)
+        elif orden == "noche":
+            mostrar_noche(reservas, datos)
+        elif orden == "lista":
+            listar(reservas)
+    except ValueError:
+        print("No entendí")
+'''
+pistas = [
+  "Hazlo por capas: `cargar`, `guardar` y `ocupadas`. Luego `noche`, que prueba a `ocupadas`. Después `reservar`, y al final las demás.",
+  "En `reservar`, repartir los datos en cuatro variables, convertir la fecha y convertir los números dan un `ValueError` si algo está mal. Un solo `try` en el bucle los atrapa todos.",
+  "Recorre las noches con `range(noches)` y `llegada + timedelta(days=i)`. Si en alguna no caben, avisa y termina con `return`, antes de guardar.",
+  "Las fechas en formato ISO se ordenan bien como texto: puedes usar `reserva[\"llegada\"]` en `key`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "reservar Rosa 2026-03-13 2 8\nreservar Teo 2026-03-14 3 6\nreservar Luz 2026-03-15 1 5\nnoche 2026-03-14\nreservar Iván mañana 1 1\nlista\nfin"
+salida = "Reservado: Rosa\nSin cupo el 2026-03-14\nReservado: Luz\n8 de 12 camas\nNo entendí\n2026-03-13 Rosa (noches: 2, personas: 8)\n2026-03-15 Luz (noches: 1, personas: 5)"
+quedan = { "reservas.json" = "[{\"nombre\": \"Rosa\", \"llegada\": \"2026-03-13\", \"noches\": 2, \"personas\": 8}, {\"nombre\": \"Luz\", \"llegada\": \"2026-03-15\", \"noches\": 1, \"personas\": 5}]" }
+
+[[lecciones.reto.pruebas]]
+entrada = "noche 2026-12-31\ncancelar Ana\ncancelar Ana\nreservar Paz 2026-12-30 3 12\nnoche 2027-01-01\nnoche 2027-01-02\nfin"
+archivos = { "reservas.json" = "[{\"nombre\": \"Ana\", \"llegada\": \"2026-12-31\", \"noches\": 1, \"personas\": 3}]\n" }
+salida = "3 de 12 camas\nCancelado: Ana\nNo existe: Ana\nReservado: Paz\n12 de 12 camas\n0 de 12 camas"
+quedan = { "reservas.json" = "[{\"nombre\": \"Paz\", \"llegada\": \"2026-12-30\", \"noches\": 3, \"personas\": 12}]" }
+
+[[lecciones.reto.pruebas]]
+entrada = "reservar Teo 2026-05-10 0 2\nreservar Teo 2026-05-10 2\nreservar Teo 2026-05-32 1 1\nreservar Teo 2026-05-10 2 dos\nnoche\nreservar Teo 2026-05-10 1 13\nlista\nfin"
+salida = "No entendí\nNo entendí\nNo entendí\nNo entendí\nNo entendí\nSin cupo el 2026-05-10"
+
+[[lecciones.reto.pruebas]]
+entrada = "reservar Zoe 2026-07-20 1 1\nreservar Beto 2026-07-05 1 1\nreservar Alma 2026-07-20 1 1\nlista\nfin"
+salida = "Reservado: Zoe\nReservado: Beto\nReservado: Alma\n2026-07-05 Beto (noches: 1, personas: 1)\n2026-07-20 Zoe (noches: 1, personas: 1)\n2026-07-20 Alma (noches: 1, personas: 1)"
+quedan = { "reservas.json" = "[{\"nombre\": \"Zoe\", \"llegada\": \"2026-07-20\", \"noches\": 1, \"personas\": 1}, {\"nombre\": \"Beto\", \"llegada\": \"2026-07-05\", \"noches\": 1, \"personas\": 1}, {\"nombre\": \"Alma\", \"llegada\": \"2026-07-20\", \"noches\": 1, \"personas\": 1}]" }

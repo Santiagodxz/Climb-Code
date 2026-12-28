@@ -7,11 +7,12 @@ CARPETA = Path(__file__).parent / "contenido"
 
 
 def cargar_curso():
-    with open(CARPETA / "curso.toml", "rb") as f:
-        curso = tomllib.load(f)
-    capitulos = []
-    for nombre in curso.pop("capitulos"):
-        with open(CARPETA / f"{nombre}.toml", "rb") as f:
-            capitulos.append(tomllib.load(f))
-    curso["capitulos"] = capitulos
+    curso = _leer("curso")
+    for parte in curso["partes"]:
+        parte["capitulos"] = [_leer(nombre) for nombre in parte["capitulos"]]
     return curso
+
+
+def _leer(nombre):
+    with open(CARPETA / f"{nombre}.toml", "rb") as f:
+        return tomllib.load(f)

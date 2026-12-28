@@ -1,0 +1,977 @@
+id = "manejar-errores"
+titulo = "Cuando algo sale mal"
+resumen = "Programas que no se caen: detectan el problema, lo explican y siguen."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "atrapar-errores"
+titulo = "Que el programa no se caiga"
+teoria = '''
+Hasta ahora, si alguien escribía `doce` donde iba un número, el programa se detenía. Con `try` y `except` puedes decir qué hacer cuando algo falla:
+
+```python
+texto = "doce"
+try:
+    edad = int(texto)
+    print("Tienes", edad)
+except ValueError:
+    print("Eso no es un número.")
+print("Seguimos.")
+```
+```salida
+Eso no es un número.
+Seguimos.
+```
+
+Python **intenta** el bloque de `try`. Si aparece un `ValueError`, deja ese bloque ahí mismo y salta al de `except`. El programa no se cae: continúa después.
+
+### Si todo sale bien
+
+El bloque de `except` se ignora por completo:
+
+```python
+texto = "12"
+try:
+    edad = int(texto)
+    print("Tienes", edad)
+except ValueError:
+    print("Eso no es un número.")
+print("Seguimos.")
+```
+```salida
+Tienes 12
+Seguimos.
+```
+
+### El nombre del error
+
+Después de `except` va el tipo de error que esperas. Es el mismo nombre que has visto en los mensajes: `ValueError`, `ZeroDivisionError`, `KeyError`, `IndexError`. Los demás errores siguen deteniendo el programa, y eso es bueno: son problemas que no habías previsto y conviene verlos.
+
+### Poco código dentro del try
+
+Pon adentro solo lo que puede fallar y lo que depende de ello. Si metes el programa entero, no sabrás qué línea causó el problema.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+try:
+    print("A")
+    n = int("hola")
+    print("B")
+except ValueError:
+    print("C")
+'''
+comprobar = true
+opciones = ["A\nC", "A\nB\nC", "C", "A\nB"]
+correcta = 0
+explica = "La primera línea alcanza a mostrarse. Al fallar `int`, salta al `except` y la `B` nunca sale."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+try:
+    total = 10 / 0
+except ZeroDivisionError:
+    total = -1
+print(total)
+'''
+respuesta = "-1"
+explica = "La división falla, así que `total` recibe el valor del `except`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un programa tiene `except ValueError:` y ocurre un `IndexError`. ¿Qué pasa?"
+opciones = [
+  "El programa se detiene con el `IndexError`",
+  "Se ejecuta el bloque del `except`",
+  "Python lo convierte en un `ValueError`",
+  "Se ignora y sigue en la línea siguiente",
+]
+correcta = 0
+explica = "Cada `except` atrapa solo el tipo que nombra."
+
+[lecciones.reto]
+titulo = "Repartir la cuenta"
+enunciado = '''
+El programa pide el total de una cuenta y cuántas personas pagan, y muestra cuánto le toca a cada una, con dos decimales. Puede salir mal de dos maneras:
+
+- si algún dato no es un número entero, muestra `Escribe solo números enteros`;
+- si dicen que pagan 0 personas, muestra `Alguien tiene que pagar`.
+
+Con `50000` y `cuatro`, el resultado es:
+
+```salida
+Escribe solo números enteros
+```
+
+Un `try` puede tener varios `except`, uno debajo de otro.
+'''
+inicial = '''
+total = int(input())
+personas = int(input())
+print(f"Cada persona paga ${total / personas:,.2f}")
+'''
+solucion = '''
+try:
+    total = int(input())
+    personas = int(input())
+    print(f"Cada persona paga ${total / personas:,.2f}")
+except ValueError:
+    print("Escribe solo números enteros")
+except ZeroDivisionError:
+    print("Alguien tiene que pagar")
+'''
+pistas = [
+  "Pon las tres líneas dentro de un `try`, con cuatro espacios al comienzo.",
+  "`int(\"cuatro\")` da un `ValueError`. Dividir entre 0, un `ZeroDivisionError`.",
+  "Escribe un `except` para cada uno, alineados con el `try`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "50000\ncuatro"
+salida = "Escribe solo números enteros"
+
+[[lecciones.reto.pruebas]]
+entrada = "50000\n4"
+salida = "Cada persona paga $12,500.00"
+
+[[lecciones.reto.pruebas]]
+entrada = "50000\n0"
+salida = "Alguien tiene que pagar"
+
+[[lecciones.reto.pruebas]]
+entrada = "mil\n2"
+salida = "Escribe solo números enteros"
+
+[[lecciones.reto.revisiones]]
+texto = "Usas `try` y `except`"
+codigo = "usa('try')"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "elegir-el-error"
+titulo = "Cada error, su respuesta"
+teoria = '''
+### Leer el mensaje del error
+
+Con `as` guardas el error en una variable. Al mostrarla, sale su mensaje:
+
+```python
+try:
+    precio = float("12,5")
+except ValueError as error:
+    print("Problema:", error)
+```
+```salida
+Problema: could not convert string to float: '12,5'
+```
+
+Es útil mientras programas. Para quien usa el programa, casi siempre es mejor una frase tuya.
+
+### Varios errores con la misma respuesta
+
+Si la respuesta es la misma, ponlos en una tupla:
+
+```python
+datos = ["8", "x"]
+for posicion in [0, 1, 5]:
+    try:
+        print(int(datos[posicion]) * 10)
+    except (ValueError, IndexError):
+        print("No hay un número en", posicion)
+```
+```salida
+80
+No hay un número en 1
+No hay un número en 5
+```
+
+El `try` está **dentro** del bucle. Por eso, cuando un dato falla, las demás vueltas continúan.
+
+¿Y si no quieres hacer nada con el error? Un bloque no puede quedar vacío: escribe `pass`, que significa «sigue sin hacer nada».
+
+### La trampa del except vacío
+
+Un `except:` sin nombre atrapa todo, hasta tus propios errores de escritura:
+
+```python
+total = 100
+try:
+    print(totl / 4)
+except:
+    print("El dato no sirve")
+```
+```salida
+El dato no sirve
+```
+
+El dato estaba bien: lo que está mal es `totl`. Python lo sabía y el `except:` se lo calló. Nombra siempre el error que esperas.
+
+### ¿try o if?
+
+Si puedes preguntar antes con algo sencillo, como `if personas == 0`, usa `if`. Usa `try` cuando la única forma de saber si funciona es intentarlo, como al convertir un texto en número.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+buenos = 0
+for texto in ["4", "ocho", "15", ""]:
+    try:
+        int(texto)
+        buenos += 1
+    except ValueError:
+        pass
+print(buenos)
+'''
+respuesta = "2"
+explica = "`ocho` y el texto vacío no se pueden convertir, así que esas dos vueltas no suman."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué conviene evitar `except:` sin nombre?"
+opciones = [
+  "Porque esconde errores que sí deberías ver",
+  "Porque es más lento",
+  "Porque Python lo marca como un error",
+  "Porque solo atrapa el primer error",
+]
+correcta = 0
+explica = "Un nombre mal escrito parecería un problema de los datos, y lo buscarías en el lugar equivocado."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres sumar una lista de textos y saltarte los que no sean números. ¿Dónde va el `try`?"
+opciones = [
+  "Dentro del bucle, en cada vuelta",
+  "Alrededor de todo el bucle",
+  "Después del bucle",
+  "Antes de crear la lista",
+]
+correcta = 0
+explica = "Alrededor del bucle, el primer dato malo terminaría toda la suma."
+
+[lecciones.reto]
+titulo = "La balanza que falla"
+enunciado = '''
+Una balanza vieja envía los pesos en una sola línea, separados por espacios, pero a veces manda basura. Suma los pesos que sirvan y cuenta los que no.
+
+Con `4.5 err 3 --- 2.5`, el resultado es:
+
+```salida
+Dato malo: err
+Dato malo: ---
+Total: 10.0 kg
+Buenos: 3, malos: 2
+```
+
+El total va con un decimal.
+'''
+inicial = '''
+lecturas = input().split()
+
+'''
+solucion = '''
+lecturas = input().split()
+
+total = 0
+buenos = 0
+malos = 0
+for lectura in lecturas:
+    try:
+        total += float(lectura)
+        buenos += 1
+    except ValueError:
+        print("Dato malo:", lectura)
+        malos += 1
+
+print(f"Total: {total:.1f} kg")
+print(f"Buenos: {buenos}, malos: {malos}")
+'''
+pistas = [
+  "Recorre las lecturas con `for` y pon el `try` adentro.",
+  "Los pesos tienen decimales: convierte con `float`.",
+  "Suma el bueno **después** de convertir. Si `float` falla, esa línea no alcanza a ejecutarse.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "4.5 err 3 --- 2.5"
+salida = "Dato malo: err\nDato malo: ---\nTotal: 10.0 kg\nBuenos: 3, malos: 2"
+
+[[lecciones.reto.pruebas]]
+entrada = "1 2 3"
+salida = "Total: 6.0 kg\nBuenos: 3, malos: 0"
+
+[[lecciones.reto.pruebas]]
+entrada = "?? 7,5"
+salida = "Dato malo: ??\nDato malo: 7,5\nTotal: 0.0 kg\nBuenos: 0, malos: 2"
+
+[[lecciones.reto.revisiones]]
+texto = "Nombras el error que esperas en el `except`"
+codigo = "usa('try') and not re.search(r'except\\s*:', codigo)"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "pedir-otra-vez"
+titulo = "Pedir otra vez, hasta que esté bien"
+teoria = '''
+Avisar que un dato está mal ayuda. Dejar corregirlo es mejor. Junta un `while True`, un `try` y un `break`:
+
+```python
+while True:
+    try:
+        edad = int(input("Edad: "))
+        break
+    except ValueError:
+        print("Escríbela con números.")
+print("Edad guardada:", edad)
+```
+```entrada
+veinte
+20
+```
+```salida
+Edad: veinte
+Escríbela con números.
+Edad: 20
+Edad guardada: 20
+```
+
+Si `int` falla, el `break` no alcanza a ejecutarse y el bucle da otra vuelta. Solo se sale con un número.
+
+### En una función
+
+Es una de las funciones más útiles que vas a escribir. Dentro de ella, `return` reemplaza al `break`:
+
+```python
+def pedir_numero(mensaje):
+    while True:
+        try:
+            return int(input(mensaje))
+        except ValueError:
+            print("Escríbelo con números.")
+
+noches = pedir_numero("Noches: ")
+print("Serán", noches)
+```
+```entrada
+dos
+2
+```
+```salida
+Noches: dos
+Escríbelo con números.
+Noches: 2
+Serán 2
+```
+
+### Un número, pero no cualquiera
+
+`-3` es un número, pero no sirve como cantidad de noches. Esa parte se revisa con `if`:
+
+```python
+def pedir_noches():
+    while True:
+        try:
+            noches = int(input())
+        except ValueError:
+            print("Escríbelo con números.")
+            continue
+        if noches > 0:
+            return noches
+        print("Debe ser al menos una.")
+
+print(pedir_noches())
+```
+```entrada
+-3
+dos
+2
+```
+```salida
+-3
+Debe ser al menos una.
+dos
+Escríbelo con números.
+2
+2
+```
+
+Cada problema tiene su propio mensaje.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En el primer ejemplo, ¿por qué el `break` va dentro del `try`, después de `int`?"
+opciones = [
+  "Para que solo se salga si la conversión funcionó",
+  "Porque `break` puede causar un `ValueError`",
+  "Para que el bucle dé siempre dos vueltas",
+  "Porque `break` no funciona fuera de un `try`",
+]
+correcta = 0
+explica = "Si `int` falla, el resto del `try` se salta, incluido el `break`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "El programa recibe `a`, `b` y `7`, uno en cada línea. Escribe exactamente lo que muestra."
+codigo = '''
+intentos = 0
+while True:
+    intentos += 1
+    try:
+        n = int(input())
+        break
+    except ValueError:
+        pass
+print(n, intentos)
+'''
+entrada = "a\nb\n7"
+respuesta = "7 3"
+explica = "Falla dos veces y acierta en la tercera. `intentos` sube antes de probar, así que cuenta las tres."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "El programa recibe `no` y luego `5`. Ordena las líneas para que muestre 5."
+lineas = [
+  "while True:",
+  "    try:",
+  "        n = int(input())",
+  "        break",
+  "    except ValueError:",
+  "        pass",
+  "print(n)",
+]
+entrada = "no\n5"
+salida = "5"
+explica = "El `try` va dentro del bucle, y el `break`, después de convertir."
+
+[lecciones.reto]
+titulo = "Una encuesta a prueba de errores"
+enunciado = '''
+Al salir del parque, cada visitante califica su visita de 1 a 5. Crea la función `pedir_nota()`, que lea una línea y no se rinda hasta recibir una nota válida:
+
+- si no es un número entero, muestra `Escribe un número`;
+- si está fuera de 1 a 5, muestra `Va de 1 a 5`.
+
+El programa ya la usa para tres visitantes. Con `4`, `bien`, `5`, `9` y `3`, el resultado es:
+
+```salida
+Escribe un número
+Va de 1 a 5
+Promedio: 4.0
+```
+'''
+inicial = '''
+def pedir_nota():
+
+
+notas = []
+for i in range(3):
+    notas.append(pedir_nota())
+print(f"Promedio: {sum(notas) / len(notas):.1f}")
+'''
+solucion = '''
+def pedir_nota():
+    while True:
+        try:
+            nota = int(input())
+        except ValueError:
+            print("Escribe un número")
+            continue
+        if 1 <= nota <= 5:
+            return nota
+        print("Va de 1 a 5")
+
+
+notas = []
+for i in range(3):
+    notas.append(pedir_nota())
+print(f"Promedio: {sum(notas) / len(notas):.1f}")
+'''
+pistas = [
+  "Dentro de la función va un `while True:`. Se sale de él con `return nota`.",
+  "En el `except`, muestra el mensaje y usa `continue` para empezar otra vuelta.",
+  "Después del `try`, si `1 <= nota <= 5`, devuélvela. Si no, avisa.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "4\nbien\n5\n9\n3"
+salida = "Escribe un número\nVa de 1 a 5\nPromedio: 4.0"
+
+[[lecciones.reto.pruebas]]
+entrada = "5\n5\n4"
+salida = "Promedio: 4.7"
+
+[[lecciones.reto.pruebas]]
+entrada = "0\n-1\ntres\n3.5\n1\n2\n6\n1"
+salida = "Va de 1 a 5\nVa de 1 a 5\nEscribe un número\nEscribe un número\nVa de 1 a 5\nPromedio: 1.3"
+
+[lecciones.extra]
+titulo = "Tres intentos"
+enunciado = '''
+Hay sitios donde no puedes intentar para siempre. Crea la función `pedir_clave()`, que lea una clave de números. Tiene **tres intentos** en total:
+
+- si no es un número entero, muestra `Solo números` y gasta un intento;
+- si no es 2580, muestra `Clave incorrecta` y gasta un intento;
+- si acierta, devuelve `True`. Si se acaban los intentos, devuelve `False`.
+
+El programa ya la usa. Con `hola`, `1234` y `2580`, el resultado es:
+
+```salida
+Solo números
+Clave incorrecta
+Puerta abierta
+```
+'''
+inicial = '''
+def pedir_clave():
+
+
+if pedir_clave():
+    print("Puerta abierta")
+else:
+    print("Puerta bloqueada")
+'''
+solucion = '''
+def pedir_clave():
+    for intento in range(3):
+        try:
+            clave = int(input())
+        except ValueError:
+            print("Solo números")
+            continue
+        if clave == 2580:
+            return True
+        print("Clave incorrecta")
+    return False
+
+
+if pedir_clave():
+    print("Puerta abierta")
+else:
+    print("Puerta bloqueada")
+'''
+pistas = [
+  "Como hay una cantidad fija de intentos, usa `for` con `range(3)` en lugar de `while True`.",
+  "`continue` también sirve en un `for`: pasa al siguiente intento.",
+  "El `return False` va después del bucle, alineado con el `for`.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "hola\n1234\n2580"
+salida = "Solo números\nClave incorrecta\nPuerta abierta"
+
+[[lecciones.extra.pruebas]]
+entrada = "1\n2\n3\n2580"
+salida = "Clave incorrecta\nClave incorrecta\nClave incorrecta\nPuerta bloqueada"
+
+[[lecciones.extra.pruebas]]
+entrada = "2580"
+salida = "Puerta abierta"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "lanzar-errores"
+titulo = "Avisar que algo está mal"
+teoria = '''
+Tus funciones también pueden recibir datos absurdos. Mira qué pasa si nadie los revisa:
+
+```python
+def costo(noches):
+    return noches * 25000
+
+print(costo(-2))
+```
+```salida
+-50000
+```
+
+No hay error, pero el resultado es un disparate, y seguirá viajando por el programa. Es mejor detenerse. Con `raise` **lanzas** un error tú:
+
+```python error
+def costo(noches):
+    if noches <= 0:
+        raise ValueError("Las noches deben ser 1 o más")
+    return noches * 25000
+
+print(costo(-2))
+```
+```error
+ValueError, línea 3: Las noches deben ser 1 o más
+```
+
+Usa el tipo que mejor describa el problema. Para un dato con un valor que no sirve, `ValueError`.
+
+### Quien llama decide
+
+La función avisa y quien la usa escoge qué hacer. Aquí se muestra el mensaje que escribiste, con `as`:
+
+```python
+def costo(noches):
+    if noches <= 0:
+        raise ValueError("Las noches deben ser 1 o más")
+    return noches * 25000
+
+for noches in [2, -1]:
+    try:
+        print(costo(noches))
+    except ValueError as error:
+        print("No se pudo:", error)
+```
+```salida
+50000
+No se pudo: Las noches deben ser 1 o más
+```
+
+### ¿Por qué no un print?
+
+Si la función solo mostrara un mensaje y devolviera 0, el resto del programa seguiría como si 0 fuera un precio real. Un error no se puede ignorar sin querer. Y así la función sirve en cualquier programa, aunque muestre los mensajes de otra forma.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué hace `raise ValueError(\"Falta el nombre\")`?"
+opciones = [
+  "Detiene la función y lanza un error con ese mensaje",
+  "Muestra el mensaje y sigue",
+  "Devuelve el mensaje como resultado",
+  "Atrapa los errores que ocurran después",
+]
+correcta = 0
+explica = "`raise` lanza y `except` atrapa. Si nadie lo atrapa, el programa se detiene."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+def mitad(n):
+    if n % 2 != 0:
+        raise ValueError("impar")
+    return n // 2
+
+try:
+    print(mitad(7))
+except ValueError as error:
+    print(error)
+'''
+respuesta = "impar"
+explica = "La función no llega a devolver nada: lanza el error, y el `except` muestra su mensaje."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una función calcula un promedio y recibe una lista vacía. ¿Qué es lo menos recomendable?"
+opciones = [
+  "Devolver 0 sin avisar",
+  "Lanzar un `ValueError` con un mensaje claro",
+  "Devolver `None` y explicarlo en un comentario",
+]
+correcta = 0
+explica = "Un promedio de 0 parece un resultado real. Nadie sabría que en realidad no había datos."
+
+[lecciones.reto]
+titulo = "Reservas con reglas"
+enunciado = '''
+Crea una función `reservar(personas, noches)` que devuelva el costo: 25000 por persona y por noche. Antes de calcular, revisa los datos y lanza un `ValueError` con el mensaje que corresponda, en este orden:
+
+- menos de 1 persona: `Debe ir al menos una persona`
+- más de 12 personas: `Solo hay 12 camas`
+- menos de 1 noche: `Debe ser al menos una noche`
+
+El programa recibe líneas con personas y noches, hasta `fin`, y ya sabe qué hacer con los errores. Con `2 3`, `15 1`, `4 0` y `fin`, el resultado es:
+
+```salida
+Reserva por $150,000
+No se puede: Solo hay 12 camas
+No se puede: Debe ser al menos una noche
+```
+'''
+inicial = '''
+def reservar(personas, noches):
+    return personas * noches * 25000
+
+
+while True:
+    linea = input()
+    if linea == "fin":
+        break
+    personas, noches = linea.split()
+    try:
+        print(f"Reserva por ${reservar(int(personas), int(noches)):,}")
+    except ValueError as error:
+        print("No se puede:", error)
+'''
+solucion = '''
+def reservar(personas, noches):
+    if personas < 1:
+        raise ValueError("Debe ir al menos una persona")
+    if personas > 12:
+        raise ValueError("Solo hay 12 camas")
+    if noches < 1:
+        raise ValueError("Debe ser al menos una noche")
+    return personas * noches * 25000
+
+
+while True:
+    linea = input()
+    if linea == "fin":
+        break
+    personas, noches = linea.split()
+    try:
+        print(f"Reserva por ${reservar(int(personas), int(noches)):,}")
+    except ValueError as error:
+        print("No se puede:", error)
+'''
+pistas = [
+  "Las revisiones van al comienzo de la función, antes del `return`.",
+  "Cada una es un `if` con un `raise ValueError(\"...\")` adentro. No hace falta `elif`: `raise` ya termina la función.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "2 3\n15 1\n4 0\nfin"
+salida = "Reserva por $150,000\nNo se puede: Solo hay 12 camas\nNo se puede: Debe ser al menos una noche"
+
+[[lecciones.reto.pruebas]]
+entrada = "0 0\n12 1\n13 1\nfin"
+salida = "No se puede: Debe ir al menos una persona\nReserva por $300,000\nNo se puede: Solo hay 12 camas"
+
+[[lecciones.reto.pruebas]]
+entrada = "1 1\n1 -4\nfin"
+salida = "Reserva por $25,000\nNo se puede: Debe ser al menos una noche"
+
+[[lecciones.reto.revisiones]]
+texto = "La función lanza los errores con `raise`"
+codigo = "usa('raise')"
+
+[lecciones.extra]
+titulo = "Leer una hora"
+enunciado = '''
+Crea una función `a_minutos(hora)` que reciba un texto como `14:35` y devuelva cuántos minutos han pasado desde la medianoche. Si no tiene la forma correcta, o la hora no existe, lanza un `ValueError` con el mensaje `Hora no válida:` y el texto recibido.
+
+El programa lee horas hasta `fin`. Con `14:35`, `25:00`, `hola` y `fin`, el resultado es:
+
+```salida
+875
+Hora no válida: 25:00
+Hora no válida: hola
+```
+
+Las horas van de 0 a 23 y los minutos, de 0 a 59.
+'''
+inicial = '''
+def a_minutos(hora):
+
+
+while True:
+    texto = input()
+    if texto == "fin":
+        break
+    try:
+        print(a_minutos(texto))
+    except ValueError as error:
+        print(error)
+'''
+solucion = '''
+def a_minutos(hora):
+    try:
+        horas, minutos = hora.split(":")
+        horas = int(horas)
+        minutos = int(minutos)
+    except ValueError:
+        raise ValueError(f"Hora no válida: {hora}")
+    if not (0 <= horas <= 23 and 0 <= minutos <= 59):
+        raise ValueError(f"Hora no válida: {hora}")
+    return horas * 60 + minutos
+
+
+while True:
+    texto = input()
+    if texto == "fin":
+        break
+    try:
+        print(a_minutos(texto))
+    except ValueError as error:
+        print(error)
+'''
+pistas = [
+  "Hay dos clases de problemas: que no se pueda separar o convertir, y que los números estén fuera de rango.",
+  "Lo primero da un `ValueError` por su cuenta, pero con otro mensaje. Atrápalo dentro de la función y lanza el tuyo.",
+  "Lo segundo se revisa con un `if` y otro `raise`.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "14:35\n25:00\nhola\nfin"
+salida = "875\nHora no válida: 25:00\nHora no válida: hola"
+
+[[lecciones.extra.pruebas]]
+entrada = "0:00\n23:59\n12:60\n1:2:3\nfin"
+salida = "0\n1439\nHora no válida: 12:60\nHora no válida: 1:2:3"
+
+[[lecciones.extra.pruebas]]
+entrada = "-1:30\n7:mm\nfin"
+salida = "Hora no válida: -1:30\nHora no válida: 7:mm"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "proyecto-caja"
+titulo = "Proyecto: la caja que no se cae"
+teoria = '''
+La tienda del refugio quiere una caja que cualquiera pueda usar, aunque escriba mal. La regla es una sola: **pase lo que pase, el programa sigue**.
+
+### Dónde puede fallar una orden
+
+Una línea como `panela 3` puede llegar mal de varias formas:
+
+- Solo dice `panela`: al separar, faltan datos.
+- Dice `panela tres`: la cantidad no es un número.
+- Dice `chocolate 3`: el producto no existe.
+- Dice `panela -3`: es un número, pero no tiene sentido.
+
+Las dos primeras dan un `ValueError` por su cuenta. La tercera, un `KeyError`. La última no da ningún error: tienes que lanzarlo.
+
+### Una función que hace o avisa
+
+Conviene que una sola función procese la línea completa y que el bucle solo decida qué mostrar:
+
+```python
+precios = {"panela": 4000}
+
+def procesar(linea):
+    producto, cantidad = linea.split()
+    return precios[producto] * int(cantidad)
+
+for linea in ["panela 3", "panela", "chocolate 1"]:
+    try:
+        print(procesar(linea))
+    except ValueError:
+        print("No entendí")
+    except KeyError:
+        print("Eso no lo vendemos")
+```
+```salida
+12000
+No entendí
+Eso no lo vendemos
+```
+
+La función queda corta y limpia: solo describe el camino bueno. Los problemas se atienden en un solo lugar.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En el ejemplo, ¿qué error causa la línea `panela tres`?"
+opciones = ["`ValueError`", "`KeyError`", "`IndexError`", "Ninguno"]
+correcta = 0
+explica = "`int(\"tres\")` no se puede convertir. El producto sí existe."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+def leer(texto):
+    nombre, valor = texto.split()
+    return int(valor)
+
+try:
+    print(leer("sal 2 kilos"))
+except ValueError:
+    print("mal")
+'''
+comprobar = true
+opciones = ["mal", "2", "sal", "2 kilos"]
+correcta = 0
+explica = "Llegan tres partes y solo hay dos variables. Repartir mal también es un `ValueError`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué ventaja tiene poner el `try` en el bucle y no dentro de `procesar`?"
+opciones = [
+  "La función solo describe el caso normal y el bucle decide qué mostrar",
+  "El programa usa menos memoria",
+  "Así `procesar` nunca lanza errores",
+  "Permite atrapar errores de sintaxis",
+]
+correcta = 0
+explica = "Separar el trabajo de los avisos hace que las dos partes sean más fáciles de leer y de cambiar."
+
+[lecciones.reto]
+titulo = "La caja"
+enunciado = '''
+Cada línea trae un producto y una cantidad. `cobrar` termina la venta. Por cada línea buena, muestra el valor. Por cada línea mala, el aviso que corresponda, y sigue:
+
+- `No entendí: ...` si falta o sobra algo, o la cantidad no es un número entero;
+- `No vendemos ...` si el producto no existe;
+- `La cantidad debe ser mayor que cero` si es 0 o menos.
+
+Si una línea tiene dos problemas, revisa primero el producto y después el número. Al final, muestra el total.
+
+Con `panela 3`, `chocolate 1`, `atún dos`, `sal -1`, `atún 2` y `cobrar`, el resultado es:
+
+```salida
+panela x 3: $12,000
+No vendemos chocolate
+No entendí: atún dos
+La cantidad debe ser mayor que cero
+atún x 2: $13,000
+Total: $25,000
+```
+'''
+inicial = '''
+precios = {"panela": 4000, "atún": 6500, "sal": 1800}
+total = 0
+
+'''
+solucion = '''
+precios = {"panela": 4000, "atún": 6500, "sal": 1800}
+total = 0
+
+
+def procesar(linea):
+    producto, texto = linea.split()
+    precio = precios[producto]
+    cantidad = int(texto)
+    if cantidad > 0:
+        print(f"{producto} x {cantidad}: ${precio * cantidad:,}")
+        return precio * cantidad
+    print("La cantidad debe ser mayor que cero")
+    return 0
+
+
+while True:
+    linea = input()
+    if linea == "cobrar":
+        break
+    try:
+        total += procesar(linea)
+    except ValueError:
+        print("No entendí:", linea)
+    except KeyError:
+        print("No vendemos", linea.split()[0])
+
+print(f"Total: ${total:,}")
+'''
+pistas = [
+  "Escribe primero el camino bueno: separar, buscar el precio, convertir la cantidad y sumar.",
+  "Rodéalo con un `try` dentro del bucle. `ValueError` cubre las líneas mal escritas y `KeyError`, los productos que no hay.",
+  "Una cantidad negativa no causa ningún error. Revísala con un `if` antes de sumar.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "panela 3\nchocolate 1\natún dos\nsal -1\natún 2\ncobrar"
+salida = "panela x 3: $12,000\nNo vendemos chocolate\nNo entendí: atún dos\nLa cantidad debe ser mayor que cero\natún x 2: $13,000\nTotal: $25,000"
+
+[[lecciones.reto.pruebas]]
+entrada = "sal\nsal 1 2\nsal 1\ncobrar"
+salida = "No entendí: sal\nNo entendí: sal 1 2\nsal x 1: $1,800\nTotal: $1,800"
+
+[[lecciones.reto.pruebas]]
+entrada = "miel cinco\npanela 0\ncobrar"
+salida = "No vendemos miel\nLa cantidad debe ser mayor que cero\nTotal: $0"
+
+[[lecciones.reto.pruebas]]
+entrada = "cobrar"
+salida = "Total: $0"

@@ -18,7 +18,7 @@ Si ya sabes parte de los temas, activa **Abrir todas las lecciones** en esa mism
 
 Cada capítulo es un archivo de `contenido/`. Edítalo, guarda y recarga la página.
 
-Para agregar un capítulo, crea otro archivo con la misma forma y escribe su nombre en `contenido/curso.toml`.
+El curso tiene dos partes: **Fundamentos** y **Datos y herramientas**. Para agregar un capítulo, crea otro archivo con la misma forma y escribe su nombre en la parte que quieras de `contenido/curso.toml`.
 
 Después de cualquier cambio, comprueba que todo siga bien:
 
@@ -39,9 +39,20 @@ Ejecuta cada ejemplo, pregunta y solución, y avisa si algo no coincide.
 - `reto`: el ejercicio. Lleva `enunciado`, `inicial`, `solucion`, `pistas` y `pruebas`.
 - `extra`: un segundo ejercicio, opcional, con la misma forma que `reto`.
 
+### Lecciones con archivos
+
+Cada programa se ejecuta en una carpeta temporal propia, que se borra al terminar.
+
+- En la teoría, un bloque `archivo notas.txt` crea ese archivo para los ejemplos que siguen. Un bloque `queda notas.txt`, después del ejemplo, muestra cómo quedó.
+- En una pregunta, un reto o una prueba, `archivos = { "notas.txt" = "..." }` dice qué hay en la carpeta al empezar. Lo de una prueba reemplaza lo del reto.
+- En una prueba, `quedan = { "notas.txt" = "..." }` dice cómo debe quedar un archivo. En los `.json` solo se comparan los datos, no los espacios.
+
+### Revisar el código
+
 Un reto puede tener `revisiones`: condiciones sobre el código, escritas en Python. Estas son las que más se usan:
 
-- `usa('+')`, `usa('for')`, `usa('f')`: hay ese operador, esa palabra o un texto con `f`.
+- `usa('+')`, `usa('for')`, `usa('f')`: hay ese operador, esa palabra o un texto con `f`. También `try`, `raise` y `with`.
+- `importa('math')`: el programa importa ese módulo.
 - `llamadas('print') == 2`: cuántas veces se llama a una función. Para lo que va después de un punto, como `lista.append(...)`, es `metodo('append')`.
 - `var('total') == 14`: cuánto vale una variable al terminar la primera prueba. También sirve con funciones: `var('doble')(4) == 8`.
 
