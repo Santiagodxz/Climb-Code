@@ -1,0 +1,944 @@
+id = "variables"
+titulo = "Variables"
+resumen = "Guarda datos con un nombre para usarlos cuando los necesites."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "guardar-un-dato"
+titulo = "Guardar un dato con un nombre"
+teoria = '''
+Una **variable** es un nombre que le pones a un dato. Se crea con el signo `=`:
+
+```python
+visitantes = 45
+print(visitantes)
+```
+```salida
+45
+```
+
+Léelo de derecha a izquierda: «toma el 45 y guárdalo con el nombre `visitantes`».
+
+### ¿Para qué sirve?
+
+Para escribir el dato una sola vez y usarlo muchas:
+
+```python
+parque = "Los Nevados"
+print("Estás en", parque)
+print("Gracias por visitar", parque)
+```
+```salida
+Estás en Los Nevados
+Gracias por visitar Los Nevados
+```
+
+Si el parque cambia de nombre, corriges una línea y no dos.
+
+### El nombre va sin comillas
+
+```python
+parque = "Los Nevados"
+print(parque)
+print("parque")
+```
+```salida
+Los Nevados
+parque
+```
+
+Sin comillas, Python busca la variable y muestra lo que guarda. Con comillas, muestra la palabra.
+
+La variable tiene que existir **antes** de usarla. Si no, verás un `NameError`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál línea guarda el número 8 con el nombre `cupos`?"
+opciones = ["`cupos = 8`", "`8 = cupos`", "`cupos: 8`", '`"cupos" = 8`']
+correcta = 0
+explica = "A la izquierda del `=` va el nombre, sin comillas. A la derecha, el dato."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+ave = "colibrí"
+print("ave:", ave)
+'''
+respuesta = "ave: colibrí"
+explica = "El primer `\"ave:\"` está entre comillas, es un texto. El segundo es la variable, y Python muestra lo que guarda."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué pasa al ejecutar este programa?"
+codigo = '''
+print(altura)
+altura = 1800
+'''
+opciones = [
+  "Un `NameError`: la variable se usa antes de crearla",
+  "Muestra 1800",
+  "Muestra la palabra «altura»",
+  "No muestra nada y termina bien",
+]
+correcta = 0
+explica = "Python va de arriba hacia abajo. Al llegar a la primera línea, `altura` todavía no existe."
+
+[lecciones.reto]
+titulo = "La ficha del pueblo"
+enunciado = '''
+Crea dos variables:
+
+- `pueblo`, con el texto `Salento`
+- `visitantes`, con el número `320`
+
+Después úsalas para mostrar:
+
+```salida
+Salento recibe 320 visitantes
+```
+'''
+inicial = '''
+# Crea aquí las dos variables
+
+# Muestra la frase usando las variables
+'''
+solucion = '''
+pueblo = "Salento"
+visitantes = 320
+print(pueblo, "recibe", visitantes, "visitantes")
+'''
+pistas = [
+  "`Salento` es un texto, así que lleva comillas. `320` es un número y no las lleva.",
+  "El `print` tiene cuatro partes separadas por comas: variable, texto, variable, texto.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Salento recibe 320 visitantes"
+
+[[lecciones.reto.revisiones]]
+texto = "`pueblo` guarda el texto Salento"
+codigo = "var('pueblo') == 'Salento'"
+
+[[lecciones.reto.revisiones]]
+texto = "`visitantes` guarda el número 320, sin comillas"
+codigo = "type(var('visitantes')) is int and var('visitantes') == 320"
+
+[[lecciones.reto.revisiones]]
+texto = "La frase usa las dos variables"
+codigo = "lee('pueblo') and lee('visitantes')"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "numeros"
+titulo = "Números enteros y decimales"
+teoria = '''
+Python maneja dos tipos principales de números:
+
+- `int`: enteros, como `7`, `0` o `-12`
+- `float`: con decimales, como `2.5` o `-0.75`
+
+```python
+personas = 4
+distancia = 6.5
+print(personas, distancia)
+```
+```salida
+4 6.5
+```
+
+### Los decimales van con punto
+
+En español escribimos «6,5», pero en Python la coma separa datos. Usa siempre el punto. Y los miles van sin separador: `18000`, no `18.000`.
+
+```python
+precio = 18.000
+print(precio)
+```
+```salida
+18.0
+```
+
+Python entendió dieciocho, no dieciocho mil.
+
+### ¿De qué tipo es?
+
+La función `type` te lo dice:
+
+```python
+print(type(4))
+print(type(6.5))
+```
+```salida
+<class 'int'>
+<class 'float'>
+```
+
+Al mezclar un `int` con un `float`, el resultado es `float`:
+
+```python
+print(4 * 2.5)
+```
+```salida
+10.0
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál de estos valores es un `float`?"
+opciones = ["`3.0`", "`3`", '`"3.0"`', "`-3`"]
+correcta = 0
+explica = "Tiene punto decimal, aunque la parte decimal sea cero. Con comillas sería un texto."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres guardar veinticinco mil. ¿Cómo lo escribes?"
+opciones = ["`precio = 25000`", "`precio = 25.000`", "`precio = 25,000`", "`precio = $25000`"]
+correcta = 0
+explica = "Sin separador de miles. Con punto, Python entendería el decimal 25.0; con coma, dos números separados."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+print(3 * 1.5)
+'''
+respuesta = "4.5"
+explica = "Un `int` por un `float` da un `float`."
+
+[lecciones.reto]
+titulo = "Agua para la caminata"
+enunciado = '''
+Calcula cuánto cuesta el agua de un grupo. Multiplica los `litros` por el `precio` de cada litro y muestra el resultado así:
+
+```salida
+Total: 7500.0
+```
+
+Las dos primeras líneas ya están hechas: **reciben un dato distinto en cada prueba**. No necesitas entenderlas todavía; solo usa las variables `litros` y `precio`.
+'''
+inicial = '''
+litros = float(input())
+precio = int(input())
+# Calcula y muestra el total
+'''
+solucion = '''
+litros = float(input())
+precio = int(input())
+total = litros * precio
+print("Total:", total)
+'''
+pistas = [
+  "En Python, la multiplicación se escribe con `*`.",
+  "Puedes guardar el resultado en una variable `total` y luego mostrarla con `print(\"Total:\", total)`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "2.5\n3000"
+salida = "Total: 7500.0"
+
+[[lecciones.reto.pruebas]]
+entrada = "4.0\n2800"
+salida = "Total: 11200.0"
+
+[[lecciones.reto.pruebas]]
+entrada = "0.5\n3500"
+salida = "Total: 1750.0"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "textos"
+titulo = "Textos: unir, repetir y medir"
+teoria = '''
+Un texto es un dato de tipo `str`. Ya sabes escribirlos entre comillas; ahora vas a transformarlos.
+
+### Unir con +
+
+```python
+nombre = "Marta"
+print("Hola, " + nombre + "!")
+```
+```salida
+Hola, Marta!
+```
+
+A diferencia de la coma en `print`, el `+` **no agrega espacios**. Si los quieres, escríbelos dentro de las comillas.
+
+### Repetir con *
+
+```python
+print("=" * 12)
+```
+```salida
+============
+```
+
+### Medir con len
+
+`len` cuenta los caracteres, incluidos los espacios:
+
+```python
+print(len("Río Claro"))
+```
+```salida
+9
+```
+
+### Texto y número no se suman
+
+```python error
+print("Cabaña " + 4)
+```
+```error
+TypeError, línea 1: can only concatenate str (not "int") to str
+```
+
+Conviértelo antes en texto con `str`:
+
+```python
+print("Cabaña " + str(4))
+```
+```salida
+Cabaña 4
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+print("monte" + "verde")
+'''
+comprobar = true
+opciones = ["monteverde", "monte verde", "monte+verde", "Un error"]
+correcta = 0
+explica = "El `+` pega los textos sin agregar nada entre ellos."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+print("5" + "5")
+'''
+respuesta = "55"
+explica = "Con comillas son textos, así que `+` los une. Sin comillas daría 10."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = '¿Cuánto vale `len("Dos ríos")`?'
+opciones = ["8", "7", "2", "6"]
+correcta = 0
+explica = "«Dos» tiene 3 letras, el espacio cuenta como 1 y «ríos» tiene 4."
+
+[lecciones.reto]
+titulo = "La lista de asistencia"
+enunciado = '''
+En la lista, cada persona aparece con el apellido primero, una coma, un espacio y el nombre:
+
+```salida
+Rojas, Marta
+```
+
+Une las variables `nombre` y `apellido` con `+` para lograr ese formato.
+'''
+inicial = '''
+nombre = input()
+apellido = input()
+# Muestra "apellido, nombre"
+'''
+solucion = '''
+nombre = input()
+apellido = input()
+print(apellido + ", " + nombre)
+'''
+pistas = [
+  "Necesitas unir tres textos: el apellido, `\", \"` y el nombre.",
+  "Si usas comas en el `print`, aparecerá un espacio de más antes de la coma. Usa `+`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "Marta\nRojas"
+salida = "Rojas, Marta"
+
+[[lecciones.reto.pruebas]]
+entrada = "Andrés\nQuintero"
+salida = "Quintero, Andrés"
+
+[[lecciones.reto.pruebas]]
+entrada = "Luz Elena\nParra"
+salida = "Parra, Luz Elena"
+
+[[lecciones.reto.revisiones]]
+texto = "Los textos se unen con `+`"
+codigo = "usa('+')"
+
+[lecciones.extra]
+titulo = "Un título subrayado"
+enunciado = '''
+Muestra el `titulo` y, debajo, una línea de guiones **del mismo largo**:
+
+```salida
+Laguna Verde
+------------
+```
+
+Tiene que funcionar con cualquier título, así que no puedes contar los guiones a mano.
+'''
+inicial = '''
+titulo = input()
+'''
+solucion = '''
+titulo = input()
+print(titulo)
+print("-" * len(titulo))
+'''
+pistas = [
+  "`len(titulo)` te dice cuántos guiones necesitas.",
+  "Combina la repetición con la medida: `\"-\" * ...`",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "Laguna Verde"
+salida = "Laguna Verde\n------------"
+
+[[lecciones.extra.pruebas]]
+entrada = "Sur"
+salida = "Sur\n---"
+
+[[lecciones.extra.pruebas]]
+entrada = "Mirador de las Nubes"
+salida = "Mirador de las Nubes\n--------------------"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "verdadero-o-falso"
+titulo = "Verdadero o falso"
+teoria = '''
+Algunos datos solo tienen dos respuestas posibles: sí o no. Para eso existe el tipo `bool`, con dos valores: `True` (verdadero) y `False` (falso).
+
+```python
+lleva_agua = True
+esta_lloviendo = False
+print(lleva_agua, esta_lloviendo)
+```
+```salida
+True False
+```
+
+### Con mayúscula y sin comillas
+
+`True` y `False` empiezan con mayúscula. Si escribes `true`, Python busca una variable con ese nombre y no la encuentra.
+
+Y entre comillas serían textos:
+
+```python
+print(type(True))
+print(type("True"))
+```
+```salida
+<class 'bool'>
+<class 'str'>
+```
+
+### Invertir con not
+
+`not` cambia el valor por el contrario:
+
+```python
+abierto = True
+print(not abierto)
+```
+```salida
+False
+```
+
+Más adelante, estos valores le permitirán a tu programa **tomar decisiones**.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál línea guarda un valor de tipo `bool`?"
+opciones = [
+  "`listo = True`",
+  '`listo = "True"`',
+  "`listo = true`",
+  '`listo = "sí"`',
+]
+correcta = 0
+explica = "Va con mayúscula y sin comillas. `true` en minúscula da un `NameError`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+cerrado = False
+print(not cerrado)
+'''
+respuesta = "True"
+explica = "`not` invierte el valor: lo contrario de `False` es `True`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué dato conviene guardar como `bool`?"
+opciones = [
+  "Si la cabaña tiene chimenea",
+  "Cuántas camas tiene la cabaña",
+  "Cómo se llama la cabaña",
+  "Cuánto cuesta la noche",
+]
+correcta = 0
+explica = "Es la única que se responde con sí o no."
+
+[lecciones.reto]
+titulo = "Lista de chequeo"
+enunciado = '''
+Antes de salir, revisa el equipo. Crea tres variables de tipo `bool`:
+
+- `lleva_casco`: sí
+- `lleva_linterna`: no
+- `falta_linterna`: lo contrario de `lleva_linterna`, usando `not`
+
+Y muestra:
+
+```salida
+Casco: True
+Linterna: False
+Falta linterna: True
+```
+'''
+inicial = '''
+# Crea las tres variables
+
+# Muestra la lista de chequeo
+'''
+solucion = '''
+lleva_casco = True
+lleva_linterna = False
+falta_linterna = not lleva_linterna
+
+print("Casco:", lleva_casco)
+print("Linterna:", lleva_linterna)
+print("Falta linterna:", falta_linterna)
+'''
+pistas = [
+  "«Sí» se escribe `True` y «no» se escribe `False`, sin comillas.",
+  "La tercera variable es `falta_linterna = not lleva_linterna`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = '''
+Casco: True
+Linterna: False
+Falta linterna: True
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Las tres variables son de tipo `bool`, no textos"
+codigo = "all(type(var(n)) is bool for n in ('lleva_casco', 'lleva_linterna', 'falta_linterna'))"
+
+[[lecciones.reto.revisiones]]
+texto = "`falta_linterna` se calcula con `not`"
+codigo = "re.search(r'falta_linterna\\s*=\\s*not\\b', codigo)"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "buenos-nombres"
+titulo = "Nombres que se entienden"
+teoria = '''
+Python acepta casi cualquier nombre de variable. Las personas necesitamos nombres que digan algo.
+
+```python
+x = 12
+km_recorridos = 12
+```
+
+Dentro de un mes no vas a recordar qué era `x`.
+
+### Reglas obligatorias
+
+Si las rompes, el programa falla:
+
+- Solo letras, números y guion bajo `_`. Nada de espacios ni guiones `-`.
+- No puede empezar con un número: `2do_dia` no sirve, `dia_2` sí.
+- No puedes usar palabras que ya son parte del lenguaje, como `True` o `not`.
+
+### Costumbres que conviene seguir
+
+- Todo en minúscula y con `_` entre palabras: `precio_total`. Este estilo se llama *snake case*.
+- Python acepta tildes y eñes, pero mucha gente las evita en los nombres para no equivocarse al escribirlos: `anio`, `dia`.
+
+### Las mayúsculas cuentan
+
+`Total` y `total` son dos variables distintas:
+
+```python
+total = 10
+Total = 99
+print(total)
+```
+```salida
+10
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál de estos nombres es válido en Python?"
+opciones = ["`ruta_2`", "`2_ruta`", "`ruta-2`", "`ruta 2`"]
+correcta = 0
+explica = "Puede llevar números, pero no al comienzo. El guion `-` sería una resta y el espacio separa palabras."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Vas a guardar la cantidad de carpas disponibles. ¿Qué nombre eliges?"
+opciones = ["`carpas_disponibles`", "`c`", "`CarpasDISPONIBLES`", "`dato1`"]
+correcta = 0
+explica = "Dice qué guarda y sigue la costumbre: minúsculas y guion bajo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué pasa al ejecutar este programa?"
+codigo = '''
+guia = "Tomás"
+print(Guia)
+'''
+opciones = [
+  "Un `NameError`: `Guia` no existe",
+  "Muestra Tomás",
+  "Muestra Guia",
+]
+correcta = 0
+explica = "La variable se llama `guia`, en minúscula. Para Python, `Guia` es otro nombre."
+
+[lecciones.reto]
+titulo = "Renombra las variables"
+enunciado = '''
+Este programa tiene nombres que Python no acepta. Cámbialos por estos en todos los lugares donde aparecen:
+
+- `1er_tramo` → `primer_tramo`
+- `segundo-tramo` → `segundo_tramo`
+- `t` → `distancia_total`
+
+El resultado debe ser:
+
+```salida
+Distancia total: 14
+```
+'''
+inicial = '''
+1er_tramo = 8
+segundo-tramo = 6
+t = 1er_tramo + segundo-tramo
+print("Distancia total:", t)
+'''
+solucion = '''
+primer_tramo = 8
+segundo_tramo = 6
+distancia_total = primer_tramo + segundo_tramo
+print("Distancia total:", distancia_total)
+'''
+pistas = [
+  "Cada variable aparece dos veces: donde se crea y donde se usa.",
+  "`t` funciona, pero no se entiende. También hay que cambiarla en el `print`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Distancia total: 14"
+
+[[lecciones.reto.revisiones]]
+texto = "Existen `primer_tramo` y `segundo_tramo` con sus valores"
+codigo = "var('primer_tramo') == 8 and var('segundo_tramo') == 6"
+
+[[lecciones.reto.revisiones]]
+texto = "`distancia_total` es la suma de los dos tramos"
+codigo = "var('distancia_total') == 14 and usa('+')"
+
+[[lecciones.reto.revisiones]]
+texto = "La variable `t` ya no existe"
+codigo = "'t' not in variables"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "cambiar-el-valor"
+titulo = "Cambiar el valor y usar None"
+teoria = '''
+Una variable puede cambiar de valor. El nuevo **reemplaza** al anterior, que se pierde:
+
+```python
+clima = "soleado"
+print(clima)
+clima = "nublado"
+print(clima)
+```
+```salida
+soleado
+nublado
+```
+
+### Usar el valor actual para calcular el nuevo
+
+```python
+altura = 1800
+altura = altura + 200
+print(altura)
+```
+```salida
+2000
+```
+
+En matemáticas `altura = altura + 200` sería imposible. En Python, `=` no significa «es igual a», sino «guarda». Primero calcula lo de la derecha con el valor actual y luego guarda el resultado.
+
+### None: todavía no hay dato
+
+A veces creas una variable antes de saber qué va a guardar. Para eso está `None`, que significa «sin valor»:
+
+```python
+ganador = None
+print(ganador)
+ganador = "Equipo Colibrí"
+print(ganador)
+```
+```salida
+None
+Equipo Colibrí
+```
+
+`None` no es lo mismo que `0` ni que un texto vacío `""`. Esos sí son datos.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+cupos = 10
+cupos = cupos - 3
+cupos = cupos - 2
+print(cupos)
+'''
+respuesta = "5"
+explica = "Pasa de 10 a 7 y de 7 a 5. Solo se muestra el último valor."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+a = 4
+b = a
+a = 9
+print(b)
+'''
+respuesta = "4"
+explica = "`b` guardó el valor que tenía `a` en ese momento. Cambiar `a` después no la afecta."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Nadie ha medido todavía la temperatura. ¿Qué guardas en `temperatura`?"
+opciones = ["`None`", "`0`", '`"0"`', "`False`"]
+correcta = 0
+explica = "Cero grados es una temperatura real. `None` deja claro que aún no hay medición."
+
+[lecciones.reto]
+titulo = "El primer lugar de la carrera"
+enunciado = '''
+Al empezar la carrera, nadie ocupa el primer lugar. Al terminar, sí.
+
+1. Crea `primer_lugar` sin valor, usando `None`, y muéstrala.
+2. Guarda en `primer_lugar` lo que contiene `nombre` y muéstrala otra vez.
+
+Con el dato `Luisa`, el resultado es:
+
+```salida
+Primer lugar: None
+Primer lugar: Luisa
+```
+'''
+inicial = '''
+nombre = input()
+
+'''
+solucion = '''
+nombre = input()
+
+primer_lugar = None
+print("Primer lugar:", primer_lugar)
+primer_lugar = nombre
+print("Primer lugar:", primer_lugar)
+'''
+pistas = [
+  "`None` va sin comillas y con mayúscula inicial.",
+  "El mismo `print(\"Primer lugar:\", primer_lugar)` aparece dos veces: muestra algo distinto porque la variable cambió.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "Luisa"
+salida = "Primer lugar: None\nPrimer lugar: Luisa"
+
+[[lecciones.reto.pruebas]]
+entrada = "Camilo"
+salida = "Primer lugar: None\nPrimer lugar: Camilo"
+
+[[lecciones.reto.revisiones]]
+texto = "`primer_lugar` empieza en `None`, sin comillas"
+codigo = "re.search(r'primer_lugar\\s*=\\s*None\\b', codigo)"
+
+# ------------------------------------------------------------------ Lección 7
+[[lecciones]]
+id = "repaso-variables"
+titulo = "Repaso: intercambiar dos valores"
+teoria = '''
+Un clásico para comprobar que entiendes las variables: **intercambiar** lo que guardan dos de ellas.
+
+El primer intento suele ser este:
+
+```python
+izquierda = "mapa"
+derecha = "brújula"
+
+izquierda = derecha
+derecha = izquierda
+print(izquierda, derecha)
+```
+```salida
+brújula brújula
+```
+
+El mapa desapareció. Al ejecutar `izquierda = derecha`, el valor anterior de `izquierda` se perdió, y ya no había nada que devolver.
+
+### Piensa en dos vasos
+
+Para intercambiar el jugo y la leche de dos vasos necesitas **un tercer vaso**. Con las variables es igual: guarda uno de los valores en una variable aparte antes de reemplazarlo.
+
+### Sigue los valores en papel
+
+Cuando un programa te confunda, escribe cuánto vale cada variable después de cada línea. Para el ejemplo de arriba:
+
+- Después de crear las dos: `izquierda` es mapa y `derecha` es brújula.
+- Después de `izquierda = derecha`: las dos son brújula.
+- Después de `derecha = izquierda`: nada cambia.
+'''
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena las líneas para intercambiar `a` y `b` usando la variable `aparte`. Al final se muestra `2 1`."
+lineas = ["a, b = 1, 2", "aparte = a", "a = b", "b = aparte", "print(a, b)"]
+salida = "2 1"
+explica = "Primero se crean, luego se guarda una copia de `a`, y solo entonces se puede reemplazar."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+x = 1
+y = 2
+x = y
+y = 5
+print(x, y)
+'''
+respuesta = "2 5"
+explica = "`x` recibe el 2. Que `y` cambie después no afecta a `x`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué hace falta la variable aparte en un intercambio?"
+opciones = [
+  "Porque al guardar un valor nuevo se pierde el anterior",
+  "Porque Python no deja copiar variables",
+  "Porque las variables deben tener el mismo tipo",
+]
+correcta = 0
+explica = "La variable aparte conserva el valor que estás a punto de reemplazar."
+
+[lecciones.reto]
+titulo = "Cambio de turno"
+enunciado = '''
+Dos guías intercambian sus turnos. Haz que `manana` guarde lo que tenía `tarde`, y `tarde` lo que tenía `manana`.
+
+No cambies las líneas que ya están escritas: agrega tu código donde se indica.
+'''
+inicial = '''
+manana = input()
+tarde = input()
+
+# Intercambia aquí los valores
+
+print("Mañana:", manana)
+print("Tarde:", tarde)
+'''
+solucion = '''
+manana = input()
+tarde = input()
+
+aparte = manana
+manana = tarde
+tarde = aparte
+
+print("Mañana:", manana)
+print("Tarde:", tarde)
+'''
+pistas = [
+  "Necesitas tres líneas y una variable nueva.",
+  "Empieza guardando una copia: `aparte = manana`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "Rosa\nIván"
+salida = "Mañana: Iván\nTarde: Rosa"
+
+[[lecciones.reto.pruebas]]
+entrada = "Teo\nSara"
+salida = "Mañana: Sara\nTarde: Teo"
+
+[[lecciones.reto.pruebas]]
+entrada = "Ana\nAna"
+salida = "Mañana: Ana\nTarde: Ana"
+
+[[lecciones.reto.revisiones]]
+texto = "Las líneas que ya estaban escritas siguen igual"
+codigo = "codigo.find('manana = input()') < codigo.find('tarde = input()') and all(l in codigo for l in ('manana = input()', 'tarde = input()', 'print(\"Mañana:\", manana)', 'print(\"Tarde:\", tarde)'))"
+
+[lecciones.extra]
+titulo = "Rotación de tres"
+enunciado = '''
+Ahora son tres guías que rotan: el valor de `uno` pasa a `dos`, el de `dos` pasa a `tres`, y el de `tres` pasa a `uno`.
+
+Con los datos `Rosa`, `Iván` y `Teo`, el resultado es:
+
+```salida
+Teo Rosa Iván
+```
+'''
+inicial = '''
+uno = input()
+dos = input()
+tres = input()
+
+# Haz la rotación aquí
+
+print(uno, dos, tres)
+'''
+solucion = '''
+uno = input()
+dos = input()
+tres = input()
+
+aparte = tres
+tres = dos
+dos = uno
+uno = aparte
+
+print(uno, dos, tres)
+'''
+pistas = [
+  "También basta con una sola variable aparte.",
+  "Guarda `tres` en la variable aparte y luego mueve los valores de atrás hacia adelante.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "Rosa\nIván\nTeo"
+salida = "Teo Rosa Iván"
+
+[[lecciones.extra.pruebas]]
+entrada = "a\nb\nc"
+salida = "c a b"

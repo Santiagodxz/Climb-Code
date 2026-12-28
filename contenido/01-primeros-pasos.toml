@@ -1,0 +1,646 @@
+id = "primeros-pasos"
+titulo = "Primeros pasos"
+resumen = "Escribe tus primeras instrucciones y aprende a leer lo que Python te responde."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "lista-de-pasos"
+titulo = "Un programa es una lista de pasos"
+teoria = '''
+Un programa es una lista de instrucciones. Python las lee **de arriba hacia abajo**, una por una, y hace exactamente lo que dicen.
+
+```python
+print("Pongo agua a calentar")
+print("Agrego el café")
+print("Sirvo la taza")
+```
+```salida
+Pongo agua a calentar
+Agrego el café
+Sirvo la taza
+```
+
+Por ahora te basta con saber que `print(...)` muestra un texto en la pantalla. En la próxima lección lo verás con calma.
+
+### El orden importa
+
+Python no adivina lo que quisiste decir. Si escribes los pasos en desorden, los hace en desorden:
+
+```python
+print("Sirvo la taza")
+print("Pongo agua a calentar")
+```
+```salida
+Sirvo la taza
+Pongo agua a calentar
+```
+
+El programa funciona, pero esa taza sale vacía. Lograr que los pasos tengan sentido es tu trabajo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿En qué orden lee Python las líneas de un programa como el del café?"
+opciones = [
+  "De arriba hacia abajo, una por una",
+  "Primero las más cortas",
+  "Todas al mismo tiempo",
+  "En el orden que tenga más sentido",
+]
+correcta = 0
+explica = "Python empieza por la primera línea y baja. No reordena nada, aunque el resultado sea absurdo."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena las líneas para que el programa haga una cuenta regresiva y termine en «Salimos»."
+lineas = ['print("Tres")', 'print("Dos")', 'print("Uno")', 'print("Salimos")']
+salida = "Tres\nDos\nUno\nSalimos"
+explica = "La primera línea del programa es la primera que aparece en la pantalla."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué se ve en la pantalla al ejecutar este programa?"
+codigo = '''
+print("Cierro la puerta")
+print("Abro la puerta")
+'''
+comprobar = true
+opciones = [
+  "Cierro la puerta\nAbro la puerta",
+  "Abro la puerta\nCierro la puerta",
+  "Solo «Abro la puerta»",
+]
+correcta = 0
+explica = "Aunque en la vida real primero se abre, Python respeta el orden en que escribiste las líneas."
+
+[lecciones.reto]
+titulo = "La arepa en desorden"
+enunciado = '''
+Estas cuatro líneas están bien escritas, pero alguien las revolvió. Muévelas para que la receta tenga sentido: se mezcla la masa, se forma la arepa, se asa y se sirve.
+
+No hace falta escribir código nuevo: corta y pega líneas completas.
+'''
+inicial = '''
+print("3. Aso la arepa")
+print("1. Mezclo la masa")
+print("4. Sirvo con queso")
+print("2. Formo la arepa")
+'''
+solucion = '''
+print("1. Mezclo la masa")
+print("2. Formo la arepa")
+print("3. Aso la arepa")
+print("4. Sirvo con queso")
+'''
+pistas = [
+  "Cada texto empieza con el número de su paso.",
+  "Selecciona la línea del paso 1, córtala con Ctrl + X y pégala arriba de todo con Ctrl + V.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = '''
+1. Mezclo la masa
+2. Formo la arepa
+3. Aso la arepa
+4. Sirvo con queso
+'''
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "mostrar-texto"
+titulo = "Mostrar texto en la pantalla"
+teoria = '''
+La instrucción `print` muestra lo que pongas entre sus paréntesis. Si es un texto, va **entre comillas**:
+
+```python
+print("Aquí empieza el sendero")
+```
+```salida
+Aquí empieza el sendero
+```
+
+Las comillas le indican a Python dónde empieza y dónde termina el texto. No aparecen en la pantalla.
+
+### Comillas dobles o sencillas
+
+Sirven las dos, con una condición: cierra con la misma que abriste.
+
+```python
+print('También funciona así')
+print("Ella dijo 'por aquí'")
+```
+```salida
+También funciona así
+Ella dijo 'por aquí'
+```
+
+### Cada print ocupa una línea
+
+Un `print()` sin nada adentro deja una línea en blanco. Sirve para separar:
+
+```python
+print("Mañana")
+print()
+print("Tarde")
+```
+```salida
+Mañana
+
+Tarde
+```
+
+Los espacios dentro de las comillas también cuentan: `"  hola"` se muestra con dos espacios al comienzo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál de estas líneas está bien escrita?"
+opciones = [
+  '`print("Hola")`',
+  '`print(Hola)`',
+  '`print "Hola"`',
+  '''`print("Hola')`''',
+]
+correcta = 0
+explica = "El texto necesita comillas iguales a ambos lados, y `print` siempre lleva paréntesis."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Para qué sirve `print()` sin nada entre los paréntesis?"
+opciones = [
+  "Muestra una línea en blanco",
+  "Da un error",
+  "Muestra la palabra «print»",
+  "Borra la pantalla",
+]
+correcta = 0
+explica = "No hay nada que mostrar, así que solo pasa a la línea siguiente."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+print("Ruta 'La Ceiba'")
+'''
+respuesta = "Ruta 'La Ceiba'"
+explica = "Las comillas dobles marcan el texto y desaparecen. Las sencillas están adentro, así que forman parte de él."
+
+[lecciones.reto]
+titulo = "El letrero de la entrada"
+enunciado = '''
+Vas a hacer el letrero de un sendero. Muestra exactamente esto:
+
+```salida
+SENDERO EL ROBLE
+----------------
+
+Salida: 7 de la mañana
+```
+
+- La segunda línea tiene **16 guiones**.
+- La tercera línea está vacía.
+'''
+inicial = '''
+print("SENDERO EL ROBLE")
+# Escribe aquí las líneas que faltan
+'''
+solucion = '''
+print("SENDERO EL ROBLE")
+print("----------------")
+print()
+print("Salida: 7 de la mañana")
+'''
+pistas = [
+  "Necesitas cuatro `print` en total, contando el que ya está escrito.",
+  "Para la línea vacía usa `print()`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = '''
+SENDERO EL ROBLE
+----------------
+
+Salida: 7 de la mañana
+'''
+
+[lecciones.extra]
+titulo = "Una carpa de asteriscos"
+enunciado = '''
+Dibuja esta carpa usando solo `print`, asteriscos y espacios:
+
+```salida
+    *
+   * *
+  *   *
+ *     *
+*********
+```
+
+La base tiene 9 asteriscos. Fíjate en cuántos espacios hay al comienzo de cada línea.
+'''
+inicial = '''
+# Dibuja la carpa, una línea a la vez
+'''
+solucion = '''
+print("    *")
+print("   * *")
+print("  *   *")
+print(" *     *")
+print("*********")
+'''
+pistas = [
+  "La primera línea empieza con 4 espacios, la segunda con 3, la tercera con 2 y la cuarta con 1.",
+]
+
+[[lecciones.extra.pruebas]]
+salida = '''
+    *
+   * *
+  *   *
+ *     *
+*********
+'''
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "varios-datos"
+titulo = "Varios datos en la misma línea"
+teoria = '''
+A `print` le puedes dar varios datos separados por comas. Los muestra en la misma línea y pone **un espacio** entre ellos:
+
+```python
+print("Quedan", 3, "cupos")
+```
+```salida
+Quedan 3 cupos
+```
+
+Fíjate en el `3`: los números van **sin comillas**.
+
+### Python también calcula
+
+Si escribes una operación sin comillas, Python la resuelve y muestra el resultado:
+
+```python
+print(8 + 4)
+print("Total:", 8 + 4)
+```
+```salida
+12
+Total: 12
+```
+
+### Con comillas o sin comillas
+
+Es una diferencia pequeña que cambia todo:
+
+```python
+print("8 + 4")
+print(8 + 4)
+```
+```salida
+8 + 4
+12
+```
+
+Entre comillas es un texto, y Python lo muestra tal cual. Sin comillas es una cuenta, y Python la resuelve.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+print("Somos", 2 + 3)
+'''
+respuesta = "Somos 5"
+explica = "La suma está sin comillas, así que Python la resuelve. La coma agrega el espacio."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+print("10 - 4")
+'''
+comprobar = true
+opciones = ["10 - 4", "6", '"10 - 4"', "Un error"]
+correcta = 0
+explica = "Está entre comillas: para Python es un texto, no una resta."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué línea muestra `Faltan 6 km`?"
+opciones = [
+  '`print("Faltan", 10 - 4, "km")`',
+  '`print("Faltan 10 - 4 km")`',
+  '`print("Faltan" 10 - 4 "km")`',
+]
+correcta = 0
+explica = "La resta va fuera de las comillas, y los datos se separan con comas."
+
+[lecciones.reto]
+titulo = "Los kilómetros del día"
+enunciado = '''
+Por la mañana caminaste **7** kilómetros y por la tarde **5**. Muestra este resumen:
+
+```salida
+Mañana: 7
+Tarde: 5
+Total: 12
+```
+
+En la última línea, deja que Python haga la suma: no escribas el 12 tú.
+'''
+inicial = '''
+print("Mañana:", 7)
+'''
+solucion = '''
+print("Mañana:", 7)
+print("Tarde:", 5)
+print("Total:", 7 + 5)
+'''
+pistas = [
+  "La segunda línea es casi igual a la primera.",
+  "Después de `\"Total:\"` pon una coma y luego la suma, sin comillas.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = '''
+Mañana: 7
+Tarde: 5
+Total: 12
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "La suma la hace Python"
+codigo = "usa('+')"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "comentarios"
+titulo = "Comentarios: notas para personas"
+teoria = '''
+Todo lo que va después de un `#` es un **comentario**. Python lo ignora; está ahí para quien lee el código.
+
+```python
+# Datos de la caminata
+print("Distancia:", 12)  # en kilómetros
+```
+```salida
+Distancia: 12
+```
+
+### Un buen comentario explica el porqué
+
+El código ya dice *qué* hace. El comentario sirve para contar lo que no se ve:
+
+```python
+# Cerramos temprano: después de las 4 baja la niebla
+print("Último ingreso: 2 de la tarde")
+```
+```salida
+Último ingreso: 2 de la tarde
+```
+
+### Apagar una línea sin borrarla
+
+Si pones un `#` al comienzo de una línea, deja de ejecutarse. Es útil para probar cosas:
+
+```python
+print("Esta línea se ejecuta")
+# print("Esta no")
+```
+```salida
+Esta línea se ejecuta
+```
+
+Dentro de unas comillas, el `#` es un carácter como cualquier otro: `print("Cabaña #4")` lo muestra.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuántas líneas aparecen en la pantalla?"
+codigo = '''
+# print("uno")
+print("dos")
+print("tres")  # print("cuatro")
+'''
+opciones = ["2", "3", "4", "1"]
+correcta = 0
+explica = "La primera línea está apagada. En la última, el comentario empieza después del `print`, así que «tres» sí aparece."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+print("Cabaña #4")  # la del lago
+'''
+respuesta = "Cabaña #4"
+explica = "El primer `#` está dentro de las comillas, así que es parte del texto. El segundo sí inicia un comentario."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál es el comentario más útil para esta línea?"
+codigo = '''
+print("Cupo máximo:", 15)
+'''
+opciones = [
+  "`# El puente colgante no resiste más personas`",
+  "`# Muestra el cupo máximo`",
+  "`# Usa print`",
+  "`# 15`",
+]
+correcta = 0
+explica = "Los otros repiten lo que el código ya dice. Este explica por qué el número es 15."
+
+[lecciones.reto]
+titulo = "Apaga la línea de prueba"
+enunciado = '''
+Este programa quedó con una línea de prueba que los visitantes no deberían ver.
+
+1. **Sin borrarla**, conviértela en comentario.
+2. Agrega otro comentario, con tus palabras, en la primera línea.
+
+El resultado debe ser:
+
+```salida
+Abrimos a las 8
+Cerramos a las 5
+```
+'''
+inicial = '''
+print("Abrimos a las 8")
+print("PRUEBA: revisar horario")
+print("Cerramos a las 5")
+'''
+solucion = '''
+# Horario para el tablero de la entrada
+print("Abrimos a las 8")
+# print("PRUEBA: revisar horario")
+print("Cerramos a las 5")
+'''
+pistas = [
+  "Pon un `#` justo antes del `print` de la línea de prueba.",
+  "Para el segundo comentario, crea una línea nueva arriba de todo que empiece con `#`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = '''
+Abrimos a las 8
+Cerramos a las 5
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "La línea de prueba sigue en el código, como comentario"
+codigo = "any('PRUEBA: revisar horario' in c for c in comentarios)"
+
+[[lecciones.reto.revisiones]]
+texto = "La primera línea es un comentario tuyo"
+codigo = "codigo.strip().startswith('#') and 'PRUEBA' not in codigo.strip().splitlines()[0] and len(comentarios[0].strip('# ')) >= 3"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "leer-errores"
+titulo = "Leer un mensaje de error"
+teoria = '''
+A todo el mundo le salen errores al programar, todos los días. El mensaje no es un regaño: es una pista de dónde mirar.
+
+```python error
+print("Llegamos a la cascada")
+prnt("Hora de volver")
+```
+```salida
+Llegamos a la cascada
+```
+
+Python hizo la primera línea y se detuvo en la segunda con este mensaje:
+
+```error
+NameError, línea 2: name 'prnt' is not defined
+```
+
+### Las tres partes del mensaje
+
+- **El tipo:** `NameError` significa que Python no conoce ese nombre.
+- **La línea:** te dice dónde se dio cuenta del problema. A veces la causa está una línea antes.
+- **El detalle:** señala qué encontró. Aquí, `prnt`: falta la «i».
+
+### Los dos que más vas a ver
+
+- `NameError`: un nombre mal escrito, o un texto al que le faltan las comillas.
+- `SyntaxError`: la línea está mal formada. Casi siempre es una comilla o un paréntesis sin cerrar.
+
+Con un `SyntaxError`, Python no ejecuta **nada**, ni siquiera las líneas anteriores que están bien.
+
+Python distingue mayúsculas de minúsculas: `print` existe, `Print` no.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Este programa falla. ¿Por qué?"
+codigo = '''
+print("Hola)
+'''
+opciones = [
+  "Falta la comilla que cierra el texto",
+  "`print` está mal escrito",
+  "Falta un número",
+  "Sobra un paréntesis",
+]
+correcta = 0
+explica = "Como la comilla nunca se cierra, Python cree que el paréntesis también es parte del texto."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Python responde `NameError: name 'Print' is not defined`. ¿Cómo lo arreglas?"
+opciones = [
+  "Escribiendo `print` en minúscula",
+  "Poniendo `Print` entre comillas",
+  "Quitando los paréntesis",
+  "Agregando un `#`",
+]
+correcta = 0
+explica = "Para Python, `Print` y `print` son dos nombres distintos, y solo conoce el segundo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "A la línea 3 de un programa le falta un paréntesis de cierre. ¿Qué pasa con las líneas 1 y 2?"
+opciones = [
+  "Tampoco se ejecutan",
+  "Se ejecutan normalmente",
+  "Solo se ejecuta la 1",
+]
+correcta = 0
+explica = "Es un `SyntaxError`. Python revisa todo el programa antes de empezar y, si está mal formado, no arranca."
+
+[lecciones.reto]
+titulo = "Tres errores en tres líneas"
+enunciado = '''
+Cada línea de este programa tiene un error. Encuéntralos hasta que se vea así:
+
+```salida
+Ruta: Laguna Verde
+Duración: 5 horas
+Dificultad: media
+```
+
+Ejecútalo primero, lee el mensaje, arregla **una sola cosa** y vuelve a ejecutar.
+'''
+inicial = '''
+print("Ruta: Laguna Verde"
+Print("Duración: 5 horas")
+print("Dificultad: media)
+'''
+solucion = '''
+print("Ruta: Laguna Verde")
+print("Duración: 5 horas")
+print("Dificultad: media")
+'''
+pistas = [
+  "Cuenta los paréntesis de la línea 1: ¿se cierran todos los que se abren?",
+  "En la línea 2, fíjate en la primera letra.",
+  "En la línea 3, falta una comilla antes del paréntesis final.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = '''
+Ruta: Laguna Verde
+Duración: 5 horas
+Dificultad: media
+'''
+
+[lecciones.extra]
+titulo = "El error que Python no ve"
+enunciado = '''
+Este programa no da ningún mensaje de error, pero el resultado está mal. Son los errores más traicioneros: Python hizo lo que le pediste, no lo que querías.
+
+Corrígelo para que muestre:
+
+```salida
+Fuimos 9 personas
+Sobraron 3 almuerzos
+```
+
+Conserva las dos operaciones: no escribas los resultados tú.
+'''
+inicial = '''
+print("Fuimos", "4 + 5", "personas")
+print("Sobraron", 12 + 9, "almuerzos")
+'''
+solucion = '''
+print("Fuimos", 4 + 5, "personas")
+print("Sobraron", 12 - 9, "almuerzos")
+'''
+pistas = [
+  "En la primera línea, ¿la suma es una cuenta o un texto?",
+  "Si había 12 almuerzos y comieron 9 personas, ¿qué operación te dice cuántos sobran?",
+]
+
+[[lecciones.extra.pruebas]]
+salida = '''
+Fuimos 9 personas
+Sobraron 3 almuerzos
+'''
+
+[[lecciones.extra.revisiones]]
+texto = "Python hace la suma y la resta"
+codigo = "usa('+') and usa('-')"

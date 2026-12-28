@@ -1,0 +1,896 @@
+id = "operadores"
+titulo = "Operadores"
+resumen = "Calcula, reparte y compara para que tu programa saque conclusiones."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "calcular"
+titulo = "Sumar, restar, multiplicar y dividir"
+teoria = '''
+Ya usaste algunos operadores. Estos son los cinco para empezar:
+
+- `+` suma
+- `-` resta
+- `*` multiplica
+- `/` divide
+- `**` eleva a una potencia
+
+```python
+print(9 + 4, 9 - 4)
+print(9 * 4)
+print(9 ** 2)
+```
+```salida
+13 5
+36
+81
+```
+
+### La división siempre da un decimal
+
+Aunque el resultado sea exacto, `/` devuelve un `float`:
+
+```python
+print(20 / 4)
+print(7 / 2)
+```
+```salida
+5.0
+3.5
+```
+
+### Dividir entre cero
+
+No se puede, y Python te lo dice:
+
+```python error
+print(10 / 0)
+```
+```error
+ZeroDivisionError, línea 1: division by zero
+```
+
+Los operadores funcionan igual con variables. Deja un espacio a cada lado, como en `ancho * largo`: Python no lo exige, pero se lee mejor.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+print(12 / 3)
+'''
+respuesta = "4.0"
+explica = "La división con `/` siempre devuelve un `float`, por eso aparece el `.0`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+print(2 ** 3)
+'''
+respuesta = "8"
+explica = "Es 2 × 2 × 2. Para multiplicar 2 por 3 se usa un solo asterisco."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Cuatro personas se reparten una cuenta de 50000. ¿Qué línea calcula lo que paga cada una?"
+opciones = ["`50000 / 4`", "`4 / 50000`", "`50000 * 4`", "`50000 ** 4`"]
+correcta = 0
+explica = "Lo que se reparte va a la izquierda, y entre cuántos, a la derecha."
+
+[lecciones.reto]
+titulo = "La cerca de la huerta"
+enunciado = '''
+Una huerta es un rectángulo. Con las variables `ancho` y `largo`, calcula:
+
+- **Cerca:** la suma de los cuatro lados.
+- **Área:** el ancho multiplicado por el largo.
+
+Con `ancho` 3 y `largo` 5, el resultado es:
+
+```salida
+Cerca: 16
+Área: 15
+```
+'''
+inicial = '''
+ancho = int(input())
+largo = int(input())
+
+'''
+solucion = '''
+ancho = int(input())
+largo = int(input())
+
+cerca = ancho + ancho + largo + largo
+area = ancho * largo
+print("Cerca:", cerca)
+print("Área:", area)
+'''
+pistas = [
+  "Un rectángulo tiene dos lados iguales al ancho y dos iguales al largo.",
+  "La cerca puede ser `ancho + ancho + largo + largo`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "3\n5"
+salida = "Cerca: 16\nÁrea: 15"
+
+[[lecciones.reto.pruebas]]
+entrada = "10\n4"
+salida = "Cerca: 28\nÁrea: 40"
+
+[[lecciones.reto.pruebas]]
+entrada = "7\n7"
+salida = "Cerca: 28\nÁrea: 49"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "repartir"
+titulo = "Repartir: cuántos tocan y cuántos sobran"
+teoria = '''
+Tienes 17 panes para 5 personas. ¿Cuántos le tocan a cada una y cuántos sobran? Para eso hay dos operadores:
+
+- `//` división entera: cuántos tocan, sin decimales.
+- `%` módulo: cuántos **sobran**.
+
+```python
+print(17 // 5)
+print(17 % 5)
+```
+```salida
+3
+2
+```
+
+A cada persona le tocan 3 y sobran 2. Este `%` no tiene nada que ver con los porcentajes.
+
+### Separar unidades
+
+Con los dos juntos puedes convertir 200 minutos en horas y minutos:
+
+```python
+minutos = 200
+print(minutos // 60, "horas")
+print(minutos % 60, "minutos")
+```
+```salida
+3 horas
+20 minutos
+```
+
+### Si no sobra nada, es divisible
+
+Cuando `%` da `0`, la división es exacta. Por eso `numero % 2` sirve para saber si un número es par: da `0` con los pares y `1` con los impares.
+
+```python
+print(8 % 2)
+print(9 % 2)
+```
+```salida
+0
+1
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+print(23 // 4, 23 % 4)
+'''
+respuesta = "5 3"
+explica = "4 cabe 5 veces en 23, que son 20. Sobran 3."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una caja guarda 6 botellas y tienes 40. ¿Qué operación dice cuántas quedan fuera de las cajas llenas?"
+opciones = ["`40 % 6`", "`40 // 6`", "`40 / 6`", "`6 % 40`"]
+correcta = 0
+explica = "`40 % 6` da 4, las que sobran. `40 // 6` da 6, las cajas que se llenan."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuánto vale `3 % 10`?"
+opciones = ["3", "0", "10", "0.3"]
+correcta = 0
+explica = "10 no cabe ninguna vez en 3, así que sobra todo: 3."
+
+[lecciones.reto]
+titulo = "Huevos en cubetas"
+enunciado = '''
+Una granja empaca huevos en cubetas de **30**. Con la variable `huevos`, muestra cuántas cubetas se llenan y cuántos huevos sobran.
+
+Con 100 huevos, el resultado es:
+
+```salida
+Cubetas: 3
+Sobran: 10
+```
+'''
+inicial = '''
+huevos = int(input())
+
+'''
+solucion = '''
+huevos = int(input())
+
+print("Cubetas:", huevos // 30)
+print("Sobran:", huevos % 30)
+'''
+pistas = [
+  "Las cubetas llenas salen de la división entera.",
+  "Los que sobran salen del módulo, con el mismo 30.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "100"
+salida = "Cubetas: 3\nSobran: 10"
+
+[[lecciones.reto.pruebas]]
+entrada = "90"
+salida = "Cubetas: 3\nSobran: 0"
+
+[[lecciones.reto.pruebas]]
+entrada = "12"
+salida = "Cubetas: 0\nSobran: 12"
+
+[lecciones.extra]
+titulo = "Dar el vuelto"
+enunciado = '''
+Una tienda da el vuelto con la menor cantidad posible de billetes de **10000**, **5000** y **1000**.
+
+Con un `vuelto` de 37000, el resultado es:
+
+```salida
+De 10000: 3
+De 5000: 1
+De 1000: 2
+```
+
+El vuelto siempre es un múltiplo de 1000.
+'''
+inicial = '''
+vuelto = int(input())
+
+'''
+solucion = '''
+vuelto = int(input())
+
+print("De 10000:", vuelto // 10000)
+resto = vuelto % 10000
+print("De 5000:", resto // 5000)
+resto = resto % 5000
+print("De 1000:", resto // 1000)
+'''
+pistas = [
+  "Empieza por los billetes más grandes y guarda lo que falta por entregar en una variable `resto`.",
+  "Después de los de 10000, el resto es `vuelto % 10000`. Repite la idea con los de 5000.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "37000"
+salida = "De 10000: 3\nDe 5000: 1\nDe 1000: 2"
+
+[[lecciones.extra.pruebas]]
+entrada = "4000"
+salida = "De 10000: 0\nDe 5000: 0\nDe 1000: 4"
+
+[[lecciones.extra.pruebas]]
+entrada = "65000"
+salida = "De 10000: 6\nDe 5000: 1\nDe 1000: 0"
+
+[[lecciones.extra.pruebas]]
+entrada = "19000"
+salida = "De 10000: 1\nDe 5000: 1\nDe 1000: 4"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "que-va-primero"
+titulo = "¿Qué se calcula primero?"
+teoria = '''
+Cuando hay varias operaciones en una línea, Python sigue el mismo orden que aprendiste en matemáticas:
+
+- Primero, lo que está entre paréntesis `( )`
+- Luego, las potencias `**`
+- Después, `*`, `/`, `//` y `%`
+- Al final, `+` y `-`
+
+```python
+print(2 + 3 * 4)
+print((2 + 3) * 4)
+```
+```salida
+14
+20
+```
+
+En la primera línea multiplica 3 × 4 y luego suma 2. En la segunda, los paréntesis obligan a sumar antes.
+
+### Si empatan, de izquierda a derecha
+
+```python
+print(20 - 5 - 3)
+print(24 / 4 * 2)
+```
+```salida
+12
+12.0
+```
+
+### Los paréntesis también son para leer
+
+Aunque no hagan falta, ayudan a entender la intención:
+
+```python
+almuerzos = 4
+refrigerios = 6
+print((almuerzos * 18000) + (refrigerios * 5000))
+```
+```salida
+102000
+```
+
+Si dudas del orden, pon paréntesis.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+print(10 - 2 * 3)
+'''
+respuesta = "4"
+explica = "Primero 2 × 3, que da 6. Luego 10 − 6."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Hay 3 adultos y 2 niños, y cada entrada vale 9000. ¿Qué línea calcula el total?"
+opciones = [
+  "`(3 + 2) * 9000`",
+  "`3 + 2 * 9000`",
+  "`3 + (2 * 9000)`",
+  "`3 * 2 * 9000`",
+]
+correcta = 0
+explica = "Hay que contar las personas antes de multiplicar. Sin los paréntesis, solo se multiplicaría el 2."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+print(2 * 3 ** 2)
+'''
+respuesta = "18"
+explica = "La potencia va antes: 3² es 9, y 2 × 9 es 18."
+
+[lecciones.reto]
+titulo = "El promedio que salió mal"
+enunciado = '''
+Este programa debería calcular el promedio de las distancias de tres días, pero da un resultado demasiado alto.
+
+Encuentra el error y corrígelo. Con 6, 9 y 12, el promedio es:
+
+```salida
+Promedio: 9.0
+```
+'''
+inicial = '''
+dia_1 = int(input())
+dia_2 = int(input())
+dia_3 = int(input())
+
+promedio = dia_1 + dia_2 + dia_3 / 3
+print("Promedio:", promedio)
+'''
+solucion = '''
+dia_1 = int(input())
+dia_2 = int(input())
+dia_3 = int(input())
+
+promedio = (dia_1 + dia_2 + dia_3) / 3
+print("Promedio:", promedio)
+'''
+pistas = [
+  "¿Qué hace Python primero: las sumas o la división?",
+  "Tal como está, solo `dia_3` se divide entre 3.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "6\n9\n12"
+salida = "Promedio: 9.0"
+
+[[lecciones.reto.pruebas]]
+entrada = "10\n10\n10"
+salida = "Promedio: 10.0"
+
+[[lecciones.reto.pruebas]]
+entrada = "5\n8\n14"
+salida = "Promedio: 9.0"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "actualizar"
+titulo = "Actualizar una variable en menos espacio"
+teoria = '''
+Sumarle algo a una variable es tan común que tiene su propio atajo:
+
+```python
+altura = 1800
+altura += 200
+print(altura)
+```
+```salida
+2000
+```
+
+`altura += 200` hace lo mismo que `altura = altura + 200`.
+
+### Hay uno para cada operador
+
+```python
+puntos = 10
+puntos -= 4
+print(puntos)
+puntos *= 3
+print(puntos)
+puntos //= 5
+print(puntos)
+```
+```salida
+6
+18
+3
+```
+
+También existen `/=`, `%=` y `**=`.
+
+### Con textos también
+
+`+=` agrega texto al final:
+
+```python
+ruta = "Inicio"
+ruta += " > Puente"
+ruta += " > Cascada"
+print(ruta)
+```
+```salida
+Inicio > Puente > Cascada
+```
+
+La variable debe existir antes. No le puedes sumar nada a algo que todavía no tiene valor.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué línea equivale a `saldo = saldo - 500`?"
+opciones = ["`saldo -= 500`", "`saldo =- 500`", "`saldo - 500`", "`500 -= saldo`"]
+correcta = 0
+explica = "El operador va antes del `=`. Escrito al revés, `=- 500`, guardarías el número −500."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+n = 5
+n += 3
+n *= 2
+print(n)
+'''
+respuesta = "16"
+explica = "5 + 3 es 8, y 8 × 2 es 16."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena las líneas para que el programa muestre 30."
+lineas = ["pasos = 10", "pasos += 5", "pasos *= 2", "print(pasos)"]
+salida = "30"
+explica = "Si primero multiplicas y después sumas, el resultado es 25."
+
+[lecciones.reto]
+titulo = "La alcancía"
+enunciado = '''
+La variable `saldo` empieza con el dinero que hay en la alcancía. Actualízala con los atajos y muéstrala después de cada paso:
+
+1. Entran 5000
+2. Salen 2000
+3. Alguien muy generoso **duplica** lo que hay
+
+Con un saldo inicial de 10000, el resultado es:
+
+```salida
+15000
+13000
+26000
+```
+'''
+inicial = '''
+saldo = int(input())
+
+'''
+solucion = '''
+saldo = int(input())
+
+saldo += 5000
+print(saldo)
+saldo -= 2000
+print(saldo)
+saldo *= 2
+print(saldo)
+'''
+pistas = [
+  "Los tres atajos que necesitas son `+=`, `-=` y `*=`.",
+  "Después de cada cambio va un `print(saldo)`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "10000"
+salida = "15000\n13000\n26000"
+
+[[lecciones.reto.pruebas]]
+entrada = "0"
+salida = "5000\n3000\n6000"
+
+[[lecciones.reto.pruebas]]
+entrada = "2500"
+salida = "7500\n5500\n11000"
+
+[[lecciones.reto.revisiones]]
+texto = "Usas los atajos `+=`, `-=` y `*=`"
+codigo = "usa('+=') and usa('-=') and usa('*=')"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "comparar"
+titulo = "Comparar valores"
+teoria = '''
+Comparar es hacerle a Python una pregunta de sí o no. La respuesta siempre es `True` o `False`.
+
+- `==` ¿son iguales?
+- `!=` ¿son distintos?
+- `<` ¿es menor? y `>` ¿es mayor?
+- `<=` ¿es menor o igual? y `>=` ¿es mayor o igual?
+
+```python
+temperatura = 8
+print(temperatura < 10)
+print(temperatura == 10)
+print(temperatura != 10)
+```
+```salida
+True
+False
+True
+```
+
+### Un = guarda, dos == comparan
+
+Es la confusión más común de todas:
+
+- `cupos = 5` guarda el 5 en `cupos`.
+- `cupos == 5` pregunta si `cupos` vale 5.
+
+### Guardar la respuesta
+
+El resultado es un `bool`, y lo puedes guardar en una variable:
+
+```python
+altura = 118
+puede_subir = altura >= 120
+print("¿Puede subir?", puede_subir)
+```
+```salida
+¿Puede subir? False
+```
+
+### También con textos
+
+Dos textos son iguales solo si coinciden en todo, incluidas las mayúsculas:
+
+```python
+print("Norte" == "norte")
+```
+```salida
+False
+```
+
+Y un número nunca es igual a un texto: `5 == "5"` da `False`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+print(7 >= 7)
+'''
+respuesta = "True"
+explica = "`>=` significa mayor **o igual**, y 7 es igual a 7."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres saber si `clave` vale 1234. ¿Cómo lo preguntas?"
+opciones = ["`clave == 1234`", "`clave = 1234`", "`clave != 1234`", "`clave => 1234`"]
+correcta = 0
+explica = "Con un solo `=` guardarías 1234 en `clave` y perderías su valor."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+edad = "18"
+print(edad == 18)
+'''
+comprobar = true
+opciones = ["False", "True", "18", "Un error"]
+correcta = 0
+explica = "`edad` guarda un texto y se compara con un número. Aunque se vean parecidos, no son iguales."
+
+[lecciones.reto]
+titulo = "Reglas del puente colgante"
+enunciado = '''
+Para cruzar el puente hay tres reglas. Responde cada una con `True` o `False`, usando `peso` (en kilos) y `personas`:
+
+- El peso es de 300 kilos **o menos**.
+- Hay **menos de** 5 personas.
+- El grupo **no** es de una sola persona.
+
+Con un peso de 280 y 4 personas, el resultado es:
+
+```salida
+Peso permitido: True
+Grupo pequeño: True
+Va con alguien: True
+```
+'''
+inicial = '''
+peso = int(input())
+personas = int(input())
+
+'''
+solucion = '''
+peso = int(input())
+personas = int(input())
+
+print("Peso permitido:", peso <= 300)
+print("Grupo pequeño:", personas < 5)
+print("Va con alguien:", personas != 1)
+'''
+pistas = [
+  "Puedes poner la comparación directamente dentro del `print`, después de la coma.",
+  "«300 o menos» incluye el 300: usa `<=`. «Menos de 5» no incluye el 5: usa `<`.",
+  "«No es de una sola persona» se pregunta con `personas != 1`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "280\n4"
+salida = "Peso permitido: True\nGrupo pequeño: True\nVa con alguien: True"
+
+[[lecciones.reto.pruebas]]
+entrada = "300\n5"
+salida = "Peso permitido: True\nGrupo pequeño: False\nVa con alguien: True"
+
+[[lecciones.reto.pruebas]]
+entrada = "301\n1"
+salida = "Peso permitido: False\nGrupo pequeño: True\nVa con alguien: False"
+
+[lecciones.extra]
+titulo = "¿Año par y múltiplo de 5?"
+enunciado = '''
+Un festival decide sus actividades según el `anio`. Muestra dos respuestas:
+
+- Si el año es **par**, hay concierto.
+- Si el año es **múltiplo de 5**, hay fogata.
+
+Con 2025, el resultado es:
+
+```salida
+Concierto: False
+Fogata: True
+```
+'''
+inicial = '''
+anio = int(input())
+
+'''
+solucion = '''
+anio = int(input())
+
+print("Concierto:", anio % 2 == 0)
+print("Fogata:", anio % 5 == 0)
+'''
+pistas = [
+  "Recuerda el módulo `%`: si no sobra nada al dividir, da 0.",
+  "Un número es par cuando `numero % 2 == 0`.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "2025"
+salida = "Concierto: False\nFogata: True"
+
+[[lecciones.extra.pruebas]]
+entrada = "2030"
+salida = "Concierto: True\nFogata: True"
+
+[[lecciones.extra.pruebas]]
+entrada = "2027"
+salida = "Concierto: False\nFogata: False"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "proyecto-mochila"
+titulo = "Proyecto: la mochila del grupo"
+teoria = '''
+Vas a juntar lo que aprendiste en los tres capítulos en un programa útil: uno que revisa si las mochilas de un grupo van demasiado pesadas.
+
+### Divide el problema
+
+Un programa largo se vuelve fácil si lo partes en pasos. Este tiene tres:
+
+- **Recibir** los datos. Ya viene hecho.
+- **Calcular** lo que necesitas y guardarlo en variables con buenos nombres.
+- **Mostrar** los resultados.
+
+### Avanza de a poco
+
+No escribas todo de una vez. Calcula un dato, muéstralo, ejecuta y comprueba que esté bien. Luego sigue con el siguiente. Así, si algo falla, sabes que fue lo último que tocaste.
+
+```python
+carpa = 4200
+comida = 5800
+total = carpa + comida
+print(total)  # compruebo antes de seguir
+```
+```salida
+10000
+```
+
+### Trabajar en gramos
+
+El programa usa gramos y no kilos para evitar los decimales. Es un truco común: elige la unidad que te deje trabajar con números enteros.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Tu programa de 20 líneas falla y no sabes dónde. ¿Qué habría ayudado más?"
+opciones = [
+  "Ejecutarlo cada pocas líneas mientras lo escribías",
+  "Escribirlo todo de corrido y revisarlo al final",
+  "Usar nombres de variable más cortos",
+]
+correcta = 0
+explica = "Si compruebas seguido, el error casi siempre está en lo último que agregaste."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+total = 9000
+personas = 4
+print(total // personas, total % personas == 0)
+'''
+respuesta = "2250 True"
+explica = "9000 entre 4 da 2250 y no sobra nada, así que la comparación es verdadera."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena las líneas: primero los datos, luego el cálculo y al final el resultado."
+lineas = [
+  "precio = 12000",
+  "total = precio * 3",
+  'print("Total:", total)',
+]
+salida = "Total: 36000"
+explica = "Cada línea usa algo que se creó en la anterior."
+
+[lecciones.reto]
+titulo = "La mochila del grupo"
+enunciado = '''
+Recibes el peso en gramos de la `carpa`, la `comida` y el `agua`, y la cantidad de `personas`. Muestra:
+
+- **Total:** la suma de los tres pesos.
+- **Por persona:** el total repartido en partes iguales, sin decimales.
+- **Va pesada:** si a cada persona le tocan **más de 6000** gramos.
+
+Con 4200, 5800, 6000 y 2 personas, el resultado es:
+
+```salida
+Total: 16000
+Por persona: 8000
+Va pesada: True
+```
+'''
+inicial = '''
+# Recibir
+carpa = int(input())
+comida = int(input())
+agua = int(input())
+personas = int(input())
+
+# Calcular
+
+# Mostrar
+'''
+solucion = '''
+# Recibir
+carpa = int(input())
+comida = int(input())
+agua = int(input())
+personas = int(input())
+
+# Calcular
+total = carpa + comida + agua
+por_persona = total // personas
+va_pesada = por_persona > 6000
+
+# Mostrar
+print("Total:", total)
+print("Por persona:", por_persona)
+print("Va pesada:", va_pesada)
+'''
+pistas = [
+  "Crea tres variables: `total`, `por_persona` y `va_pesada`. Cada una usa la anterior.",
+  "Para repartir sin decimales usa `//`.",
+  "`va_pesada = por_persona > 6000` guarda directamente `True` o `False`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "4200\n5800\n6000\n2"
+salida = "Total: 16000\nPor persona: 8000\nVa pesada: True"
+
+[[lecciones.reto.pruebas]]
+entrada = "4000\n8000\n12000\n4"
+salida = "Total: 24000\nPor persona: 6000\nVa pesada: False"
+
+[[lecciones.reto.pruebas]]
+entrada = "3500\n4100\n5000\n3"
+salida = "Total: 12600\nPor persona: 4200\nVa pesada: False"
+
+[lecciones.extra]
+titulo = "Una etiqueta para la mochila"
+enunciado = '''
+Combina textos y números. Con el `nombre` y el `peso` en gramos, muestra una etiqueta con el peso en kilos y gramos, y una línea de `=` **tan larga como la etiqueta**, arriba y abajo.
+
+Con `Marta` y `7350`, el resultado es:
+
+```salida
+=================
+Marta: 7 kg 350 g
+=================
+```
+'''
+inicial = '''
+nombre = input()
+peso = int(input())
+
+'''
+solucion = '''
+nombre = input()
+peso = int(input())
+
+kilos = peso // 1000
+gramos = peso % 1000
+etiqueta = nombre + ": " + str(kilos) + " kg " + str(gramos) + " g"
+borde = "=" * len(etiqueta)
+
+print(borde)
+print(etiqueta)
+print(borde)
+'''
+pistas = [
+  "Un kilo tiene 1000 gramos. Usa `//` y `%` para separar kilos y gramos.",
+  "Arma la etiqueta completa en una variable, uniendo con `+` y convirtiendo los números con `str(...)`.",
+  "El borde es `\"=\" * len(etiqueta)`.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "Marta\n7350"
+salida = "=================\nMarta: 7 kg 350 g\n================="
+
+[[lecciones.extra.pruebas]]
+entrada = "Teo\n12005"
+salida = "==============\nTeo: 12 kg 5 g\n=============="
+
+[[lecciones.extra.pruebas]]
+entrada = "Luz Elena\n900"
+salida = "=====================\nLuz Elena: 0 kg 900 g\n====================="

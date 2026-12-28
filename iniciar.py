@@ -1,0 +1,101 @@
+"""Abre ClimbCode en el navegador: python iniciar.py
+
+Sirve la carpeta web/ solo para este equipo. Las lecciones se leen de
+contenido/ en cada recarga, así que puedes editarlas sin reiniciar.
+"""
+
+import json
+import sys
+import tomllib
+import urllib.request
+import webbrowser
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from contenido import cargar_curso
+
+# El progreso se guarda por dirección: si cambias el puerto, empezará de cero.
+PUERTO = 8420
+DIRECCION = f"http://127.0.0.1:{PUERTO}/"
+WEB = Path(__file__).parent / "web"
+
+
+class Servidor(ThreadingHTTPServer):
+    # En Windows, reutilizar la dirección dejaría abrir dos copias a la vez.
+    allow_reuse_address = False
+
+
+class Manejador(SimpleHTTPRequestHandler):
+    # Windows a veces asocia .js con otro tipo y el navegador lo rechaza.
+    extensions_map = {
+        **SimpleHTTPRequestHandler.extensions_map,
+        ".js": "text/javascript; charset=utf-8",
+        ".css": "text/css; charset=utf-8",
+        ".html": "text/html; charset=utf-8",
+        ".py": "text/plain; charset=utf-8",
+        ".svg": "image/svg+xml",
+    }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=str(WEB), **kwargs)
+
+    def do_GET(self):
+        if self.path.split("?")[0] == "/curso.json":
+            self.enviar_curso()
+        else:
+            super().do_GET()
+
+    def enviar_curso(self):
+        try:
+            estado, tipo = 200, "application/json"
+            cuerpo = json.dumps(cargar_curso(), ensure_ascii=False)
+        except (OSError, tomllib.TOMLDecodeError, KeyError) as error:
+            estado, tipo = 500, "text/plain"
+            cuerpo = f"{type(error).__name__}: {error}"
+        datos = cuerpo.encode("utf-8")
+        self.send_response(estado)
+        self.send_header("Content-Type", f"{tipo}; charset=utf-8")
+        self.send_header("Content-Length", str(len(datos)))
+        self.end_headers()
+        self.wfile.write(datos)
+
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
+
+    def log_message(self, *args):
+        pass
+
+
+def ya_esta_abierta():
+    try:
+        with urllib.request.urlopen(DIRECCION + "curso.json", timeout=3) as r:
+            return json.load(r).get("app") == "climbcode"
+    except (OSError, ValueError):
+        return False
+
+
+def main():
+    abrir = "--sin-navegador" not in sys.argv
+    try:
+        servidor = Servidor(("127.0.0.1", PUERTO), Manejador)
+    except OSError:
+        if ya_esta_abierta():
+            print(f"ClimbCode ya estaba funcionando en {DIRECCION}")
+            if abrir:
+                webbrowser.open(DIRECCION)
+            return
+        sys.exit(f"Otro programa está usando el puerto {PUERTO}. Ciérralo y vuelve a intentarlo.")
+
+    print(f"ClimbCode está funcionando en {DIRECCION}")
+    print("Deja esta ventana abierta mientras estudias. Para cerrar, pulsa Ctrl + C.")
+    if abrir:
+        webbrowser.open(DIRECCION)
+    try:
+        servidor.serve_forever()
+    except KeyboardInterrupt:
+        print("\nHasta la próxima.")
+
+
+if __name__ == "__main__":
+    main()

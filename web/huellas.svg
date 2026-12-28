@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="16" height="28" viewBox="0 0 16 28">
+  <!-- Dos pasos hacia abajo: la ruta en pantallas pequeñas se recorre en vertical. -->
+  <defs>
+    <path id="suela" d="M-3.4 -1.4C-4.8 -5 -3.8 -10 0.2 -10C3.9 -10 4.6 -5.4 3.1 -1.2C2.6 -0.2 -2.8 -0.2 -3.4 -1.4ZM-2.7 1.8C-2.6 1.1 2.4 1.1 2.6 1.8L2.6 5.4C2.4 8.8 -2.2 8.8 -2.5 5.4Z"/>
+  </defs>
+  <use href="#suela" transform="translate(4.4 7) rotate(180) scale(0.62)"/>
+  <use href="#suela" transform="translate(11.6 21) rotate(180) scale(-0.62 0.62)"/>
+</svg>
