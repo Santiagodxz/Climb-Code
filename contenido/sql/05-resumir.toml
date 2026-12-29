@@ -1,0 +1,870 @@
+id = "sql-resumir"
+titulo = "Resumir"
+resumen = "Cuenta, suma y promedia muchas filas para obtener una sola respuesta."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "sql-count"
+titulo = "Contar filas"
+base = "tienda"
+teoria = '''
+Esta es la libreta de ventas de una tienda de pueblo. `precio` es lo que vale una unidad:
+
+```tablas
+ventas
+```
+
+Las funciones que viste hasta ahora trabajan fila por fila. Hay otras que miran **muchas filas y dan un solo dato**. La primera es `COUNT`, que cuenta:
+
+```sql
+SELECT COUNT(*) AS cuantas
+FROM ventas;
+```
+```tabla
+cuantas
+12
+```
+
+Doce filas entraron y salió una. El asterisco quiere decir «cuenta filas», sin importar lo que tengan.
+
+### Contar solo algunas
+
+`WHERE` se aplica antes, así que cuentas lo que pasa el filtro:
+
+```sql
+SELECT COUNT(*) AS ventas_de_dulces
+FROM ventas
+WHERE tipo = 'dulce';
+```
+```tabla
+ventas_de_dulces
+5
+```
+
+### Contar datos
+
+Con el nombre de una columna, `COUNT` cuenta las filas que **tienen** ese dato. Los `NULL` no cuentan:
+
+```sql
+SELECT COUNT(*) AS todas, COUNT(vendedor) AS con_vendedor
+FROM ventas;
+```
+```tabla
+todas | con_vendedor
+12 | 10
+```
+
+Y con `DISTINCT`, cuenta valores diferentes:
+
+```sql
+SELECT COUNT(DISTINCT producto) AS productos
+FROM ventas;
+```
+```tabla
+productos
+6
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué número muestra?"
+codigo = '''
+SELECT COUNT(*)
+FROM ventas
+WHERE vendedor = 'Teo';
+'''
+respuesta = "3"
+explica = "Teo hizo las ventas 2, 5 y 10."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una tabla tiene 20 personas y 4 no dieron su correo. ¿Qué da `COUNT(correo)`?"
+opciones = ["16", "20", "4", "`NULL`"]
+correcta = 0
+explica = "Con una columna, `COUNT` solo cuenta las filas que tienen ese dato."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué número muestra?"
+codigo = '''
+SELECT COUNT(DISTINCT tipo)
+FROM ventas;
+'''
+respuesta = "3"
+explica = "Hay tres tipos: café, dulce y lácteo."
+
+[lecciones.reto]
+titulo = "Las cifras de los refugios"
+base = "refugios"
+enunciado = '''
+Resume la tabla `refugios` en **una sola fila** con tres columnas:
+
+- `refugios`: cuántos hay;
+- `con_telefono`: cuántos tienen teléfono;
+- `cerros`: en cuántos cerros **distintos** están.
+'''
+inicial = '''
+SELECT COUNT(*) AS refugios
+FROM refugios;
+'''
+solucion = '''
+SELECT COUNT(*) AS refugios,
+  COUNT(telefono) AS con_telefono,
+  COUNT(DISTINCT cerro) AS cerros
+FROM refugios;
+'''
+pistas = [
+  "Puedes poner varios `COUNT` en el mismo `SELECT`, separados por comas.",
+  "`COUNT(telefono)` se salta los `NULL`. Para los cerros sin repetir: `COUNT(DISTINCT cerro)`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO refugios VALUES (9, 'La Totuma', 'Loma Verde', 4, 30000, NULL), (10, 'Casa Luna', 'Mirador del Río', 4, 30000, '555-0100');"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "sql-sum-avg"
+titulo = "Sumar y promediar"
+base = "tienda"
+teoria = '''
+Además de `COUNT` hay cuatro que usarás todo el tiempo:
+
+- `SUM` suma.
+- `AVG` promedia (viene de *average*).
+- `MIN` da el menor.
+- `MAX` da el mayor.
+
+```sql
+SELECT SUM(cantidad) AS unidades,
+  AVG(cantidad) AS promedio,
+  MIN(precio) AS mas_barato,
+  MAX(precio) AS mas_caro
+FROM ventas;
+```
+```tabla
+unidades | promedio | mas_barato | mas_caro
+45 | 3.75 | 4300 | 22000
+```
+
+### Con una cuenta adentro
+
+¿Cuánto dinero entró? Lo de cada venta es `cantidad * precio`. Primero se calcula en cada fila y después se suma todo:
+
+```sql
+SELECT SUM(cantidad * precio) AS total
+FROM ventas
+WHERE tipo = 'café';
+```
+```tabla
+total
+371000
+```
+
+### Redondear el promedio
+
+```sql
+SELECT ROUND(AVG(cantidad), 1) AS promedio
+FROM ventas;
+```
+```tabla
+promedio
+3.8
+```
+
+### Con textos y fechas
+
+`MIN` y `MAX` también sirven con textos y fechas: el primero y el último en orden.
+
+```sql
+SELECT MIN(fecha) AS primera, MAX(fecha) AS ultima
+FROM ventas;
+```
+```tabla
+primera | ultima
+2026-01-08 | 2026-03-27
+```
+
+### Los NULL no participan
+
+Todas estas funciones se saltan los `NULL`. En un promedio eso importa: se divide entre las filas que **sí** tienen el dato, no entre todas.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué número muestra?"
+codigo = '''
+SELECT SUM(cantidad)
+FROM ventas
+WHERE producto = 'Panela';
+'''
+respuesta = "15"
+explica = "Se vendieron 5 y 10."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Tres notas: 4, 2 y `NULL`. ¿Qué da `AVG(nota)`?"
+opciones = ["3", "2", "`NULL`", "6"]
+correcta = 0
+explica = "El `NULL` no participa: (4 + 2) entre 2. Si quisieras contarlo como cero, usarías `COALESCE(nota, 0)`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál da el dinero que entró en total?"
+tablas = ["ventas"]
+opciones = ["`SELECT SUM(cantidad * precio) FROM ventas`", "`SELECT SUM(cantidad) * SUM(precio) FROM ventas`", "`SELECT SUM(precio) FROM ventas`", "`SELECT cantidad * precio FROM ventas`"]
+correcta = 0
+explica = "Primero se multiplica en cada fila y luego se suma. Multiplicar las dos sumas mezcla las cantidades de unas ventas con los precios de otras."
+
+[lecciones.reto]
+titulo = "El informe de Luz"
+enunciado = '''
+Luz quiere saber cómo le fue. Con las ventas donde ella es la **vendedora**, muestra una fila con:
+
+- `ventas`: cuántas hizo;
+- `total`: el dinero que entró;
+- `promedio`: el dinero promedio por venta, **redondeado** sin decimales;
+- `mejor`: el dinero de su venta más grande.
+
+```tabla
+ventas | total | promedio | mejor
+5 | 260000 | 52000.0 | 100000
+```
+'''
+inicial = '''
+SELECT COUNT(*) AS ventas
+FROM ventas;
+'''
+solucion = '''
+SELECT COUNT(*) AS ventas,
+  SUM(cantidad * precio) AS total,
+  ROUND(AVG(cantidad * precio)) AS promedio,
+  MAX(cantidad * precio) AS mejor
+FROM ventas
+WHERE vendedor = 'Luz';
+'''
+pistas = [
+  "El dinero de una venta es `cantidad * precio`. Esa cuenta va dentro de `SUM`, de `AVG` y de `MAX`.",
+  "El promedio redondeado es `ROUND(AVG(cantidad * precio))`.",
+  "No olvides el filtro: `WHERE vendedor = 'Luz'`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "UPDATE ventas SET vendedor = 'Luz' WHERE id IN (10, 11);"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "sql-group-by"
+titulo = "Un resumen por grupo"
+base = "tienda"
+teoria = '''
+¿Cuántas ventas hay **de cada tipo**? Podrías hacer una consulta por tipo. `GROUP BY` lo hace de una vez:
+
+```sql
+SELECT tipo, COUNT(*) AS ventas
+FROM ventas
+GROUP BY tipo;
+```
+```tabla
+tipo | ventas
+café | 5
+dulce | 5
+lácteo | 2
+```
+
+Imagina que repartes las filas en montones, uno por cada tipo. Después, cada función resume **su montón**. El resultado tiene una fila por montón.
+
+### Varios cálculos
+
+```sql
+SELECT vendedor,
+  COUNT(*) AS ventas,
+  SUM(cantidad * precio) AS total
+FROM ventas
+GROUP BY vendedor
+ORDER BY total DESC;
+```
+```tabla
+vendedor | ventas | total
+Luz | 5 | 260000
+Teo | 3 | 142500
+Iván | 2 | 115000
+NULL | 2 | 72000
+```
+
+Los `NULL` forman su propio montón: son las ventas que nadie anotó.
+
+### Qué puede ir en SELECT
+
+Solo dos cosas: las columnas de `GROUP BY` y los cálculos. Mira lo que pasa si pones otra:
+
+```sql aviso
+SELECT tipo, producto, COUNT(*) AS ventas
+FROM ventas
+GROUP BY tipo;
+```
+```tabla
+tipo | producto | ventas
+café | Café molido | 5
+dulce | Panela | 5
+lácteo | Queso | 2
+```
+
+En el montón de los dulces hay panela, miel y arequipe. ¿Cuál mostrar? SQLite pone uno cualquiera, y el resultado engaña. Otras bases de datos ni siquiera lo aceptan.
+
+### El orden
+
+`GROUP BY` va después de `WHERE` y antes de `ORDER BY`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+mide = "filas"
+enunciado = "¿Cuántas filas muestra?"
+codigo = '''
+SELECT producto, SUM(cantidad)
+FROM ventas
+GROUP BY producto;
+'''
+respuesta = "6"
+explica = "Una por cada producto distinto: arequipe, café en grano, café molido, miel, panela y queso."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena la consulta: unidades vendidas de cada dulce, de más a menos."
+lineas = ["SELECT producto, SUM(cantidad) AS unidades", "FROM ventas", "WHERE tipo = 'dulce'", "GROUP BY producto", "ORDER BY unidades DESC;"]
+explica = "Primero se filtra, luego se agrupa y al final se ordena."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres el total de **cada vendedor**. ¿Qué va en `GROUP BY`?"
+opciones = ["`vendedor`", "`SUM(cantidad)`", "`total`", "`id`"]
+correcta = 0
+explica = "Va la columna que forma los montones. Con «de cada» o «por», lo que sigue suele ir en `GROUP BY`."
+
+[lecciones.reto]
+titulo = "Lo que más se vende"
+enunciado = '''
+Para cada **producto**, muestra:
+
+- `producto`;
+- `unidades`: cuántas se vendieron en total;
+- `dinero`: cuánto entró por ese producto.
+
+Ordena del que más dinero dejó al que menos.
+
+```tabla
+producto | unidades | dinero
+Café molido | 13 | 231000
+Café en grano | 7 | 140000
+Miel | 3 | 66000
+Panela | 15 | 65500
+Queso | 4 | 60000
+Arequipe | 3 | 27000
+```
+'''
+inicial = '''
+SELECT producto, cantidad
+FROM ventas;
+'''
+solucion = '''
+SELECT producto,
+  SUM(cantidad) AS unidades,
+  SUM(cantidad * precio) AS dinero
+FROM ventas
+GROUP BY producto
+ORDER BY dinero DESC;
+'''
+pistas = [
+  "«Para cada producto» es `GROUP BY producto`.",
+  "Las unidades son `SUM(cantidad)` y el dinero, `SUM(cantidad * precio)`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO ventas VALUES (13, '2026-04-01', 'Queso', 'lácteo', 12, 15500, 'Teo'), (14, '2026-04-02', 'Ruana', 'tejido', 1, 90000, 'Luz');"
+
+[lecciones.extra]
+titulo = "Cerros por municipio"
+base = "cerros"
+enunciado = '''
+De la tabla `cerros`, muestra para cada municipio:
+
+- `municipio`;
+- `mas_alto`: la altura de su cerro más alto;
+- `desnivel`: la diferencia entre el más alto y el más bajo;
+- `horas`: el promedio de horas, con **un** decimal.
+
+Ordena del mayor al menor `desnivel`.
+
+```tabla
+municipio | mas_alto | desnivel | horas
+Valleseco | 3420 | 530 | 6.3
+El Retoño | 3105 | 495 | 5.0
+La Arada | 4350 | 370 | 10.0
+San Lino | 1950 | 230 | 1.8
+```
+'''
+inicial = '''
+-- Escribe aquí tu consulta
+'''
+solucion = '''
+SELECT municipio,
+  MAX(altura) AS mas_alto,
+  MAX(altura) - MIN(altura) AS desnivel,
+  ROUND(AVG(horas), 1) AS horas
+FROM cerros
+GROUP BY municipio
+ORDER BY desnivel DESC;
+'''
+pistas = ["Los cálculos se pueden restar entre sí: `MAX(altura) - MIN(altura)`.", "El promedio va dentro de `ROUND(..., 1)`."]
+
+[[lecciones.extra.pruebas]]
+
+[[lecciones.extra.pruebas]]
+antes = "INSERT INTO cerros VALUES (9, 'Alto Bonito', 4000, 'San Lino', 'fácil', 2);"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "sql-grupos-calculados"
+titulo = "Agrupar por varias cosas"
+base = "tienda"
+teoria = '''
+### Dos columnas
+
+Con dos columnas hay un montón por cada **combinación**:
+
+```sql
+SELECT vendedor, tipo, SUM(cantidad) AS unidades
+FROM ventas
+WHERE vendedor IS NOT NULL
+GROUP BY vendedor, tipo
+ORDER BY vendedor, tipo;
+```
+```tabla
+vendedor | tipo | unidades
+Iván | café | 4
+Iván | dulce | 10
+Luz | café | 10
+Luz | dulce | 3
+Teo | café | 6
+Teo | dulce | 5
+Teo | lácteo | 1
+```
+
+Solo aparecen las combinaciones que existen: Luz no vendió lácteos, así que esa fila no está.
+
+### Por mes
+
+Los montones también pueden salir de un cálculo. Con el mes de la fecha obtienes un informe mensual:
+
+```sql
+SELECT strftime('%Y-%m', fecha) AS mes,
+  COUNT(*) AS ventas,
+  SUM(cantidad * precio) AS total
+FROM ventas
+GROUP BY mes
+ORDER BY mes;
+```
+```tabla
+mes | ventas | total
+2026-01 | 4 | 192500
+2026-02 | 4 | 125000
+2026-03 | 4 | 272000
+```
+
+En `GROUP BY` puedes usar el alias, `mes`, en vez de repetir el cálculo.
+
+### Por rangos
+
+`CASE` arma los grupos que tú quieras:
+
+```sql
+SELECT
+  CASE WHEN cantidad >= 5 THEN 'grandes' ELSE 'pequeñas' END AS compras,
+  COUNT(*) AS cuantas
+FROM ventas
+GROUP BY compras;
+```
+```tabla
+compras | cuantas
+grandes | 4
+pequeñas | 8
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué hace `GROUP BY ciudad, anio`?"
+opciones = ["Un grupo por cada pareja de ciudad y año que exista", "Un grupo por ciudad y otros por año, aparte", "Un solo grupo, ordenado por ciudad y año", "Agrupa por ciudad y filtra por año"]
+correcta = 0
+explica = "Dos filas van al mismo montón solo si coinciden en las dos columnas."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+mide = "filas"
+enunciado = "¿Cuántas filas muestra?"
+codigo = '''
+SELECT strftime('%m', fecha) AS mes, COUNT(*)
+FROM ventas
+GROUP BY mes;
+'''
+respuesta = "3"
+explica = "Hay ventas en enero, febrero y marzo: tres montones."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué no aparece una fila «Luz, lácteo» con cero unidades?"
+codigo = '''
+SELECT vendedor, tipo, SUM(cantidad)
+FROM ventas
+GROUP BY vendedor, tipo;
+'''
+opciones = ["Porque no hay ninguna fila con esa combinación", "Porque `SUM` esconde los ceros", "Porque falta `ORDER BY`", "Porque Luz es `NULL`"]
+correcta = 0
+explica = "Los montones salen de las filas que hay. Sin filas, no hay montón."
+
+[lecciones.reto]
+titulo = "Quincenas"
+enunciado = '''
+La tienda paga cada quincena. Muestra:
+
+- `mes`: con la forma `2026-01`;
+- `quincena`: `1` si el día es del 1 al 15, y `2` si es después;
+- `total`: el dinero que entró.
+
+Ordena por mes y por quincena.
+
+```tabla
+mes | quincena | total
+2026-01 | 1 | 120500
+2026-01 | 2 | 72000
+2026-02 | 1 | 98000
+2026-02 | 2 | 27000
+2026-03 | 1 | 127000
+2026-03 | 2 | 145000
+```
+'''
+inicial = '''
+SELECT strftime('%Y-%m', fecha) AS mes,
+  SUM(cantidad * precio) AS total
+FROM ventas
+GROUP BY mes
+ORDER BY mes;
+'''
+solucion = '''
+SELECT strftime('%Y-%m', fecha) AS mes,
+  CASE WHEN strftime('%d', fecha) <= '15' THEN 1 ELSE 2 END AS quincena,
+  SUM(cantidad * precio) AS total
+FROM ventas
+GROUP BY mes, quincena
+ORDER BY mes, quincena;
+'''
+pistas = [
+  "La quincena sale de un `CASE` con el día: `strftime('%d', fecha) <= '15'`.",
+  "Agrega `quincena` en `GROUP BY` y también en `ORDER BY`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "UPDATE ventas SET fecha = '2026-01-16' WHERE id = 3; INSERT INTO ventas VALUES (13, '2026-04-30', 'Queso', 'lácteo', 1, 15500, 'Teo');"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "sql-having"
+titulo = "Filtrar grupos"
+base = "tienda"
+teoria = '''
+¿Qué productos vendieron más de 5 unidades en total? Uno intentaría esto:
+
+```sql error
+SELECT producto, SUM(cantidad) AS unidades
+FROM ventas
+WHERE SUM(cantidad) > 5
+GROUP BY producto;
+```
+```error
+Cálculo fuera de lugar, línea 3: misuse of aggregate: SUM()
+```
+
+No se puede: `WHERE` revisa las filas **antes** de hacer los montones, y en ese momento todavía no hay sumas. Para filtrar los montones está `HAVING`:
+
+```sql
+SELECT producto, SUM(cantidad) AS unidades
+FROM ventas
+GROUP BY producto
+HAVING SUM(cantidad) > 5;
+```
+```tabla
+producto | unidades
+Café en grano | 7
+Café molido | 13
+Panela | 15
+```
+
+En SQLite también puedes usar el alias: `HAVING unidades > 5`.
+
+### Los dos juntos
+
+- `WHERE` decide qué **filas** entran en los montones.
+- `HAVING` decide qué **montones** se muestran.
+
+```sql
+SELECT vendedor, COUNT(*) AS ventas
+FROM ventas
+WHERE vendedor IS NOT NULL
+GROUP BY vendedor
+HAVING COUNT(*) >= 3
+ORDER BY ventas DESC;
+```
+```tabla
+vendedor | ventas
+Luz | 5
+Teo | 3
+```
+
+### El recorrido completo
+
+Una consulta se **escribe** en un orden, pero SQLite la **resuelve** en otro:
+
+1. `FROM`: toma la tabla.
+2. `WHERE`: quita filas.
+3. `GROUP BY`: arma los montones.
+4. `HAVING`: quita montones.
+5. `SELECT`: calcula las columnas.
+6. `ORDER BY`: ordena.
+7. `LIMIT`: corta.
+
+Esto explica casi todas las dudas sobre qué se puede usar en cada parte.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres los clientes con más de 10 pedidos. ¿Dónde va `COUNT(*) > 10`?"
+opciones = ["En `HAVING`", "En `WHERE`", "En `GROUP BY`", "En `ORDER BY`"]
+correcta = 0
+explica = "Es una condición sobre el montón de cada cliente, no sobre un pedido suelto."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena la consulta: tipos con más de tres ventas."
+lineas = ["SELECT tipo, COUNT(*) AS ventas", "FROM ventas", "GROUP BY tipo", "HAVING COUNT(*) > 3", "ORDER BY ventas;"]
+explica = "`HAVING` va pegado a `GROUP BY`, y `ORDER BY` siempre después."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres sumar las ventas de cada producto, **solo las de febrero**. ¿Dónde va la condición de la fecha?"
+opciones = ["En `WHERE`", "En `HAVING`", "En `SELECT`", "Da igual"]
+correcta = 0
+explica = "Se refiere a cada venta, y hay que quitarlas antes de sumar. Eso es `WHERE`."
+
+[lecciones.reto]
+titulo = "Los productos fuertes"
+enunciado = '''
+Sin contar las ventas de **menos de 2 unidades**, muestra los productos que dejaron **más de 50000** en total:
+
+- `producto`;
+- `total`: el dinero que entró.
+
+Ordena por `total`, de mayor a menor.
+
+```tabla
+producto | total
+Café molido | 231000
+Café en grano | 140000
+Panela | 65500
+```
+'''
+inicial = '''
+SELECT producto, SUM(cantidad * precio) AS total
+FROM ventas
+GROUP BY producto;
+'''
+solucion = '''
+SELECT producto, SUM(cantidad * precio) AS total
+FROM ventas
+WHERE cantidad >= 2
+GROUP BY producto
+HAVING SUM(cantidad * precio) > 50000
+ORDER BY total DESC;
+'''
+pistas = [
+  "Hay dos filtros. El de las unidades habla de cada venta; el del total, de cada producto.",
+  "`WHERE cantidad >= 2` va antes de `GROUP BY`. El otro es `HAVING`, y va después.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO ventas VALUES (13, '2026-04-01', 'Ruana', 'tejido', 1, 90000, 'Luz'), (14, '2026-04-01', 'Queso', 'lácteo', 2, 15000, 'Luz');"
+
+[lecciones.extra]
+titulo = "Meses flojos"
+enunciado = '''
+Muestra los meses en los que entraron **menos de 200000**, con:
+
+- `mes`: con la forma `2026-01`;
+- `total`;
+- `productos`: cuántos productos **distintos** se vendieron.
+
+```tabla
+mes | total | productos
+2026-01 | 192500 | 3
+2026-02 | 125000 | 4
+```
+'''
+inicial = '''
+-- Escribe aquí tu consulta
+'''
+solucion = '''
+SELECT strftime('%Y-%m', fecha) AS mes,
+  SUM(cantidad * precio) AS total,
+  COUNT(DISTINCT producto) AS productos
+FROM ventas
+GROUP BY mes
+HAVING SUM(cantidad * precio) < 200000
+ORDER BY mes;
+'''
+pistas = ["El mes es `strftime('%Y-%m', fecha)`.", "El límite se revisa en `HAVING`, con la misma suma."]
+
+[[lecciones.extra.pruebas]]
+
+[[lecciones.extra.pruebas]]
+antes = "INSERT INTO ventas VALUES (13, '2026-04-01', 'Ruana', 'tejido', 1, 90000, 'Luz'), (14, '2026-02-01', 'Queso', 'lácteo', 8, 15000, 'Luz');"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "sql-contar-con-condicion"
+titulo = "Contar con condiciones"
+base = "tienda"
+teoria = '''
+A veces quieres **varias cuentas distintas en la misma fila**: cuántas ventas hizo cada quien, y cuántas de esas fueron de café. Un `WHERE` no sirve, porque quitaría las otras ventas para todas las cuentas.
+
+El truco es poner un `CASE` dentro de `SUM`: vale 1 si la fila cuenta, y 0 si no.
+
+```sql
+SELECT vendedor,
+  COUNT(*) AS ventas,
+  SUM(CASE WHEN tipo = 'café' THEN 1 ELSE 0 END) AS de_cafe
+FROM ventas
+WHERE vendedor IS NOT NULL
+GROUP BY vendedor;
+```
+```tabla
+vendedor | ventas | de_cafe
+Iván | 2 | 1
+Luz | 5 | 3
+Teo | 3 | 1
+```
+
+Sumar unos es contar.
+
+### Sumar solo una parte
+
+En vez de 1, pon el dato que quieres sumar:
+
+```sql
+SELECT strftime('%m', fecha) AS mes,
+  SUM(CASE WHEN tipo = 'café' THEN cantidad * precio ELSE 0 END) AS cafe,
+  SUM(CASE WHEN tipo <> 'café' THEN cantidad * precio ELSE 0 END) AS lo_demas
+FROM ventas
+GROUP BY mes;
+```
+```tabla
+mes | cafe | lo_demas
+01 | 126000 | 66500
+02 | 40000 | 85000
+03 | 205000 | 67000
+```
+
+Así se arma una tabla con los meses hacia abajo y los tipos hacia el lado.
+
+### Porcentajes
+
+Una parte dividida entre el total. El `100.0` evita que se pierdan los decimales:
+
+```sql
+SELECT
+  ROUND(100.0 * SUM(CASE WHEN tipo = 'dulce' THEN 1 ELSE 0 END) / COUNT(*), 1) AS porcentaje_de_dulces
+FROM ventas;
+```
+```tabla
+porcentaje_de_dulces
+41.7
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué número muestra?"
+codigo = '''
+SELECT SUM(CASE WHEN cantidad > 4 THEN 1 ELSE 0 END)
+FROM ventas;
+'''
+respuesta = "4"
+explica = "Cuenta las ventas de más de 4 unidades: las de 5, 10, 6 y 5."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué se escribe `100.0` y no `100` al calcular un porcentaje?"
+opciones = ["Para que la división conserve los decimales", "Para que salga el signo `%`", "Porque `SUM` solo acepta decimales", "Porque 100 es una palabra de SQL"]
+correcta = 0
+explica = "Entre enteros, SQLite bota los decimales. Con `100.0`, la cuenta se hace con decimales."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuándo conviene `SUM(CASE ...)` en vez de `WHERE`?"
+opciones = ["Cuando cada columna del resumen necesita su propia condición", "Siempre: es más rápido", "Cuando hay `NULL`", "Cuando no hay `GROUP BY`"]
+correcta = 0
+explica = "`WHERE` quita filas para todas las cuentas. El `CASE` decide en cada una."
+
+[lecciones.reto]
+titulo = "Dos vendedores, mes a mes"
+enunciado = '''
+Compara a Luz y a Teo. Para cada mes muestra:
+
+- `mes`: con la forma `2026-01`;
+- `luz`: el dinero de las ventas de Luz;
+- `teo`: el dinero de las ventas de Teo;
+- `total`: el dinero de **todas** las ventas del mes, también las de los demás.
+
+Ordena por mes.
+
+```tabla
+mes | luz | teo | total
+2026-01 | 98000 | 22500 | 192500
+2026-02 | 40000 | 15000 | 125000
+2026-03 | 122000 | 105000 | 272000
+```
+'''
+inicial = '''
+SELECT strftime('%Y-%m', fecha) AS mes,
+  SUM(cantidad * precio) AS total
+FROM ventas
+GROUP BY mes
+ORDER BY mes;
+'''
+solucion = '''
+SELECT strftime('%Y-%m', fecha) AS mes,
+  SUM(CASE WHEN vendedor = 'Luz' THEN cantidad * precio ELSE 0 END) AS luz,
+  SUM(CASE WHEN vendedor = 'Teo' THEN cantidad * precio ELSE 0 END) AS teo,
+  SUM(cantidad * precio) AS total
+FROM ventas
+GROUP BY mes
+ORDER BY mes;
+'''
+pistas = [
+  "La columna de Luz es un `SUM` con un `CASE` adentro: si el vendedor es Luz, suma `cantidad * precio`; si no, 0.",
+  "La de Teo es igual, cambiando el nombre. `total` ya está: solo hay que dejarla de última.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO ventas VALUES (13, '2026-04-01', 'Ruana', 'tejido', 1, 90000, 'Iván'), (14, '2026-02-01', 'Queso', 'lácteo', 8, 15000, 'Teo');"

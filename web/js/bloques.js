@@ -1,6 +1,6 @@
-// Lee el texto de una lección, sin dibujarlo: lo usan la página y verificar.js.
+// Lee el texto de una lección, sin dibujarlo: lo usan la página y los revisores.
 
-const EJECUTABLES = ['python', 'javascript'];
+const EJECUTABLES = ['python', 'javascript', 'sql'];
 const DE_PAGINA = { html: 'html', css: 'css', javascript: 'js' };
 
 const sinUltimoSalto = (texto) => texto.replace(/\n$/, '');
@@ -9,12 +9,14 @@ const sinUltimoSalto = (texto) => texto.replace(/\n$/, '');
  * Separa el texto en bloques, según su `tipo`:
  * - texto: párrafos, títulos y listas.
  * - programa: un ejemplo con lo que recibe y muestra (null si no se dice), los
- *   archivos que encuentra y los que deja. `marca` es lo escrito junto al lenguaje.
+ *   archivos que encuentra y los que deja. En SQL muestra tablas, una por cada
+ *   consulta. `marca` es lo escrito junto al lenguaje.
  * - pagina: bloques html, css y javascript seguidos de uno `pagina`. Trae todas
  *   sus partes, cuáles se muestran y los pasos que la comprueban. El HTML y el
  *   CSS que falten son los de la página anterior.
  * - codigo: HTML o CSS suelto, que solo se lee.
- * - archivo, queda, salida y error: tal como están escritos.
+ * - tablas: los nombres de las que se dibujan, uno por línea.
+ * - archivo, queda, salida, tabla y error: tal como están escritos.
  */
 export function leerBloques(texto) {
   const partes = texto.trim().split(/^```(\w+)(?: ([\w.-]+))?\n([\s\S]*?)^```$/m);
@@ -42,7 +44,9 @@ export function leerBloques(texto) {
       const muestra = siguiente('salida');
       const quedan = {};
       for (let q; (q = siguiente('queda')) !== null;) quedan[partes[i + 2]] = q;
-      bloques.push({ tipo: 'programa', codigo, lenguaje, marca, entrada, muestra, quedan, archivos: { ...archivos } });
+      const tablas = [];
+      for (let t; (t = siguiente('tabla')) !== null;) tablas.push(t);
+      bloques.push({ tipo: 'programa', codigo, lenguaje, marca, entrada, muestra, quedan, tablas, archivos: { ...archivos } });
     } else if (lenguaje in DE_PAGINA) bloques.push({ tipo: 'codigo', codigo, lenguaje });
     else {
       if (lenguaje === 'archivo') archivos[marca] = contenido;

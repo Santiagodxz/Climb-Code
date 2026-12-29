@@ -13,8 +13,19 @@ export async function cargarCursos() {
     capitulo.parte = parte;
     return capitulo.lecciones.map((leccion, i) => Object.assign(leccion, { curso, capitulo, numero: i + 1, dePaginas: typeof leccion.reto.inicial === 'object' }));
   })));
-  for (const l of lecciones) for (const p of l.preguntas) p.curso = l.curso;
+  for (const l of lecciones) {
+    for (const p of l.preguntas) p.curso = l.curso;
+    if (l.curso.bases) ponerBases(l);
+  }
   preguntas = new Map(lecciones.flatMap((l) => l.preguntas.map((p, i) => [`${l.id}:${i}`, p])));
+}
+
+/** En SQL, cada lección dice con qué base de datos trabaja. Una pregunta o un reto pueden usar otra. */
+function ponerBases(leccion) {
+  const buscarBase = (nombre) => leccion.curso.bases[nombre] ?? { sql: '', tablas: {} };
+  const partes = [leccion.reto, leccion.extra, ...leccion.preguntas].filter(Boolean);
+  for (const parte of partes) parte.base = buscarBase(parte.base ?? leccion.base);
+  leccion.base = buscarBase(leccion.base);
 }
 
 /** El curso que se está viendo. Su id también es el nombre del lenguaje. */

@@ -1,6 +1,7 @@
 // Ejecuta y califica los programas de JavaScript. Corre siempre en un hilo
-// aparte: en las lecciones (trabajador.js) y al revisarlas (verificar.js).
+// aparte: en las lecciones (trabajador.js) y al revisarlas (revisores/javascript.js).
 import { parse } from 'https://cdn.jsdelivr.net/npm/acorn@8.15.0/dist/acorn.mjs';
+import { cumple } from '../comun.js';
 import { linea } from './consola.js';
 import { BucleSinFin, SalidaExcesiva, SinDatos, describirError, describirSintaxis, descuido } from './errores.js';
 
@@ -212,14 +213,6 @@ export function ayudantes({ codigo, nodos, comentarios }, valor) {
     metodo: (nombre) => llamados.filter((c) => c.type === 'MemberExpression' && c.property.name === nombre).length,
     igual: (a, b) => JSON.stringify(a) === JSON.stringify(b),
   };
-}
-
-export function cumple(revision, nombres) {
-  try {
-    return Boolean(new Function(...Object.keys(nombres), `return (${revision.codigo});`)(...Object.values(nombres)));
-  } catch {
-    return false;
-  }
 }
 
 /** Compara el programa con cada prueba. Devuelve el mismo informe que el de Python. */

@@ -1,0 +1,653 @@
+id = "sql-cambiar"
+titulo = "Cambiar los datos"
+resumen = "Agrega, corrige y borra filas sin llevarte por delante lo que no debes."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "sql-insert"
+titulo = "Agregar filas"
+base = "huerta"
+teoria = '''
+Hasta aquí solo has mirado datos. Ahora vas a cambiarlos. Esta es la huerta de una familia:
+
+```tablas
+cultivos
+```
+
+`INSERT INTO` agrega una fila:
+
+```sql
+INSERT INTO cultivos (nombre, lote, plantas, sembrado)
+VALUES ('Tomate', 'C', 30, '2026-04-02');
+
+SELECT * FROM cultivos;
+```
+```tabla
+id | nombre | lote | plantas | sembrado
+1 | Papa criolla | A | 120 | 2026-02-10
+2 | Cebolla larga | A | 80 | 2026-02-18
+3 | Zanahoria | B | 200 | 2026-03-01
+4 | Lechuga | C | 45 | 2026-03-20
+5 | Arveja | B | 60 | NULL
+6 | Tomate | C | 30 | 2026-04-02
+```
+
+- Primero, la tabla y **qué columnas** vas a llenar.
+- Después, `VALUES` con los datos **en el mismo orden**.
+
+`INSERT` no muestra nada. Por eso, en los ejemplos, después va un `SELECT` para ver cómo quedó.
+
+### El id se pone solo
+
+No escribimos el `id` y quedó en 6. Si la columna es la clave primaria y es un número entero, SQLite usa el siguiente disponible. Lo mejor es dejárselo a él.
+
+### Lo que no dices queda en NULL
+
+```sql
+INSERT INTO cultivos (nombre, plantas)
+VALUES ('Cilantro', 100);
+
+SELECT * FROM cultivos WHERE nombre = 'Cilantro';
+```
+```tabla
+id | nombre | lote | plantas | sembrado
+6 | Cilantro | NULL | 100 | NULL
+```
+
+### Aquí puedes ensayar tranquilo
+
+En estas lecciones, cada vez que ejecutas tu código las tablas vuelven a empezar como al principio. En una base de datos de verdad **no es así**: lo que cambias, cambiado queda.
+'''
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena la instrucción que agrega un cultivo de fresas."
+lineas = ["INSERT INTO cultivos", "(nombre, plantas)", "VALUES", "('Fresa', 40);"]
+explica = "La tabla, las columnas, la palabra `VALUES` y los datos en el mismo orden que las columnas."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué queda en `lote` después de esto?"
+codigo = '''
+INSERT INTO cultivos (nombre, plantas)
+VALUES ('Fresa', 40);
+'''
+tablas = []
+opciones = ["`NULL`", "Un texto vacío", "`'A'`, el primer lote", "Nada: la instrucción da error"]
+correcta = 0
+explica = "Las columnas que no nombras quedan sin dato."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué número muestra?"
+codigo = '''
+INSERT INTO cultivos (nombre) VALUES ('Fresa');
+SELECT id FROM cultivos WHERE nombre = 'Fresa';
+'''
+respuesta = "6"
+explica = "El `id` más alto era 5, así que SQLite le pone el 6."
+
+[lecciones.reto]
+titulo = "Una siembra nueva"
+enunciado = '''
+Hoy sembraron **60 plantas** de **Remolacha** en el lote **B**. La fecha es el **15 de mayo de 2026**.
+
+Agrega la fila a la tabla `cultivos`, sin escribir el `id`.
+'''
+inicial = '''
+-- Agrega aquí la fila
+
+SELECT * FROM cultivos;
+'''
+solucion = '''
+INSERT INTO cultivos (nombre, lote, plantas, sembrado)
+VALUES ('Remolacha', 'B', 60, '2026-05-15');
+'''
+pistas = [
+  "Empieza con `INSERT INTO cultivos (nombre, lote, plantas, sembrado)`.",
+  "En `VALUES`, los textos y la fecha van entre comillas simples; el número, sin comillas.",
+  "La fecha se escribe año, mes y día: `'2026-05-15'`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "DELETE FROM cultivos WHERE id IN (4, 5);"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "sql-insert-varias"
+titulo = "Agregar muchas de una vez"
+base = "huerta"
+teoria = '''
+`VALUES` acepta varias filas, separadas por comas:
+
+```sql
+INSERT INTO cultivos (nombre, lote, plantas)
+VALUES
+  ('Ajo', 'D', 150),
+  ('Perejil', 'D', 90),
+  ('Acelga', 'D', 35);
+
+SELECT id, nombre, lote, plantas FROM cultivos WHERE lote = 'D';
+```
+```tabla
+id | nombre | lote | plantas
+6 | Ajo | D | 150
+7 | Perejil | D | 90
+8 | Acelga | D | 35
+```
+
+Es más rápido que escribir tres `INSERT`, y se cumple todo o nada: si una fila tiene un error, no entra ninguna.
+
+### Copiar desde una consulta
+
+En lugar de `VALUES` puede ir un `SELECT`. Lo que muestre se agrega a la tabla:
+
+```sql
+INSERT INTO cultivos (nombre, lote, plantas)
+SELECT nombre, 'E', plantas / 2
+FROM cultivos
+WHERE lote = 'A';
+
+SELECT id, nombre, lote, plantas FROM cultivos;
+```
+```tabla
+id | nombre | lote | plantas
+1 | Papa criolla | A | 120
+2 | Cebolla larga | A | 80
+3 | Zanahoria | B | 200
+4 | Lechuga | C | 45
+5 | Arveja | B | 60
+6 | Papa criolla | E | 60
+7 | Cebolla larga | E | 40
+```
+
+Los cultivos del lote A se repitieron en el E, con la mitad de las plantas. Las columnas del `SELECT` se corresponden con las del `INSERT` **por su orden**, no por su nombre.
+
+### Los datos deben cuadrar
+
+```sql error
+INSERT INTO cultivos (nombre, lote, plantas)
+VALUES ('Ajo', 'D');
+```
+```error
+No cuadran los datos, línea 1: 2 values for 3 columns
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué número muestra?"
+codigo = '''
+INSERT INTO cultivos (nombre, lote)
+VALUES ('Ajo', 'D'), ('Apio', 'D');
+SELECT COUNT(*) FROM cultivos;
+'''
+respuesta = "7"
+explica = "Había 5 y se agregaron 2."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En `INSERT INTO a (x, y) SELECT p, q FROM b`, ¿a dónde va `q`?"
+opciones = ["A la columna `y`", "A la columna `q` de `a`", "A la columna `x`", "A una columna nueva"]
+correcta = 0
+explica = "Se emparejan por orden: `p` con `x` y `q` con `y`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un `INSERT` con tres filas falla por un dato malo en la tercera. ¿Cuántas quedaron?"
+opciones = ["Ninguna", "Dos", "Tres, con un `NULL`", "Una"]
+correcta = 0
+explica = "Cada instrucción se cumple completa o no se cumple."
+
+[lecciones.reto]
+titulo = "La próxima temporada"
+enunciado = '''
+La familia prepara el lote **F**. Haz dos cosas en `cultivos`:
+
+1. Agrega **con un solo `INSERT`** estas dos filas, sin fecha de siembra: `Rábano`, 75 plantas, y `Espinaca`, 50 plantas. Las dos en el lote `F`.
+2. Copia al lote `F` los cultivos de los lotes **B** y **C** que tengan **menos de 100 plantas**, con el mismo nombre y el mismo número de plantas, también sin fecha.
+'''
+inicial = '''
+-- 1. Dos filas nuevas
+
+-- 2. Copia de los lotes B y C
+
+SELECT * FROM cultivos;
+'''
+solucion = '''
+-- 1. Dos filas nuevas
+INSERT INTO cultivos (nombre, lote, plantas)
+VALUES ('Rábano', 'F', 75), ('Espinaca', 'F', 50);
+
+-- 2. Copia de los lotes B y C
+INSERT INTO cultivos (nombre, lote, plantas)
+SELECT nombre, 'F', plantas
+FROM cultivos
+WHERE lote IN ('B', 'C') AND plantas < 100;
+'''
+pistas = [
+  "En el primero, las dos filas van en el mismo `VALUES`, separadas por una coma.",
+  "En el segundo no hay `VALUES`: después de las columnas va un `SELECT nombre, 'F', plantas`.",
+  "Sin fecha quiere decir no nombrar la columna `sembrado`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO cultivos VALUES (6, 'Tomate', 'C', 30, '2026-04-02'), (7, 'Haba', 'B', 100, NULL);"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "sql-update"
+titulo = "Corregir filas"
+base = "huerta"
+teoria = '''
+`UPDATE` cambia datos que ya están guardados:
+
+```sql
+UPDATE cultivos
+SET plantas = 50
+WHERE nombre = 'Lechuga';
+
+SELECT * FROM cultivos WHERE nombre = 'Lechuga';
+```
+```tabla
+id | nombre | lote | plantas | sembrado
+4 | Lechuga | C | 50 | 2026-03-20
+```
+
+- `UPDATE` dice en qué tabla.
+- `SET` dice qué columna cambia y qué valor recibe.
+- `WHERE` dice en qué filas.
+
+### Sin WHERE cambian todas
+
+Es el accidente más famoso de SQL. No hay pregunta de confirmación ni un botón de deshacer:
+
+```sql aviso
+UPDATE cultivos
+SET lote = 'Z';
+
+SELECT nombre, lote FROM cultivos;
+```
+```tabla
+nombre | lote
+Papa criolla | Z
+Cebolla larga | Z
+Zanahoria | Z
+Lechuga | Z
+Arveja | Z
+```
+
+Acostúmbrate a esto: escribe primero el `WHERE` en un `SELECT`, mira qué filas salen y, si son las correctas, conviértelo en `UPDATE`.
+
+### Varias columnas, y con cuentas
+
+El valor nuevo puede salir del anterior:
+
+```sql
+UPDATE cultivos
+SET plantas = plantas - 10, lote = 'C'
+WHERE lote = 'A';
+
+SELECT * FROM cultivos;
+```
+```tabla
+id | nombre | lote | plantas | sembrado
+1 | Papa criolla | C | 110 | 2026-02-10
+2 | Cebolla larga | C | 70 | 2026-02-18
+3 | Zanahoria | B | 200 | 2026-03-01
+4 | Lechuga | C | 45 | 2026-03-20
+5 | Arveja | B | 60 | NULL
+```
+
+A cada cultivo del lote A se le restaron 10 plantas y pasó al C. Lo de `SET` se separa con comas, no con `AND`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena la instrucción que cambia la fecha de la arveja."
+lineas = ["UPDATE cultivos", "SET sembrado = '2026-05-20'", "WHERE nombre = 'Arveja';"]
+explica = "La tabla, el cambio y las filas a las que se aplica."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué hace `UPDATE cultivos SET plantas = 0;`?"
+opciones = ["Pone 0 en todas las filas", "Pone 0 solo en la primera fila", "Pide confirmación antes de cambiar", "Da error porque falta `WHERE`"]
+correcta = 0
+explica = "Sin `WHERE`, se aplica a toda la tabla y sin preguntar."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué número muestra?"
+codigo = '''
+UPDATE cultivos SET plantas = plantas * 2 WHERE lote = 'B';
+SELECT plantas FROM cultivos WHERE nombre = 'Arveja';
+'''
+respuesta = "120"
+explica = "La arveja está en el lote B y tenía 60 plantas."
+
+[lecciones.reto]
+titulo = "Después de la helada"
+enunciado = '''
+Una helada dañó la huerta. Actualiza `cultivos`:
+
+1. En el lote **B** se perdió la mitad de las plantas de cada cultivo.
+2. La **Lechuga** se pasó al lote `A` y le quedaron **20** plantas.
+3. A los cultivos **sin fecha** de siembra ponles `2026-05-01`.
+'''
+inicial = '''
+-- 1. El lote B
+
+-- 2. La lechuga
+
+-- 3. Los que no tienen fecha
+
+SELECT * FROM cultivos;
+'''
+solucion = '''
+-- 1. El lote B
+UPDATE cultivos SET plantas = plantas / 2 WHERE lote = 'B';
+
+-- 2. La lechuga
+UPDATE cultivos SET lote = 'A', plantas = 20 WHERE nombre = 'Lechuga';
+
+-- 3. Los que no tienen fecha
+UPDATE cultivos SET sembrado = '2026-05-01' WHERE sembrado IS NULL;
+'''
+pistas = [
+  "Son tres `UPDATE`, cada uno con su `WHERE` y su punto y coma.",
+  "La mitad es `plantas = plantas / 2`.",
+  "Para encontrar los que no tienen fecha: `WHERE sembrado IS NULL`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO cultivos VALUES (6, 'Tomate', 'B', 30, NULL), (7, 'Haba', 'D', 100, NULL);"
+
+[lecciones.extra]
+titulo = "Precios nuevos"
+base = "refugios"
+enunciado = '''
+Con **un solo `UPDATE`**, cambia los precios de `refugios` así:
+
+- los que tienen **menos de 10 camas** suben 5000;
+- los demás suben 2000.
+
+Los que no tienen precio siguen sin precio.
+'''
+inicial = '''
+-- Un solo UPDATE
+
+SELECT nombre, camas, precio FROM refugios;
+'''
+solucion = '''
+UPDATE refugios
+SET precio = precio + CASE WHEN camas < 10 THEN 5000 ELSE 2000 END;
+'''
+pistas = [
+  "En `SET` también cabe un `CASE`, que escoge cuánto sumar.",
+  "Aquí sí es correcto no poner `WHERE`: todos cambian, y `NULL` más algo sigue siendo `NULL`.",
+]
+
+[[lecciones.extra.pruebas]]
+
+[[lecciones.extra.pruebas]]
+antes = "UPDATE refugios SET camas = 10 WHERE id = 3; UPDATE refugios SET precio = 20000 WHERE id = 5;"
+
+[[lecciones.extra.revisiones]]
+texto = "Usa un solo `UPDATE`"
+codigo = "cuantos('UPDATE') === 1"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "sql-delete"
+titulo = "Borrar filas"
+base = "huerta"
+teoria = '''
+`DELETE FROM` borra filas completas:
+
+```sql
+DELETE FROM cultivos
+WHERE lote = 'B';
+
+SELECT * FROM cultivos;
+```
+```tabla
+id | nombre | lote | plantas | sembrado
+1 | Papa criolla | A | 120 | 2026-02-10
+2 | Cebolla larga | A | 80 | 2026-02-18
+4 | Lechuga | C | 45 | 2026-03-20
+```
+
+Sin `WHERE` borra **todas**. La tabla sigue existiendo, pero vacía. Vale el mismo consejo que con `UPDATE`: primero un `SELECT` con ese `WHERE`, y después el `DELETE`.
+
+Para quitar solo un dato, y no la fila, se usa `UPDATE ... SET columna = NULL`.
+
+### Filas que otros usan
+
+En el club de caminantes, las salidas señalan a los cerros. Si se borrara un cerro que tiene salidas, estas quedarían señalando algo que no existe. La base de datos lo impide:
+
+`DELETE FROM cerros WHERE id = 1;`
+
+Responde *FOREIGN KEY constraint failed*: «falló la regla de la clave foránea». Primero hay que borrar, o cambiar, las filas que lo usan.
+
+### Los id no se reciclan a mano
+
+Al borrar quedan huecos en los `id`: 1, 2, 4. Está bien así. No los renumeres: otras tablas podrían estar usando esos números.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué número muestra?"
+codigo = '''
+DELETE FROM cultivos WHERE plantas < 100;
+SELECT COUNT(*) FROM cultivos;
+'''
+respuesta = "2"
+explica = "Quedan los que tienen 100 o más: la papa criolla (120) y la zanahoria (200)."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres quitar la fecha de la lechuga, pero conservar la fila. ¿Qué usas?"
+tablas = ["cultivos"]
+opciones = ["`UPDATE cultivos SET sembrado = NULL WHERE nombre = 'Lechuga'`", "`DELETE FROM cultivos WHERE nombre = 'Lechuga'`", "`UPDATE cultivos SET sembrado = NULL`", "`DELETE sembrado FROM cultivos WHERE nombre = 'Lechuga'`"]
+correcta = 0
+explica = "`DELETE` borra filas enteras. Para vaciar un dato se cambia por `NULL`, sin olvidar el `WHERE`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Antes de un `DELETE` delicado, ¿qué conviene hacer?"
+opciones = ["Ejecutar un `SELECT` con el mismo `WHERE`", "Quitar el `WHERE`", "Borrar la tabla y crearla otra vez", "Renumerar los `id`"]
+correcta = 0
+explica = "Así ves exactamente qué filas se van a borrar."
+
+[lecciones.reto]
+titulo = "Una salida cancelada"
+base = "club"
+enunciado = '''
+La salida **3** se canceló. Bórrala, junto con todo lo que la usa:
+
+1. sus filas en `inscripciones`;
+2. su fila en `salidas`.
+
+El orden importa: si empiezas por la salida, la base de datos no te deja.
+'''
+inicial = '''
+-- Borra la salida 3
+
+SELECT * FROM inscripciones;
+SELECT * FROM salidas;
+'''
+solucion = '''
+DELETE FROM inscripciones WHERE salida_id = 3;
+DELETE FROM salidas WHERE id = 3;
+'''
+pistas = [
+  "En `inscripciones`, la salida está en la columna `salida_id`.",
+  "Después, en `salidas`, se busca por `id`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO inscripciones VALUES (3, 6, 90000), (5, 6, 30000);"
+
+[lecciones.extra]
+titulo = "Limpieza de la biblioteca"
+base = "biblioteca"
+enunciado = '''
+Borra:
+
+1. los préstamos **devueltos antes de mayo de 2026**;
+2. los autores que **no tienen ningún libro**.
+
+Los libros y los demás préstamos se quedan.
+'''
+inicial = '''
+-- 1. Préstamos viejos
+
+-- 2. Autores sin libros
+
+SELECT * FROM prestamos;
+SELECT * FROM autores;
+'''
+solucion = '''
+DELETE FROM prestamos WHERE devuelto < '2026-05-01';
+
+DELETE FROM autores
+WHERE id NOT IN (SELECT autor_id FROM libros WHERE autor_id IS NOT NULL);
+'''
+pistas = [
+  "La fecha se compara como texto: `devuelto < '2026-05-01'`. Los que tienen `NULL` no cumplen la condición y se salvan solos.",
+  "Para los autores usa `NOT IN` con una subconsulta. Hay un libro sin autor: cuidado con ese `NULL`.",
+]
+
+[[lecciones.extra.pruebas]]
+
+[[lecciones.extra.pruebas]]
+antes = "INSERT INTO autores VALUES (5, 'Paz Niño', 'La Arada'); INSERT INTO libros VALUES (7, 'Al fin', 4, 2021, 75); UPDATE prestamos SET devuelto = '2026-04-30' WHERE id = 6;"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "sql-transacciones"
+titulo = "Todo o nada"
+base = "fondo"
+teoria = '''
+Un comité guarda su dinero en tres fondos:
+
+```tablas
+cuentas
+```
+
+Pasar 100000 de Rescate a Refugio son **dos** cambios: restar en una fila y sumar en otra. ¿Qué pasa si la luz se va justo en medio? El dinero salió de un lado y nunca llegó al otro.
+
+Una **transacción** junta varias instrucciones para que se cumplan todas o ninguna:
+
+```sql
+BEGIN;
+UPDATE cuentas SET saldo = saldo - 100000 WHERE nombre = 'Rescate';
+UPDATE cuentas SET saldo = saldo + 100000 WHERE nombre = 'Refugio';
+COMMIT;
+
+SELECT * FROM cuentas;
+```
+```tabla
+id | nombre | saldo
+1 | Senderos | 500000
+2 | Refugio | 280000
+3 | Rescate | 220000
+```
+
+- `BEGIN` la empieza.
+- `COMMIT` la confirma: desde ahí los cambios quedan guardados.
+
+### Arrepentirse
+
+`ROLLBACK` deshace todo lo que se hizo desde `BEGIN`:
+
+```sql
+BEGIN;
+UPDATE cuentas SET saldo = 0 WHERE id > 0;
+ROLLBACK;
+
+SELECT * FROM cuentas;
+```
+```tabla
+id | nombre | saldo
+1 | Senderos | 500000
+2 | Refugio | 180000
+3 | Rescate | 320000
+```
+
+Aquí tienes, por fin, el botón de deshacer. Antes de un cambio delicado, abre una transacción, mira cómo quedó con un `SELECT` y decide: `COMMIT` o `ROLLBACK`.
+
+Si el programa se cierra sin `COMMIT`, es como un `ROLLBACK`: no se guarda nada.
+
+### Reglas que protegen
+
+Esta tabla no acepta saldos negativos. Si intentas sacar más de lo que hay, la instrucción falla, y con un `ROLLBACK` vuelves al punto de partida.
+'''
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena un ensayo: borra una cuenta, mira cuántas quedan y deshaz el cambio."
+lineas = ["BEGIN;", "DELETE FROM cuentas WHERE id = 1;", "SELECT COUNT(*) FROM cuentas;", "ROLLBACK;"]
+explica = "El `SELECT` va antes de `ROLLBACK`: así ves cómo quedaría, y después todo vuelve a su sitio."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué saldo muestra?"
+codigo = '''
+BEGIN;
+UPDATE cuentas SET saldo = 10 WHERE id = 1;
+ROLLBACK;
+SELECT saldo FROM cuentas WHERE id = 1;
+'''
+respuesta = "500000"
+explica = "`ROLLBACK` deshizo el cambio y el saldo volvió a ser el de antes."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Para qué sirve una transacción?"
+opciones = ["Para que varios cambios se cumplan todos o ninguno", "Para que las consultas vayan más rápido", "Para unir dos tablas", "Para que nadie más vea la base de datos"]
+correcta = 0
+explica = "Evita quedar a medias cuando algo falla en la mitad."
+
+[lecciones.reto]
+titulo = "La brigada de rescate"
+enunciado = '''
+El comité decidió apoyar a la brigada. En **una transacción** confirmada:
+
+1. resta **80000** a `Senderos`;
+2. resta **50000** a `Refugio`;
+3. suma a `Rescate` lo que salió de los dos.
+'''
+inicial = '''
+UPDATE cuentas SET saldo = saldo - 80000 WHERE nombre = 'Senderos';
+
+SELECT * FROM cuentas;
+'''
+solucion = '''
+BEGIN;
+UPDATE cuentas SET saldo = saldo - 80000 WHERE nombre = 'Senderos';
+UPDATE cuentas SET saldo = saldo - 50000 WHERE nombre = 'Refugio';
+UPDATE cuentas SET saldo = saldo + 130000 WHERE nombre = 'Rescate';
+COMMIT;
+'''
+pistas = [
+  "Escribe `BEGIN;` antes del primer `UPDATE` y `COMMIT;` después del último.",
+  "A Rescate le llegan 80000 más 50000.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "UPDATE cuentas SET saldo = 900000 WHERE id = 1; INSERT INTO cuentas VALUES (4, 'Biblioteca', 70000);"
+
+[[lecciones.reto.revisiones]]
+texto = "Los cambios van dentro de una transacción"
+codigo = "usa('BEGIN') && usa('COMMIT') && codigo.toUpperCase().indexOf('BEGIN') < codigo.toUpperCase().indexOf('UPDATE') && codigo.toUpperCase().lastIndexOf('COMMIT') > codigo.toUpperCase().lastIndexOf('UPDATE')"

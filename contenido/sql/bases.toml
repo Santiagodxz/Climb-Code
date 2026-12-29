@@ -1,0 +1,293 @@
+# Las bases de datos con las que trabajan las lecciones de SQL. Cada lección
+# elige una con `base = "nombre"`, y siempre empieza con las tablas como están aquí.
+
+cerros = '''
+CREATE TABLE cerros (
+  id INTEGER PRIMARY KEY,
+  nombre TEXT,
+  altura INTEGER,
+  municipio TEXT,
+  nivel TEXT,
+  horas REAL
+);
+INSERT INTO cerros VALUES
+  (1, 'Alto del Viento', 3420, 'Valleseco', 'difícil', 7.5),
+  (2, 'La Cuchilla', 2890, 'Valleseco', 'medio', 5),
+  (3, 'Mirador del Río', 1950, 'San Lino', 'fácil', 2),
+  (4, 'Cerro Quieto', 3105, 'El Retoño', 'medio', 6),
+  (5, 'Peña Blanca', 3980, 'La Arada', 'difícil', 9),
+  (6, 'Loma Verde', 1720, 'San Lino', 'fácil', 1.5),
+  (7, 'Pico Nublado', 4350, 'La Arada', 'difícil', 11),
+  (8, 'Alto de la Cruz', 2610, 'El Retoño', 'medio', 4);
+'''
+
+refugios = '''
+CREATE TABLE refugios (
+  id INTEGER PRIMARY KEY,
+  nombre TEXT,
+  cerro TEXT,
+  camas INTEGER,
+  precio INTEGER,
+  telefono TEXT
+);
+INSERT INTO refugios VALUES
+  (1, 'Casa del Cóndor', 'Peña Blanca', 24, 45000, '555-0142'),
+  (2, 'El Fogón', 'Alto del Viento', 12, 38000, NULL),
+  (3, 'Posada Rocío', 'La Cuchilla', 8, 52000, '555-0178'),
+  (4, 'El Frailejón', 'Peña Blanca', 30, 40000, '555-0113'),
+  (5, 'La Ruana', 'Cerro Quieto', 16, NULL, NULL),
+  (6, 'Casa Musgo', 'Loma Verde', 6, 60000, '555-0190'),
+  (7, 'El Arriero', 'Alto del Viento', 20, 35000, '555-0167'),
+  (8, 'Posada Niebla', 'Pico Nublado', 10, NULL, '555-0121');
+'''
+
+visitas = '''
+CREATE TABLE visitas (
+  id INTEGER PRIMARY KEY,
+  nombre TEXT,
+  apellido TEXT,
+  ciudad TEXT,
+  llegada TEXT,
+  salida TEXT
+);
+INSERT INTO visitas VALUES
+  (1, 'Rosa', 'Pinto', 'Valleseco', '2026-03-04', '2026-03-06'),
+  (2, 'Teo', 'Arango', 'San Lino', '2026-03-28', '2026-04-02'),
+  (3, 'Luz', 'Rivas', 'La Arada', '2026-04-10', '2026-04-11'),
+  (4, 'Iván', 'Mora', 'San Lino', '2026-04-10', '2026-04-17'),
+  (5, 'Ana', 'Pinto', 'Valleseco', '2026-05-01', '2026-05-03'),
+  (6, 'Leo', 'Castaño', 'El Retoño', '2026-05-15', NULL),
+  (7, 'Paz', 'Ríos', 'La Arada', '2025-12-30', '2026-01-04');
+'''
+
+tienda = '''
+CREATE TABLE ventas (
+  id INTEGER PRIMARY KEY,
+  fecha TEXT,
+  producto TEXT,
+  tipo TEXT,
+  cantidad INTEGER,
+  precio INTEGER,
+  vendedor TEXT
+);
+INSERT INTO ventas VALUES
+  (1, '2026-01-08', 'Café molido', 'café', 3, 18000, 'Luz'),
+  (2, '2026-01-08', 'Panela', 'dulce', 5, 4500, 'Teo'),
+  (3, '2026-01-15', 'Miel', 'dulce', 2, 22000, 'Luz'),
+  (4, '2026-01-22', 'Café molido', 'café', 4, 18000, 'Iván'),
+  (5, '2026-02-03', 'Queso', 'lácteo', 1, 15000, 'Teo'),
+  (6, '2026-02-03', 'Café en grano', 'café', 2, 20000, 'Luz'),
+  (7, '2026-02-11', 'Panela', 'dulce', 10, 4300, 'Iván'),
+  (8, '2026-02-19', 'Arequipe', 'dulce', 3, 9000, NULL),
+  (9, '2026-03-02', 'Miel', 'dulce', 1, 22000, 'Luz'),
+  (10, '2026-03-09', 'Café molido', 'café', 6, 17500, 'Teo'),
+  (11, '2026-03-16', 'Queso', 'lácteo', 3, 15000, NULL),
+  (12, '2026-03-27', 'Café en grano', 'café', 5, 20000, 'Luz');
+'''
+
+club = '''
+CREATE TABLE zonas (
+  id INTEGER PRIMARY KEY,
+  nombre TEXT,
+  clima TEXT
+);
+CREATE TABLE cerros (
+  id INTEGER PRIMARY KEY,
+  nombre TEXT,
+  altura INTEGER,
+  zona_id INTEGER REFERENCES zonas (id)
+);
+CREATE TABLE salidas (
+  id INTEGER PRIMARY KEY,
+  cerro_id INTEGER REFERENCES cerros (id),
+  fecha TEXT,
+  precio INTEGER
+);
+CREATE TABLE caminantes (
+  id INTEGER PRIMARY KEY,
+  nombre TEXT,
+  ciudad TEXT,
+  invitado_por INTEGER REFERENCES caminantes (id)
+);
+CREATE TABLE inscripciones (
+  salida_id INTEGER REFERENCES salidas (id),
+  caminante_id INTEGER REFERENCES caminantes (id),
+  pago INTEGER,
+  PRIMARY KEY (salida_id, caminante_id)
+);
+INSERT INTO zonas VALUES
+  (1, 'Norte', 'frío'),
+  (2, 'Sur', 'templado'),
+  (3, 'Costa', 'cálido');
+INSERT INTO cerros VALUES
+  (1, 'Alto del Viento', 3420, 1),
+  (2, 'La Cuchilla', 2890, 1),
+  (3, 'Mirador del Río', 1950, 2),
+  (4, 'Peña Blanca', 3980, 1),
+  (5, 'Loma Verde', 1720, 2),
+  (6, 'Cerro Quieto', 3105, NULL);
+INSERT INTO salidas VALUES
+  (1, 1, '2026-02-07', 60000),
+  (2, 3, '2026-02-14', 35000),
+  (3, 4, '2026-03-07', 90000),
+  (4, 1, '2026-03-21', 60000),
+  (5, 5, '2026-04-04', 30000);
+INSERT INTO caminantes VALUES
+  (1, 'Rosa', 'Valleseco', NULL),
+  (2, 'Teo', 'San Lino', 1),
+  (3, 'Luz', 'Valleseco', 1),
+  (4, 'Iván', 'La Arada', 2),
+  (5, 'Ana', 'San Lino', NULL),
+  (6, 'Leo', 'La Arada', 3);
+INSERT INTO inscripciones VALUES
+  (1, 1, 60000),
+  (1, 2, 60000),
+  (1, 3, 30000),
+  (2, 2, 35000),
+  (2, 5, 35000),
+  (3, 1, 90000),
+  (3, 3, 90000),
+  (3, 4, 0),
+  (4, 1, 60000),
+  (4, 5, 60000);
+'''
+
+biblioteca = '''
+CREATE TABLE autores (
+  id INTEGER PRIMARY KEY,
+  nombre TEXT,
+  ciudad TEXT
+);
+CREATE TABLE libros (
+  id INTEGER PRIMARY KEY,
+  titulo TEXT,
+  autor_id INTEGER REFERENCES autores (id),
+  anio INTEGER,
+  paginas INTEGER
+);
+CREATE TABLE prestamos (
+  id INTEGER PRIMARY KEY,
+  libro_id INTEGER REFERENCES libros (id),
+  persona TEXT,
+  fecha TEXT,
+  devuelto TEXT
+);
+INSERT INTO autores VALUES
+  (1, 'Elvira Rocha', 'San Lino'),
+  (2, 'Simón Vera', 'La Arada'),
+  (3, 'Nora Quintas', 'Valleseco'),
+  (4, 'Abel Tordo', 'El Retoño');
+INSERT INTO libros VALUES
+  (1, 'Cartas al páramo', 1, 1998, 210),
+  (2, 'La casa del agua', 1, 2007, 340),
+  (3, 'Manual de nubes', 2, 2015, 128),
+  (4, 'Caminos de sal', 3, 2003, 275),
+  (5, 'El último tren', 3, 2019, 198),
+  (6, 'Coplas del río', NULL, 1975, 96);
+INSERT INTO prestamos VALUES
+  (1, 1, 'Rosa', '2026-04-02', '2026-04-12'),
+  (2, 3, 'Teo', '2026-04-05', NULL),
+  (3, 1, 'Luz', '2026-04-15', '2026-04-29'),
+  (4, 4, 'Rosa', '2026-04-18', NULL),
+  (5, 6, 'Paz', '2026-04-20', '2026-04-22'),
+  (6, 3, 'Iván', '2026-05-03', '2026-05-10'),
+  (7, 1, 'Paz', '2026-05-06', NULL);
+'''
+
+huerta = '''
+CREATE TABLE cultivos (
+  id INTEGER PRIMARY KEY,
+  nombre TEXT NOT NULL,
+  lote TEXT,
+  plantas INTEGER,
+  sembrado TEXT
+);
+INSERT INTO cultivos VALUES
+  (1, 'Papa criolla', 'A', 120, '2026-02-10'),
+  (2, 'Cebolla larga', 'A', 80, '2026-02-18'),
+  (3, 'Zanahoria', 'B', 200, '2026-03-01'),
+  (4, 'Lechuga', 'C', 45, '2026-03-20'),
+  (5, 'Arveja', 'B', 60, NULL);
+'''
+
+fondo = '''
+CREATE TABLE cuentas (
+  id INTEGER PRIMARY KEY,
+  nombre TEXT NOT NULL UNIQUE,
+  saldo INTEGER NOT NULL CHECK (saldo >= 0)
+);
+INSERT INTO cuentas VALUES
+  (1, 'Senderos', 500000),
+  (2, 'Refugio', 180000),
+  (3, 'Rescate', 320000);
+'''
+
+libreta = '''
+CREATE TABLE libreta (
+  id INTEGER PRIMARY KEY,
+  fecha TEXT,
+  cliente TEXT,
+  telefono TEXT,
+  producto TEXT,
+  precio INTEGER,
+  cantidad INTEGER
+);
+INSERT INTO libreta VALUES
+  (1, '2026-06-01', 'Rosa', '555-0111', 'Huevos', 700, 30),
+  (2, '2026-06-01', 'Rosa', '555-0111', 'Queso', 15000, 1),
+  (3, '2026-06-02', 'Teo', '555-0122', 'Huevos', 700, 12),
+  (4, '2026-06-03', 'Luz', '555-0133', 'Miel', 22000, 2),
+  (5, '2026-06-04', 'Rosa', '555-0111', 'Miel', 22000, 1),
+  (6, '2026-06-05', 'Teo', '555-0122', 'Queso', 15000, 2);
+'''
+
+cooperativa = '''
+CREATE TABLE clientes (
+  id INTEGER PRIMARY KEY,
+  nombre TEXT NOT NULL,
+  telefono TEXT UNIQUE
+);
+CREATE TABLE productos (
+  id INTEGER PRIMARY KEY,
+  nombre TEXT NOT NULL UNIQUE,
+  precio INTEGER NOT NULL CHECK (precio > 0),
+  existencias INTEGER NOT NULL DEFAULT 0 CHECK (existencias >= 0)
+);
+CREATE TABLE pedidos (
+  id INTEGER PRIMARY KEY,
+  cliente_id INTEGER NOT NULL REFERENCES clientes (id),
+  fecha TEXT NOT NULL
+);
+CREATE TABLE detalles (
+  pedido_id INTEGER NOT NULL REFERENCES pedidos (id),
+  producto_id INTEGER NOT NULL REFERENCES productos (id),
+  cantidad INTEGER NOT NULL CHECK (cantidad > 0),
+  PRIMARY KEY (pedido_id, producto_id)
+);
+INSERT INTO clientes VALUES
+  (1, 'Rosa', '555-0111'),
+  (2, 'Teo', '555-0122'),
+  (3, 'Luz', '555-0133'),
+  (4, 'Iván', NULL);
+INSERT INTO productos VALUES
+  (1, 'Huevos', 700, 240),
+  (2, 'Queso', 15000, 9),
+  (3, 'Miel', 22000, 4),
+  (4, 'Panela', 4500, 60),
+  (5, 'Arequipe', 9000, 0);
+INSERT INTO pedidos VALUES
+  (1, 1, '2026-06-01'),
+  (2, 2, '2026-06-02'),
+  (3, 3, '2026-06-03'),
+  (4, 1, '2026-07-04'),
+  (5, 2, '2026-07-05');
+INSERT INTO detalles VALUES
+  (1, 1, 30),
+  (1, 2, 1),
+  (2, 1, 12),
+  (3, 3, 2),
+  (3, 4, 6),
+  (4, 3, 1),
+  (4, 1, 30),
+  (5, 2, 2);
+'''

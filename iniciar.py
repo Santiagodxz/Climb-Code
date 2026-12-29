@@ -5,6 +5,7 @@ contenido/ en cada recarga, así que puedes editarlas sin reiniciar.
 """
 
 import json
+import sqlite3
 import sys
 import tomllib
 import urllib.request
@@ -49,7 +50,7 @@ class Manejador(SimpleHTTPRequestHandler):
         try:
             estado, tipo = 200, "application/json"
             cuerpo = json.dumps({"app": "climbcode", "cursos": cargar_cursos()}, ensure_ascii=False)
-        except (OSError, tomllib.TOMLDecodeError, KeyError) as error:
+        except (OSError, tomllib.TOMLDecodeError, sqlite3.Error, KeyError) as error:
             estado, tipo = 500, "text/plain"
             cuerpo = f"{type(error).__name__}: {error}"
         self.responder(estado, tipo, cuerpo)

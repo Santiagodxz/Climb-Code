@@ -49,7 +49,7 @@ export function enLinea(texto) {
 }
 
 /** Cómo llama CodeMirror a cada lenguaje, si no lo llama igual. */
-export const MODOS = { html: 'htmlmixed', js: 'javascript' };
+export const MODOS = { html: 'htmlmixed', js: 'javascript', sql: 'text/x-sqlite' };
 
 export function codigoPintado(codigo, lenguaje) {
   const pre = h('pre.codigo', { tabindex: '0', 'aria-label': 'Código' }, codigo);
@@ -73,13 +73,16 @@ export const archivosQueQuedan = (archivos) =>
 /**
  * Convierte el texto de una lección en elementos. `alPrograma` y `alPagina`
  * deciden cómo se ve cada ejemplo; sin ellas, solo se muestra su código.
+ * `alTablas` y `alTabla` dibujan las tablas de las lecciones de SQL.
  */
-export function formato(texto, { alPrograma = ({ codigo, lenguaje }) => codigoPintado(codigo, lenguaje), alPagina = () => null } = {}) {
+export function formato(texto, { alPrograma = ({ codigo, lenguaje }) => codigoPintado(codigo, lenguaje), alPagina = () => null, alTablas, alTabla } = {}) {
   const VISTAS = {
     texto: (b) => parrafos(b.texto),
     programa: alPrograma,
     pagina: alPagina,
     codigo: (b) => codigoPintado(b.codigo, b.lenguaje),
+    tablas: (b) => alTablas(b.contenido.trim().split('\n')),
+    tabla: (b) => alTabla(b.contenido, b.nombre),
     archivo: (b) => archivo(b.nombre, b.contenido),
     queda: (b) => archivosQueQuedan({ [b.nombre]: b.contenido }),
     error: (b) => h('pre.mensaje-error', { tabindex: '0', 'aria-label': 'Mensaje de error' }, b.contenido.replace(/\n$/, '')),

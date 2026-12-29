@@ -7,8 +7,8 @@ Ejecuta cada ejemplo, cada pregunta y cada solución, y confirma que:
 - cada solución pasa todas sus pruebas;
 - el código inicial de cada reto todavía NO las pasa.
 
-Las lecciones de JavaScript, con sus páginas web, las revisa verificar.js en
-Chrome o Edge, sin abrir ninguna ventana.
+Las lecciones de JavaScript y de SQL las revisan los programas de la carpeta
+revisores/ en Chrome o Edge, sin abrir ninguna ventana.
 """
 
 import json
@@ -162,13 +162,13 @@ def revisar_capitulo(capitulo):
     return list(fallos), Counter(cuenta)
 
 
-# ---------------------------------------------------------------- JavaScript
+# ---------------------------------------------------------- JavaScript y SQL
 
 PAGINA = """<!doctype html><meta charset="utf-8"><body><script>
-const fallar = (m) => fetch('/informe', { method: 'POST', body: JSON.stringify({ fallos: [`verificar.js: ${m}`], cuenta: {} }) });
+const fallar = (m) => fetch('/informe', { method: 'POST', body: JSON.stringify({ fallos: [`revisores: ${m}`], cuenta: {} }) });
 addEventListener('error', (e) => fallar(e.message));
 addEventListener('unhandledrejection', (e) => fallar(e.reason?.stack ?? e.reason));
-</script><script type="module" src="/verificar.js"></script>"""
+</script><script type="module" src="/revisores/inicio.js"></script>"""
 
 
 def buscar_navegador():
@@ -184,11 +184,11 @@ def buscar_navegador():
     return str(mac) if mac.is_file() else None
 
 
-def revisar_javascript(espera=90):
-    """Abre verificar.js en un navegador sin ventana y espera su informe."""
+def revisar_en_navegador(espera=90):
+    """Abre los revisores en un navegador sin ventana y espera su informe."""
     navegador = buscar_navegador()
     if not navegador:
-        return ["JavaScript: sin revisar. Hace falta Chrome o Edge."], Counter()
+        return ["JavaScript y SQL: sin revisar. Hace falta Chrome o Edge."], Counter()
     informe = {}
     llego = threading.Event()
 
@@ -196,8 +196,9 @@ def revisar_javascript(espera=90):
         def do_GET(self):
             if self.path == "/verificar.html":
                 self.responder(200, "text/html", PAGINA)
-            elif self.path == "/verificar.js":
-                self.responder(200, "text/javascript", (RAIZ / "verificar.js").read_text(encoding="utf-8"))
+            elif self.path.startswith("/revisores/"):
+                archivo = RAIZ / "revisores" / Path(self.path).name
+                self.responder(200, "text/javascript", archivo.read_text(encoding="utf-8"))
             else:
                 super().do_GET()
 
@@ -216,7 +217,7 @@ def revisar_javascript(espera=90):
         )
         try:
             if not llego.wait(espera):
-                return [f"JavaScript: el navegador no respondió en {espera} segundos."], Counter()
+                return [f"JavaScript y SQL: el navegador no respondió en {espera} segundos."], Counter()
         finally:
             proceso.terminate()
             proceso.wait()
@@ -231,7 +232,7 @@ def main():
     # Un proceso por capítulo: cada programa cambia de carpeta y no deben estorbarse.
     with ProcessPoolExecutor(max_workers=4) as procesos:
         de_python = procesos.map(revisar_capitulo, cursos["python"])
-        for suyos, cantidades in [revisar_javascript(), *de_python]:
+        for suyos, cantidades in [revisar_en_navegador(), *de_python]:
             problemas += suyos
             total += cantidades
 

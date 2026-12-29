@@ -1,26 +1,14 @@
-// Revisa las lecciones de JavaScript, igual que verificar.py las de Python. Lo
-// abre verificar.py en un navegador sin ventana y le envía el resultado.
+// Revisa las lecciones de JavaScript, igual que verificar.py las de Python.
 //
 // Trabaja en dos partes a la vez. Las páginas web necesitan la pantalla y se
 // revisan en el documento; los programas corren en un hilo, como en las
 // lecciones, para que no se crucen con los nombres propios de una ventana.
 import { calificar, ejecutar, mismaSalida } from '/motor/javascript/calificador.js';
 import { leerBloques } from '/js/bloques.js';
+import { cargarCurso, exigir, informe, ordenes, revisarOpciones } from './comun.js';
 
 const enHilo = typeof document === 'undefined';
-const fallos = [];
-const cuenta = { lecciones: 0, ejemplos: 0, preguntas: 0, retos: 0, extras: 0, pruebas: 0 };
-
-function exigir(condicion, donde, mensaje) {
-  if (!condicion) fallos.push(`${donde}: ${mensaje}`);
-}
-
-function* ordenes(lineas) {
-  if (lineas.length < 2) { yield lineas; return; }
-  for (const [i, una] of lineas.entries()) {
-    for (const resto of ordenes(lineas.toSpliced(i, 1))) yield [una, ...resto];
-  }
-}
+const { cuenta } = informe;
 
 const deUnaPagina = (p) => Boolean(p.html || p.css || p.pasos || p.lenguaje);
 
@@ -91,8 +79,7 @@ async function revisarPregunta(donde, p) {
   const respuesta = () => (pagina ? leido(p) : mostrado(p, p.codigo));
   exigir(p.explica, donde, 'falta la explicación');
   if (p.tipo === 'opcion') {
-    exigir(p.correcta in p.opciones, donde, 'la respuesta correcta no existe');
-    exigir(p.opciones.length > 1 && new Set(p.opciones).size === p.opciones.length, donde, 'opciones repetidas o insuficientes');
+    revisarOpciones(donde, p);
     if (p.comprobar || pagina) {
       const real = await respuesta();
       if (p.comprobar) exigir(real !== null && mismaSalida(real, p.opciones[p.correcta]), donde, `la correcta no coincide con ${JSON.stringify(real)}`);
@@ -153,23 +140,12 @@ function* tareas(capitulo, leccion) {
 }
 
 /** Los programas van uno por uno, porque comparten la consola. Las páginas no se estorban. */
-async function revisarTodo() {
-  const { cursos } = await (await fetch('/cursos.json')).json();
-  const capitulos = cursos.find((c) => c.id === 'javascript').partes.flatMap((p) => p.capitulos);
+export async function revisarTodo() {
+  const { capitulos } = await cargarCurso('javascript');
   const cola = capitulos.flatMap((c) => c.lecciones.flatMap((l) => [...tareas(c, l)]));
   const trabajar = async () => { for (let t; (t = cola.shift());) await t(); };
   await Promise.all(Array.from({ length: enHilo ? 1 : 12 }, trabajar));
-  return { fallos, cuenta };
+  return informe;
 }
 
 if (enHilo) postMessage(await revisarTodo());
-else {
-  const programas = new Promise((resolver, rechazar) => {
-    const hilo = new Worker('/verificar.js', { type: 'module' });
-    hilo.onmessage = ({ data }) => resolver(data);
-    hilo.onerror = (e) => rechazar(new Error(`línea ${e.lineno}: ${e.message}`));
-  });
-  const [suyo, mio] = await Promise.all([programas, revisarTodo()]);
-  const total = Object.fromEntries(Object.keys(cuenta).map((que) => [que, suyo.cuenta[que] + mio.cuenta[que]]));
-  await fetch('/informe', { method: 'POST', body: JSON.stringify({ fallos: [...suyo.fallos, ...mio.fallos], cuenta: total }) });
-}

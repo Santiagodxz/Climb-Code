@@ -1,19 +1,21 @@
 # ClimbCode
 
-Plataforma para aprender Python y JavaScript paso a paso. Funciona en tu equipo, sin cuentas ni instalaciones: solo necesita Python 3.11 o superior y conexión a internet.
+Plataforma para aprender Python, JavaScript y SQL paso a paso. Funciona en tu equipo, sin cuentas ni instalaciones: solo necesita Python 3.11 o superior y conexión a internet.
 
 ## Abrirla
 
 Haz doble clic en `iniciar.bat`. Se abre en http://127.0.0.1:8420 y funciona mientras la ventana negra siga abierta.
 
-La conexión hace falta porque el navegador descarga de internet el motor de Python, el lector de JavaScript, el editor y la letra. Tu código no sale de tu equipo.
+La conexión hace falta porque el navegador descarga de internet el motor de Python, el lector de JavaScript, la base de datos SQLite, el editor y la letra. Tu código no sale de tu equipo.
 
 ## Los cursos
 
 - **Python**: 132 lecciones en tres partes, **Fundamentos**, **Datos y herramientas** y **Objetos y oficio**.
 - **JavaScript**: 81 lecciones en dos partes. **Fundamentos** va desde la primera línea hasta listas, objetos y funciones que se llaman más tarde. **Páginas web** sigue con HTML, CSS, clics, formularios y datos que llegan de afuera, y cada página se ve funcionando mientras la escribes.
 
-Se cambia de uno a otro arriba, en **Ruta**. La altura, la racha y el repaso son los mismos para los dos.
+- **SQL**: 61 lecciones en tres partes. **Consultar** enseña a pedirle a una tabla lo que necesitas, **Resumir y unir** calcula y junta varias tablas, y **Construir** guarda datos, crea tablas y termina con la base de datos de una cooperativa.
+
+Se cambia de uno a otro arriba, en **Ruta**. La altura, la racha y el repaso son los mismos para todos.
 
 ## Tu progreso
 
@@ -23,7 +25,7 @@ Si ya sabes parte de los temas, activa **Abrir todas las lecciones** en esa mism
 
 ## Cambiar o agregar lecciones
 
-Cada capítulo es un archivo de `contenido/python/` o de `contenido/javascript/`. Edítalo, guarda y recarga la página.
+Cada capítulo es un archivo de `contenido/python/`, `contenido/javascript/` o `contenido/sql/`. Edítalo, guarda y recarga la página.
 
 Para agregar un capítulo, crea otro archivo con la misma forma y escribe su nombre en la parte que quieras del `curso.toml` de esa carpeta.
 
@@ -33,7 +35,7 @@ Después de cualquier cambio, comprueba que todo siga bien:
 python verificar.py
 ```
 
-Ejecuta cada ejemplo, pregunta y solución, y avisa si algo no coincide. Para las lecciones de JavaScript usa Chrome o Edge, sin abrir ninguna ventana.
+Ejecuta cada ejemplo, pregunta y solución, y avisa si algo no coincide. Para las lecciones de JavaScript y de SQL usa Chrome o Edge, sin abrir ninguna ventana.
 
 ### Partes de una lección
 
@@ -81,9 +83,19 @@ Los pasos van uno por línea y se detienen en el primero que falle:
 
 En las pruebas nadie espera de verdad: el tiempo solo avanza con `pasan`. Lo que responde `fetch` llega 400 milisegundos después.
 
+### Lecciones con tablas
+
+Solo en SQL. Las tablas de todas las lecciones están en `contenido/sql/bases.toml`: cada base tiene un nombre y las instrucciones que la crean. Con `base = "tienda"`, una lección trabaja con ella; sin `base`, empieza vacía. Una pregunta o un reto pueden usar otra. Cada vez que se ejecuta algo, las tablas empiezan como al principio.
+
+- En la teoría, un bloque `tablas` muestra las que nombres, una por línea. Un bloque `sql` seguido de uno `tabla` muestra una consulta con su resultado. Usa `sql error` y `error` si debe fallar, y `sql aviso` si debe salir una advertencia.
+- Una tabla se escribe con una fila por línea y las columnas separadas con `|`. La primera línea son los títulos.
+- En una pregunta se ven las tablas que nombra `codigo`. Con `tablas = ["ventas"]` escoges cuáles, y con `tablas = []` no se ve ninguna. En `escribe`, `mide = "filas"` pregunta cuántas filas salen. En `opcion`, `comprobar = true` indica que las opciones son tablas.
+- Un reto compara lo que hace el programa con lo que hace `solucion`: los resultados y cómo quedan las tablas. El orden de las filas solo cuenta si la solución usa `ORDER BY`.
+- Cada prueba puede cambiar los datos antes, con `antes`, o ejecutar algo al final, con `despues`. Sirve para revisar que una tabla rechace lo que no debe aceptar. `texto` es su título. Si el reto muestra filas, hacen falta dos pruebas con resultados distintos.
+
 ### Revisar el código
 
-Un reto puede tener `revisiones`: condiciones sobre el código, escritas en el lenguaje del curso.
+Un reto puede tener `revisiones`: condiciones sobre el código, escritas en el lenguaje del curso. Las de SQL se escriben en JavaScript.
 
 En **Python**, estas son las que más se usan:
 
@@ -105,14 +117,19 @@ En **JavaScript**:
 - `igual(valor('lista'), [1, 2])`: compara listas y objetos por sus datos.
 - En las páginas web no hay `valor`, pero sí `hay('main h1')`, cuántos elementos del HTML coinciden, y los textos `html` y `css`.
 
+En **SQL**:
+
+- `usa('GROUP BY')`: el programa tiene esas palabras seguidas, en mayúsculas o en minúsculas.
+- `cuantos('JOIN') === 2`: cuántas veces aparecen.
+
 No cambies el `id` de una lección que ya hayas hecho: tu progreso está guardado con ese nombre.
 
 ## Archivos
 
 - `iniciar.py`: abre la plataforma.
 - `contenido.py`: lee las lecciones.
-- `verificar.py` y `verificar.js`: comprueban las lecciones de cada curso.
-- `web/motor/python/` y `web/motor/javascript/`: ejecutan y califican el código.
+- `verificar.py` y `revisores/`: comprueban las lecciones de cada curso.
+- `web/motor/python/`, `web/motor/javascript/` y `web/motor/sql/`: ejecutan y califican el código.
 - `web/motor/paginas/`: abre, prueba y califica las páginas web de los ejercicios.
 - `web/js/`, `web/css/` y `web/imagenes/`: la plataforma y sus dibujos.
 

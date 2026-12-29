@@ -1,0 +1,1142 @@
+id = "sql-subconsultas"
+titulo = "Consultas dentro de consultas"
+resumen = "Usa la respuesta de una consulta para hacer otra, sin copiar datos a mano."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "sql-subconsulta"
+titulo = "Comparar con un cálculo"
+base = "cerros"
+teoria = '''
+¿Qué cerros son más altos que el promedio? Primero hay que saber el promedio:
+
+```sql
+SELECT AVG(altura) AS promedio
+FROM cerros;
+```
+```tabla
+promedio
+3003.125
+```
+
+Podrías copiar ese número en otra consulta, pero mañana, con un cerro nuevo, ya no serviría. En su lugar, pon **la consulta entera** entre paréntesis, donde iría el número:
+
+```sql
+SELECT nombre, altura
+FROM cerros
+WHERE altura > (SELECT AVG(altura) FROM cerros);
+```
+```tabla
+nombre | altura
+Alto del Viento | 3420
+Cerro Quieto | 3105
+Peña Blanca | 3980
+Pico Nublado | 4350
+```
+
+Eso es una **subconsulta**. SQLite la resuelve primero, obtiene 3003.125 y después revisa los cerros.
+
+Para usarla así debe dar **un solo dato**: una fila y una columna.
+
+### El más alto, con todo y su nombre
+
+```sql
+SELECT nombre, municipio
+FROM cerros
+WHERE altura = (SELECT MAX(altura) FROM cerros);
+```
+```tabla
+nombre | municipio
+Pico Nublado | La Arada
+```
+
+Se parece a `ORDER BY altura DESC LIMIT 1`, pero con una diferencia: si dos cerros empatan, aquí salen los dos.
+
+### También en SELECT
+
+```sql
+SELECT nombre,
+  altura - (SELECT MIN(altura) FROM cerros) AS sobre_el_mas_bajo
+FROM cerros
+WHERE nivel = 'medio';
+```
+```tabla
+nombre | sobre_el_mas_bajo
+La Cuchilla | 1170
+Cerro Quieto | 1385
+Alto de la Cruz | 890
+```
+
+El `WHERE` de afuera no afecta a la subconsulta: el mínimo es el de **todos** los cerros.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué se resuelve primero?"
+codigo = '''
+SELECT nombre
+FROM cerros
+WHERE horas < (SELECT AVG(horas) FROM cerros);
+'''
+tablas = []
+opciones = ["La consulta que está entre paréntesis", "La de afuera", "Las dos a la vez", "La que tenga menos filas"]
+correcta = 0
+explica = "SQLite necesita el promedio para poder comparar las horas de cada cerro."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+mide = "filas"
+enunciado = "¿Cuántas filas muestra?"
+codigo = '''
+SELECT nombre
+FROM cerros
+WHERE nivel = (SELECT nivel FROM cerros WHERE nombre = 'Loma Verde');
+'''
+respuesta = "2"
+explica = "El nivel de Loma Verde es `fácil`, y hay dos cerros fáciles. Ella misma también cuenta."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué es mejor la subconsulta que escribir el promedio a mano?"
+opciones = ["Porque sigue siendo correcta cuando cambian los datos", "Porque es más corta", "Porque `WHERE` no acepta decimales", "Porque así no hace falta `FROM`"]
+correcta = 0
+explica = "Un número copiado se queda viejo. La subconsulta se calcula cada vez."
+
+[lecciones.reto]
+titulo = "Por encima del promedio"
+base = "biblioteca"
+enunciado = '''
+Muestra los libros **más largos que el promedio** de la biblioteca:
+
+- `titulo`;
+- `paginas`;
+- `de_mas`: cuántas páginas pasa del promedio, **redondeado** sin decimales.
+
+Ordena del más largo al más corto.
+
+```tabla
+titulo | paginas | de_mas
+La casa del agua | 340 | 132.0
+Caminos de sal | 275 | 67.0
+Cartas al páramo | 210 | 2.0
+```
+'''
+inicial = '''
+SELECT titulo, paginas
+FROM libros;
+'''
+solucion = '''
+SELECT titulo, paginas,
+  ROUND(paginas - (SELECT AVG(paginas) FROM libros)) AS de_mas
+FROM libros
+WHERE paginas > (SELECT AVG(paginas) FROM libros)
+ORDER BY paginas DESC;
+'''
+pistas = [
+  "El promedio es `(SELECT AVG(paginas) FROM libros)`. Lo necesitas dos veces: en `WHERE` y en `SELECT`.",
+  "La resta va dentro de `ROUND(...)`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO libros VALUES (7, 'Enciclopedia del musgo', 2, 1990, 900), (8, 'Toda la lluvia', 2, 1991, 450);"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "sql-in-subconsulta"
+titulo = "Listas que se arman solas"
+base = "club"
+teoria = '''
+`IN` acepta una lista. Esa lista puede ser el resultado de otra consulta:
+
+```sql
+SELECT nombre
+FROM cerros
+WHERE id IN (SELECT cerro_id FROM salidas);
+```
+```tabla
+nombre
+Alto del Viento
+Mirador del Río
+Peña Blanca
+Loma Verde
+```
+
+La subconsulta da los `cerro_id` de todas las salidas, y la de afuera muestra esos cerros. Aquí puede dar **muchas filas**, pero solo **una columna**.
+
+### ¿No es lo mismo que un JOIN?
+
+Casi. Con `JOIN`, Alto del Viento saldría dos veces, una por cada salida. Con `IN` cada cerro sale una vez, porque solo preguntas si está o no.
+
+- ¿Necesitas mostrar columnas de las dos tablas? `JOIN`.
+- ¿Solo quieres saber si tiene o no tiene? `IN`.
+
+### Una dentro de otra
+
+¿Quiénes han ido a Peña Blanca?
+
+```sql
+SELECT nombre
+FROM caminantes
+WHERE id IN (
+  SELECT caminante_id
+  FROM inscripciones
+  WHERE salida_id IN (
+    SELECT s.id
+    FROM salidas s
+    JOIN cerros c ON s.cerro_id = c.id
+    WHERE c.nombre = 'Peña Blanca'
+  )
+);
+```
+```tabla
+nombre
+Rosa
+Luz
+Iván
+```
+
+Se lee de adentro hacia afuera: las salidas a Peña Blanca, los inscritos en ellas y sus nombres.
+
+### NOT IN y su trampa
+
+`NOT IN` da los que no están en la lista. Pero si en la lista hay **un solo `NULL`**, no devuelve nada:
+
+```sql
+SELECT nombre
+FROM zonas
+WHERE id NOT IN (SELECT zona_id FROM cerros);
+```
+```tabla
+nombre
+```
+
+Debía salir Costa. Pasa que Cerro Quieto tiene `zona_id` en `NULL`, y SQLite no puede asegurar que Costa no sea esa zona que no se sabe. Quita los `NULL` de la lista:
+
+```sql
+SELECT nombre
+FROM zonas
+WHERE id NOT IN (SELECT zona_id FROM cerros WHERE zona_id IS NOT NULL);
+```
+```tabla
+nombre
+Costa
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuántas columnas puede mostrar la subconsulta de un `IN`?"
+opciones = ["Una", "Las que quieras", "Las mismas que la de afuera", "Ninguna"]
+correcta = 0
+explica = "`IN` compara un valor con una lista, y una lista es una sola columna."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+mide = "filas"
+enunciado = "¿Cuántas filas muestra?"
+codigo = '''
+SELECT nombre
+FROM caminantes
+WHERE id IN (SELECT caminante_id FROM inscripciones);
+'''
+respuesta = "5"
+explica = "De seis personas, solo Leo no se ha inscrito. Rosa fue a tres salidas, pero sale una vez."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un `NOT IN (SELECT ...)` sale vacío y no lo esperabas. ¿Qué revisas primero?"
+opciones = ["Si la subconsulta trae algún `NULL`", "Si falta `ORDER BY`", "Si hay filas repetidas en la lista", "Si la tabla es muy grande"]
+correcta = 0
+explica = "Con un `NULL` en la lista, `NOT IN` nunca se cumple. Fíltralo con `IS NOT NULL`."
+
+[lecciones.reto]
+titulo = "Gente que no fue"
+enunciado = '''
+Muestra el `nombre` y la `ciudad` de los caminantes que **no** fueron a ninguna salida al cerro **Alto del Viento**, ordenados por nombre.
+
+Ojo: también cuentan los que no han ido a nada.
+
+```tabla
+nombre | ciudad
+Iván | La Arada
+Leo | La Arada
+```
+'''
+inicial = '''
+SELECT nombre, ciudad
+FROM caminantes
+ORDER BY nombre;
+'''
+solucion = '''
+SELECT nombre, ciudad
+FROM caminantes
+WHERE id NOT IN (
+  SELECT i.caminante_id
+  FROM inscripciones i
+  JOIN salidas s ON i.salida_id = s.id
+  JOIN cerros c ON s.cerro_id = c.id
+  WHERE c.nombre = 'Alto del Viento'
+)
+ORDER BY nombre;
+'''
+pistas = [
+  "Escribe primero la subconsulta: los `caminante_id` de quienes **sí** fueron. Ejecútala sola para revisarla.",
+  "Para llegar del inscrito al nombre del cerro hacen falta `inscripciones`, `salidas` y `cerros`.",
+  "Después ponla en `WHERE id NOT IN (...)`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO inscripciones VALUES (4, 6, 60000); DELETE FROM inscripciones WHERE caminante_id = 3;"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "sql-exists"
+titulo = "Una pregunta por cada fila"
+base = "biblioteca"
+teoria = '''
+Las subconsultas anteriores se resolvían una sola vez. Otras dependen de la fila que se está mirando:
+
+```sql
+SELECT l.titulo,
+  (SELECT COUNT(*) FROM prestamos p WHERE p.libro_id = l.id) AS prestamos
+FROM libros l;
+```
+```tabla
+titulo | prestamos
+Cartas al páramo | 3
+La casa del agua | 0
+Manual de nubes | 2
+Caminos de sal | 1
+El último tren | 0
+Coplas del río | 1
+```
+
+La subconsulta usa `l.id`, que viene de afuera. Por eso se calcula **otra vez para cada libro**. Se llama subconsulta *correlacionada*.
+
+### EXISTS: ¿hay alguna?
+
+`EXISTS` pregunta si la subconsulta encuentra al menos una fila:
+
+```sql
+SELECT a.nombre
+FROM autores a
+WHERE EXISTS (
+  SELECT 1
+  FROM libros l
+  WHERE l.autor_id = a.id AND l.anio > 2010
+);
+```
+```tabla
+nombre
+Simón Vera
+Nora Quintas
+```
+
+Da igual qué columnas pidas adentro, porque solo importa si hay filas. Por costumbre se escribe `SELECT 1`.
+
+### NOT EXISTS
+
+Para los que **no** tienen ninguna. A diferencia de `NOT IN`, los `NULL` no la confunden:
+
+```sql
+SELECT a.nombre
+FROM autores a
+WHERE NOT EXISTS (
+  SELECT 1 FROM libros l WHERE l.autor_id = a.id
+);
+```
+```tabla
+nombre
+Abel Tordo
+```
+
+### El más largo de cada quien
+
+Comparar cada fila con las de su propio grupo es la gran ventaja de estas consultas:
+
+```sql
+SELECT l.titulo, l.paginas
+FROM libros l
+WHERE l.paginas = (
+  SELECT MAX(otro.paginas) FROM libros otro WHERE otro.autor_id = l.autor_id
+);
+```
+```tabla
+titulo | paginas
+La casa del agua | 340
+Manual de nubes | 128
+Caminos de sal | 275
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo reconoces una subconsulta correlacionada?"
+opciones = ["Usa una columna de la consulta de afuera", "Tiene un `COUNT`", "Está en `SELECT`", "Tiene más de una tabla"]
+correcta = 0
+explica = "Como depende de la fila de afuera, no se puede ejecutar sola."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+mide = "filas"
+enunciado = "¿Cuántas filas muestra?"
+codigo = '''
+SELECT l.titulo
+FROM libros l
+WHERE EXISTS (
+  SELECT 1
+  FROM prestamos p
+  WHERE p.libro_id = l.id AND p.devuelto IS NULL
+);
+'''
+respuesta = "3"
+explica = "Tienen un préstamo sin devolver los libros 1, 3 y 4."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué pasa si la subconsulta de un `EXISTS` encuentra 50 filas?"
+opciones = ["Se cumple, igual que si encontrara una", "Da un error: solo puede dar una", "La fila sale 50 veces", "No se cumple"]
+correcta = 0
+explica = "`EXISTS` solo pregunta si hay alguna. Con la primera que encuentra le basta."
+
+[lecciones.reto]
+titulo = "Solo una vez"
+enunciado = '''
+Muestra los **autores** que tienen algún libro que está **prestado en este momento** (sin devolver), con:
+
+- `nombre`;
+- `ciudad`;
+- `libros`: cuántos libros tiene en total en la biblioteca, estén o no prestados.
+
+Cada autor sale una sola vez. Ordena por nombre.
+
+```tabla
+nombre | ciudad | libros
+Elvira Rocha | San Lino | 2
+Nora Quintas | Valleseco | 2
+Simón Vera | La Arada | 1
+```
+'''
+inicial = '''
+SELECT a.nombre, a.ciudad
+FROM autores a
+ORDER BY a.nombre;
+'''
+solucion = '''
+SELECT a.nombre, a.ciudad,
+  (SELECT COUNT(*) FROM libros l WHERE l.autor_id = a.id) AS libros
+FROM autores a
+WHERE EXISTS (
+  SELECT 1
+  FROM libros l
+  JOIN prestamos p ON p.libro_id = l.id
+  WHERE l.autor_id = a.id AND p.devuelto IS NULL
+)
+ORDER BY a.nombre;
+'''
+pistas = [
+  "La cuenta de libros es una subconsulta en `SELECT`: `(SELECT COUNT(*) FROM libros l WHERE l.autor_id = a.id)`.",
+  "Dentro de `EXISTS` une `libros` con `prestamos`, y pide que el autor sea `a.id` y que `devuelto` sea `NULL`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO libros VALUES (7, 'Al fin', 4, 2021, 75); INSERT INTO prestamos VALUES (8, 7, 'Leo', '2026-05-09', NULL); UPDATE prestamos SET devuelto = '2026-06-01' WHERE libro_id = 3;"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "sql-with"
+titulo = "Paso a paso con WITH"
+base = "tienda"
+teoria = '''
+Las consultas dentro de consultas se vuelven difíciles de leer. `WITH` permite ponerle **nombre** a un paso y usarlo después como si fuera una tabla:
+
+```sql
+WITH por_producto AS (
+  SELECT producto, SUM(cantidad * precio) AS total
+  FROM ventas
+  GROUP BY producto
+)
+SELECT producto, total
+FROM por_producto
+WHERE total > 50000;
+```
+```tabla
+producto | total
+Café en grano | 140000
+Café molido | 231000
+Miel | 66000
+Panela | 65500
+Queso | 60000
+```
+
+Se lee de arriba hacia abajo:
+
+1. `por_producto` es una tabla con el total de cada producto.
+2. De ahí salen los que pasan de 50000.
+
+Esa tabla solo existe mientras dura la consulta.
+
+### Resumir un resumen
+
+¿Cuál es el promedio **por mes**? Hay que sumar por mes y después promediar esas sumas. No se puede escribir `AVG(SUM(...))`, pero con `WITH` es sencillo:
+
+```sql
+WITH por_mes AS (
+  SELECT strftime('%Y-%m', fecha) AS mes, SUM(cantidad * precio) AS total
+  FROM ventas
+  GROUP BY mes
+)
+SELECT ROUND(AVG(total)) AS promedio_mensual
+FROM por_mes;
+```
+```tabla
+promedio_mensual
+196500.0
+```
+
+### Varios pasos
+
+Se separan con comas, y cada uno puede usar los anteriores. `WITH` se escribe una sola vez:
+
+```sql
+WITH por_producto AS (
+  SELECT producto, SUM(cantidad * precio) AS total
+  FROM ventas
+  GROUP BY producto
+),
+gran_total AS (
+  SELECT SUM(total) AS todo FROM por_producto
+)
+SELECT producto, ROUND(100.0 * total / todo, 1) AS porcentaje
+FROM por_producto, gran_total
+ORDER BY porcentaje DESC;
+```
+```tabla
+producto | porcentaje
+Café molido | 39.2
+Café en grano | 23.7
+Miel | 11.2
+Panela | 11.1
+Queso | 10.2
+Arequipe | 4.6
+```
+
+`gran_total` tiene una sola fila, así que ponerla en `FROM` sin `ON` está bien: solo agrega su dato a cada producto.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué crea `WITH resumen AS (...)`?"
+opciones = ["Una tabla que solo existe durante esa consulta", "Una tabla nueva en la base de datos", "Una copia de seguridad", "Una columna llamada `resumen`"]
+correcta = 0
+explica = "Es un nombre para un paso intermedio. Al terminar la consulta, desaparece."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena la consulta: el mayor número de ventas que hizo una persona."
+lineas = ["WITH cuentas AS (", "SELECT vendedor, COUNT(*) AS n", "FROM ventas GROUP BY vendedor", ")", "SELECT MAX(n) FROM cuentas;"]
+explica = "Primero el paso con nombre, entre paréntesis. Después la consulta que lo usa."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo se escriben dos pasos con `WITH`?"
+opciones = ["`WITH a AS (...), b AS (...) SELECT ...`", "`WITH a AS (...) WITH b AS (...) SELECT ...`", "`WITH a, b AS (...) SELECT ...`", "`WITH (a AS ..., b AS ...) SELECT ...`"]
+correcta = 0
+explica = "`WITH` va una sola vez y los pasos se separan con comas. Después del último no hay coma."
+
+[lecciones.reto]
+titulo = "Meses por encima"
+enunciado = '''
+Muestra los meses en los que entró **más dinero que en el mes promedio**:
+
+- `mes`: con la forma `2026-01`;
+- `total`.
+
+El mes promedio es el promedio de los totales de cada mes. Hazlo con `WITH`.
+
+```tabla
+mes | total
+2026-03 | 272000
+```
+'''
+inicial = '''
+WITH por_mes AS (
+  SELECT strftime('%Y-%m', fecha) AS mes
+  FROM ventas
+  GROUP BY mes
+)
+SELECT mes
+FROM por_mes;
+'''
+solucion = '''
+WITH por_mes AS (
+  SELECT strftime('%Y-%m', fecha) AS mes, SUM(cantidad * precio) AS total
+  FROM ventas
+  GROUP BY mes
+)
+SELECT mes, total
+FROM por_mes
+WHERE total > (SELECT AVG(total) FROM por_mes);
+'''
+pistas = [
+  "Al paso `por_mes` le falta la columna `total`, con la suma.",
+  "`por_mes` se puede usar dos veces: en `FROM` y en una subconsulta, `(SELECT AVG(total) FROM por_mes)`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO ventas VALUES (13, '2026-04-01', 'Ruana', 'tejido', 5, 90000, 'Iván'), (14, '2026-05-01', 'Queso', 'lácteo', 28, 15000, 'Teo');"
+
+[[lecciones.reto.revisiones]]
+texto = "Usa `WITH`"
+codigo = "usa('WITH')"
+
+[lecciones.extra]
+titulo = "Cuentas por cobrar"
+base = "club"
+enunciado = '''
+El club quiere saber qué salidas dejaron **menos de lo esperado**. Con `WITH`, arma primero un paso con el total recogido en cada salida (`SUM(pago)`) y cuántas personas fueron. Después muestra:
+
+- `cerro`: el nombre;
+- `fecha`;
+- `recogido`;
+- `esperado`: el precio de la salida por la cantidad de personas.
+
+Solo las salidas donde lo recogido es menor que lo esperado, por fecha.
+
+```tabla
+cerro | fecha | recogido | esperado
+Alto del Viento | 2026-02-07 | 150000 | 180000
+Peña Blanca | 2026-03-07 | 180000 | 270000
+```
+'''
+inicial = '''
+-- Escribe aquí tu consulta
+'''
+solucion = '''
+WITH por_salida AS (
+  SELECT salida_id, SUM(pago) AS recogido, COUNT(*) AS personas
+  FROM inscripciones
+  GROUP BY salida_id
+)
+SELECT c.nombre AS cerro, s.fecha, p.recogido, s.precio * p.personas AS esperado
+FROM por_salida p
+JOIN salidas s ON p.salida_id = s.id
+JOIN cerros c ON s.cerro_id = c.id
+WHERE p.recogido < s.precio * p.personas
+ORDER BY s.fecha;
+'''
+pistas = [
+  "El paso agrupa `inscripciones` por `salida_id`.",
+  "Después se une como cualquier tabla: `JOIN salidas s ON p.salida_id = s.id`, y luego los cerros.",
+]
+
+[[lecciones.extra.pruebas]]
+
+[[lecciones.extra.pruebas]]
+antes = "UPDATE inscripciones SET pago = 10000 WHERE salida_id = 2; UPDATE inscripciones SET pago = 60000 WHERE salida_id = 1;"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "sql-union"
+titulo = "Una lista debajo de otra"
+base = "club"
+teoria = '''
+`JOIN` junta tablas **a lo ancho**. `UNION` pone un resultado **debajo** de otro:
+
+```sql
+SELECT nombre, 'cerro' AS tipo FROM cerros
+UNION
+SELECT nombre, 'zona' FROM zonas;
+```
+```tabla
+nombre | tipo
+Alto del Viento | cerro
+Cerro Quieto | cerro
+Costa | zona
+La Cuchilla | cerro
+Loma Verde | cerro
+Mirador del Río | cerro
+Norte | zona
+Peña Blanca | cerro
+Sur | zona
+```
+
+Las dos consultas deben mostrar la misma cantidad de columnas, y los títulos son los de la primera.
+
+### Repetidas
+
+`UNION` quita las filas repetidas, y para eso las compara todas. `UNION ALL` las deja:
+
+```sql
+SELECT ciudad FROM caminantes WHERE id <= 3
+UNION ALL
+SELECT ciudad FROM caminantes WHERE id = 1;
+```
+```tabla
+ciudad
+Valleseco
+San Lino
+Valleseco
+Valleseco
+```
+
+Si sabes que no hay repetidas, o las quieres todas, usa `UNION ALL`: es más rápida.
+
+### Ordenar el conjunto
+
+`ORDER BY` va una sola vez, al final, y ordena todo:
+
+```sql
+SELECT nombre, altura FROM cerros WHERE zona_id = 1
+UNION ALL
+SELECT 'Tu casa', 1500
+ORDER BY altura;
+```
+```tabla
+nombre | altura
+Tu casa | 1500
+La Cuchilla | 2890
+Alto del Viento | 3420
+Peña Blanca | 3980
+```
+
+### Otras dos
+
+- `INTERSECT` deja solo lo que está en **las dos**.
+- `EXCEPT` deja lo de la primera que **no está** en la segunda.
+
+```sql
+SELECT id FROM caminantes
+EXCEPT
+SELECT caminante_id FROM inscripciones;
+```
+```tabla
+id
+6
+```
+
+La persona 6, Leo, es la única que no se ha inscrito en nada.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué diferencia hay entre `UNION` y `UNION ALL`?"
+opciones = ["`UNION` quita las filas repetidas", "`UNION ALL` acepta más tablas", "`UNION ALL` ordena el resultado", "`UNION` junta columnas y `UNION ALL`, filas"]
+correcta = 0
+explica = "`UNION ALL` deja todo tal como viene."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+mide = "filas"
+enunciado = "¿Cuántas filas muestra?"
+codigo = '''
+SELECT ciudad FROM caminantes
+UNION
+SELECT ciudad FROM caminantes;
+'''
+respuesta = "3"
+explica = "`UNION` quita las repetidas, también las que ya lo estaban en la primera. Quedan tres ciudades."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Tienes los `id` de quienes pagaron en enero y los de quienes pagaron en febrero. ¿Con qué obtienes los que pagaron **los dos** meses?"
+opciones = ["`INTERSECT`", "`UNION`", "`EXCEPT`", "`UNION ALL`"]
+correcta = 0
+explica = "`INTERSECT` deja solo lo que aparece en ambos resultados."
+
+[lecciones.reto]
+titulo = "El directorio"
+base = "biblioteca"
+enunciado = '''
+Arma un directorio con todas las personas que conoce la biblioteca, en una sola lista:
+
+- los autores, con su nombre y el `papel` `autor`;
+- quienes han pedido libros, con su nombre y el `papel` `lector`.
+
+Las columnas son `nombre` y `papel`. Nadie sale repetido. Ordena por `papel` y luego por `nombre`.
+
+```tabla
+nombre | papel
+Abel Tordo | autor
+Elvira Rocha | autor
+Nora Quintas | autor
+Simón Vera | autor
+Iván | lector
+Luz | lector
+Paz | lector
+Rosa | lector
+Teo | lector
+```
+'''
+inicial = '''
+SELECT nombre, 'autor' AS papel
+FROM autores;
+'''
+solucion = '''
+SELECT nombre, 'autor' AS papel
+FROM autores
+UNION
+SELECT persona, 'lector'
+FROM prestamos
+ORDER BY papel, nombre;
+'''
+pistas = [
+  "Debajo de la primera consulta escribe `UNION` y otra parecida, con `persona` de `prestamos`.",
+  "Quita el punto y coma de la primera. `ORDER BY` va una sola vez, al final.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO autores VALUES (5, 'Paz', 'La Arada'); INSERT INTO prestamos VALUES (8, 2, 'Ana', '2026-05-09', NULL);"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "sql-ventanas"
+titulo = "Ponerles puesto"
+base = "cerros"
+teoria = '''
+`GROUP BY` aplasta cada grupo en una fila. A veces quieres **conservar todas las filas** y agregarles un dato que depende de las demás: su puesto, el promedio de su grupo. Eso hacen las funciones con `OVER`:
+
+```sql
+SELECT RANK() OVER (ORDER BY altura DESC) AS puesto, nombre, altura
+FROM cerros;
+```
+```tabla
+puesto | nombre | altura
+1 | Pico Nublado | 4350
+2 | Peña Blanca | 3980
+3 | Alto del Viento | 3420
+4 | Cerro Quieto | 3105
+5 | La Cuchilla | 2890
+6 | Alto de la Cruz | 2610
+7 | Mirador del Río | 1950
+8 | Loma Verde | 1720
+```
+
+`OVER` dice cómo mirar a las otras filas. Aquí: *ordénalas por altura, de mayor a menor, y dime en qué puesto está esta*.
+
+### Un puesto dentro de cada grupo
+
+`PARTITION BY` hace grupos, pero sin juntar las filas:
+
+```sql
+SELECT municipio, nombre, altura,
+  RANK() OVER (PARTITION BY municipio ORDER BY altura DESC) AS puesto
+FROM cerros;
+```
+```tabla
+municipio | nombre | altura | puesto
+El Retoño | Cerro Quieto | 3105 | 1
+El Retoño | Alto de la Cruz | 2610 | 2
+La Arada | Pico Nublado | 4350 | 1
+La Arada | Peña Blanca | 3980 | 2
+San Lino | Mirador del Río | 1950 | 1
+San Lino | Loma Verde | 1720 | 2
+Valleseco | Alto del Viento | 3420 | 1
+Valleseco | La Cuchilla | 2890 | 2
+```
+
+El puesto vuelve a empezar en cada municipio.
+
+### Comparar con el grupo
+
+`AVG`, `SUM`, `COUNT`, `MIN` y `MAX` también aceptan `OVER`:
+
+```sql
+SELECT nombre, nivel, horas,
+  ROUND(AVG(horas) OVER (PARTITION BY nivel), 1) AS promedio_del_nivel
+FROM cerros
+WHERE nivel <> 'fácil';
+```
+```tabla
+nombre | nivel | horas | promedio_del_nivel
+Alto del Viento | difícil | 7.5 | 9.2
+Peña Blanca | difícil | 9.0 | 9.2
+Pico Nublado | difícil | 11.0 | 9.2
+La Cuchilla | medio | 5.0 | 5.0
+Cerro Quieto | medio | 6.0 | 5.0
+Alto de la Cruz | medio | 4.0 | 5.0
+```
+
+### Empates
+
+- `RANK()`: los empatados comparten puesto y se salta el siguiente: 1, 2, 2, 4.
+- `DENSE_RANK()`: comparten y no se salta ninguno: 1, 2, 2, 3.
+- `ROW_NUMBER()`: numera sin empates: 1, 2, 3, 4.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿En qué se diferencia `PARTITION BY` de `GROUP BY`?"
+opciones = ["`PARTITION BY` conserva todas las filas", "`PARTITION BY` ordena los grupos", "`PARTITION BY` solo sirve con textos", "En nada: son sinónimos"]
+correcta = 0
+explica = "Los dos hacen grupos, pero con `GROUP BY` cada grupo queda en una sola fila."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Cuatro corredores tardan 50, 52, 52 y 60 minutos. ¿Qué puestos da `RANK() OVER (ORDER BY tiempo)`?"
+opciones = ["1, 2, 2, 4", "1, 2, 2, 3", "1, 2, 3, 4", "4, 2, 2, 1"]
+correcta = 0
+explica = "Los dos empatados son segundos y nadie es tercero. `DENSE_RANK` daría 1, 2, 2, 3."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+mide = "filas"
+enunciado = "¿Cuántas filas muestra?"
+codigo = '''
+SELECT nombre, COUNT(*) OVER (PARTITION BY nivel) AS como_este
+FROM cerros;
+'''
+respuesta = "8"
+explica = "Con `OVER` no se pierde ninguna fila. Cada cerro lleva al lado cuántos hay de su nivel."
+
+[lecciones.reto]
+titulo = "El más grande de cada cerro"
+base = "refugios"
+enunciado = '''
+Muestra el refugio **con más camas de cada cerro**:
+
+- `cerro`;
+- `nombre`;
+- `camas`.
+
+Un cálculo con `OVER` no se puede usar en `WHERE`. Calcula el puesto en un paso con `WITH` y filtra después. Ordena por `cerro`.
+
+```tabla
+cerro | nombre | camas
+Alto del Viento | El Arriero | 20
+Cerro Quieto | La Ruana | 16
+La Cuchilla | Posada Rocío | 8
+Loma Verde | Casa Musgo | 6
+Peña Blanca | El Frailejón | 30
+Pico Nublado | Posada Niebla | 10
+```
+'''
+inicial = '''
+WITH puestos AS (
+  SELECT cerro, nombre, camas
+  FROM refugios
+)
+SELECT cerro, nombre, camas
+FROM puestos
+ORDER BY cerro;
+'''
+solucion = '''
+WITH puestos AS (
+  SELECT cerro, nombre, camas,
+    RANK() OVER (PARTITION BY cerro ORDER BY camas DESC) AS puesto
+  FROM refugios
+)
+SELECT cerro, nombre, camas
+FROM puestos
+WHERE puesto = 1
+ORDER BY cerro;
+'''
+pistas = [
+  "Agrega al paso una columna `puesto`: `RANK() OVER (...)`.",
+  "Dentro de `OVER`: `PARTITION BY cerro ORDER BY camas DESC`.",
+  "En la consulta de abajo ya puedes escribir `WHERE puesto = 1`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "UPDATE refugios SET camas = 45 WHERE id = 1; INSERT INTO refugios VALUES (9, 'La Totuma', 'Loma Verde', 14, 30000, NULL);"
+
+# ------------------------------------------------------------------ Lección 7
+[[lecciones]]
+id = "sql-acumulados"
+titulo = "Acumular y comparar con antes"
+base = "tienda"
+teoria = '''
+### Suma acumulada
+
+Si `SUM` lleva un `ORDER BY` dentro de `OVER`, suma desde el comienzo **hasta esta fila**:
+
+```sql
+WITH por_mes AS (
+  SELECT strftime('%Y-%m', fecha) AS mes, SUM(cantidad * precio) AS total
+  FROM ventas
+  GROUP BY mes
+)
+SELECT mes, total, SUM(total) OVER (ORDER BY mes) AS acumulado
+FROM por_mes;
+```
+```tabla
+mes | total | acumulado
+2026-01 | 192500 | 192500
+2026-02 | 125000 | 317500
+2026-03 | 272000 | 589500
+```
+
+En marzo, el acumulado es enero más febrero más marzo.
+
+### Mirar la fila anterior
+
+`LAG` trae un dato de la fila de antes. Así se ve cuánto subió o bajó algo:
+
+```sql
+WITH por_mes AS (
+  SELECT strftime('%Y-%m', fecha) AS mes, SUM(cantidad * precio) AS total
+  FROM ventas
+  GROUP BY mes
+)
+SELECT mes, total,
+  LAG(total) OVER (ORDER BY mes) AS mes_anterior,
+  total - LAG(total) OVER (ORDER BY mes) AS cambio
+FROM por_mes;
+```
+```tabla
+mes | total | mes_anterior | cambio
+2026-01 | 192500 | NULL | NULL
+2026-02 | 125000 | 192500 | -67500
+2026-03 | 272000 | 125000 | 147000
+```
+
+El primer mes no tiene anterior, y por eso sale `NULL`. `LEAD` hace lo contrario: mira la fila siguiente.
+
+### Por grupos
+
+También aquí sirve `PARTITION BY`: lleva una cuenta aparte para cada quien.
+
+```sql
+SELECT vendedor, fecha, cantidad,
+  SUM(cantidad) OVER (PARTITION BY vendedor ORDER BY fecha) AS lleva
+FROM ventas
+WHERE vendedor IN ('Luz', 'Teo');
+```
+```tabla
+vendedor | fecha | cantidad | lleva
+Luz | 2026-01-08 | 3 | 3
+Luz | 2026-01-15 | 2 | 5
+Luz | 2026-02-03 | 2 | 7
+Luz | 2026-03-02 | 1 | 8
+Luz | 2026-03-27 | 5 | 13
+Teo | 2026-01-08 | 5 | 5
+Teo | 2026-02-03 | 1 | 6
+Teo | 2026-03-09 | 6 | 12
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué convierte `SUM(total) OVER (...)` en una suma acumulada?"
+opciones = ["El `ORDER BY` dentro de `OVER`", "El `PARTITION BY`", "Un `GROUP BY` al final", "El alias `acumulado`"]
+correcta = 0
+explica = "Con orden, suma hasta la fila actual. Sin él, suma todas las filas y da el mismo número en cada una."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué da `LAG(precio) OVER (ORDER BY fecha)` en la primera fila?"
+opciones = ["`NULL`, porque no hay fila anterior", "0", "El precio de la última fila", "Un error"]
+correcta = 0
+explica = "Antes de la primera no hay nada. Si prefieres otro valor, usa `COALESCE`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres un acumulado que vuelva a empezar en cada año. ¿Qué agregas en `OVER`?"
+opciones = ["`PARTITION BY anio`", "`GROUP BY anio`", "`WHERE anio`", "`DISTINCT anio`"]
+correcta = 0
+explica = "Cada partición lleva su propia cuenta, desde cero."
+
+[lecciones.reto]
+titulo = "La meta de la tienda"
+enunciado = '''
+La tienda quiere ver cómo va creciendo la caja **día a día**. Muestra, por cada fecha con ventas:
+
+- `fecha`;
+- `dia`: el dinero que entró ese día, sumando todas sus ventas;
+- `caja`: el acumulado hasta ese día.
+
+Ordena por fecha.
+
+```tabla
+fecha | dia | caja
+2026-01-08 | 76500 | 76500
+2026-01-15 | 44000 | 120500
+2026-01-22 | 72000 | 192500
+2026-02-03 | 55000 | 247500
+2026-02-11 | 43000 | 290500
+2026-02-19 | 27000 | 317500
+2026-03-02 | 22000 | 339500
+2026-03-09 | 105000 | 444500
+2026-03-16 | 45000 | 489500
+2026-03-27 | 100000 | 589500
+```
+'''
+inicial = '''
+SELECT fecha, SUM(cantidad * precio) AS dia
+FROM ventas
+GROUP BY fecha
+ORDER BY fecha;
+'''
+solucion = '''
+WITH por_dia AS (
+  SELECT fecha, SUM(cantidad * precio) AS dia
+  FROM ventas
+  GROUP BY fecha
+)
+SELECT fecha, dia, SUM(dia) OVER (ORDER BY fecha) AS caja
+FROM por_dia
+ORDER BY fecha;
+'''
+pistas = [
+  "Convierte la consulta que ya tienes en un paso: `WITH por_dia AS (...)`. El `ORDER BY` y el punto y coma salen de ahí.",
+  "Sobre ese paso, la caja es `SUM(dia) OVER (ORDER BY fecha)`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO ventas VALUES (13, '2026-01-08', 'Ruana', 'tejido', 1, 90000, 'Iván'), (14, '2025-12-24', 'Queso', 'lácteo', 2, 15000, 'Teo');"
+
+[lecciones.extra]
+titulo = "Ritmo de visitas"
+base = "visitas"
+enunciado = '''
+Para cada llegada, muestra:
+
+- `nombre`;
+- `llegada`;
+- `dias`: cuántos días pasaron desde la llegada **anterior**, como número entero. En la primera queda `NULL`.
+
+Ordena por llegada y, si es el mismo día, por nombre. Usa ese mismo orden para saber cuál es la anterior.
+
+```tabla
+nombre | llegada | dias
+Paz | 2025-12-30 | NULL
+Rosa | 2026-03-04 | 64
+Teo | 2026-03-28 | 24
+Iván | 2026-04-10 | 13
+Luz | 2026-04-10 | 0
+Ana | 2026-05-01 | 21
+Leo | 2026-05-15 | 14
+```
+'''
+inicial = '''
+-- Escribe aquí tu consulta
+'''
+solucion = '''
+SELECT nombre, llegada,
+  CAST(julianday(llegada) - julianday(LAG(llegada) OVER (ORDER BY llegada, nombre)) AS INTEGER) AS dias
+FROM visitas
+ORDER BY llegada, nombre;
+'''
+pistas = [
+  "La llegada anterior es `LAG(llegada) OVER (ORDER BY llegada, nombre)`.",
+  "Pasa las dos fechas por `julianday` antes de restarlas, y el resultado por `CAST(... AS INTEGER)`.",
+]
+
+[[lecciones.extra.pruebas]]
+
+[[lecciones.extra.pruebas]]
+antes = "INSERT INTO visitas VALUES (8, 'Mateo', 'Mora', 'Valleseco', '2026-02-09', NULL);"

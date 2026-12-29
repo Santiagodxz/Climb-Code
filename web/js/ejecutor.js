@@ -61,15 +61,16 @@ function crearMotor(nombre, archivo, limite) {
   return {
     nombre,
     preparar,
-    ejecutar: (codigo, { entrada = '', archivos = {} } = {}) => pedir({ tipo: 'ejecutar', codigo, entrada, archivos }),
-    calificar: (codigo, reto) =>
-      pedir({ tipo: 'calificar', codigo, pruebas: reto.pruebas, revisiones: reto.revisiones ?? [], archivos: reto.archivos ?? {} }),
+    ejecutar: (codigo, { entrada = '', archivos = {}, base = '' } = {}) => pedir({ tipo: 'ejecutar', codigo, entrada, archivos, base }),
+    calificar: (codigo, { solucion, pruebas, revisiones = [], archivos = {}, base }) =>
+      pedir({ tipo: 'calificar', codigo, solucion, pruebas, revisiones, archivos, base: base?.sql }),
   };
 }
 
 const MOTORES = {
   python: crearMotor('Python', 'motor/python/trabajador.js', 6000),
   javascript: crearMotor('JavaScript', 'motor/javascript/trabajador.js', 6000),
+  sql: crearMotor('SQL', 'motor/sql/trabajador.js', 6000),
 };
 
 /** El motor de un curso. */

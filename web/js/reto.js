@@ -4,12 +4,14 @@ import { crearEditor } from './editor.js';
 import { motorDe, motorDePaginas, explicarFalla } from './ejecutor.js';
 import { alEjecutar, listaRevisiones, resumen, tarjetaAviso, tarjetaError, tarjetaPrueba, textoPruebas } from './mensajes.js';
 import { crearTaller, crearVisor, detallePagina, paginaCompleta, partesPintadas } from './pagina.js';
+import { detalleSQL, dibujarTablas, leerTabla, loQueHizo, tabla, tablasDelReto } from './tablas.js';
 import * as estado from './estado.js';
 import { ascensoCorto } from './montana.js';
 
 export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
   const reto = leccion[cual];
   const { dePaginas } = leccion;
+  const { base } = reto; // solo en SQL
   const lenguaje = leccion.curso.id;
   const motor = motorDe(leccion.curso);
   const terminado = (codigo) => `${codigo.trimEnd()}\n`;
@@ -73,8 +75,9 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
   }
 
   const soloEjecutar = () => trabajar(botonEjecutar, async () => {
-    const r = await motor.ejecutar(editor.leer(), { entrada: datos.value, archivos });
+    const r = await motor.ejecutar(editor.leer(), { entrada: datos.value, archivos, base: base?.sql });
     editor.marcarLinea(r.error?.linea);
+    if (base) return resultado.replaceChildren(...loQueHizo(r));
     resultado.replaceChildren(
       salida(r.salida || '(nada todavía)', 'Tu programa muestra'),
       ...archivosQueQuedan(r.archivos),
@@ -89,7 +92,7 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
     const conError = informe.error ?? informe.pruebas.map((p) => p.error ?? p.fallo?.error).find(Boolean);
     editor.marcarLinea(conError?.linea);
     if (informe.ok) return celebrar(informe);
-    resultado.replaceChildren(...(dePaginas ? detallePagina(informe) : detalleFallos(informe, conError, motor.nombre)));
+    resultado.replaceChildren(...(dePaginas ? detallePagina(informe) : base ? detalleSQL(informe, conError) : detalleFallos(informe, conError, motor.nombre)));
   });
 
   function celebrar(informe) {
@@ -164,8 +167,9 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
     h('section.reto-enunciado', null,
       h('h2', null, reto.titulo),
       valor,
-      formato(reto.enunciado),
+      formato(reto.enunciado, { alTablas: (nombres) => dibujarTablas(base, nombres), alTabla: (texto, titulo) => tabla(leerTabla(texto), titulo) }),
       dePaginas && muestra(),
+      base && tablasDelReto(base),
       Object.keys(archivos).length > 0 && h('div.archivos', null,
         h('h3', null, 'Ya están en la carpeta'),
         Object.entries(archivos).map(([nombre, texto]) => archivo(nombre, texto || '(vacío)'))),

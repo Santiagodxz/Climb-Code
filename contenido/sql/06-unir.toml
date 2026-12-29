@@ -1,0 +1,990 @@
+id = "sql-unir"
+titulo = "Unir tablas"
+resumen = "La información vive repartida en varias tablas. Aprende a juntarla."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "sql-claves"
+titulo = "Tablas que se conocen"
+base = "club"
+teoria = '''
+Un club de caminantes tiene varias tablas. Mira estas dos:
+
+```tablas
+zonas
+cerros
+```
+
+La columna `zona_id` de `cerros` tiene un número. Ese número es el `id` de una fila de `zonas`. Así, Alto del Viento tiene `zona_id` 1, y la zona 1 es Norte.
+
+- `id` es la **clave primaria**: identifica cada fila y no se repite.
+- `zona_id` es una **clave foránea**: señala una fila de otra tabla.
+
+La costumbre es que la clave foránea lleve el nombre de lo que señala, terminado en `_id`.
+
+### ¿Por qué no ponerlo todo junto?
+
+Podrías escribir `Norte` y `frío` en cada cerro. Pero entonces, si el clima del Norte cambia, tendrías que corregir todas esas filas, y con que se te olvide una, la tabla se contradice. Con dos tablas, cada dato está escrito **una sola vez**.
+
+### Seguir la pista a mano
+
+¿Qué cerros están en la zona de clima frío? Primero se busca la zona:
+
+```sql
+SELECT id
+FROM zonas
+WHERE clima = 'frío';
+```
+```tabla
+id
+1
+```
+
+Y con ese número, los cerros:
+
+```sql
+SELECT nombre
+FROM cerros
+WHERE zona_id = 1;
+```
+```tabla
+nombre
+Alto del Viento
+La Cuchilla
+Peña Blanca
+```
+
+Funciona, pero son dos pasos y hay que copiar el número. En la próxima lección lo harás en uno solo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Mira las dos tablas. ¿En qué zona está Loma Verde?"
+tablas = ["zonas", "cerros"]
+opciones = ["Sur", "Norte", "Costa", "No tiene zona"]
+correcta = 0
+explica = "Su `zona_id` es 2, y en `zonas` el `id` 2 es Sur."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué es una clave foránea?"
+opciones = ["Una columna que señala una fila de otra tabla", "La columna que identifica cada fila de su tabla", "Una contraseña para entrar", "Una columna escrita en otro idioma"]
+correcta = 0
+explica = "La que identifica su propia fila es la clave primaria. La foránea guarda la clave de otra tabla."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué ventaja tiene guardar los datos de la zona en su propia tabla?"
+opciones = ["Cada dato se escribe y se corrige en un solo lugar", "Las consultas son más cortas", "Se pueden usar tildes", "Los cerros quedan en orden"]
+correcta = 0
+explica = "Sin datos repetidos no hay contradicciones. A cambio, las consultas deben unir las tablas."
+
+[lecciones.reto]
+titulo = "Los libros de Elvira"
+base = "biblioteca"
+enunciado = '''
+Una biblioteca de pueblo guarda autores y libros en tablas distintas. Escribe **dos consultas**:
+
+1. El `id` de la autora que se llama **Elvira Rocha**.
+2. Con ese número, el `titulo` y el `anio` de sus libros.
+
+Mira la tabla `libros` para saber qué columna señala a los autores.
+'''
+inicial = '''
+-- 1. El id de Elvira Rocha
+
+-- 2. Sus libros
+'''
+solucion = '''
+-- 1. El id de Elvira Rocha
+SELECT id
+FROM autores
+WHERE nombre = 'Elvira Rocha';
+
+-- 2. Sus libros
+SELECT titulo, anio
+FROM libros
+WHERE autor_id = 1;
+'''
+pistas = [
+  "La primera consulta filtra `autores` por `nombre`.",
+  "La columna que señala al autor es `autor_id`. Compárala con el número que te dio la primera consulta.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO libros VALUES (7, 'Bajo la ruana', 1, 2024, 180); DELETE FROM prestamos WHERE libro_id = 1; DELETE FROM libros WHERE id = 1; INSERT INTO autores VALUES (5, 'Elvira Rocha', 'La Arada');"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "sql-join"
+titulo = "JOIN: juntar dos tablas"
+base = "club"
+teoria = '''
+`JOIN` pone las filas de una tabla al lado de las de otra. `ON` dice cuáles van juntas:
+
+```sql
+SELECT cerros.nombre, zonas.clima
+FROM cerros
+JOIN zonas ON cerros.zona_id = zonas.id;
+```
+```tabla
+nombre | clima
+Alto del Viento | frío
+La Cuchilla | frío
+Mirador del Río | templado
+Peña Blanca | frío
+Loma Verde | templado
+```
+
+Léelo así: *de los cerros, junto con las zonas, donde la zona del cerro sea la misma*.
+
+SQLite toma cada cerro, busca su zona y arma una fila más ancha, con las columnas de los dos. De ahí, `SELECT` escoge.
+
+### Tabla, punto, columna
+
+Las dos tablas tienen una columna `nombre` y una `id`. Para que no haya confusión se escribe de cuál hablas: `cerros.nombre`. Si no lo dices, SQLite no adivina:
+
+```sql error
+SELECT nombre, clima
+FROM cerros
+JOIN zonas ON cerros.zona_id = zonas.id;
+```
+```error
+Nombre repetido, línea 1: ambiguous column name: nombre
+```
+
+Con `clima` no hay problema, porque solo está en una.
+
+### Si se repite, ponle alias
+
+```sql
+SELECT cerros.nombre AS cerro, zonas.nombre AS zona
+FROM cerros
+JOIN zonas ON cerros.zona_id = zonas.id;
+```
+```tabla
+cerro | zona
+Alto del Viento | Norte
+La Cuchilla | Norte
+Mirador del Río | Sur
+Peña Blanca | Norte
+Loma Verde | Sur
+```
+
+¿Notaste que falta Cerro Quieto? No tiene zona, así que no encontró pareja y quedó por fuera. Lo mismo pasó con la zona Costa, que no tiene cerros. Ya veremos cómo recuperarlos.
+
+### Sin ON
+
+Si se te olvida `ON`, cada cerro se junta con **todas** las zonas: 6 por 3, 18 filas sin sentido. Cuando un resultado te salga enorme, revisa eso primero.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué dice la parte `ON cerros.zona_id = zonas.id`?"
+opciones = ["Qué fila de una tabla va con cuál de la otra", "Qué columnas se muestran", "Que las dos tablas tienen los mismos `id`", "Que se copie el `id` en `zona_id`"]
+correcta = 0
+explica = "Es la condición que empareja las filas: la clave foránea con la clave primaria."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena la consulta: cada salida con el nombre de su cerro."
+lineas = ["SELECT cerros.nombre, salidas.fecha", "FROM salidas", "JOIN cerros", "ON salidas.cerro_id = cerros.id;"]
+explica = "Después de `FROM` va `JOIN` con la otra tabla, y `ON` con la condición que las une."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+mide = "filas"
+enunciado = "¿Cuántas filas muestra?"
+codigo = '''
+SELECT cerros.nombre, salidas.fecha
+FROM salidas
+JOIN cerros ON salidas.cerro_id = cerros.id;
+'''
+respuesta = "5"
+explica = "Hay cinco salidas y cada una tiene su cerro. Alto del Viento sale dos veces, y los cerros sin salidas no aparecen."
+
+[lecciones.reto]
+titulo = "Cada libro con su autor"
+base = "biblioteca"
+enunciado = '''
+Muestra los libros con el nombre de quien los escribió:
+
+- `titulo`;
+- `autor`: el nombre del autor;
+- `anio`.
+
+Los libros sin autor conocido no aparecen.
+
+```tabla
+titulo | autor | anio
+Cartas al páramo | Elvira Rocha | 1998
+La casa del agua | Elvira Rocha | 2007
+Manual de nubes | Simón Vera | 2015
+Caminos de sal | Nora Quintas | 2003
+El último tren | Nora Quintas | 2019
+```
+'''
+inicial = '''
+SELECT titulo, anio
+FROM libros;
+'''
+solucion = '''
+SELECT libros.titulo, autores.nombre AS autor, libros.anio
+FROM libros
+JOIN autores ON libros.autor_id = autores.id;
+'''
+pistas = [
+  "Después de `FROM libros` agrega `JOIN autores ON ...`.",
+  "La condición une la clave foránea con la primaria: `libros.autor_id = autores.id`.",
+  "El nombre del autor es `autores.nombre AS autor`, y va en medio.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO libros VALUES (7, 'Bajo la ruana', 4, 2024, 180), (8, 'Sin firma', NULL, 2001, 60);"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "sql-alias-tablas"
+titulo = "JOIN con todo lo demás"
+base = "club"
+teoria = '''
+### Alias para las tablas
+
+Escribir `cerros.` y `zonas.` a cada rato cansa. Las tablas también aceptan alias, casi siempre de una letra:
+
+```sql
+SELECT c.nombre AS cerro, z.nombre AS zona
+FROM cerros AS c
+JOIN zonas AS z ON c.zona_id = z.id;
+```
+```tabla
+cerro | zona
+Alto del Viento | Norte
+La Cuchilla | Norte
+Mirador del Río | Sur
+Peña Blanca | Norte
+Loma Verde | Sur
+```
+
+Desde ahí, la tabla se llama `c` en toda la consulta. El `AS` es opcional: `FROM cerros c` hace lo mismo.
+
+### Filtrar y ordenar
+
+El resultado de un `JOIN` es una tabla más. Le sirve todo lo que ya sabes:
+
+```sql
+SELECT c.nombre, c.altura, z.clima
+FROM cerros c
+JOIN zonas z ON c.zona_id = z.id
+WHERE z.clima = 'frío' AND c.altura > 3000
+ORDER BY c.altura DESC;
+```
+```tabla
+nombre | altura | clima
+Peña Blanca | 3980 | frío
+Alto del Viento | 3420 | frío
+```
+
+Aquí filtras por una columna de cada tabla en la misma condición. Eso es justo lo que antes tomaba dos consultas.
+
+### Todas las columnas de una sola
+
+```sql
+SELECT s.*, c.nombre AS cerro
+FROM salidas s
+JOIN cerros c ON s.cerro_id = c.id
+WHERE s.precio < 50000;
+```
+```tabla
+id | cerro_id | fecha | precio | cerro
+2 | 3 | 2026-02-14 | 35000 | Mirador del Río
+5 | 5 | 2026-04-04 | 30000 | Loma Verde
+```
+
+`s.*` son todas las columnas de `salidas`, sin las de `cerros`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con `FROM salidas s JOIN cerros c ON ...`, ¿cómo pides el nombre del cerro?"
+opciones = ["`c.nombre`", "`s.nombre`", "`cerros.nombre`", "`nombre.c`"]
+correcta = 0
+explica = "El alias reemplaza al nombre de la tabla en toda la consulta. Con el alias puesto, `cerros.nombre` ya no funciona."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena la consulta: salidas a cerros de más de 3000 metros, por fecha."
+lineas = ["SELECT s.fecha, c.nombre", "FROM salidas s", "JOIN cerros c ON s.cerro_id = c.id", "WHERE c.altura > 3000", "ORDER BY s.fecha;"]
+explica = "`JOIN` va pegado a `FROM`. Después viene lo de siempre: `WHERE` y `ORDER BY`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+mide = "filas"
+enunciado = "¿Cuántas filas muestra?"
+codigo = '''
+SELECT s.fecha
+FROM salidas s
+JOIN cerros c ON s.cerro_id = c.id
+WHERE c.nombre = 'Alto del Viento';
+'''
+respuesta = "2"
+explica = "Las salidas 1 y 4 van a ese cerro."
+
+[lecciones.reto]
+titulo = "Libros prestados"
+base = "biblioteca"
+enunciado = '''
+Muestra los préstamos que **no han sido devueltos**:
+
+- `persona`;
+- `titulo`: el del libro;
+- `fecha`: la del préstamo.
+
+Ordena del préstamo más antiguo al más reciente.
+
+```tabla
+persona | titulo | fecha
+Teo | Manual de nubes | 2026-04-05
+Rosa | Caminos de sal | 2026-04-18
+Paz | Cartas al páramo | 2026-05-06
+```
+'''
+inicial = '''
+SELECT persona, fecha
+FROM prestamos;
+'''
+solucion = '''
+SELECT p.persona, l.titulo, p.fecha
+FROM prestamos p
+JOIN libros l ON p.libro_id = l.id
+WHERE p.devuelto IS NULL
+ORDER BY p.fecha;
+'''
+pistas = [
+  "Los préstamos señalan los libros con `libro_id`: `JOIN libros l ON p.libro_id = l.id`.",
+  "Un libro sin devolver tiene `devuelto` en `NULL`. Recuerda cómo se pregunta por eso.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "UPDATE prestamos SET devuelto = '2026-05-20' WHERE id = 2; INSERT INTO prestamos VALUES (8, 5, 'Leo', '2026-04-01', NULL);"
+
+[lecciones.extra]
+titulo = "La lectora de cuentos largos"
+base = "biblioteca"
+enunciado = '''
+Muestra los préstamos **devueltos** de libros con **más de 100 páginas**:
+
+- `linea`: una frase como `Rosa leyó Cartas al páramo`;
+- `paginas_por_dia`: las páginas del libro divididas entre los días que lo tuvo, con **un** decimal.
+
+Ordena por `paginas_por_dia`, de mayor a menor.
+
+```tabla
+linea | paginas_por_dia
+Rosa leyó Cartas al páramo | 21.0
+Iván leyó Manual de nubes | 18.3
+Luz leyó Cartas al páramo | 15.0
+```
+'''
+inicial = '''
+-- Escribe aquí tu consulta
+'''
+solucion = '''
+SELECT p.persona || ' leyó ' || l.titulo AS linea,
+  ROUND(l.paginas / (julianday(p.devuelto) - julianday(p.fecha)), 1) AS paginas_por_dia
+FROM prestamos p
+JOIN libros l ON p.libro_id = l.id
+WHERE p.devuelto IS NOT NULL AND l.paginas > 100
+ORDER BY paginas_por_dia DESC;
+'''
+pistas = [
+  "Los días son `julianday(p.devuelto) - julianday(p.fecha)`, entre paréntesis.",
+  "La frase une textos de las dos tablas: `p.persona || ' leyó ' || l.titulo`.",
+]
+
+[[lecciones.extra.pruebas]]
+
+[[lecciones.extra.pruebas]]
+antes = "UPDATE prestamos SET devuelto = '2026-05-20' WHERE id = 2; UPDATE libros SET paginas = 101 WHERE id = 6;"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "sql-left-join"
+titulo = "Que no se pierda nadie"
+base = "club"
+teoria = '''
+`JOIN` solo muestra las filas que encuentran pareja. Por eso perdimos a Cerro Quieto, que no tiene zona. `LEFT JOIN` conserva **todas las filas de la tabla de la izquierda**, la que va en `FROM`:
+
+```sql
+SELECT c.nombre AS cerro, z.nombre AS zona
+FROM cerros c
+LEFT JOIN zonas z ON c.zona_id = z.id;
+```
+```tabla
+cerro | zona
+Alto del Viento | Norte
+La Cuchilla | Norte
+Mirador del Río | Sur
+Peña Blanca | Norte
+Loma Verde | Sur
+Cerro Quieto | NULL
+```
+
+Donde no hubo pareja, las columnas de la otra tabla quedan en `NULL`. Con `COALESCE` puedes poner algo más claro.
+
+### La izquierda manda
+
+Si empiezas por las zonas, las que se conservan son ellas:
+
+```sql
+SELECT z.nombre AS zona, c.nombre AS cerro
+FROM zonas z
+LEFT JOIN cerros c ON c.zona_id = z.id;
+```
+```tabla
+zona | cerro
+Norte | Alto del Viento
+Norte | La Cuchilla
+Norte | Peña Blanca
+Sur | Loma Verde
+Sur | Mirador del Río
+Costa | NULL
+```
+
+Ahora aparece Costa, y Cerro Quieto no.
+
+### Los que no tienen pareja
+
+Si buscas los `NULL` que dejó el `LEFT JOIN`, encuentras lo que **falta**: los cerros a donde nunca se ha ido.
+
+```sql
+SELECT c.nombre
+FROM cerros c
+LEFT JOIN salidas s ON s.cerro_id = c.id
+WHERE s.id IS NULL;
+```
+```tabla
+nombre
+La Cuchilla
+Cerro Quieto
+```
+
+Es una de las consultas más útiles que hay: clientes sin pedidos, estudiantes sin notas, productos que nadie compra. Para el filtro usa el `id` de la otra tabla, porque un `id` nunca es `NULL` si la fila existe.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres la lista de **todos** los clientes, con sus pedidos si los tienen. ¿Cuál sirve?"
+opciones = ["`FROM clientes LEFT JOIN pedidos`", "`FROM clientes JOIN pedidos`", "`FROM pedidos LEFT JOIN clientes`", "`FROM pedidos JOIN clientes`"]
+correcta = 0
+explica = "`LEFT JOIN` conserva las filas de la tabla de la izquierda, así que los clientes van en `FROM`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+mide = "filas"
+enunciado = "¿Cuántas filas muestra?"
+codigo = '''
+SELECT c.nombre, s.fecha
+FROM cerros c
+LEFT JOIN salidas s ON s.cerro_id = c.id;
+'''
+respuesta = "7"
+explica = "Las cinco salidas con su cerro, más La Cuchilla y Cerro Quieto, que no tienen ninguna."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Después de un `LEFT JOIN` con `pedidos p`, ¿qué filas deja `WHERE p.id IS NULL`?"
+opciones = ["Las que no encontraron ningún pedido", "Las que tienen un pedido sin fecha", "Todas", "Ninguna: un `id` nunca es `NULL`"]
+correcta = 0
+explica = "En la tabla `pedidos` el `id` nunca es `NULL`. Si aparece así, es porque no hubo pareja."
+
+[lecciones.reto]
+titulo = "Libros que nadie ha pedido"
+base = "biblioteca"
+enunciado = '''
+La biblioteca quiere mover a la entrada los libros que **nunca se han prestado**. Muestra su `titulo` y sus `paginas`.
+'''
+inicial = '''
+SELECT titulo, paginas
+FROM libros;
+'''
+solucion = '''
+SELECT l.titulo, l.paginas
+FROM libros l
+LEFT JOIN prestamos p ON p.libro_id = l.id
+WHERE p.id IS NULL;
+'''
+pistas = [
+  "Une `libros` con `prestamos` usando `LEFT JOIN`, para que los libros sin préstamos no se pierdan.",
+  "Los que buscas tienen el `id` del préstamo en `NULL`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO prestamos VALUES (8, 5, 'Leo', '2026-05-09', NULL); DELETE FROM prestamos WHERE libro_id = 6;"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "sql-join-group"
+titulo = "Unir y resumir"
+base = "club"
+teoria = '''
+Con `JOIN` y `GROUP BY` juntos se responden las preguntas de verdad. ¿Cuántos cerros hay en cada zona?
+
+```sql
+SELECT z.nombre AS zona, COUNT(*) AS cerros
+FROM zonas z
+JOIN cerros c ON c.zona_id = z.id
+GROUP BY z.id, z.nombre;
+```
+```tabla
+zona | cerros
+Norte | 3
+Sur | 2
+```
+
+Primero se unen las tablas y después se arman los montones.
+
+### Agrupa por el id
+
+Dos zonas podrían llamarse igual. Con `z.id` en `GROUP BY` seguro que cada montón es una sola. Se agrega `z.nombre` porque también aparece en `SELECT`.
+
+### El cero
+
+Costa no salió porque no tiene cerros. Para que aparezca hace falta un `LEFT JOIN`, y ahí `COUNT(*)` hace trampa:
+
+```sql
+SELECT z.nombre AS zona, COUNT(*) AS mal, COUNT(c.id) AS bien
+FROM zonas z
+LEFT JOIN cerros c ON c.zona_id = z.id
+GROUP BY z.id, z.nombre;
+```
+```tabla
+zona | mal | bien
+Norte | 3 | 3
+Sur | 2 | 2
+Costa | 1 | 0
+```
+
+Costa tiene **una fila**, llena de `NULL`, y `COUNT(*)` la cuenta. `COUNT(c.id)` cuenta cerros de verdad: ninguno.
+
+Con las sumas pasa algo parecido: `SUM` de puros `NULL` da `NULL`. Para que dé 0, usa `COALESCE(SUM(...), 0)`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con un `LEFT JOIN`, ¿qué cuenta bien los pedidos `p` de cada cliente, incluso si son cero?"
+opciones = ["`COUNT(p.id)`", "`COUNT(*)`", "`SUM(p.id)`", "`COUNT(clientes.id)`"]
+correcta = 0
+explica = "`COUNT` con una columna se salta los `NULL`. `COUNT(*)` contaría la fila vacía como si fuera un pedido."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena la consulta: cuántas salidas tiene cada cerro."
+lineas = ["SELECT c.nombre, COUNT(*) AS salidas", "FROM cerros c", "JOIN salidas s ON s.cerro_id = c.id", "GROUP BY c.id, c.nombre", "ORDER BY salidas DESC;"]
+explica = "Se une, se agrupa y se ordena."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué conviene agrupar por `c.id` y no solo por `c.nombre`?"
+opciones = ["Porque dos filas distintas pueden tener el mismo nombre", "Porque los números se agrupan más rápido", "Porque `nombre` no se puede agrupar", "Porque así salen en orden"]
+correcta = 0
+explica = "Dos personas que se llamen Ana caerían en el mismo montón. El `id` no se repite."
+
+[lecciones.reto]
+titulo = "Autores y sus libros"
+base = "biblioteca"
+enunciado = '''
+Para **cada autor**, también los que no tienen libros, muestra:
+
+- `autor`: el nombre;
+- `libros`: cuántos tiene en la biblioteca;
+- `paginas`: cuántas páginas suman. Si no tiene libros, `0`.
+
+Ordena de más a menos páginas.
+
+```tabla
+autor | libros | paginas
+Elvira Rocha | 2 | 550
+Nora Quintas | 2 | 473
+Simón Vera | 1 | 128
+Abel Tordo | 0 | 0
+```
+'''
+inicial = '''
+SELECT nombre AS autor
+FROM autores;
+'''
+solucion = '''
+SELECT a.nombre AS autor,
+  COUNT(l.id) AS libros,
+  COALESCE(SUM(l.paginas), 0) AS paginas
+FROM autores a
+LEFT JOIN libros l ON l.autor_id = a.id
+GROUP BY a.id, a.nombre
+ORDER BY paginas DESC;
+'''
+pistas = [
+  "Para conservar a Abel Tordo, `autores` va en `FROM` y se une con `LEFT JOIN`.",
+  "Cuenta con `COUNT(l.id)`, no con `COUNT(*)`.",
+  "La suma de quien no tiene libros es `NULL`. Arréglala con `COALESCE(SUM(l.paginas), 0)`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO autores VALUES (5, 'Nora Quintas', 'La Arada'); INSERT INTO libros VALUES (7, 'Otra Nora', 5, 2020, 50), (8, 'Al fin', 4, 2021, 75);"
+
+[lecciones.extra]
+titulo = "Los más pedidos"
+base = "biblioteca"
+enunciado = '''
+Muestra los libros que se han prestado **al menos dos veces**:
+
+- `titulo`;
+- `veces`: cuántas se ha prestado;
+- `ultima`: la fecha del último préstamo.
+
+Ordena por `veces`, de más a menos.
+
+```tabla
+titulo | veces | ultima
+Cartas al páramo | 3 | 2026-05-06
+Manual de nubes | 2 | 2026-05-03
+```
+'''
+inicial = '''
+-- Escribe aquí tu consulta
+'''
+solucion = '''
+SELECT l.titulo, COUNT(*) AS veces, MAX(p.fecha) AS ultima
+FROM libros l
+JOIN prestamos p ON p.libro_id = l.id
+GROUP BY l.id, l.titulo
+HAVING COUNT(*) >= 2
+ORDER BY veces DESC;
+'''
+pistas = ["La fecha más reciente es `MAX(p.fecha)`.", "«Al menos dos veces» habla de cada montón: va en `HAVING`."]
+
+[[lecciones.extra.pruebas]]
+
+[[lecciones.extra.pruebas]]
+antes = "INSERT INTO prestamos VALUES (8, 4, 'Leo', '2026-05-09', NULL), (9, 4, 'Ana', '2026-06-09', NULL), (10, 4, 'Ana', '2026-07-09', NULL);"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "sql-muchos-a-muchos"
+titulo = "Tres tablas"
+base = "club"
+teoria = '''
+Un caminante va a muchas salidas, y a una salida van muchos caminantes. ¿Dónde se anota eso? No cabe en ninguna de las dos tablas: hace falta una **tabla puente**, `inscripciones`.
+
+```tablas
+caminantes
+inscripciones
+```
+
+Cada fila dice: *a esta salida fue este caminante*, y cuánto pagó.
+
+### Dos JOIN seguidos
+
+Para saber **quién** fue **cuándo**, se pasa por el puente:
+
+```sql
+SELECT ca.nombre, s.fecha, i.pago
+FROM inscripciones i
+JOIN caminantes ca ON i.caminante_id = ca.id
+JOIN salidas s ON i.salida_id = s.id
+ORDER BY s.fecha, ca.nombre;
+```
+```tabla
+nombre | fecha | pago
+Luz | 2026-02-07 | 30000
+Rosa | 2026-02-07 | 60000
+Teo | 2026-02-07 | 60000
+Ana | 2026-02-14 | 35000
+Teo | 2026-02-14 | 35000
+Iván | 2026-03-07 | 0
+Luz | 2026-03-07 | 90000
+Rosa | 2026-03-07 | 90000
+Ana | 2026-03-21 | 60000
+Rosa | 2026-03-21 | 60000
+```
+
+Cada `JOIN` agrega una tabla con su propio `ON`. Puedes encadenar los que necesites.
+
+### Cuatro tablas
+
+El nombre del cerro está un paso más allá: la salida señala el cerro.
+
+```sql
+SELECT ca.nombre, ce.nombre AS cerro
+FROM inscripciones i
+JOIN caminantes ca ON i.caminante_id = ca.id
+JOIN salidas s ON i.salida_id = s.id
+JOIN cerros ce ON s.cerro_id = ce.id
+WHERE ca.nombre = 'Rosa';
+```
+```tabla
+nombre | cerro
+Rosa | Alto del Viento
+Rosa | Peña Blanca
+Rosa | Alto del Viento
+```
+
+### Antes de escribir
+
+Dibuja el camino: *caminantes → inscripciones → salidas → cerros*. Cada flecha es un `JOIN`. Si dos tablas no tienen una flecha directa, busca cuál está en medio.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una escuela tiene estudiantes y cursos. Cada quien toma varios cursos. ¿Dónde se guarda quién toma cuál?"
+opciones = ["En una tabla puente, con `estudiante_id` y `curso_id`", "En la tabla de cursos, con `estudiante_id`", "En la tabla de estudiantes, con `curso_id`", "En una columna con los cursos separados por comas"]
+correcta = 0
+explica = "Una sola columna solo puede señalar una fila. Cuando son muchos con muchos, hace falta una tabla en medio."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuántos `JOIN` necesitas para ir de `caminantes` hasta `cerros`?"
+tablas = []
+codigo = '''
+-- caminantes → inscripciones → salidas → cerros
+'''
+opciones = ["3", "4", "2", "1"]
+correcta = 0
+explica = "Uno por cada flecha del camino."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+mide = "filas"
+enunciado = "¿Cuántas filas muestra?"
+codigo = '''
+SELECT ca.nombre
+FROM inscripciones i
+JOIN caminantes ca ON i.caminante_id = ca.id
+WHERE i.salida_id = 3;
+'''
+respuesta = "3"
+explica = "A la salida 3 fueron los caminantes 1, 3 y 4: Rosa, Luz e Iván."
+
+[lecciones.reto]
+titulo = "La lista de cada salida"
+enunciado = '''
+Muestra las inscripciones de las personas que viven en **San Lino** o en **La Arada**:
+
+- `caminante`: el nombre;
+- `cerro`: el nombre del cerro;
+- `fecha`: la de la salida.
+
+Ordena por fecha y, si es la misma, por caminante.
+
+```tabla
+caminante | cerro | fecha
+Teo | Alto del Viento | 2026-02-07
+Ana | Mirador del Río | 2026-02-14
+Teo | Mirador del Río | 2026-02-14
+Iván | Peña Blanca | 2026-03-07
+Ana | Alto del Viento | 2026-03-21
+```
+'''
+inicial = '''
+SELECT ca.nombre AS caminante
+FROM inscripciones i
+JOIN caminantes ca ON i.caminante_id = ca.id;
+'''
+solucion = '''
+SELECT ca.nombre AS caminante, ce.nombre AS cerro, s.fecha
+FROM inscripciones i
+JOIN caminantes ca ON i.caminante_id = ca.id
+JOIN salidas s ON i.salida_id = s.id
+JOIN cerros ce ON s.cerro_id = ce.id
+WHERE ca.ciudad IN ('San Lino', 'La Arada')
+ORDER BY s.fecha, caminante;
+'''
+pistas = [
+  "Faltan dos `JOIN`: primero con `salidas` y después con `cerros`.",
+  "La salida se une con `i.salida_id = s.id`, y el cerro, con `s.cerro_id = ce.id`.",
+  "La ciudad está en `caminantes`: `ca.ciudad IN (...)`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO inscripciones VALUES (5, 6, 30000), (5, 3, 30000), (5, 5, 30000);"
+
+[lecciones.extra]
+titulo = "Quién debe"
+enunciado = '''
+El `precio` de una salida está en `salidas`, y lo que pagó cada quien, en `inscripciones`. Muestra, para cada caminante que **debe algo**:
+
+- `nombre`;
+- `debe`: la suma de lo que le falta por pagar en todas sus salidas.
+
+Ordena de quien más debe a quien menos.
+
+```tabla
+nombre | debe
+Iván | 90000
+Luz | 30000
+```
+'''
+inicial = '''
+-- Escribe aquí tu consulta
+'''
+solucion = '''
+SELECT ca.nombre, SUM(s.precio - i.pago) AS debe
+FROM inscripciones i
+JOIN caminantes ca ON i.caminante_id = ca.id
+JOIN salidas s ON i.salida_id = s.id
+GROUP BY ca.id, ca.nombre
+HAVING SUM(s.precio - i.pago) > 0
+ORDER BY debe DESC;
+'''
+pistas = [
+  "Lo que falta en una inscripción es `s.precio - i.pago`. Súmalo por caminante.",
+  "«Que debe algo» es una condición sobre la suma: `HAVING`.",
+]
+
+[[lecciones.extra.pruebas]]
+
+[[lecciones.extra.pruebas]]
+antes = "UPDATE inscripciones SET pago = 10000 WHERE salida_id = 2; UPDATE inscripciones SET pago = 60000 WHERE salida_id = 1;"
+
+# ------------------------------------------------------------------ Lección 7
+[[lecciones]]
+id = "sql-self-join"
+titulo = "Una tabla consigo misma"
+base = "club"
+teoria = '''
+En `caminantes`, la columna `invitado_por` señala a otra persona **de la misma tabla**:
+
+```tablas
+caminantes
+```
+
+A Teo lo invitó la persona 1, que es Rosa. Para ver los dos nombres juntos, la tabla se une consigo misma. El secreto son los alias: hacen como si fueran dos copias.
+
+```sql
+SELECT c.nombre, quien.nombre AS lo_invito
+FROM caminantes c
+JOIN caminantes quien ON c.invitado_por = quien.id;
+```
+```tabla
+nombre | lo_invito
+Teo | Rosa
+Luz | Rosa
+Iván | Teo
+Leo | Luz
+```
+
+`c` es la persona y `quien` es la que la invitó. Un alias con sentido ayuda más que una letra.
+
+### Con todos
+
+Rosa y Ana llegaron solas. Con `LEFT JOIN` no se pierden:
+
+```sql
+SELECT c.nombre, COALESCE(quien.nombre, 'nadie') AS lo_invito
+FROM caminantes c
+LEFT JOIN caminantes quien ON c.invitado_por = quien.id;
+```
+```tabla
+nombre | lo_invito
+Rosa | nadie
+Teo | Rosa
+Luz | Rosa
+Iván | Teo
+Ana | nadie
+Leo | Luz
+```
+
+### Parejas
+
+También sirve para comparar filas entre sí. ¿Quiénes viven en la misma ciudad?
+
+```sql
+SELECT a.nombre AS una, b.nombre AS otra, a.ciudad
+FROM caminantes a
+JOIN caminantes b ON a.ciudad = b.ciudad AND a.id < b.id;
+```
+```tabla
+una | otra | ciudad
+Rosa | Luz | Valleseco
+Teo | Ana | San Lino
+Iván | Leo | La Arada
+```
+
+La parte `a.id < b.id` evita dos problemas: que alguien haga pareja consigo mismo y que cada pareja salga dos veces, una en cada orden.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Al unir una tabla consigo misma, ¿por qué son obligatorios los alias?"
+opciones = ["Para distinguir de cuál de las dos copias es cada columna", "Porque la consulta va más rápido", "Para que no se borre la tabla", "Porque `JOIN` no acepta nombres largos"]
+correcta = 0
+explica = "Sin alias, `caminantes.nombre` podría ser el de cualquiera de las dos."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres parejas de cerros con el mismo nivel. ¿Para qué sirve agregar `a.id < b.id`?"
+opciones = ["Para que cada pareja salga una sola vez", "Para ordenar por `id`", "Para que `a` sea el cerro más bajo", "Para quitar los cerros sin nivel"]
+correcta = 0
+explica = "Sin eso saldrían A con B, B con A, y cada cerro consigo mismo."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué nombre muestra?"
+codigo = '''
+SELECT quien.nombre
+FROM caminantes c
+JOIN caminantes quien ON c.invitado_por = quien.id
+WHERE c.nombre = 'Leo';
+'''
+respuesta = "Luz"
+explica = "A Leo lo invitó la persona 3, que es Luz."
+
+[lecciones.reto]
+titulo = "Los que más invitan"
+enunciado = '''
+El club quiere agradecer a quienes han traído gente. Muestra, para cada persona que **ha invitado a alguien**:
+
+- `nombre`;
+- `invitados`: a cuántas personas invitó.
+
+Ordena de más a menos invitados y, si hay empate, por nombre.
+
+```tabla
+nombre | invitados
+Rosa | 2
+Luz | 1
+Teo | 1
+```
+'''
+inicial = '''
+SELECT nombre, invitado_por
+FROM caminantes;
+'''
+solucion = '''
+SELECT quien.nombre, COUNT(*) AS invitados
+FROM caminantes c
+JOIN caminantes quien ON c.invitado_por = quien.id
+GROUP BY quien.id, quien.nombre
+ORDER BY invitados DESC, quien.nombre;
+'''
+pistas = [
+  "Une `caminantes c` con `caminantes quien`, como en la lección.",
+  "Los montones son por quien invitó: `GROUP BY quien.id, quien.nombre`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO caminantes VALUES (7, 'Paz', 'El Retoño', 6), (8, 'Mateo', 'El Retoño', 6), (9, 'Sara', 'El Retoño', 6);"

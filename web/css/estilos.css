@@ -37,7 +37,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { scrollbar-gutter: stable; }
-body, h1, h2, h3, p, ul, ol, dl, dd, pre { margin: 0; }
+body, h1, h2, h3, p, ul, ol, dl, dd, pre, figure { margin: 0; }
 ul[class], ol[class] { padding: 0; list-style: none; }
 
 body {
@@ -230,6 +230,27 @@ a.punto-enlace:hover .punto-texto { text-decoration: underline; text-underline-o
 .ejemplo :is(.veredicto, .nota) { border-radius: 0; }
 .ejemplo .nota { padding: 14px 20px; }
 
+/* Las tablas de SQL. Las líneas separan las filas; las columnas se distinguen por el espacio. */
+.tabla figcaption { margin-bottom: 6px; color: var(--tinta-suave); font-size: .9rem; }
+.tabla-marco { overflow: auto; max-height: 460px; scrollbar-width: thin; border: 1px solid var(--linea); border-radius: var(--radio); }
+.tabla table { width: 100%; border-collapse: collapse; font: 400 .95rem/1.45 var(--letra); font-variant-numeric: tabular-nums; }
+.tabla :is(th, td) { padding: 8px 14px; text-align: left; white-space: nowrap; }
+.tabla :is(th, td):first-child { padding-left: 20px; }
+.tabla :is(th, td):last-child { padding-right: 20px; }
+.tabla th { position: sticky; top: 0; background: var(--suave); font: 600 .9rem/1.5 var(--mono); }
+.tabla tbody tr { border-top: 1px solid var(--linea); }
+.tabla .numero { text-align: right; }
+.tabla .distinta { background: var(--mal-fondo); color: var(--mal); }
+.tabla-nota { color: var(--tinta-suave); font-size: .95rem; }
+.tabla .tabla-nota { padding: 10px 2px 0; }
+.ejemplo .tabla .tabla-marco { border: 0; border-top: 1px solid var(--linea); border-radius: 0; }
+.ejemplo .tabla th { background: var(--fondo); }
+.ejemplo :is(.tabla-nota, .consejo) { padding: 12px 20px; }
+.ejemplo .tabla figcaption { margin: 0; padding: 12px 20px 2px; border-top: 1px solid var(--linea); }
+.ejemplo .tabla figcaption + .tabla-marco { border-top: 0; }
+.miniatura { display: grid; grid-template-columns: repeat(var(--columnas), auto); gap: 2px 28px; }
+.miniatura .titulo { color: var(--tinta-suave); font: 600 .9rem/1.6 var(--mono); }
+
 .cm-string { color: var(--cod-texto); }
 .cm-number { color: var(--cod-numero); }
 .cm-keyword, .cm-builtin, .cm-tag:not(.cm-bracket) { font-weight: 600; }
@@ -338,6 +359,7 @@ a.punto-enlace:hover .punto-texto { text-decoration: underline; text-underline-o
 /* -------------------------------------------------------------------- reto */
 
 .reto { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 40px 56px; align-items: start; }
+.reto:has(.archivos .tabla) { grid-template-columns: minmax(0, 6fr) minmax(0, 7fr); gap: 40px 44px; } /* que las tablas quepan enteras */
 .reto-enunciado > * + * { margin-top: 16px; }
 .reto-valor { display: flex; align-items: center; gap: 5px; margin-top: 4px !important; color: var(--tinta-suave); }
 .reto-valor .icono { color: var(--bien); stroke-width: 2.4; }
@@ -381,6 +403,19 @@ summary { min-height: 44px; padding: 9px 0; cursor: pointer; font-weight: 500; }
 .prueba > :not(summary) { margin: 0 18px 14px; }
 .prueba .salida { border: 0; background: var(--suave); }
 .comparar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.comparacion > * + * { margin-top: 10px; }
+.comparacion + .comparacion { margin-top: 20px; }
+.comparar .tabla-nota { margin-bottom: 4px; }
+.comparar.apilada { grid-template-columns: minmax(0, 1fr); }
+.reto .tabla :is(th, td) { padding: 7px 9px; }
+.reto .tabla :is(th, td):first-child { padding-left: 14px; }
+.reto .tabla :is(th, td):last-child { padding-right: 14px; }
+.reto .archivos .tabla table { font-size: .9rem; }
+.reto .archivos .tabla th { font-size: .85rem; }
+.reto .archivos .tabla :is(th, td) { padding-inline: 6px; }
+.reto .archivos .tabla-marco { max-height: 520px; }
+.reto .archivos .tabla :is(th, td):first-child { padding-left: 12px; }
+.reto .archivos .tabla :is(th, td):last-child { padding-right: 12px; }
 .salida pre:has(.linea-salida) { margin-inline: -8px; }
 .linea-salida { display: block; padding: 0 8px; }
 .linea-salida.distinta { border-radius: 4px; background: var(--mal-fondo); color: var(--mal); }
@@ -442,7 +477,7 @@ input[role="switch"]:checked::before { background: var(--fondo); transform: tran
   .escena { max-width: 560px; margin-inline: auto; }
   .progreso-altura .escena { grid-row: 1; }
   .misiones { grid-template-columns: minmax(0, 1fr); }
-  .reto { grid-template-columns: minmax(0, 1fr); }
+  .reto, .reto:has(.archivos .tabla) { grid-template-columns: minmax(0, 1fr); }
   .reto-trabajo .editor :is(.CodeMirror, .CodeMirror-scroll) { min-height: 200px; }
 
   /* La ladera no cabe a lo ancho: la ruta se vuelve una lista vertical. */

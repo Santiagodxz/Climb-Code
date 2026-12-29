@@ -1,0 +1,1013 @@
+id = "sql-transformar"
+titulo = "Transformar los datos"
+resumen = "Textos, números y fechas: preséntalos como los necesitas."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "sql-unir-textos"
+titulo = "Unir textos"
+base = "visitas"
+teoria = '''
+Esta tabla guarda quién se ha quedado en un refugio:
+
+```tablas
+visitas
+```
+
+El nombre y el apellido están separados. Para juntarlos se usan dos barras, `||`:
+
+```sql
+SELECT nombre || ' ' || apellido AS persona
+FROM visitas;
+```
+```tabla
+persona
+Rosa Pinto
+Teo Arango
+Luz Rivas
+Iván Mora
+Ana Pinto
+Leo Castaño
+Paz Ríos
+```
+
+El espacio también es un texto, y hay que ponerlo: `' '`. Sin él saldría `RosaPinto`.
+
+### Frases completas
+
+Puedes unir columnas y textos tuyos, tantos como quieras. Los números se convierten solos:
+
+```sql
+SELECT 'Visita ' || id || ': ' || nombre || ', de ' || ciudad AS linea
+FROM visitas
+WHERE ciudad = 'La Arada';
+```
+```tabla
+linea
+Visita 3: Luz, de La Arada
+Visita 7: Paz, de La Arada
+```
+
+### Una comilla dentro del texto
+
+Si el texto lleva una comilla simple, se escribe **dos veces**:
+
+```sql
+SELECT 'Hostal D''Angelo' AS letrero;
+```
+```tabla
+letrero
+Hostal D'Angelo
+```
+
+### Cuidado con NULL
+
+Si una de las partes es `NULL`, todo el resultado es `NULL`: no se puede unir algo con un dato que no existe.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra esta consulta?"
+codigo = "SELECT 'Alto' || 'Verde';"
+respuesta = "AltoVerde"
+explica = "`||` pega los textos tal cual, sin agregar espacios."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál muestra `Pinto, Rosa`?"
+tablas = ["visitas"]
+opciones = ["`SELECT apellido || ', ' || nombre FROM visitas WHERE id = 1`", "`SELECT apellido, nombre FROM visitas WHERE id = 1`", "`SELECT apellido || nombre FROM visitas WHERE id = 1`", "`SELECT nombre || ', ' || apellido FROM visitas WHERE id = 1`"]
+correcta = 0
+explica = "Hay que unir tres textos: el apellido, la coma con su espacio y el nombre. Con solo una coma salen dos columnas."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra esta?"
+codigo = "SELECT 'Precio: ' || NULL;"
+respuesta = "NULL"
+explica = "Unir cualquier cosa con `NULL` da `NULL`."
+
+[lecciones.reto]
+titulo = "Etiquetas para maletas"
+enunciado = '''
+Cada maleta lleva una etiqueta con el apellido, el nombre y la ciudad. Muestra una sola columna, `etiqueta`, con esta forma exacta:
+
+```tabla
+etiqueta
+Arango, Teo (San Lino)
+Castaño, Leo (El Retoño)
+Mora, Iván (San Lino)
+Pinto, Ana (Valleseco)
+Pinto, Rosa (Valleseco)
+Rivas, Luz (La Arada)
+Ríos, Paz (La Arada)
+```
+
+Van ordenadas por apellido y, si se repite, por nombre.
+'''
+inicial = '''
+SELECT apellido AS etiqueta
+FROM visitas;
+'''
+solucion = '''
+SELECT apellido || ', ' || nombre || ' (' || ciudad || ')' AS etiqueta
+FROM visitas
+ORDER BY apellido, nombre;
+'''
+pistas = [
+  "Son siete pedazos unidos con `||`: apellido, `', '`, nombre, `' ('`, ciudad y `')'`. Cuenta los espacios.",
+  "El alias va una sola vez, después del último pedazo.",
+  "Para el orden: `ORDER BY apellido, nombre`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO visitas VALUES (8, 'Mateo', 'Mora', 'Valleseco', '2026-06-01', NULL);"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "sql-funciones-texto"
+titulo = "Funciones de texto"
+base = "visitas"
+teoria = '''
+Una **función** recibe un dato entre paréntesis y devuelve otro:
+
+```sql
+SELECT nombre, UPPER(nombre) AS grande, LENGTH(nombre) AS letras
+FROM visitas;
+```
+```tabla
+nombre | grande | letras
+Rosa | ROSA | 4
+Teo | TEO | 3
+Luz | LUZ | 3
+Iván | IVáN | 4
+Ana | ANA | 3
+Leo | LEO | 3
+Paz | PAZ | 3
+```
+
+Las más útiles para textos:
+
+- `UPPER(t)` lo pasa a mayúsculas y `LOWER(t)`, a minúsculas.
+- `LENGTH(t)` cuenta las letras.
+- `TRIM(t)` quita los espacios del comienzo y del final.
+- `REPLACE(t, 'viejo', 'nuevo')` cambia una parte por otra.
+- `SUBSTR(t, desde, cuantas)` toma un pedazo.
+
+En SQLite, `UPPER` y `LOWER` no tocan las letras con tilde: `Iván` queda `IVáN`.
+
+### Un pedazo
+
+En `SUBSTR` la primera letra es la 1. Con un número negativo se cuenta desde el final:
+
+```sql
+SELECT apellido,
+  SUBSTR(apellido, 1, 3) AS inicio,
+  SUBSTR(apellido, -3) AS final
+FROM visitas
+WHERE id <= 3;
+```
+```tabla
+apellido | inicio | final
+Pinto | Pin | nto
+Arango | Ara | ngo
+Rivas | Riv | vas
+```
+
+Si no dices cuántas letras, llega hasta el final.
+
+### Una dentro de otra
+
+Lo que devuelve una función puede ser el dato de otra. Se resuelven de adentro hacia afuera:
+
+```sql
+SELECT nombre, apellido,
+  LOWER(SUBSTR(nombre, 1, 1) || apellido) AS usuario
+FROM visitas;
+```
+```tabla
+nombre | apellido | usuario
+Rosa | Pinto | rpinto
+Teo | Arango | tarango
+Luz | Rivas | lrivas
+Iván | Mora | imora
+Ana | Pinto | apinto
+Leo | Castaño | lcastaño
+Paz | Ríos | príos
+```
+
+Las funciones también sirven en `WHERE` y en `ORDER BY`:
+
+```sql
+SELECT nombre, ciudad
+FROM visitas
+WHERE LENGTH(ciudad) > 8
+ORDER BY LENGTH(nombre), nombre;
+```
+```tabla
+nombre | ciudad
+Ana | Valleseco
+Leo | El Retoño
+Rosa | Valleseco
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra esta consulta?"
+codigo = "SELECT SUBSTR('montaña', 1, 5);"
+respuesta = "monta"
+explica = "Empieza en la letra 1 y toma 5."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Y esta?"
+codigo = "SELECT LENGTH(TRIM('  Luz '));"
+respuesta = "3"
+explica = "Primero `TRIM` quita los espacios y queda `Luz`. Después `LENGTH` cuenta 3 letras."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué hace `REPLACE(telefono, '-', '')`?"
+opciones = ["Quita los guiones", "Borra el teléfono", "Cambia los espacios por guiones", "Busca los teléfonos con guion"]
+correcta = 0
+explica = "Cambia cada guion por un texto vacío, que es lo mismo que quitarlo."
+
+[lecciones.reto]
+titulo = "Claves de los refugios"
+base = "refugios"
+enunciado = '''
+Cada refugio necesita una clave de tres partes unidas por un guion:
+
+- las **dos primeras letras** del cerro, en mayúsculas;
+- el `id`;
+- los **últimos cuatro** números del teléfono.
+
+Muestra `nombre` y `clave` de los refugios que tienen teléfono.
+
+```tabla
+nombre | clave
+Casa del Cóndor | PE-1-0142
+Posada Rocío | LA-3-0178
+El Frailejón | PE-4-0113
+Casa Musgo | LO-6-0190
+El Arriero | AL-7-0167
+Posada Niebla | PI-8-0121
+```
+'''
+inicial = '''
+SELECT nombre, UPPER(cerro) AS clave
+FROM refugios;
+'''
+solucion = '''
+SELECT nombre,
+  UPPER(SUBSTR(cerro, 1, 2)) || '-' || id || '-' || SUBSTR(telefono, -4) AS clave
+FROM refugios
+WHERE telefono IS NOT NULL;
+'''
+pistas = [
+  "Las dos primeras letras son `SUBSTR(cerro, 1, 2)`. Todo eso va dentro de `UPPER(...)`.",
+  "Los últimos cuatro son `SUBSTR(telefono, -4)`.",
+  "Une las partes con `|| '-' ||`, y quita los que tienen `NULL` en el teléfono.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "UPDATE refugios SET telefono = '555-9876', cerro = 'Mirador del Río' WHERE id = 2;"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "sql-numeros"
+titulo = "Redondear y convertir"
+base = "cerros"
+teoria = '''
+Al dividir aparecen números larguísimos. `ROUND` los redondea a los decimales que digas:
+
+```sql
+SELECT nombre,
+  altura / horas AS sin_redondear,
+  ROUND(altura / horas, 1) AS redondeado
+FROM cerros
+WHERE nivel <> 'fácil';
+```
+```tabla
+nombre | sin_redondear | redondeado
+Alto del Viento | 456.0 | 456.0
+La Cuchilla | 578.0 | 578.0
+Cerro Quieto | 517.5 | 517.5
+Peña Blanca | 442.22222222222223 | 442.2
+Pico Nublado | 395.45454545454544 | 395.5
+Alto de la Cruz | 652.5 | 652.5
+```
+
+Sin el segundo dato, `ROUND(x)` redondea al entero más cercano, aunque lo muestra con `.0`.
+
+### Otras funciones
+
+- `ABS(x)` quita el signo: `ABS(-5)` es 5. Sirve para medir diferencias.
+- `x % y` es lo que **sobra** al dividir: `17 % 5` es 2.
+
+```sql
+SELECT nombre, altura, ABS(altura - 3000) AS lejos_de_3000
+FROM cerros
+ORDER BY lejos_de_3000
+LIMIT 3;
+```
+```tabla
+nombre | altura | lejos_de_3000
+Cerro Quieto | 3105 | 105
+La Cuchilla | 2890 | 110
+Alto de la Cruz | 2610 | 390
+```
+
+### Convertir de un tipo a otro
+
+`CAST(dato AS tipo)` convierte. Los tipos más usados son `INTEGER` (entero), `REAL` (con decimales) y `TEXT`:
+
+```sql
+SELECT CAST('42' AS INTEGER) + 1 AS suma,
+  CAST(7.9 AS INTEGER) AS cortado,
+  CAST(7 AS REAL) / 2 AS mitad;
+```
+```tabla
+suma | cortado | mitad
+43 | 7 | 3.5
+```
+
+Pasar a `INTEGER` no redondea: **corta** los decimales.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra esta consulta?"
+codigo = "SELECT ROUND(3.14159, 2);"
+respuesta = "3.14"
+explica = "Redondea a dos decimales."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Y esta?"
+codigo = "SELECT 23 % 4;"
+respuesta = "3"
+explica = "4 cabe cinco veces en 23, que son 20. Sobran 3."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Y esta otra?"
+codigo = "SELECT CAST(9.8 AS INTEGER);"
+respuesta = "9"
+explica = "`CAST` a entero corta los decimales, no redondea. Para redondear se usa `ROUND`."
+
+[lecciones.reto]
+titulo = "El ritmo de la caminata"
+enunciado = '''
+Para cada cerro muestra:
+
+- `nombre`;
+- `metros_por_minuto`: la altura dividida entre los **minutos** de subida, con **dos** decimales;
+- `paradas`: cuántas paradas se hacen, si hay una cada 2 horas completas. Es un número entero.
+
+Ordena del ritmo más rápido al más lento.
+
+```tabla
+nombre | metros_por_minuto | paradas
+Loma Verde | 19.11 | 0
+Mirador del Río | 16.25 | 1
+Alto de la Cruz | 10.88 | 2
+La Cuchilla | 9.63 | 2
+Cerro Quieto | 8.63 | 3
+Alto del Viento | 7.6 | 3
+Peña Blanca | 7.37 | 4
+Pico Nublado | 6.59 | 5
+```
+'''
+inicial = '''
+SELECT nombre, altura / horas AS metros_por_minuto
+FROM cerros;
+'''
+solucion = '''
+SELECT nombre,
+  ROUND(altura / (horas * 60), 2) AS metros_por_minuto,
+  CAST(horas / 2 AS INTEGER) AS paradas
+FROM cerros
+ORDER BY metros_por_minuto DESC;
+'''
+pistas = [
+  "Los minutos son `horas * 60`. Ponlos entre paréntesis: `altura / (horas * 60)`.",
+  "Toda esa división va dentro de `ROUND(..., 2)`.",
+  "Para las paradas, divide las horas entre 2 y corta los decimales con `CAST(... AS INTEGER)`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "UPDATE cerros SET horas = horas + 2.25;"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "sql-fechas"
+titulo = "Fechas"
+base = "visitas"
+teoria = '''
+SQLite guarda las fechas como textos con esta forma: `año-mes-día`. Por ejemplo, el 4 de marzo de 2026 es `'2026-03-04'`.
+
+Tiene una gran ventaja: el orden alfabético es también el orden del tiempo. Por eso las fechas se comparan y se ordenan sin nada especial:
+
+```sql
+SELECT nombre, llegada
+FROM visitas
+WHERE llegada >= '2026-04-01'
+ORDER BY llegada, nombre;
+```
+```tabla
+nombre | llegada
+Iván | 2026-04-10
+Luz | 2026-04-10
+Ana | 2026-05-01
+Leo | 2026-05-15
+```
+
+Escribe siempre los dos números del mes y del día. `'2026-4-1'` no se ordena bien.
+
+### Todo un mes
+
+```sql
+SELECT nombre, llegada
+FROM visitas
+WHERE llegada BETWEEN '2026-04-01' AND '2026-04-30';
+```
+```tabla
+nombre | llegada
+Luz | 2026-04-10
+Iván | 2026-04-10
+```
+
+### Sacar una parte
+
+`strftime` toma de una fecha lo que le pidas:
+
+- `strftime('%Y', fecha)` da el año.
+- `strftime('%m', fecha)` da el mes.
+- `strftime('%d', fecha)` da el día.
+
+```sql
+SELECT nombre, llegada,
+  strftime('%Y', llegada) AS anio,
+  strftime('%m', llegada) AS mes
+FROM visitas
+WHERE strftime('%d', llegada) = '10';
+```
+```tabla
+nombre | llegada | anio | mes
+Luz | 2026-04-10 | 2026 | 04
+Iván | 2026-04-10 | 2026 | 04
+```
+
+El resultado es un **texto**, así que se compara entre comillas: `'10'`, no `10`. También puedes pedir dos partes juntas: `'%Y-%m'` da `2026-04`.
+
+Cada base de datos tiene sus propias funciones para fechas. Guardarlas como `año-mes-día`, en cambio, funciona en todas.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué conviene escribir las fechas como `año-mes-día`?"
+opciones = ["Porque al ordenarlas como textos quedan en orden de tiempo", "Porque ocupan menos espacio", "Porque SQL no acepta la barra `/`", "Porque así se escriben en todos los países"]
+correcta = 0
+explica = "Primero se compara el año, luego el mes y luego el día. Con el día adelante, el 2 de enero quedaría después del 1 de diciembre."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra esta consulta?"
+codigo = "SELECT strftime('%m', '2026-08-15');"
+respuesta = "08"
+explica = "`%m` es el mes, con sus dos cifras."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué condición deja solo las llegadas de 2025?"
+opciones = ["`strftime('%Y', llegada) = '2025'`", "`strftime('%Y', llegada) = 2025`", "`llegada = '2025'`", "`strftime('%y', llegada) LIKE 2025`"]
+correcta = 0
+explica = "`strftime` devuelve un texto, así que se compara con otro texto: `'2025'`."
+
+[lecciones.reto]
+titulo = "Quién llegó cuándo"
+enunciado = '''
+Muestra `nombre`, `dia` y `mes` de quienes llegaron en **2026**, en la **primera quincena** de cualquier mes: del día 1 al 15.
+
+`dia` y `mes` salen de la fecha de `llegada`. Ordena por fecha de llegada y, si es la misma, por nombre.
+
+```tabla
+nombre | dia | mes
+Rosa | 04 | 03
+Iván | 10 | 04
+Luz | 10 | 04
+Ana | 01 | 05
+Leo | 15 | 05
+```
+'''
+inicial = '''
+SELECT nombre, llegada
+FROM visitas;
+'''
+solucion = '''
+SELECT nombre,
+  strftime('%d', llegada) AS dia,
+  strftime('%m', llegada) AS mes
+FROM visitas
+WHERE strftime('%Y', llegada) = '2026'
+  AND strftime('%d', llegada) <= '15'
+ORDER BY llegada, nombre;
+'''
+pistas = [
+  "El día es `strftime('%d', llegada)` y el mes, `strftime('%m', llegada)`.",
+  "Son dos condiciones. Como `strftime` da textos, compara con `'2026'` y con `'15'`, entre comillas.",
+  "El orden usa la fecha completa: `ORDER BY llegada, nombre`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO visitas VALUES (8, 'Mateo', 'Mora', 'Valleseco', '2026-02-09', NULL), (9, 'Sara', 'Lugo', 'Valleseco', '2025-02-09', NULL), (10, 'Elsa', 'Lugo', 'Valleseco', '2026-02-16', NULL);"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "sql-dias"
+titulo = "Contar días"
+base = "visitas"
+teoria = '''
+### Cuántos días hay entre dos fechas
+
+Como las fechas son textos, no se pueden restar directamente. `julianday` las convierte en un número de días, y entonces sí:
+
+```sql
+SELECT nombre, llegada, salida,
+  julianday(salida) - julianday(llegada) AS noches
+FROM visitas;
+```
+```tabla
+nombre | llegada | salida | noches
+Rosa | 2026-03-04 | 2026-03-06 | 2.0
+Teo | 2026-03-28 | 2026-04-02 | 5.0
+Luz | 2026-04-10 | 2026-04-11 | 1.0
+Iván | 2026-04-10 | 2026-04-17 | 7.0
+Ana | 2026-05-01 | 2026-05-03 | 2.0
+Leo | 2026-05-15 | NULL | NULL
+Paz | 2025-12-30 | 2026-01-04 | 5.0
+```
+
+Leo todavía no tiene fecha de salida, así que sus noches son `NULL`. Fíjate en Teo: la cuenta es correcta aunque cambie el mes.
+
+### Mover una fecha
+
+`date` suma o resta días, meses o años:
+
+```sql
+SELECT nombre, llegada,
+  date(llegada, '+7 days') AS una_semana,
+  date(llegada, '-1 month') AS un_mes_antes
+FROM visitas
+WHERE id <= 2;
+```
+```tabla
+nombre | llegada | una_semana | un_mes_antes
+Rosa | 2026-03-04 | 2026-03-11 | 2026-02-04
+Teo | 2026-03-28 | 2026-04-04 | 2026-02-28
+```
+
+### Hoy
+
+`date('now')` da la fecha de hoy. Con ella, los días que faltan para algo son:
+
+`julianday('2027-01-01') - julianday(date('now'))`
+
+El resultado cambia cada día, así que en los retos usaremos fechas fijas.
+
+### El día de la semana
+
+`strftime('%w', fecha)` da un número: el domingo es `'0'`, el lunes `'1'`, y así hasta el sábado, que es `'6'`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra esta consulta?"
+codigo = "SELECT julianday('2026-05-10') - julianday('2026-05-03');"
+respuesta = "7.0"
+explica = "Del 3 al 10 de mayo hay 7 días."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Y esta?"
+codigo = "SELECT date('2026-01-30', '+2 days');"
+respuesta = "2026-02-01"
+explica = "Enero tiene 31 días: el 30 más dos es el 1 de febrero."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué no sirve `salida - llegada` para contar los días?"
+opciones = ["Porque las fechas son textos, no números", "Porque la llegada va primero", "Porque falta `AS`", "Porque SQL no sabe restar"]
+correcta = 0
+explica = "Hay que convertirlas en días con `julianday`. Sin eso, SQLite solo restaría los años."
+
+[lecciones.reto]
+titulo = "La cuenta de la estadía"
+enunciado = '''
+Cada noche cuesta **40000**. Muestra, de las visitas que **ya terminaron**:
+
+- `nombre`;
+- `noches`: cuántas se quedó, como número **entero**;
+- `total`: lo que paga.
+
+Ordena de la cuenta más alta a la más baja y, si hay empate, por nombre.
+
+```tabla
+nombre | noches | total
+Iván | 7 | 280000
+Paz | 5 | 200000
+Teo | 5 | 200000
+Ana | 2 | 80000
+Rosa | 2 | 80000
+Luz | 1 | 40000
+```
+'''
+inicial = '''
+SELECT nombre, llegada, salida
+FROM visitas;
+'''
+solucion = '''
+SELECT nombre,
+  CAST(julianday(salida) - julianday(llegada) AS INTEGER) AS noches,
+  CAST(julianday(salida) - julianday(llegada) AS INTEGER) * 40000 AS total
+FROM visitas
+WHERE salida IS NOT NULL
+ORDER BY total DESC, nombre;
+'''
+pistas = [
+  "Las noches son `julianday(salida) - julianday(llegada)`. Para que sean enteras, ponlo dentro de `CAST(... AS INTEGER)`.",
+  "En el total hay que repetir la cuenta: el alias `noches` no se puede usar en la misma línea de `SELECT`.",
+  "Una visita terminada tiene `salida`: `WHERE salida IS NOT NULL`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "UPDATE visitas SET salida = '2026-06-02' WHERE id = 6; UPDATE visitas SET salida = '2026-04-20' WHERE id = 3;"
+
+[lecciones.extra]
+titulo = "Llegadas en fin de semana"
+enunciado = '''
+Muestra `persona` (el nombre y el apellido, con un espacio) y `llegada` de quienes llegaron un **viernes** o un **sábado**, por orden de llegada. Si dos llegaron el mismo día, por `persona`.
+
+Agrega una columna `recordatorio` con la fecha de **tres días antes** de la llegada.
+
+```tabla
+persona | llegada | recordatorio
+Teo Arango | 2026-03-28 | 2026-03-25
+Iván Mora | 2026-04-10 | 2026-04-07
+Luz Rivas | 2026-04-10 | 2026-04-07
+Ana Pinto | 2026-05-01 | 2026-04-28
+Leo Castaño | 2026-05-15 | 2026-05-12
+```
+'''
+inicial = '''
+-- Escribe aquí tu consulta
+'''
+solucion = '''
+SELECT nombre || ' ' || apellido AS persona,
+  llegada,
+  date(llegada, '-3 days') AS recordatorio
+FROM visitas
+WHERE strftime('%w', llegada) IN ('5', '6')
+ORDER BY llegada, persona;
+'''
+pistas = [
+  "El viernes es `'5'` y el sábado, `'6'`: usa `strftime('%w', llegada)` con `IN`.",
+  "Tres días antes es `date(llegada, '-3 days')`.",
+]
+
+[[lecciones.extra.pruebas]]
+
+[[lecciones.extra.pruebas]]
+antes = "INSERT INTO visitas VALUES (8, 'Mateo', 'Mora', 'Valleseco', '2026-08-01', NULL), (9, 'Sara', 'Lugo', 'Valleseco', '2026-08-02', NULL);"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "sql-coalesce"
+titulo = "Cuando falta un dato"
+base = "refugios"
+teoria = '''
+`NULL` no se ve bien en una lista para el público. `COALESCE` pone otra cosa en su lugar:
+
+```sql
+SELECT nombre, COALESCE(telefono, 'sin teléfono') AS contacto
+FROM refugios;
+```
+```tabla
+nombre | contacto
+Casa del Cóndor | 555-0142
+El Fogón | sin teléfono
+Posada Rocío | 555-0178
+El Frailejón | 555-0113
+La Ruana | sin teléfono
+Casa Musgo | 555-0190
+El Arriero | 555-0167
+Posada Niebla | 555-0121
+```
+
+Devuelve **el primer dato que no sea `NULL`**. Puede recibir más de dos, y los revisa en orden: `COALESCE(celular, telefono, correo, 'sin contacto')`.
+
+### Antes de calcular
+
+Un `NULL` daña cualquier cuenta. Si para ti «no se sabe» equivale a cero, dilo antes de sumar:
+
+```sql
+SELECT nombre, precio,
+  precio + 5000 AS con_cena,
+  COALESCE(precio, 0) + 5000 AS con_cena_segura
+FROM refugios
+WHERE camas BETWEEN 10 AND 20;
+```
+```tabla
+nombre | precio | con_cena | con_cena_segura
+El Fogón | 38000 | 43000 | 43000
+La Ruana | NULL | NULL | 5000
+El Arriero | 35000 | 40000 | 40000
+Posada Niebla | NULL | NULL | 5000
+```
+
+Piénsalo dos veces: aquí parecería que La Ruana cobra 5000 por todo. A veces es mejor que salga `NULL` y se note que falta el dato.
+
+### Al revés: NULLIF
+
+`NULLIF(a, b)` da `NULL` si los dos son iguales, y si no, da `a`. Sirve para que un dato vacío cuente como faltante: `NULLIF(telefono, '')`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra esta consulta?"
+codigo = "SELECT COALESCE(NULL, NULL, 8, 3);"
+respuesta = "8"
+explica = "El primero que no es `NULL` es el 8. Los demás ya no se miran."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Y esta?"
+codigo = "SELECT COALESCE(NULL, 10) * 2;"
+respuesta = "20"
+explica = "`COALESCE` da 10, y 10 por 2 es 20."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué cambia `COALESCE` en la tabla guardada?"
+opciones = ["Nada: solo cambia lo que se muestra", "Llena los `NULL` con el valor nuevo", "Borra las filas con `NULL`", "Marca las filas incompletas"]
+correcta = 0
+explica = "Como todo lo que va en `SELECT`, solo afecta al resultado."
+
+[lecciones.reto]
+titulo = "La cartelera"
+enunciado = '''
+Prepara la cartelera de los refugios. Muestra dos columnas:
+
+- `refugio`: el nombre;
+- `informacion`: una frase con el precio y el teléfono, como en la tabla. Si falta el precio dice `por confirmar`, y si falta el teléfono, `sin teléfono`.
+
+Ordena por nombre.
+
+```tabla
+refugio | informacion
+Casa Musgo | 60000 / 555-0190
+Casa del Cóndor | 45000 / 555-0142
+El Arriero | 35000 / 555-0167
+El Fogón | 38000 / sin teléfono
+El Frailejón | 40000 / 555-0113
+La Ruana | por confirmar / sin teléfono
+Posada Niebla | por confirmar / 555-0121
+Posada Rocío | 52000 / 555-0178
+```
+'''
+inicial = '''
+SELECT nombre AS refugio, precio || ' / ' || telefono AS informacion
+FROM refugios
+ORDER BY nombre;
+'''
+solucion = '''
+SELECT nombre AS refugio,
+  COALESCE(precio, 'por confirmar') || ' / ' || COALESCE(telefono, 'sin teléfono') AS informacion
+FROM refugios
+ORDER BY nombre;
+'''
+pistas = [
+  "Si una parte es `NULL`, toda la frase lo es. Hay que arreglar cada parte antes de unirla.",
+  "La primera parte es `COALESCE(precio, 'por confirmar')`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "UPDATE refugios SET precio = NULL WHERE id = 2; UPDATE refugios SET telefono = NULL WHERE id = 6; UPDATE refugios SET precio = 41000 WHERE id = 5;"
+
+# ------------------------------------------------------------------ Lección 7
+[[lecciones]]
+id = "sql-case"
+titulo = "Según el caso"
+base = "cerros"
+teoria = '''
+`CASE` escoge un valor según una condición. Es el «si pasa esto, entonces aquello» de SQL:
+
+```sql
+SELECT nombre, altura,
+  CASE
+    WHEN altura >= 4000 THEN 'nieve'
+    WHEN altura >= 3000 THEN 'páramo'
+    ELSE 'bosque'
+  END AS paisaje
+FROM cerros;
+```
+```tabla
+nombre | altura | paisaje
+Alto del Viento | 3420 | páramo
+La Cuchilla | 2890 | bosque
+Mirador del Río | 1950 | bosque
+Cerro Quieto | 3105 | páramo
+Peña Blanca | 3980 | páramo
+Loma Verde | 1720 | bosque
+Pico Nublado | 4350 | nieve
+Alto de la Cruz | 2610 | bosque
+```
+
+- `WHEN` lleva una condición, como las de `WHERE`.
+- `THEN` dice qué poner si se cumple.
+- `ELSE` es para todo lo demás. Sin él, queda `NULL`.
+- `END` lo cierra. Es lo que más se olvida.
+
+### Gana la primera que se cumple
+
+Pico Nublado, con 4350, también cumple `altura >= 3000`. Pero SQLite se detiene en la primera que sirve. Por eso van de la más exigente a la menos exigente.
+
+### Para comparar con valores fijos
+
+Hay una forma corta:
+
+```sql
+SELECT nombre,
+  CASE nivel WHEN 'fácil' THEN 1 WHEN 'medio' THEN 2 ELSE 3 END AS estrellas
+FROM cerros
+WHERE id <= 4;
+```
+```tabla
+nombre | estrellas
+Alto del Viento | 3
+La Cuchilla | 2
+Mirador del Río | 1
+Cerro Quieto | 2
+```
+
+### Un orden a tu medida
+
+Por orden alfabético, «difícil» va antes que «fácil». Con `CASE` puedes ordenar como tú quieras:
+
+```sql
+SELECT nombre, nivel
+FROM cerros
+ORDER BY CASE nivel WHEN 'fácil' THEN 1 WHEN 'medio' THEN 2 ELSE 3 END, nombre;
+```
+```tabla
+nombre | nivel
+Loma Verde | fácil
+Mirador del Río | fácil
+Alto de la Cruz | medio
+Cerro Quieto | medio
+La Cuchilla | medio
+Alto del Viento | difícil
+Peña Blanca | difícil
+Pico Nublado | difícil
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra esta consulta?"
+codigo = '''
+SELECT CASE
+  WHEN 15 > 10 THEN 'calor'
+  WHEN 15 > 5 THEN 'fresco'
+  ELSE 'frío'
+END;
+'''
+respuesta = "calor"
+explica = "Las dos condiciones se cumplen, pero gana la primera."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena las líneas para mostrar si cada cerro es alto o bajo."
+lineas = ["SELECT nombre,", "CASE WHEN altura > 3000", "THEN 'alto'", "ELSE 'bajo'", "END AS tipo", "FROM cerros;"]
+explica = "`CASE WHEN` condición `THEN` valor `ELSE` otro valor `END`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Ninguna condición se cumple y no hay `ELSE`. ¿Qué queda?"
+opciones = ["`NULL`", "Un texto vacío", "La fila desaparece", "Un error"]
+correcta = 0
+explica = "Sin `ELSE`, SQLite no sabe qué poner y deja `NULL`. La fila sigue en el resultado."
+
+[lecciones.reto]
+titulo = "Tamaños y precios"
+base = "refugios"
+enunciado = '''
+Muestra tres columnas de los refugios:
+
+- `nombre`;
+- `tamano`: `grande` si tiene 20 camas o más, `mediano` si tiene 10 o más, y `pequeño` si tiene menos;
+- `bolsillo`: `sin precio` si no se sabe, `económico` si cuesta hasta 40000, y `cómodo` si cuesta más.
+
+```tabla
+nombre | tamano | bolsillo
+Casa del Cóndor | grande | cómodo
+El Fogón | mediano | económico
+Posada Rocío | pequeño | cómodo
+El Frailejón | grande | económico
+La Ruana | mediano | sin precio
+Casa Musgo | pequeño | cómodo
+El Arriero | grande | económico
+Posada Niebla | mediano | sin precio
+```
+'''
+inicial = '''
+SELECT nombre,
+  CASE
+    WHEN camas >= 20 THEN 'grande'
+  END AS tamano
+FROM refugios;
+'''
+solucion = '''
+SELECT nombre,
+  CASE
+    WHEN camas >= 20 THEN 'grande'
+    WHEN camas >= 10 THEN 'mediano'
+    ELSE 'pequeño'
+  END AS tamano,
+  CASE
+    WHEN precio IS NULL THEN 'sin precio'
+    WHEN precio <= 40000 THEN 'económico'
+    ELSE 'cómodo'
+  END AS bolsillo
+FROM refugios;
+'''
+pistas = [
+  "Al primer `CASE` le faltan un `WHEN` y el `ELSE`.",
+  "El segundo empieza por `WHEN precio IS NULL`: si no lo revisas primero, esos caerían en el `ELSE`.",
+  "Después de `END AS tamano` va una coma.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "UPDATE refugios SET camas = 20, precio = 40001 WHERE id = 3; UPDATE refugios SET camas = 9, precio = 40000 WHERE id = 5;"
+
+[lecciones.extra]
+titulo = "El tablero de salidas"
+enunciado = '''
+Prepara el tablero de los cerros con dos columnas:
+
+- `cerro`: el nombre y, si es **difícil**, un ` (!)` al final;
+- `aviso`: `Sal antes de las 5` si toma 9 horas o más, `Sal antes de las 7` si toma 5 horas o más, y `Sin afán` en los demás.
+
+Van del que toma más horas al que toma menos.
+
+```tabla
+cerro | aviso
+Pico Nublado (!) | Sal antes de las 5
+Peña Blanca (!) | Sal antes de las 5
+Alto del Viento (!) | Sal antes de las 7
+Cerro Quieto | Sal antes de las 7
+La Cuchilla | Sal antes de las 7
+Alto de la Cruz | Sin afán
+Mirador del Río | Sin afán
+Loma Verde | Sin afán
+```
+'''
+inicial = '''
+-- Escribe aquí tu consulta
+'''
+solucion = '''
+SELECT
+  CASE nivel WHEN 'difícil' THEN nombre || ' (!)' ELSE nombre END AS cerro,
+  CASE
+    WHEN horas >= 9 THEN 'Sal antes de las 5'
+    WHEN horas >= 5 THEN 'Sal antes de las 7'
+    ELSE 'Sin afán'
+  END AS aviso
+FROM cerros
+ORDER BY horas DESC;
+'''
+pistas = [
+  "En `THEN` también se pueden unir textos: `THEN nombre || ' (!)' ELSE nombre`.",
+  "Puedes ordenar por `horas` aunque no la muestres.",
+]
+
+[[lecciones.extra.pruebas]]
+
+[[lecciones.extra.pruebas]]
+antes = "UPDATE cerros SET horas = 8.5 WHERE id = 5; UPDATE cerros SET nivel = 'difícil', horas = 4.5 WHERE id = 2;"

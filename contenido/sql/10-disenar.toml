@@ -1,0 +1,968 @@
+id = "sql-disenar"
+titulo = "Diseñar una base de datos"
+resumen = "Decide qué tablas hacen falta y arma, de principio a fin, la de una cooperativa."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "sql-separar"
+titulo = "Un dato, un solo lugar"
+base = "libreta"
+teoria = '''
+Una tienda empezó anotando todo en una sola tabla, como en un cuaderno:
+
+```tablas
+libreta
+```
+
+Funciona, pero mira cuántas veces está escrito el teléfono de Rosa. Eso trae tres problemas:
+
+- **Al corregir:** si Rosa cambia de teléfono, hay que cambiarlo en todas sus filas. Con que falte una, ya no se sabe cuál es el bueno.
+- **Al agregar:** no se puede anotar un producto que todavía nadie ha comprado.
+- **Al borrar:** si borras la única venta de Luz, también pierdes su teléfono.
+
+### La regla
+
+Pregúntate **de qué habla cada columna**. `telefono` no habla de la venta: habla del cliente. `precio` habla del producto. Cada *cosa* merece su propia tabla.
+
+### Separar sin perder nada
+
+Se crea la tabla nueva y se llena desde la vieja, con `DISTINCT` para que cada cliente entre una vez:
+
+```sql
+CREATE TABLE clientes (
+  id INTEGER PRIMARY KEY,
+  nombre TEXT NOT NULL,
+  telefono TEXT
+);
+
+INSERT INTO clientes (nombre, telefono)
+SELECT DISTINCT cliente, telefono
+FROM libreta
+ORDER BY cliente;
+
+SELECT * FROM clientes;
+```
+```tabla
+id | nombre | telefono
+1 | Luz | 555-0133
+2 | Rosa | 555-0111
+3 | Teo | 555-0122
+```
+
+Después, en las ventas se guarda el `id` del cliente, y ese `id` se averigua con un `JOIN`:
+
+```sql
+CREATE TABLE clientes (id INTEGER PRIMARY KEY, nombre TEXT, telefono TEXT);
+INSERT INTO clientes (nombre, telefono)
+SELECT DISTINCT cliente, telefono FROM libreta ORDER BY cliente;
+
+SELECT l.id, l.fecha, c.id AS cliente_id, l.producto, l.cantidad
+FROM libreta l
+JOIN clientes c ON c.nombre = l.cliente
+ORDER BY l.id;
+```
+```tabla
+id | fecha | cliente_id | producto | cantidad
+1 | 2026-06-01 | 2 | Huevos | 30
+2 | 2026-06-01 | 2 | Queso | 1
+3 | 2026-06-02 | 3 | Huevos | 12
+4 | 2026-06-03 | 1 | Miel | 2
+5 | 2026-06-04 | 2 | Miel | 1
+6 | 2026-06-05 | 3 | Queso | 2
+```
+
+A esto se le llama **normalizar**: que cada dato viva en un solo lugar.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En una tabla de notas hay estas columnas: `estudiante`, `curso`, `profesor_del_curso` y `nota`. ¿Cuál debería estar en otra tabla?"
+opciones = ["`profesor_del_curso`, porque habla del curso", "`nota`, porque es un número", "`curso`, porque es un texto", "Ninguna: son pocas columnas"]
+correcta = 0
+explica = "El profesor es el mismo en todas las notas de ese curso. Es un dato del curso, y ahí debe estar."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué señal te avisa de que una tabla se debe separar?"
+opciones = ["Al corregir un dato hay que cambiar muchas filas", "Tiene más de cien filas", "Tiene columnas con `NULL`", "Tiene un `id`"]
+correcta = 0
+explica = "Si un mismo dato está copiado en muchas filas, le falta su propia tabla."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+mide = "filas"
+enunciado = "¿Cuántas filas muestra?"
+codigo = '''
+SELECT DISTINCT producto, precio
+FROM libreta;
+'''
+respuesta = "3"
+explica = "Huevos, queso y miel. Cada uno tiene siempre el mismo precio, así que ninguna pareja se repite."
+
+[lecciones.reto]
+titulo = "Separa los productos"
+enunciado = '''
+Ahora te toca a ti con los productos:
+
+1. Crea `productos`, con `id` (clave primaria), `nombre` (texto obligatorio, sin repetir) y `precio` (entero obligatorio).
+2. Llénala desde `libreta`, un producto por fila y **en orden alfabético**, para que los `id` queden en ese orden.
+3. Crea `ventas`, con `id` (clave primaria), `fecha` (texto), `producto_id` (entero que señala a `productos`) y `cantidad` (entero).
+4. Llénala desde `libreta`, con el **mismo `id`** de cada venta.
+'''
+inicial = '''
+CREATE TABLE productos (
+  id INTEGER PRIMARY KEY
+);
+
+SELECT * FROM productos;
+'''
+solucion = '''
+CREATE TABLE productos (
+  id INTEGER PRIMARY KEY,
+  nombre TEXT NOT NULL UNIQUE,
+  precio INTEGER NOT NULL
+);
+
+INSERT INTO productos (nombre, precio)
+SELECT DISTINCT producto, precio
+FROM libreta
+ORDER BY producto;
+
+CREATE TABLE ventas (
+  id INTEGER PRIMARY KEY,
+  fecha TEXT,
+  producto_id INTEGER REFERENCES productos (id),
+  cantidad INTEGER
+);
+
+INSERT INTO ventas (id, fecha, producto_id, cantidad)
+SELECT l.id, l.fecha, p.id, l.cantidad
+FROM libreta l
+JOIN productos p ON p.nombre = l.producto;
+'''
+pistas = [
+  "Los pasos 1 y 2 son iguales a los de la lección, con `producto` y `precio`.",
+  "Para el paso 4, el `producto_id` sale de unir `libreta` con `productos` por el nombre.",
+  "El `INSERT` de las ventas termina con un `SELECT l.id, l.fecha, p.id, l.cantidad FROM libreta l JOIN productos p ON ...`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO libreta VALUES (7, '2026-06-06', 'Luz', '555-0133', 'Arequipe', 9000, 3); DELETE FROM libreta WHERE id = 1;"
+
+[[lecciones.reto.pruebas]]
+texto = "Una venta no puede señalar un producto que no existe"
+despues = "INSERT INTO ventas VALUES (50, '2026-06-09', 99, 1);"
+
+[[lecciones.reto.pruebas]]
+texto = "Dos productos no pueden llamarse igual"
+despues = "INSERT INTO productos (nombre, precio) VALUES ('Miel', 1);"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "sql-relaciones"
+titulo = "¿Uno o muchos?"
+base = "cerros"
+teoria = '''
+Ya sabes qué tablas necesitas. Falta decidir **cómo se enlazan**. Toma dos cosas y hazte dos preguntas. Con zonas y cerros:
+
+- ¿Una zona puede tener varios cerros? Sí.
+- ¿Un cerro puede estar en varias zonas? No.
+
+Eso es **uno a muchos**. La clave foránea va del lado de los *muchos*: `cerros.zona_id`.
+
+Ahora con cerros y etiquetas, como «con río» o «para niños»:
+
+- ¿Un cerro puede tener varias etiquetas? Sí.
+- ¿Una etiqueta puede estar en varios cerros? Sí.
+
+Eso es **muchos a muchos**, y necesita una tabla puente.
+
+### El puente
+
+```sql
+CREATE TABLE etiquetas (
+  id INTEGER PRIMARY KEY,
+  nombre TEXT NOT NULL UNIQUE
+);
+
+CREATE TABLE cerros_etiquetas (
+  cerro_id INTEGER NOT NULL REFERENCES cerros (id),
+  etiqueta_id INTEGER NOT NULL REFERENCES etiquetas (id),
+  PRIMARY KEY (cerro_id, etiqueta_id)
+);
+
+INSERT INTO etiquetas VALUES (1, 'con río'), (2, 'para niños');
+INSERT INTO cerros_etiquetas VALUES (1, 1), (2, 1), (2, 2);
+
+SELECT c.nombre AS cerro, e.nombre AS etiqueta
+FROM cerros_etiquetas ce
+JOIN cerros c ON ce.cerro_id = c.id
+JOIN etiquetas e ON ce.etiqueta_id = e.id;
+```
+```tabla
+cerro | etiqueta
+Alto del Viento | con río
+La Cuchilla | con río
+La Cuchilla | para niños
+```
+
+Cada fila del puente es un enlace. Su clave primaria es la pareja, para que un mismo enlace no se anote dos veces.
+
+### Lo que no se hace
+
+- Una columna `etiquetas` con `'río, niños, vista'`. No se puede unir, contar ni corregir bien.
+- Columnas `etiqueta1`, `etiqueta2`, `etiqueta3`. ¿Y si aparece una cuarta?
+
+### Uno a uno
+
+Si las dos respuestas son *no*, como con una persona y su cédula, casi siempre basta con una columna más en la misma tabla.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un autor escribe varios libros, y en esta biblioteca cada libro tiene un solo autor. ¿Dónde va la clave foránea?"
+opciones = ["En `libros`, como `autor_id`", "En `autores`, como `libro_id`", "En las dos tablas", "En una tabla puente"]
+correcta = 0
+explica = "Es uno a muchos, y la clave va del lado de los muchos: cada libro señala a su autor."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "La biblioteca empieza a recibir libros escritos **entre varios autores**. ¿Qué cambia?"
+opciones = ["Hace falta una tabla puente entre libros y autores", "Se agrega `autor_id2` a `libros`", "Se escriben los nombres separados por comas", "Se repite el libro, una fila por autor"]
+correcta = 0
+explica = "Ahora las dos respuestas son sí: es muchos a muchos."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una vaca tiene varias crías, y cada cría tiene una sola madre. Todas están en la tabla `vacas`. ¿Cómo lo guardas?"
+opciones = ["Con una columna `madre_id` que señala a la misma tabla", "Con una columna `crias` llena de nombres", "Con una tabla `madres` que repite los datos", "No se puede con una sola tabla"]
+correcta = 0
+explica = "Es uno a muchos dentro de la misma tabla, como `invitado_por` en el club."
+
+[lecciones.reto]
+titulo = "Servicios de los refugios"
+base = "refugios"
+enunciado = '''
+Un refugio ofrece varios servicios, y un servicio está en varios refugios.
+
+1. Crea `servicios`, con `id` (clave primaria) y `nombre` (texto obligatorio, sin repetir).
+2. Crea el puente `refugios_servicios`, con `refugio_id` y `servicio_id`. Las dos son enteros obligatorios que señalan a su tabla, y juntas son la clave primaria.
+3. Guarda dos servicios: `1`, `agua`, y `2`, `cocina`.
+4. Enlaza el **agua** con **todos** los refugios, y la **cocina** con los que tienen **10 camas o más**.
+'''
+inicial = '''
+CREATE TABLE servicios (
+  id INTEGER PRIMARY KEY,
+  nombre TEXT
+);
+'''
+solucion = '''
+CREATE TABLE servicios (
+  id INTEGER PRIMARY KEY,
+  nombre TEXT NOT NULL UNIQUE
+);
+
+CREATE TABLE refugios_servicios (
+  refugio_id INTEGER NOT NULL REFERENCES refugios (id),
+  servicio_id INTEGER NOT NULL REFERENCES servicios (id),
+  PRIMARY KEY (refugio_id, servicio_id)
+);
+
+INSERT INTO servicios VALUES (1, 'agua'), (2, 'cocina');
+
+INSERT INTO refugios_servicios
+SELECT id, 1 FROM refugios;
+
+INSERT INTO refugios_servicios
+SELECT id, 2 FROM refugios WHERE camas >= 10;
+'''
+pistas = [
+  "El puente se escribe como `cerros_etiquetas`, con los otros nombres.",
+  "No escribas los enlaces uno por uno: `INSERT INTO refugios_servicios SELECT id, 1 FROM refugios;` hace todos los del agua.",
+  "Los de la cocina son iguales, con un `2` y un `WHERE`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "UPDATE refugios SET camas = 10 WHERE id = 1; INSERT INTO refugios VALUES (9, 'La Totuma', 'Loma Verde', 4, 30000, NULL);"
+
+[[lecciones.reto.pruebas]]
+texto = "Un enlace no se puede repetir"
+despues = "INSERT INTO refugios_servicios VALUES (1, 1);"
+
+[[lecciones.reto.pruebas]]
+texto = "Solo se enlazan refugios que existen"
+despues = "INSERT INTO refugios_servicios VALUES (99, 1);"
+
+[[lecciones.reto.pruebas]]
+texto = "Solo se enlazan servicios que existen"
+despues = "INSERT INTO refugios_servicios VALUES (1, 99);"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "sql-indices"
+titulo = "Encontrar más rápido"
+base = "tienda"
+teoria = '''
+¿Cómo encuentra SQLite las ventas de miel? Revisa **todas** las filas, una por una. Con doce da igual. Con doce millones, no.
+
+`EXPLAIN QUERY PLAN` no ejecuta la consulta: te cuenta cómo la haría. Fíjate solo en `detail`:
+
+```sql
+EXPLAIN QUERY PLAN
+SELECT * FROM ventas WHERE producto = 'Miel';
+```
+```tabla
+id | parent | notused | detail
+2 | 0 | 216 | SCAN ventas
+```
+
+`SCAN` quiere decir que recorre la tabla entera.
+
+### Un índice
+
+Un índice es como el del final de un libro: una lista ordenada que dice en qué página está cada tema.
+
+```sql
+CREATE INDEX ventas_por_producto ON ventas (producto);
+
+EXPLAIN QUERY PLAN
+SELECT * FROM ventas WHERE producto = 'Miel';
+```
+```tabla
+id | parent | notused | detail
+3 | 0 | 62 | SEARCH ventas USING INDEX ventas_por_producto (producto=?)
+```
+
+Ahora dice `SEARCH`: va directo a las filas. La consulta no cambia y el resultado tampoco. SQLite decide solo cuándo usarlo.
+
+### De varias columnas
+
+El orden importa, igual que en un directorio ordenado por apellido y luego por nombre:
+
+`CREATE INDEX por_vendedor_y_fecha ON ventas (vendedor, fecha);`
+
+Sirve para buscar por vendedor, o por vendedor **y** fecha. No sirve para buscar solo por fecha.
+
+### ¿Y si pongo índices en todo?
+
+Cada índice ocupa espacio y hay que actualizarlo en cada `INSERT`, `UPDATE` y `DELETE`. Crea uno cuando:
+
+- la tabla es grande;
+- buscas o unes por esa columna a menudo.
+
+Las claves primarias y las columnas `UNIQUE` ya tienen el suyo. Las claves **foráneas** no, y suelen merecerlo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué cambia en el resultado de una consulta al crear un índice?"
+opciones = ["Nada: solo puede llegar más rápido", "Sale siempre ordenado", "Se quitan las filas repetidas", "Se agrega una columna"]
+correcta = 0
+explica = "El índice es una ayuda para buscar. Los datos son los mismos, y para un orden seguro sigue haciendo falta `ORDER BY`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Tienes un índice en `(ciudad, edad)`. ¿Cuál consulta **no** puede aprovecharlo para buscar?"
+opciones = ["`WHERE edad = 30`", "`WHERE ciudad = 'La Arada'`", "`WHERE ciudad = 'La Arada' AND edad = 30`", "`WHERE ciudad = 'La Arada' AND edad > 30`"]
+correcta = 0
+explica = "Es como buscar por nombre en un directorio ordenado por apellido: hay que recorrerlo todo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál es el costo de tener muchos índices?"
+opciones = ["Guardar y cambiar datos es más lento, y ocupan espacio", "Las consultas dan resultados distintos", "Solo se puede tener uno por tabla", "Hay que nombrarlos en cada consulta"]
+correcta = 0
+explica = "Cada cambio en la tabla obliga a poner al día todos sus índices."
+
+[lecciones.reto]
+titulo = "Dos búsquedas lentas"
+enunciado = '''
+La tienda creció y dos consultas se volvieron lentas:
+
+1. Las ventas de un **día**, `WHERE fecha = '2026-01-08'`.
+2. Las ventas de un **vendedor** de cierto **tipo**, `WHERE vendedor = 'Luz' AND tipo = 'café'`. A veces se busca **solo por vendedor**.
+
+Crea un índice para cada una. Se llaman `ventas_por_fecha` y `ventas_por_vendedor`.
+'''
+inicial = '''
+-- Crea los dos índices
+
+EXPLAIN QUERY PLAN
+SELECT * FROM ventas WHERE fecha = '2026-01-08';
+'''
+solucion = '''
+CREATE INDEX ventas_por_fecha ON ventas (fecha);
+CREATE INDEX ventas_por_vendedor ON ventas (vendedor, tipo);
+'''
+pistas = [
+  "El primero tiene una sola columna: `CREATE INDEX ventas_por_fecha ON ventas (fecha);`.",
+  "El segundo tiene dos. Como a veces se busca solo por vendedor, esa va primero.",
+]
+
+[[lecciones.reto.pruebas]]
+texto = "`ventas_por_fecha` tiene la columna correcta"
+despues = "SELECT seqno + 1 AS posicion, name AS columna FROM pragma_index_info('ventas_por_fecha') ORDER BY seqno;"
+
+[[lecciones.reto.pruebas]]
+texto = "`ventas_por_vendedor` tiene las columnas correctas y en el orden que sirve"
+despues = "SELECT seqno + 1 AS posicion, name AS columna FROM pragma_index_info('ventas_por_vendedor') ORDER BY seqno;"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "sql-proyecto-tablas"
+titulo = "Proyecto: las tablas"
+teoria = '''
+Para cerrar el curso vas a armar la base de datos de una **cooperativa** de campesinos que vende sus productos. Lo harás en tres lecciones: las tablas, los pedidos y los informes.
+
+### Lo que te cuentan
+
+*«Tenemos clientes, y de algunos guardamos el teléfono. Vendemos productos; cada uno tiene su precio, y llevamos la cuenta de cuántos quedan. Un cliente nos hace un pedido en una fecha, y en cada pedido van varios productos, en distintas cantidades.»*
+
+### Las cosas
+
+Subraya los sustantivos: **clientes**, **productos** y **pedidos**. Tres tablas.
+
+### Los enlaces
+
+- Un cliente hace muchos pedidos, y un pedido es de un solo cliente. Uno a muchos: `pedidos.cliente_id`.
+- Un pedido tiene muchos productos, y un producto está en muchos pedidos. Muchos a muchos: falta un puente, **detalles**.
+
+### ¿Y la cantidad?
+
+La cantidad no es del pedido, porque cada producto lleva la suya. Tampoco es del producto. Es **del enlace**: tantas unidades de este producto en este pedido. Un puente puede tener sus propias columnas:
+
+```sql
+CREATE TABLE recetas (id INTEGER PRIMARY KEY, nombre TEXT NOT NULL);
+CREATE TABLE ingredientes (id INTEGER PRIMARY KEY, nombre TEXT NOT NULL);
+
+CREATE TABLE receta_ingredientes (
+  receta_id INTEGER NOT NULL REFERENCES recetas (id),
+  ingrediente_id INTEGER NOT NULL REFERENCES ingredientes (id),
+  gramos INTEGER NOT NULL CHECK (gramos > 0),
+  PRIMARY KEY (receta_id, ingrediente_id)
+);
+
+INSERT INTO recetas VALUES (1, 'Arepas'), (2, 'Buñuelos');
+INSERT INTO ingredientes VALUES (1, 'Harina'), (2, 'Queso');
+INSERT INTO receta_ingredientes VALUES (1, 1, 500), (1, 2, 200), (2, 2, 400);
+
+SELECT r.nombre AS receta, i.nombre AS ingrediente, ri.gramos
+FROM receta_ingredientes ri
+JOIN recetas r ON ri.receta_id = r.id
+JOIN ingredientes i ON ri.ingrediente_id = i.id;
+```
+```tabla
+receta | ingrediente | gramos
+Arepas | Harina | 500
+Arepas | Queso | 200
+Buñuelos | Queso | 400
+```
+
+### Las reglas
+
+Por último, mira cada columna y pregúntate: ¿es obligatoria?, ¿se puede repetir?, ¿qué valores no tienen sentido?
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué `cantidad` va en `detalles` y no en `pedidos`?"
+opciones = ["Porque cada producto del pedido lleva su propia cantidad", "Porque es un número", "Porque `pedidos` ya tiene muchas columnas", "Porque la cantidad se calcula"]
+correcta = 0
+explica = "En `pedidos` hay una fila por pedido: ahí solo cabría una cantidad."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿En qué orden se pueden crear las cuatro tablas?"
+opciones = ["clientes, productos, pedidos, detalles", "detalles, pedidos, productos, clientes", "pedidos, clientes, detalles, productos", "detalles, clientes, productos, pedidos"]
+correcta = 0
+explica = "Primero las que no señalan a nadie. `detalles` señala a dos, así que va al final."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Conviene guardar el total en `pedidos`?"
+opciones = ["No hace falta: se calcula con los detalles y los precios", "Sí, siempre es mejor tenerlo a mano", "Sí, en vez de la tabla `detalles`", "Solo si el pedido es grande"]
+correcta = 0
+explica = "Un dato que se puede calcular, si se copia, un día deja de coincidir."
+
+[lecciones.reto]
+titulo = "Las cuatro tablas"
+enunciado = '''
+Crea las tablas de la cooperativa, con las columnas **en este orden**:
+
+- `clientes`: `id`, clave primaria; `nombre`, texto obligatorio; `telefono`, texto que no se repite, pero puede faltar.
+- `productos`: `id`, clave primaria; `nombre`, texto obligatorio que no se repite; `precio`, entero obligatorio y mayor que 0; `existencias`, entero obligatorio que empieza en 0 y nunca es negativo.
+- `pedidos`: `id`, clave primaria; `cliente_id`, obligatorio, señala a `clientes`; `fecha`, texto obligatorio.
+- `detalles`: `pedido_id` y `producto_id`, obligatorios, señalan a sus tablas; `cantidad`, entero obligatorio y mayor que 0. Un producto va una sola vez en cada pedido.
+'''
+inicial = '''
+CREATE TABLE clientes (
+  id INTEGER PRIMARY KEY,
+  nombre TEXT NOT NULL,
+  telefono TEXT UNIQUE
+);
+'''
+solucion = '''
+CREATE TABLE clientes (
+  id INTEGER PRIMARY KEY,
+  nombre TEXT NOT NULL,
+  telefono TEXT UNIQUE
+);
+
+CREATE TABLE productos (
+  id INTEGER PRIMARY KEY,
+  nombre TEXT NOT NULL UNIQUE,
+  precio INTEGER NOT NULL CHECK (precio > 0),
+  existencias INTEGER NOT NULL DEFAULT 0 CHECK (existencias >= 0)
+);
+
+CREATE TABLE pedidos (
+  id INTEGER PRIMARY KEY,
+  cliente_id INTEGER NOT NULL REFERENCES clientes (id),
+  fecha TEXT NOT NULL
+);
+
+CREATE TABLE detalles (
+  pedido_id INTEGER NOT NULL REFERENCES pedidos (id),
+  producto_id INTEGER NOT NULL REFERENCES productos (id),
+  cantidad INTEGER NOT NULL CHECK (cantidad > 0),
+  PRIMARY KEY (pedido_id, producto_id)
+);
+'''
+pistas = [
+  "`existencias` lleva tres reglas seguidas: `NOT NULL DEFAULT 0 CHECK (existencias >= 0)`.",
+  "`detalles` se parece a `receta_ingredientes`, el puente de la lección.",
+  "«Un producto va una sola vez en cada pedido» es una clave primaria de dos columnas.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+texto = "Un pedido completo entra sin problemas"
+despues = "INSERT INTO clientes (nombre) VALUES ('Rosa'), ('Teo'); INSERT INTO productos (nombre, precio) VALUES ('Miel', 22000), ('Queso', 15000); INSERT INTO pedidos (cliente_id, fecha) VALUES (2, '2026-06-01'); INSERT INTO detalles VALUES (1, 1, 2), (1, 2, 1); SELECT * FROM productos; SELECT * FROM detalles;"
+
+[[lecciones.reto.pruebas]]
+texto = "No hay dos productos con el mismo nombre"
+despues = "INSERT INTO productos (nombre, precio) VALUES ('Miel', 22000), ('Miel', 23000);"
+
+[[lecciones.reto.pruebas]]
+texto = "Un precio de 0 se rechaza"
+despues = "INSERT INTO productos (nombre, precio) VALUES ('Miel', 0);"
+
+[[lecciones.reto.pruebas]]
+texto = "Las existencias no pueden ser negativas"
+despues = "INSERT INTO productos (nombre, precio, existencias) VALUES ('Miel', 22000, -1);"
+
+[[lecciones.reto.pruebas]]
+texto = "No hay pedidos de un cliente que no existe"
+despues = "INSERT INTO pedidos (cliente_id, fecha) VALUES (9, '2026-06-01');"
+
+[[lecciones.reto.pruebas]]
+texto = "Un producto no va dos veces en el mismo pedido"
+despues = "INSERT INTO clientes (nombre) VALUES ('Rosa'); INSERT INTO productos (nombre, precio) VALUES ('Miel', 22000); INSERT INTO pedidos (cliente_id, fecha) VALUES (1, '2026-06-01'); INSERT INTO detalles VALUES (1, 1, 2), (1, 1, 3);"
+
+[[lecciones.reto.pruebas]]
+texto = "Una cantidad de 0 se rechaza"
+despues = "INSERT INTO clientes (nombre) VALUES ('Rosa'); INSERT INTO productos (nombre, precio) VALUES ('Miel', 22000); INSERT INTO pedidos (cliente_id, fecha) VALUES (1, '2026-06-01'); INSERT INTO detalles VALUES (1, 1, 0);"
+
+[[lecciones.reto.pruebas]]
+texto = "No se puede pedir un producto que no existe"
+despues = "INSERT INTO clientes (nombre) VALUES ('Rosa'); INSERT INTO pedidos (cliente_id, fecha) VALUES (1, '2026-06-01'); INSERT INTO detalles VALUES (1, 5, 1);"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "sql-proyecto-pedidos"
+titulo = "Proyecto: los pedidos"
+base = "cooperativa"
+teoria = '''
+Las tablas ya están hechas y tienen datos:
+
+```tablas
+clientes
+productos
+pedidos
+detalles
+```
+
+### Un pedido son varios cambios
+
+Registrar un pedido toca tres tablas:
+
+1. Una fila en `pedidos`.
+2. Una fila en `detalles` por cada producto.
+3. Las `existencias` bajan.
+
+Si algo falla en la mitad, no debe quedar nada. Es el trabajo de una transacción:
+
+```sql
+BEGIN;
+
+INSERT INTO pedidos (id, cliente_id, fecha) VALUES (6, 4, '2026-07-08');
+INSERT INTO detalles VALUES (6, 4, 10);
+UPDATE productos SET existencias = existencias - 10 WHERE id = 4;
+
+COMMIT;
+
+SELECT nombre, existencias FROM productos;
+```
+```tabla
+nombre | existencias
+Huevos | 240
+Queso | 9
+Miel | 4
+Panela | 50
+Arequipe | 0
+```
+
+Iván se llevó 10 panelas y quedan 50.
+
+### La regla que te cuida
+
+¿Y si piden más de lo que hay? El `CHECK` de `existencias` lo impide:
+
+```sql error
+BEGIN;
+INSERT INTO pedidos (id, cliente_id, fecha) VALUES (6, 4, '2026-07-08');
+INSERT INTO detalles VALUES (6, 3, 7);
+UPDATE productos SET existencias = existencias - 7 WHERE id = 3;
+COMMIT;
+```
+```error
+La tabla no lo acepta, línea 4: CHECK constraint failed: existencias >= 0
+```
+
+Solo quedaban 4 frascos de miel. En ese punto, quien escribió el programa hace `ROLLBACK` y el pedido desaparece completo, sin dejar rastros a medias.
+
+### Descontar todo con una sola instrucción
+
+Las cantidades ya están en `detalles`. Una subconsulta las puede leer de ahí:
+
+```sql
+UPDATE productos
+SET existencias = existencias - (
+  SELECT d.cantidad FROM detalles d
+  WHERE d.pedido_id = 3 AND d.producto_id = productos.id
+)
+WHERE id IN (SELECT producto_id FROM detalles WHERE pedido_id = 3);
+
+SELECT nombre, existencias FROM productos;
+```
+```tabla
+nombre | existencias
+Huevos | 240
+Queso | 9
+Miel | 2
+Panela | 54
+Arequipe | 0
+```
+
+El `WHERE` de afuera es indispensable: sin él, los productos que no están en el pedido recibirían un `NULL`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Dentro de una transacción, el `UPDATE` de las existencias falla. ¿Qué haces?"
+opciones = ["`ROLLBACK`, para que no quede un pedido a medias", "`COMMIT`, para guardar lo que sí funcionó", "Nada: SQLite borra el pedido solo", "Quitar el `CHECK` y repetir"]
+correcta = 0
+explica = "Un pedido guardado sin descontar las existencias es justo lo que la transacción evita."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena la cancelación del pedido 5. Al final se mira cuántos pedidos quedan."
+lineas = ["DELETE FROM detalles WHERE pedido_id = 5;", "DELETE FROM pedidos WHERE id = 5;", "SELECT COUNT(*) FROM pedidos;"]
+explica = "Primero los detalles, que señalan al pedido. Si empiezas por el pedido, la clave foránea no te deja."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué número muestra?"
+codigo = '''
+UPDATE productos
+SET existencias = existencias + 20
+WHERE existencias < 10;
+SELECT existencias FROM productos WHERE nombre = 'Arequipe';
+'''
+respuesta = "20"
+explica = "No quedaba arequipe: 0 más 20."
+
+[lecciones.reto]
+titulo = "El pedido de Rosa"
+enunciado = '''
+Rosa, la clienta **1**, hizo un pedido el **10 de julio de 2026**: **5 quesos** y **2 frascos de miel**.
+
+En **una transacción** confirmada:
+
+1. guarda el pedido con el `id` **6**;
+2. guarda sus dos detalles;
+3. descuenta las existencias de los dos productos.
+
+Mira los `id` de los productos en la tabla.
+'''
+inicial = '''
+INSERT INTO pedidos (id, cliente_id, fecha)
+VALUES (6, 1, '2026-07-10');
+
+SELECT * FROM productos;
+'''
+solucion = '''
+BEGIN;
+
+INSERT INTO pedidos (id, cliente_id, fecha)
+VALUES (6, 1, '2026-07-10');
+
+INSERT INTO detalles (pedido_id, producto_id, cantidad)
+VALUES (6, 2, 5), (6, 3, 2);
+
+UPDATE productos SET existencias = existencias - 5 WHERE id = 2;
+UPDATE productos SET existencias = existencias - 2 WHERE id = 3;
+
+COMMIT;
+'''
+pistas = [
+  "El queso es el producto 2 y la miel, el 3.",
+  "Los dos detalles caben en un solo `INSERT`: `VALUES (6, 2, 5), (6, 3, 2)`.",
+  "Son dos `UPDATE`, uno por producto. No olvides `BEGIN;` al comienzo y `COMMIT;` al final.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "UPDATE productos SET existencias = 30 WHERE id IN (2, 3); INSERT INTO productos VALUES (6, 'Café', 18000, 12);"
+
+[[lecciones.reto.revisiones]]
+texto = "Los cambios van dentro de una transacción"
+codigo = "usa('BEGIN') && usa('COMMIT') && codigo.toUpperCase().indexOf('BEGIN') < codigo.toUpperCase().indexOf('INSERT') && codigo.toUpperCase().lastIndexOf('COMMIT') > codigo.toUpperCase().lastIndexOf('UPDATE')"
+
+[lecciones.extra]
+titulo = "Un pedido cancelado"
+enunciado = '''
+Rosa canceló el pedido **4**. En una transacción:
+
+1. **devuelve** a `existencias` las cantidades de ese pedido, leyéndolas de `detalles`;
+2. borra sus detalles y el pedido.
+
+Las cantidades pueden cambiar en las pruebas, así que no las escribas a mano.
+'''
+inicial = '''
+-- Cancela el pedido 4
+
+SELECT * FROM productos;
+'''
+solucion = '''
+BEGIN;
+
+UPDATE productos
+SET existencias = existencias + (
+  SELECT d.cantidad FROM detalles d
+  WHERE d.pedido_id = 4 AND d.producto_id = productos.id
+)
+WHERE id IN (SELECT producto_id FROM detalles WHERE pedido_id = 4);
+
+DELETE FROM detalles WHERE pedido_id = 4;
+DELETE FROM pedidos WHERE id = 4;
+
+COMMIT;
+'''
+pistas = [
+  "Es el `UPDATE` de la lección, con una suma en vez de una resta y otro número de pedido.",
+  "Devuelve las existencias antes de borrar: después ya no sabrás cuánto era.",
+]
+
+[[lecciones.extra.pruebas]]
+
+[[lecciones.extra.pruebas]]
+antes = "UPDATE detalles SET cantidad = 3 WHERE pedido_id = 4 AND producto_id = 3; INSERT INTO detalles VALUES (4, 5, 2);"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "sql-proyecto-informes"
+titulo = "Proyecto: los informes"
+base = "cooperativa"
+teoria = '''
+La cooperativa ya guarda sus pedidos. Ahora quiere respuestas.
+
+### Una vista con todo unido
+
+Casi todos los informes parten de lo mismo: cada detalle con su pedido, su cliente y su producto. Merece una vista:
+
+```sql
+CREATE VIEW lineas AS
+SELECT p.id AS pedido, p.fecha, c.nombre AS cliente,
+  pr.nombre AS producto, d.cantidad, d.cantidad * pr.precio AS valor
+FROM detalles d
+JOIN pedidos p ON d.pedido_id = p.id
+JOIN clientes c ON p.cliente_id = c.id
+JOIN productos pr ON d.producto_id = pr.id;
+
+SELECT * FROM lineas ORDER BY pedido, producto;
+```
+```tabla
+pedido | fecha | cliente | producto | cantidad | valor
+1 | 2026-06-01 | Rosa | Huevos | 30 | 21000
+1 | 2026-06-01 | Rosa | Queso | 1 | 15000
+2 | 2026-06-02 | Teo | Huevos | 12 | 8400
+3 | 2026-06-03 | Luz | Miel | 2 | 44000
+3 | 2026-06-03 | Luz | Panela | 6 | 27000
+4 | 2026-07-04 | Rosa | Huevos | 30 | 21000
+4 | 2026-07-04 | Rosa | Miel | 1 | 22000
+5 | 2026-07-05 | Teo | Queso | 2 | 30000
+```
+
+Con ella, cualquier resumen es corto: `SELECT cliente, SUM(valor) FROM lineas GROUP BY cliente`.
+
+### Cuidado al contar después de unir
+
+¿Cuántos pedidos ha hecho cada cliente?
+
+```sql
+SELECT c.nombre, COUNT(*) AS mal, COUNT(DISTINCT p.id) AS bien
+FROM clientes c
+JOIN pedidos p ON p.cliente_id = c.id
+JOIN detalles d ON d.pedido_id = p.id
+GROUP BY c.id, c.nombre;
+```
+```tabla
+nombre | mal | bien
+Rosa | 4 | 2
+Teo | 2 | 2
+Luz | 2 | 1
+```
+
+Rosa hizo 2 pedidos, pero al unir con `detalles` cada pedido se repite, una vez por producto. `COUNT(DISTINCT p.id)` cuenta cada uno una sola vez. Cuando un total te salga inflado, busca un `JOIN` que esté repitiendo filas.
+
+### Lo que sigue
+
+Ya puedes trabajar con una base de datos de verdad. Dos consejos para cuando uses SQL desde un programa:
+
+- **Nunca pegues textos del usuario dentro de una consulta.** Si alguien escribe `' OR 1 = 1 --` en una casilla, tu `WHERE` cambia de sentido. Todos los lenguajes permiten poner un `?` y pasar el dato aparte: `SELECT * FROM clientes WHERE nombre = ?`.
+- PostgreSQL y MySQL, las más usadas en servidores, hablan casi el mismo SQL. Cambian sobre todo las fechas y los tipos.
+
+Python ya trae SQLite incluido, en el módulo `sqlite3`. Es un buen lugar para tu próximo proyecto.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Unes `pedidos` con `detalles`, y un pedido de 3 productos sale 3 veces. ¿Cómo cuentas los pedidos?"
+opciones = ["`COUNT(DISTINCT pedidos.id)`", "`COUNT(*)`", "`COUNT(*) / 3`", "`SUM(pedidos.id)`"]
+correcta = 0
+explica = "Cuenta los `id` diferentes, sin importar cuántas veces se repita cada uno."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué número muestra?"
+codigo = '''
+SELECT SUM(d.cantidad * p.precio)
+FROM detalles d
+JOIN productos p ON d.producto_id = p.id
+WHERE d.pedido_id = 1;
+'''
+respuesta = "36000"
+explica = "30 huevos de 700 son 21000, más un queso de 15000."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un programa busca el nombre que alguien escribe en una casilla. ¿Cuál es la forma segura?"
+opciones = ["`WHERE nombre = ?`, y pasar el dato aparte", "Pegar el texto entre comillas simples", "Pegar el texto y quitarle los espacios", "Pegar el texto en mayúsculas"]
+correcta = 0
+explica = "Con `?`, lo que se escriba siempre se trata como un dato y nunca como parte de la consulta."
+
+[lecciones.reto]
+titulo = "Los clientes, de un vistazo"
+enunciado = '''
+Muestra una fila por **cada cliente**, también los que nunca han pedido nada:
+
+- `cliente`: el nombre;
+- `pedidos`: cuántos ha hecho;
+- `gastado`: el dinero total de sus pedidos, o `0`;
+- `ultimo`: la fecha de su último pedido, o `NULL`.
+
+Ordena de quien más ha gastado a quien menos.
+
+```tabla
+cliente | pedidos | gastado | ultimo
+Rosa | 2 | 79000 | 2026-07-04
+Luz | 1 | 71000 | 2026-06-03
+Teo | 2 | 38400 | 2026-07-05
+Iván | 0 | 0 | NULL
+```
+'''
+inicial = '''
+SELECT c.nombre AS cliente, COUNT(*) AS pedidos
+FROM clientes c
+JOIN pedidos p ON p.cliente_id = c.id
+GROUP BY c.id, c.nombre;
+'''
+solucion = '''
+SELECT c.nombre AS cliente,
+  COUNT(DISTINCT p.id) AS pedidos,
+  COALESCE(SUM(d.cantidad * pr.precio), 0) AS gastado,
+  MAX(p.fecha) AS ultimo
+FROM clientes c
+LEFT JOIN pedidos p ON p.cliente_id = c.id
+LEFT JOIN detalles d ON d.pedido_id = p.id
+LEFT JOIN productos pr ON d.producto_id = pr.id
+GROUP BY c.id, c.nombre
+ORDER BY gastado DESC;
+'''
+pistas = [
+  "Para no perder a Iván, todos los `JOIN` deben ser `LEFT JOIN`.",
+  "Faltan dos tablas: `detalles`, para las cantidades, y `productos`, para los precios.",
+  "Los pedidos se cuentan con `COUNT(DISTINCT p.id)`, y lo gastado es `COALESCE(SUM(d.cantidad * pr.precio), 0)`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO pedidos VALUES (6, 4, '2026-07-10'); INSERT INTO detalles VALUES (6, 5, 12), (6, 4, 1); DELETE FROM detalles WHERE pedido_id = 3; DELETE FROM pedidos WHERE id = 3;"
+
+[lecciones.extra]
+titulo = "El producto del mes"
+enunciado = '''
+Para cada mes, muestra el producto que **más dinero** dejó:
+
+- `mes`: con la forma `2026-06`;
+- `producto`: el nombre;
+- `total`: el dinero que dejó ese mes.
+
+Ordena por mes. Hazlo por pasos, con `WITH`: primero el total de cada producto en cada mes, después el puesto y al final el filtro.
+
+```tabla
+mes | producto | total
+2026-06 | Miel | 44000
+2026-07 | Queso | 30000
+```
+'''
+inicial = '''
+-- Escribe aquí tu consulta
+'''
+solucion = '''
+WITH totales AS (
+  SELECT strftime('%Y-%m', p.fecha) AS mes, pr.nombre AS producto,
+    SUM(d.cantidad * pr.precio) AS total
+  FROM detalles d
+  JOIN pedidos p ON d.pedido_id = p.id
+  JOIN productos pr ON d.producto_id = pr.id
+  GROUP BY mes, pr.id, pr.nombre
+),
+puestos AS (
+  SELECT mes, producto, total,
+    RANK() OVER (PARTITION BY mes ORDER BY total DESC) AS puesto
+  FROM totales
+)
+SELECT mes, producto, total
+FROM puestos
+WHERE puesto = 1
+ORDER BY mes;
+'''
+pistas = [
+  "El primer paso une `detalles`, `pedidos` y `productos`, y agrupa por mes y producto.",
+  "El segundo agrega `RANK() OVER (PARTITION BY mes ORDER BY total DESC) AS puesto`.",
+  "La consulta final solo deja las filas con `puesto = 1`.",
+]
+
+[[lecciones.extra.pruebas]]
+
+[[lecciones.extra.pruebas]]
+antes = "INSERT INTO pedidos VALUES (6, 4, '2026-08-10'); INSERT INTO detalles VALUES (6, 5, 12), (6, 4, 1), (5, 4, 20);"

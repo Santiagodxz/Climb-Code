@@ -1,0 +1,979 @@
+id = "sql-crear"
+titulo = "Crear tablas"
+resumen = "Define tus propias tablas, con reglas que no dejan entrar datos malos."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "sql-create-table"
+titulo = "Tu primera tabla"
+teoria = '''
+Hasta ahora las tablas ya estaban hechas. Esta vez empiezas con una base de datos vacía. `CREATE TABLE` crea una:
+
+```sql
+CREATE TABLE perros (
+  nombre TEXT,
+  edad INTEGER,
+  peso REAL
+);
+
+INSERT INTO perros VALUES ('Canelo', 4, 18.5), ('Luna', 2, 11);
+
+SELECT * FROM perros;
+```
+```tabla
+nombre | edad | peso
+Canelo | 4 | 18.5
+Luna | 2 | 11.0
+```
+
+Entre paréntesis va cada columna, con su **nombre** y su **tipo**, y se separan con comas. Después de la última no va coma.
+
+### Los tipos
+
+- `TEXT`: textos. También se usa para las fechas, escritas `'2026-05-15'`.
+- `INTEGER`: números enteros.
+- `REAL`: números con decimales.
+
+En SQLite esos tres alcanzan para casi todo. Otras bases de datos tienen más: `VARCHAR(50)` para textos cortos, `DATE` para fechas, `DECIMAL(10, 2)` para dinero.
+
+### ¿Para qué sirve el tipo?
+
+Le dice a la base de datos cómo guardar y comparar. Con números guardados como texto, `'9'` resulta **mayor** que `'10'`, porque se comparan letra por letra:
+
+```sql
+SELECT '9' > '10' AS como_texto, 9 > 10 AS como_numero;
+```
+```tabla
+como_texto | como_numero
+1 | 0
+```
+
+En SQL, 1 quiere decir *sí* y 0, *no*.
+
+### Nombres
+
+La costumbre es escribirlos en minúsculas, sin espacios y sin tildes ni eñes, con guion bajo si hacen falta varias palabras: `fecha_de_ingreso`. Por eso en las tablas de este curso el año se llama `anio`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué tipo le pones a la temperatura del agua, como `36.5`?"
+opciones = ["`REAL`", "`INTEGER`", "`TEXT`", "`FECHA`"]
+correcta = 0
+explica = "`REAL` es para números con decimales."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena la instrucción que crea la tabla. Primero va `nombre` y después `filo`."
+lineas = ["CREATE TABLE machetes (", "nombre TEXT,", "filo INTEGER", ");"]
+explica = "La última columna no lleva coma, y por eso va justo antes de cerrar el paréntesis."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Guardas números de teléfono. ¿Qué tipo conviene?"
+opciones = ["`TEXT`, porque no se hacen cuentas con ellos y pueden empezar por 0", "`INTEGER`, porque son números", "`REAL`, porque son largos", "Cualquiera: el tipo no cambia nada"]
+correcta = 0
+explica = "Un número que no se suma ni se promedia es un texto. Como `INTEGER`, el 0 del comienzo se perdería."
+
+[lecciones.reto]
+titulo = "El inventario de herramientas"
+enunciado = '''
+Crea una tabla llamada `herramientas` con estas columnas, en este orden:
+
+- `nombre`: texto;
+- `cantidad`: número entero;
+- `peso`: en kilos, con decimales.
+
+Después guarda dos filas: `Pala`, 3 unidades de 1.8 kilos, y `Azadón`, 2 unidades de 2.1 kilos.
+'''
+inicial = '''
+CREATE TABLE herramientas (
+  nombre TEXT
+);
+
+SELECT * FROM herramientas;
+'''
+solucion = '''
+CREATE TABLE herramientas (
+  nombre TEXT,
+  cantidad INTEGER,
+  peso REAL
+);
+
+INSERT INTO herramientas (nombre, cantidad, peso)
+VALUES ('Pala', 3, 1.8), ('Azadón', 2, 2.1);
+'''
+pistas = [
+  "Agrega una coma después de `nombre TEXT` y, debajo, las otras dos columnas.",
+  "`cantidad` es `INTEGER` y `peso` es `REAL`.",
+  "Las filas entran con `INSERT INTO`, después de crear la tabla.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+texto = "Cada columna es del tipo que se pide"
+despues = "INSERT INTO herramientas VALUES ('007', '12', '4'); SELECT nombre, typeof(nombre) AS tipo_nombre, typeof(cantidad) AS tipo_cantidad, typeof(peso) AS tipo_peso FROM herramientas WHERE cantidad = 12;"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "sql-primary-key"
+titulo = "La clave primaria"
+teoria = '''
+¿Cómo distingues a dos personas que se llaman igual? Con la **clave primaria**, una columna que identifica cada fila:
+
+```sql
+CREATE TABLE socios (
+  id INTEGER PRIMARY KEY,
+  nombre TEXT
+);
+
+INSERT INTO socios (nombre) VALUES ('Ana'), ('Leo'), ('Ana');
+
+SELECT * FROM socios;
+```
+```tabla
+id | nombre
+1 | Ana
+2 | Leo
+3 | Ana
+```
+
+Hay dos Anas, pero la 1 no es la 3. Como viste antes, `INTEGER PRIMARY KEY` se llena solo.
+
+### No se repite
+
+```sql error
+CREATE TABLE socios (id INTEGER PRIMARY KEY, nombre TEXT);
+INSERT INTO socios VALUES (1, 'Ana');
+INSERT INTO socios VALUES (1, 'Teo');
+```
+```error
+La tabla no lo acepta, línea 3: UNIQUE constraint failed: socios.id
+```
+
+### ¿Y el nombre, el correo o la cédula?
+
+Una clave primaria no debería cambiar nunca, porque otras tablas la señalan. La gente cambia de correo y de teléfono, y hasta el documento se corrige. Un `id` sin significado no tiene ese problema.
+
+### De dos columnas
+
+A veces lo que no se repite es la **combinación**. En una lista de asistencia, una persona aparece muchas veces y un día también, pero esa persona ese día solo una:
+
+```sql
+CREATE TABLE asistencia (
+  socio_id INTEGER,
+  dia TEXT,
+  PRIMARY KEY (socio_id, dia)
+);
+
+INSERT INTO asistencia VALUES (1, '2026-05-01'), (1, '2026-05-02'), (2, '2026-05-01');
+
+SELECT * FROM asistencia;
+```
+```tabla
+socio_id | dia
+1 | 2026-05-01
+1 | 2026-05-02
+2 | 2026-05-01
+```
+
+Se escribe al final, como una línea más. Así se hacen las tablas puente.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué hace buena a una clave primaria?"
+opciones = ["No se repite y no cambia", "Es fácil de recordar", "Es un texto corto", "Está en la última columna"]
+correcta = 0
+explica = "Otras tablas la usan para señalar la fila. Si cambiara o se repitiera, no sabrían a cuál."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué permite `PRIMARY KEY (libro_id, etiqueta_id)`?"
+opciones = ["Que un libro tenga varias etiquetas, pero no la misma dos veces", "Que un libro tenga una sola etiqueta", "Que una etiqueta esté en un solo libro", "Que la tabla tenga dos claves distintas"]
+correcta = 0
+explica = "Lo que no se puede repetir es la pareja completa."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué número muestra?"
+codigo = '''
+CREATE TABLE t (id INTEGER PRIMARY KEY, x TEXT);
+INSERT INTO t VALUES (10, 'a');
+INSERT INTO t (x) VALUES ('b');
+SELECT MAX(id) FROM t;
+'''
+respuesta = "11"
+explica = "SQLite usa el siguiente al `id` más alto."
+
+[lecciones.reto]
+titulo = "Turnos de riego"
+enunciado = '''
+Una vereda reparte el agua por turnos. Crea dos tablas:
+
+1. `fincas`, con `id` como clave primaria que se llena sola y `nombre`, un texto.
+2. `turnos`, con `finca_id` (entero), `dia` (texto) y `horas` (entero). Una finca puede tener muchos turnos, pero **solo uno por día**: esa pareja es la clave primaria.
+
+No guardes ninguna fila.
+'''
+inicial = '''
+CREATE TABLE fincas (
+  id INTEGER,
+  nombre TEXT
+);
+'''
+solucion = '''
+CREATE TABLE fincas (
+  id INTEGER PRIMARY KEY,
+  nombre TEXT
+);
+
+CREATE TABLE turnos (
+  finca_id INTEGER,
+  dia TEXT,
+  horas INTEGER,
+  PRIMARY KEY (finca_id, dia)
+);
+'''
+pistas = [
+  "En `fincas`, agrega `PRIMARY KEY` después del tipo de `id`.",
+  "En `turnos`, la clave va en su propia línea, al final: `PRIMARY KEY (finca_id, dia)`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+texto = "El `id` de las fincas se llena solo"
+despues = "INSERT INTO fincas (nombre) VALUES ('El Aliso'), ('La Quebrada'); SELECT id, nombre FROM fincas;"
+
+[[lecciones.reto.pruebas]]
+texto = "Una finca puede regar varios días, y varias el mismo día"
+despues = "INSERT INTO turnos VALUES (1, 'lunes', 2), (1, 'martes', 3), (2, 'lunes', 1); SELECT finca_id, dia, horas FROM turnos;"
+
+[[lecciones.reto.pruebas]]
+texto = "Una finca no puede tener dos turnos el mismo día"
+despues = "INSERT INTO turnos VALUES (1, 'lunes', 2), (1, 'lunes', 3);"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "sql-reglas"
+titulo = "Datos obligatorios y únicos"
+teoria = '''
+Una tabla puede rechazar los datos que no sirven. Esas reglas se llaman **restricciones** y se escriben después del tipo.
+
+### NOT NULL: obligatorio
+
+```sql error
+CREATE TABLE socios (
+  id INTEGER PRIMARY KEY,
+  nombre TEXT NOT NULL
+);
+INSERT INTO socios (nombre) VALUES (NULL);
+```
+```error
+La tabla no lo acepta, línea 5: NOT NULL constraint failed: socios.nombre
+```
+
+### UNIQUE: sin repetir
+
+Parecida a la clave primaria, pero para otras columnas. Sirve para un correo o un nombre de usuario:
+
+```sql error
+CREATE TABLE socios (
+  id INTEGER PRIMARY KEY,
+  correo TEXT UNIQUE
+);
+INSERT INTO socios (correo) VALUES ('ana@correo.test');
+INSERT INTO socios (correo) VALUES ('ana@correo.test');
+```
+```error
+La tabla no lo acepta, línea 6: UNIQUE constraint failed: socios.correo
+```
+
+`UNIQUE` sí acepta varios `NULL`: no saber dos correos no quiere decir que sean el mismo.
+
+### DEFAULT: un valor inicial
+
+Es lo que se guarda cuando no dices nada de esa columna:
+
+```sql
+CREATE TABLE socios (
+  id INTEGER PRIMARY KEY,
+  nombre TEXT NOT NULL,
+  estado TEXT NOT NULL DEFAULT 'activo',
+  salidas INTEGER NOT NULL DEFAULT 0
+);
+
+INSERT INTO socios (nombre) VALUES ('Paz');
+INSERT INTO socios (nombre, estado) VALUES ('Iván', 'retirado');
+
+SELECT * FROM socios;
+```
+```tabla
+id | nombre | estado | salidas
+1 | Paz | activo | 0
+2 | Iván | retirado | 0
+```
+
+### ¿Para qué, si yo tengo cuidado?
+
+Porque a una base de datos le escriben muchos programas y muchas personas, durante años. Una regla en la tabla se cumple siempre, sin importar quién escriba.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué regla le pones a una columna `usuario`, que es obligatoria y no se repite?"
+opciones = ["`TEXT NOT NULL UNIQUE`", "`TEXT DEFAULT UNIQUE`", "`TEXT NULL`", "`TEXT UNIQUE DEFAULT 'usuario'`"]
+correcta = 0
+explica = "Las reglas se pueden juntar, una detrás de otra, separadas por espacios."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué texto muestra?"
+codigo = '''
+CREATE TABLE tareas (nombre TEXT, estado TEXT DEFAULT 'pendiente');
+INSERT INTO tareas (nombre) VALUES ('Podar');
+SELECT estado FROM tareas;
+'''
+respuesta = "pendiente"
+explica = "No se dijo nada de `estado`, así que quedó con su valor inicial."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una columna es `UNIQUE`, sin `NOT NULL`. ¿Cuántas filas pueden tenerla en `NULL`?"
+opciones = ["Todas las que sean", "Una", "Ninguna", "Dos"]
+correcta = 0
+explica = "`NULL` es un dato que no se sabe, y dos que no se saben no cuentan como iguales."
+
+[lecciones.reto]
+titulo = "Reservas del refugio"
+enunciado = '''
+Crea la tabla `reservas` con estas columnas:
+
+- `id`: clave primaria que se llena sola;
+- `codigo`: texto obligatorio, que no se repite;
+- `persona`: texto obligatorio;
+- `noches`: entero obligatorio; si no se dice, vale `1`;
+- `estado`: texto obligatorio; si no se dice, vale `'pendiente'`.
+'''
+inicial = '''
+CREATE TABLE reservas (
+  id INTEGER PRIMARY KEY,
+  codigo TEXT,
+  persona TEXT
+);
+'''
+solucion = '''
+CREATE TABLE reservas (
+  id INTEGER PRIMARY KEY,
+  codigo TEXT NOT NULL UNIQUE,
+  persona TEXT NOT NULL,
+  noches INTEGER NOT NULL DEFAULT 1,
+  estado TEXT NOT NULL DEFAULT 'pendiente'
+);
+'''
+pistas = [
+  "Las reglas van después del tipo: `codigo TEXT NOT NULL UNIQUE`.",
+  "El valor inicial se escribe `DEFAULT 1` o `DEFAULT 'pendiente'`. El texto lleva comillas.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+texto = "Los valores iniciales funcionan"
+despues = "INSERT INTO reservas (codigo, persona) VALUES ('A1', 'Rosa'); INSERT INTO reservas (codigo, persona, noches) VALUES ('A2', 'Teo', 3); SELECT * FROM reservas;"
+
+[[lecciones.reto.pruebas]]
+texto = "El código no se repite"
+despues = "INSERT INTO reservas (codigo, persona) VALUES ('A1', 'Rosa'), ('A1', 'Teo');"
+
+[[lecciones.reto.pruebas]]
+texto = "El código es obligatorio"
+despues = "INSERT INTO reservas (persona) VALUES ('Rosa');"
+
+[[lecciones.reto.pruebas]]
+texto = "La persona es obligatoria"
+despues = "INSERT INTO reservas (codigo) VALUES ('A1');"
+
+[[lecciones.reto.pruebas]]
+texto = "Las noches y el estado no aceptan `NULL`"
+despues = "INSERT INTO reservas (codigo, persona, noches) VALUES ('A1', 'Rosa', NULL);"
+
+[[lecciones.reto.pruebas]]
+texto = "El estado no acepta `NULL`"
+despues = "INSERT INTO reservas (codigo, persona, estado) VALUES ('A1', 'Rosa', NULL);"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "sql-check"
+titulo = "Tus propias reglas"
+teoria = '''
+`CHECK` revisa cualquier condición que se te ocurra. Si no se cumple, la fila no entra:
+
+```sql error
+CREATE TABLE salidas (
+  cerro TEXT NOT NULL,
+  precio INTEGER CHECK (precio >= 0)
+);
+INSERT INTO salidas VALUES ('Loma Verde', -500);
+```
+```error
+La tabla no lo acepta, línea 5: CHECK constraint failed: precio >= 0
+```
+
+La condición va entre paréntesis y usa lo mismo que ya sabes de `WHERE`.
+
+### Una lista de valores
+
+```sql
+CREATE TABLE cerros (
+  nombre TEXT NOT NULL,
+  nivel TEXT NOT NULL CHECK (nivel IN ('fácil', 'medio', 'difícil'))
+);
+
+INSERT INTO cerros VALUES ('Loma Verde', 'fácil');
+
+SELECT * FROM cerros;
+```
+```tabla
+nombre | nivel
+Loma Verde | fácil
+```
+
+Así nadie puede escribir `Facil` o `fácil ` y dañar después las cuentas.
+
+### Entre dos columnas
+
+Si la condición compara columnas, se escribe al final, en su propia línea:
+
+```sql error
+CREATE TABLE visitas (
+  nombre TEXT NOT NULL,
+  llegada TEXT NOT NULL,
+  salida TEXT,
+  CHECK (salida >= llegada)
+);
+INSERT INTO visitas VALUES ('Rosa', '2026-05-10', '2026-05-08');
+```
+```error
+La tabla no lo acepta, línea 7: CHECK constraint failed: salida >= llegada
+```
+
+### Con NULL no se queja
+
+Si `salida` es `NULL`, la condición no es ni cierta ni falsa, y `CHECK` la deja pasar. Aquí es justo lo que queremos: quien no se ha ido no tiene salida. Si el dato es obligatorio, agrega `NOT NULL`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál acepta solo calificaciones de 1 a 5?"
+opciones = ["`nota INTEGER CHECK (nota BETWEEN 1 AND 5)`", "`nota INTEGER CHECK BETWEEN 1 AND 5`", "`nota INTEGER WHERE nota <= 5`", "`nota INTEGER DEFAULT 5`"]
+correcta = 0
+explica = "La condición completa va entre paréntesis, con el nombre de la columna."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con `edad INTEGER CHECK (edad > 0)`, ¿se puede guardar `NULL`?"
+opciones = ["Sí, porque `CHECK` solo rechaza lo que es falso", "No, porque `NULL` no es mayor que 0", "Sí, pero se guarda como 0", "No, porque es `INTEGER`"]
+correcta = 0
+explica = "`NULL > 0` da `NULL`, que no es falso. Para prohibirlo hace falta `NOT NULL`."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena la instrucción. La regla que compara las dos columnas va al final."
+lineas = ["CREATE TABLE rutas (", "sube INTEGER,", "baja INTEGER,", "CHECK (sube >= baja)", ");"]
+explica = "Las reglas de la tabla van después de las columnas, y la última línea no lleva coma."
+
+[lecciones.reto]
+titulo = "Medidas del río"
+enunciado = '''
+Crea la tabla `medidas` para vigilar un río. Todas las columnas son **obligatorias**:
+
+- `fecha`: texto;
+- `nivel`: con decimales, en metros. No puede ser negativo;
+- `alerta`: texto. Solo puede ser `verde`, `amarilla` o `roja`;
+- `minima` y `maxima`: temperaturas, con decimales. La mínima no puede ser mayor que la máxima.
+'''
+inicial = '''
+CREATE TABLE medidas (
+  fecha TEXT NOT NULL
+);
+'''
+solucion = '''
+CREATE TABLE medidas (
+  fecha TEXT NOT NULL,
+  nivel REAL NOT NULL CHECK (nivel >= 0),
+  alerta TEXT NOT NULL CHECK (alerta IN ('verde', 'amarilla', 'roja')),
+  minima REAL NOT NULL,
+  maxima REAL NOT NULL,
+  CHECK (minima <= maxima)
+);
+'''
+pistas = [
+  "«No puede ser negativo» es `CHECK (nivel >= 0)`: el cero sí se acepta.",
+  "Para la alerta, usa `IN` con los tres textos.",
+  "La regla de las temperaturas va en su propia línea, al final: `CHECK (minima <= maxima)`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+texto = "Acepta medidas correctas, también con nivel 0"
+despues = "INSERT INTO medidas VALUES ('2026-05-01', 0, 'verde', 12.5, 12.5), ('2026-05-02', 2.4, 'amarilla', 11, 19.5), ('2026-05-03', 3.9, 'roja', 10, 17); SELECT * FROM medidas;"
+
+[[lecciones.reto.pruebas]]
+texto = "Rechaza un nivel negativo"
+despues = "INSERT INTO medidas VALUES ('2026-05-01', -0.1, 'verde', 12, 20);"
+
+[[lecciones.reto.pruebas]]
+texto = "Rechaza una alerta que no existe"
+despues = "INSERT INTO medidas VALUES ('2026-05-01', 1, 'azul', 12, 20);"
+
+[[lecciones.reto.pruebas]]
+texto = "Rechaza una mínima mayor que la máxima"
+despues = "INSERT INTO medidas VALUES ('2026-05-01', 1, 'verde', 21, 20);"
+
+[[lecciones.reto.pruebas]]
+texto = "La alerta es obligatoria"
+despues = "INSERT INTO medidas VALUES ('2026-05-01', 1, NULL, 12, 20);"
+
+[[lecciones.reto.pruebas]]
+texto = "Las temperaturas son obligatorias"
+despues = "INSERT INTO medidas VALUES ('2026-05-01', 1, 'verde', 12, NULL);"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "sql-foreign-key"
+titulo = "Enlazar tablas"
+teoria = '''
+Ya sabes leer tablas enlazadas. Ahora vas a crearlas. `REFERENCES` declara que una columna señala a otra tabla:
+
+```sql
+CREATE TABLE zonas (
+  id INTEGER PRIMARY KEY,
+  nombre TEXT NOT NULL
+);
+
+CREATE TABLE cerros (
+  id INTEGER PRIMARY KEY,
+  nombre TEXT NOT NULL,
+  zona_id INTEGER REFERENCES zonas (id)
+);
+
+INSERT INTO zonas VALUES (1, 'Norte');
+INSERT INTO cerros (nombre, zona_id) VALUES ('Loma Verde', 1), ('Cerro Quieto', NULL);
+
+SELECT * FROM cerros;
+```
+```tabla
+id | nombre | zona_id
+1 | Loma Verde | 1
+2 | Cerro Quieto | NULL
+```
+
+La tabla señalada se crea **primero**. Un `NULL` se acepta: es un cerro sin zona. Si la zona fuera obligatoria, pondrías `NOT NULL REFERENCES zonas (id)`.
+
+### Lo que protege
+
+No puedes señalar algo que no existe:
+
+```sql error
+CREATE TABLE zonas (id INTEGER PRIMARY KEY, nombre TEXT);
+CREATE TABLE cerros (nombre TEXT, zona_id INTEGER REFERENCES zonas (id));
+INSERT INTO cerros VALUES ('Loma Verde', 7);
+```
+```error
+La tabla no lo acepta, línea 3: FOREIGN KEY constraint failed
+```
+
+Ni borrar una fila que otras están usando.
+
+### Borrar en cadena
+
+A veces quieres que, al borrar algo, se vaya también lo que depende de eso. Se pide con `ON DELETE CASCADE`:
+
+```sql
+CREATE TABLE recetas (id INTEGER PRIMARY KEY, nombre TEXT);
+CREATE TABLE pasos (
+  receta_id INTEGER REFERENCES recetas (id) ON DELETE CASCADE,
+  texto TEXT
+);
+INSERT INTO recetas VALUES (1, 'Arepas'), (2, 'Aguapanela');
+INSERT INTO pasos VALUES (1, 'Amasar'), (1, 'Asar'), (2, 'Hervir');
+
+DELETE FROM recetas WHERE id = 1;
+
+SELECT * FROM pasos;
+```
+```tabla
+receta_id | texto
+2 | Hervir
+```
+
+Tiene sentido con los pasos de una receta. Con los pedidos de un cliente, casi nunca.
+
+### Un detalle de SQLite
+
+Fuera de aquí, SQLite trae estas revisiones **apagadas**. Se encienden al comenzar con `PRAGMA foreign_keys = ON;`. En estas lecciones ya están encendidas.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Vas a crear `pedidos`, con una columna que señala a `clientes`. ¿Cuál tabla creas primero?"
+opciones = ["`clientes`", "`pedidos`", "Las dos en la misma instrucción", "Da igual, pero solo si están vacías"]
+correcta = 0
+explica = "Primero la que es señalada. Así, cuando llegue el primer pedido, su cliente ya puede existir."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo se dice que `autor_id` es obligatorio y señala a `autores`?"
+opciones = ["`autor_id INTEGER NOT NULL REFERENCES autores (id)`", "`autor_id REFERENCES INTEGER autores (id)`", "`autor_id INTEGER PRIMARY KEY autores (id)`", "`autores (id) REFERENCES autor_id`"]
+correcta = 0
+explica = "Nombre, tipo, reglas y, al final, la tabla y la columna que señala."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué número muestra?"
+codigo = '''
+CREATE TABLE a (id INTEGER PRIMARY KEY);
+CREATE TABLE b (a_id INTEGER REFERENCES a (id) ON DELETE CASCADE);
+INSERT INTO a VALUES (1), (2);
+INSERT INTO b VALUES (1), (2), (2);
+DELETE FROM a WHERE id = 2;
+SELECT COUNT(*) FROM b;
+'''
+respuesta = "1"
+explica = "Al borrar el 2 de `a`, se fueron en cadena las dos filas de `b` que lo usaban."
+
+[lecciones.reto]
+titulo = "Álbumes y fotos"
+enunciado = '''
+Crea dos tablas para guardar las fotos de las caminatas:
+
+1. `albumes`: `id`, clave primaria, y `titulo`, texto obligatorio.
+2. `fotos`: `id`, clave primaria; `album_id`, entero **obligatorio** que señala a `albumes`; y `archivo`, texto obligatorio.
+
+Si se borra un álbum, se borran sus fotos.
+'''
+inicial = '''
+CREATE TABLE albumes (
+  id INTEGER PRIMARY KEY,
+  titulo TEXT NOT NULL
+);
+
+CREATE TABLE fotos (
+  id INTEGER PRIMARY KEY,
+  album_id INTEGER,
+  archivo TEXT NOT NULL
+);
+'''
+solucion = '''
+CREATE TABLE albumes (
+  id INTEGER PRIMARY KEY,
+  titulo TEXT NOT NULL
+);
+
+CREATE TABLE fotos (
+  id INTEGER PRIMARY KEY,
+  album_id INTEGER NOT NULL REFERENCES albumes (id) ON DELETE CASCADE,
+  archivo TEXT NOT NULL
+);
+'''
+pistas = [
+  "Solo hay que completar la línea de `album_id`.",
+  "Después de `INTEGER` van `NOT NULL`, `REFERENCES albumes (id)` y `ON DELETE CASCADE`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+texto = "Una foto no puede ir a un álbum que no existe"
+despues = "INSERT INTO fotos (album_id, archivo) VALUES (9, 'niebla.jpg');"
+
+[[lecciones.reto.pruebas]]
+texto = "Una foto no puede quedar sin álbum"
+despues = "INSERT INTO fotos (archivo) VALUES ('niebla.jpg');"
+
+[[lecciones.reto.pruebas]]
+texto = "Al borrar un álbum se van solo sus fotos"
+despues = "INSERT INTO albumes VALUES (1, 'Loma Verde'), (2, 'Peña Blanca'); INSERT INTO fotos (album_id, archivo) VALUES (1, 'a.jpg'), (2, 'b.jpg'), (1, 'c.jpg'); DELETE FROM albumes WHERE id = 1; SELECT id, album_id, archivo FROM fotos;"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "sql-alter-drop"
+titulo = "Cambiar una tabla hecha"
+base = "huerta"
+teoria = '''
+Las necesidades cambian, y las tablas también. `ALTER TABLE` las modifica **sin perder los datos**.
+
+### Agregar una columna
+
+```sql
+ALTER TABLE cultivos ADD COLUMN riego TEXT NOT NULL DEFAULT 'manual';
+
+SELECT nombre, lote, riego FROM cultivos;
+```
+```tabla
+nombre | lote | riego
+Papa criolla | A | manual
+Cebolla larga | A | manual
+Zanahoria | B | manual
+Lechuga | C | manual
+Arveja | B | manual
+```
+
+Las filas que ya estaban reciben el valor inicial. Sin `DEFAULT`, quedarían en `NULL`; por eso una columna nueva `NOT NULL` necesita uno.
+
+### Cambiar un nombre
+
+```sql
+ALTER TABLE cultivos RENAME COLUMN sembrado TO fecha_siembra;
+ALTER TABLE cultivos RENAME TO siembras;
+
+SELECT id, nombre, fecha_siembra FROM siembras;
+```
+```tabla
+id | nombre | fecha_siembra
+1 | Papa criolla | 2026-02-10
+2 | Cebolla larga | 2026-02-18
+3 | Zanahoria | 2026-03-01
+4 | Lechuga | 2026-03-20
+5 | Arveja | NULL
+```
+
+Ojo: las consultas que usaban el nombre viejo dejan de funcionar.
+
+### Quitar una columna
+
+```sql
+ALTER TABLE cultivos DROP COLUMN sembrado;
+
+SELECT * FROM cultivos;
+```
+```tabla
+id | nombre | lote | plantas
+1 | Papa criolla | A | 120
+2 | Cebolla larga | A | 80
+3 | Zanahoria | B | 200
+4 | Lechuga | C | 45
+5 | Arveja | B | 60
+```
+
+### Borrar la tabla
+
+`DROP TABLE` borra la tabla entera, con sus filas y todo:
+
+`DROP TABLE cultivos;`
+
+No confundas las tres:
+
+- `DELETE FROM cultivos;` borra las filas y deja la tabla vacía.
+- `DROP COLUMN` borra una columna.
+- `DROP TABLE` borra la tabla.
+
+Si no estás seguro de que exista, `DROP TABLE IF EXISTS cultivos;` no se queja cuando no está. De la misma forma, `CREATE TABLE IF NOT EXISTS` no se queja cuando ya está.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres dejar la tabla `cultivos` vacía, pero conservarla. ¿Qué usas?"
+tablas = []
+opciones = ["`DELETE FROM cultivos;`", "`DROP TABLE cultivos;`", "`ALTER TABLE cultivos;`", "`DROP COLUMN cultivos;`"]
+correcta = 0
+explica = "`DELETE` borra filas. `DROP TABLE` se lleva también la tabla."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Agregas una columna sin `DEFAULT` a una tabla con 50 filas. ¿Qué tienen esas filas en ella?"
+opciones = ["`NULL`", "0", "Un texto vacío", "La instrucción pide los 50 valores"]
+correcta = 0
+explica = "Nadie ha dicho cuánto vale, así que queda sin dato."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué número muestra?"
+codigo = '''
+ALTER TABLE cultivos ADD COLUMN cosechas INTEGER DEFAULT 2;
+SELECT SUM(cosechas) FROM cultivos;
+'''
+respuesta = "10"
+explica = "Son cinco filas y todas recibieron el 2."
+
+[lecciones.reto]
+titulo = "Poner al día la biblioteca"
+base = "biblioteca"
+enunciado = '''
+La biblioteca cambió su forma de trabajar. Haz estos cambios:
+
+1. En `prestamos`, la columna `persona` ahora se llama `lector`.
+2. En `libros`, agrega `ejemplares`, un entero obligatorio que empieza en `1`.
+3. En `libros`, pon **3** `ejemplares` a los libros de **menos de 100 páginas**.
+'''
+inicial = '''
+-- 1. Cambia el nombre
+
+-- 2. Agrega la columna
+
+-- 3. Pon los ejemplares
+
+SELECT * FROM libros;
+'''
+solucion = '''
+-- 1. Cambia el nombre
+ALTER TABLE prestamos RENAME COLUMN persona TO lector;
+
+-- 2. Agrega la columna
+ALTER TABLE libros ADD COLUMN ejemplares INTEGER NOT NULL DEFAULT 1;
+
+-- 3. Pon los ejemplares
+UPDATE libros SET ejemplares = 3 WHERE paginas < 100;
+'''
+pistas = [
+  "Los dos primeros empiezan con `ALTER TABLE` y el nombre de la tabla.",
+  "La columna nueva se define igual que en `CREATE TABLE`: `ejemplares INTEGER NOT NULL DEFAULT 1`.",
+  "El tercero cambia datos, no la tabla: es un `UPDATE` con su `WHERE`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "UPDATE libros SET paginas = 100 WHERE id = 3; UPDATE libros SET paginas = 99 WHERE id = 1;"
+texto = "También con otras páginas"
+
+[[lecciones.reto.pruebas]]
+texto = "`ejemplares` es obligatorio y empieza en 1"
+despues = "INSERT INTO libros (titulo, paginas) VALUES ('Nuevo', 40); SELECT titulo, ejemplares FROM libros WHERE titulo = 'Nuevo'; UPDATE libros SET ejemplares = NULL WHERE titulo = 'Nuevo';"
+
+# ------------------------------------------------------------------ Lección 7
+[[lecciones]]
+id = "sql-vistas"
+titulo = "Guardar una consulta"
+base = "tienda"
+teoria = '''
+Hay consultas que se repiten todos los días. Una **vista** les pone nombre y las deja guardadas:
+
+```sql
+CREATE VIEW por_vendedor AS
+SELECT vendedor, COUNT(*) AS ventas, SUM(cantidad * precio) AS total
+FROM ventas
+WHERE vendedor IS NOT NULL
+GROUP BY vendedor;
+
+SELECT * FROM por_vendedor;
+```
+```tabla
+vendedor | ventas | total
+Iván | 2 | 115000
+Luz | 5 | 260000
+Teo | 3 | 142500
+```
+
+Desde ahí se usa como si fuera una tabla: se filtra, se ordena y se une con otras.
+
+### No guarda los datos
+
+La vista guarda **la pregunta**, no la respuesta. Cada vez que la usas, se vuelve a calcular:
+
+```sql
+CREATE VIEW cuantas AS SELECT COUNT(*) AS n FROM ventas;
+
+INSERT INTO ventas (fecha, producto, tipo, cantidad, precio)
+VALUES ('2026-04-01', 'Queso', 'lácteo', 1, 15000);
+
+SELECT n FROM cuantas;
+```
+```tabla
+n
+13
+```
+
+La venta nueva se agregó **después** de crear la vista, y aun así la cuenta.
+
+### ¿Vista o WITH?
+
+- `WITH` sirve para una sola consulta y después desaparece.
+- `CREATE VIEW` queda guardada en la base de datos, para usarla cuando quieras.
+
+### Para qué sirven
+
+- Para no repetir consultas largas.
+- Para que todos calculen el total de la misma forma.
+- Para mostrar solo una parte: una vista de clientes sin sus teléfonos.
+
+Se borra con `DROP VIEW por_vendedor;`. Los datos no se tocan.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué guarda una vista?"
+opciones = ["La consulta", "Una copia de los datos", "Solo los nombres de las columnas", "Una foto del resultado de ese día"]
+correcta = 0
+explica = "Por eso siempre está al día: se calcula cada vez que la usas."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué número muestra?"
+codigo = '''
+CREATE VIEW quesos AS SELECT * FROM ventas WHERE producto = 'Queso';
+DELETE FROM ventas WHERE vendedor = 'Teo';
+SELECT COUNT(*) FROM quesos;
+'''
+respuesta = "1"
+explica = "Había dos ventas de queso, la 5 y la 11. La 5 era de Teo y se borró."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué pasa con las ventas si ejecutas `DROP VIEW quesos;`?"
+opciones = ["Nada: solo se borra la vista", "Se borran las ventas de queso", "Se borran todas las ventas", "Quedan en `NULL`"]
+correcta = 0
+explica = "La vista no tiene datos propios."
+
+[lecciones.reto]
+titulo = "El tablero del mes"
+enunciado = '''
+Crea una vista llamada `resumen_mensual` con una fila por mes y estas columnas:
+
+- `mes`: con la forma `2026-01`;
+- `ventas`: cuántas hubo;
+- `total`: el dinero que entró.
+
+Debajo, **úsala** para mostrar el `mes` y el `total` de los meses en los que entraron **más de 150000**, ordenados por mes.
+
+```tabla
+mes | total
+2026-01 | 192500
+2026-03 | 272000
+```
+'''
+inicial = '''
+-- Crea la vista
+
+-- Úsala
+'''
+solucion = '''
+CREATE VIEW resumen_mensual AS
+SELECT strftime('%Y-%m', fecha) AS mes,
+  COUNT(*) AS ventas,
+  SUM(cantidad * precio) AS total
+FROM ventas
+GROUP BY mes;
+
+SELECT mes, total
+FROM resumen_mensual
+WHERE total > 150000
+ORDER BY mes;
+'''
+pistas = [
+  "Escribe primero la consulta por mes y pruébala. Después ponle encima `CREATE VIEW resumen_mensual AS`.",
+  "En la segunda consulta, `FROM resumen_mensual` y un `WHERE` normal: la suma ya está hecha.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO ventas VALUES (13, '2026-04-01', 'Queso', 'lácteo', 1, 15000, 'Luz'), (14, '2026-04-02', 'Queso', 'lácteo', 1, 15000, 'Luz'), (15, '2026-04-03', 'Queso', 'lácteo', 1, 15000, 'Luz'), (16, '2026-04-04', 'Queso', 'lácteo', 1, 15000, 'Luz'); DELETE FROM ventas WHERE id = 1;"
+
+[[lecciones.reto.pruebas]]
+texto = "La vista se mantiene al día"
+despues = "INSERT INTO ventas VALUES (20, '2026-05-01', 'Miel', 'dulce', 2, 20000, 'Ana'); SELECT mes, ventas, total FROM resumen_mensual WHERE mes = '2026-05';"

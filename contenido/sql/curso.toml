@@ -1,0 +1,36 @@
+titulo = "SQL"
+
+# El curso tiene partes, y cada parte, capítulos.
+# Cada nombre corresponde a un archivo .toml de esta carpeta, en orden.
+# Las tablas de todas las lecciones están en bases.toml.
+
+[[partes]]
+id = "sql-consultar"
+titulo = "Consultar"
+resumen = "Pide a una tabla lo que necesitas: elige, filtra, ordena y calcula."
+capitulos = [
+  "01-primeras-consultas",
+  "02-filtrar",
+  "03-ordenar",
+  "04-transformar",
+]
+
+[[partes]]
+id = "sql-resumir-y-unir"
+titulo = "Resumir y unir"
+resumen = "Convierte muchas filas en respuestas y junta lo que está en varias tablas."
+capitulos = [
+  "05-resumir",
+  "06-unir",
+  "07-consultas-dentro",
+]
+
+[[partes]]
+id = "sql-construir"
+titulo = "Construir"
+resumen = "Guarda y corrige datos, crea tus propias tablas y diseña una base de datos completa."
+capitulos = [
+  "08-cambiar-datos",
+  "09-crear-tablas",
+  "10-disenar",
+]

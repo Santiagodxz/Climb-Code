@@ -1,0 +1,857 @@
+id = "sql-filtrar"
+titulo = "Filtrar"
+resumen = "Quédate solo con las filas que cumplen una condición, o varias."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "sql-where"
+titulo = "Solo algunas filas"
+base = "cerros"
+teoria = '''
+`SELECT` elige columnas. Para elegir **filas** se usa `WHERE`, que significa «donde»:
+
+```sql
+SELECT nombre, altura
+FROM cerros
+WHERE altura > 3000;
+```
+```tabla
+nombre | altura
+Alto del Viento | 3420
+Cerro Quieto | 3105
+Peña Blanca | 3980
+Pico Nublado | 4350
+```
+
+SQLite revisa los cerros uno por uno. Si la condición se cumple, la fila entra en el resultado. Si no, se queda por fuera.
+
+### Los signos
+
+- `=` igual, `<>` distinto. También sirve `!=`.
+- `>` mayor, `<` menor.
+- `>=` mayor o igual, `<=` menor o igual.
+
+```sql
+SELECT nombre, horas
+FROM cerros
+WHERE horas <= 4;
+```
+```tabla
+nombre | horas
+Mirador del Río | 2.0
+Loma Verde | 1.5
+Alto de la Cruz | 4.0
+```
+
+Alto de la Cruz se sube en 4 horas exactas, y aparece porque `<=` incluye el 4.
+
+### Filtrar por algo que no se muestra
+
+La columna de la condición no tiene que estar en `SELECT`:
+
+```sql
+SELECT nombre
+FROM cerros
+WHERE altura < 2000;
+```
+```tabla
+nombre
+Mirador del Río
+Loma Verde
+```
+
+### El orden importa
+
+Primero `SELECT`, después `FROM` y al final `WHERE`. En otro orden, SQLite no entiende la consulta.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+mide = "filas"
+enunciado = "¿Cuántas filas muestra?"
+codigo = '''
+SELECT nombre
+FROM cerros
+WHERE horas >= 9;
+'''
+respuesta = "2"
+explica = "Peña Blanca (9 horas) y Pico Nublado (11). El 9 entra porque el signo es `>=`."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena la consulta que muestra los cerros de menos de 2500 metros."
+lineas = ["SELECT nombre", "FROM cerros", "WHERE altura < 2500;"]
+explica = "Siempre en este orden: qué columnas, de qué tabla y qué filas."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué parte de una consulta decide qué **filas** aparecen?"
+opciones = ["`WHERE`", "`SELECT`", "`FROM`", "`AS`"]
+correcta = 0
+explica = "`SELECT` elige las columnas y `WHERE`, las filas."
+
+[lecciones.reto]
+titulo = "Un grupo grande"
+base = "refugios"
+enunciado = '''
+Un grupo de 16 personas quiere dormir en el mismo lugar. Muestra `nombre` y `camas` de los refugios donde caben todos: **16 camas o más**.
+'''
+inicial = '''
+SELECT nombre, camas
+FROM refugios;
+'''
+solucion = '''
+SELECT nombre, camas
+FROM refugios
+WHERE camas >= 16;
+'''
+pistas = [
+  "Después de `FROM refugios` agrega una línea con `WHERE`. El punto y coma se mueve al final.",
+  "Con 16 camas justas también caben. ¿Qué signo incluye el 16?",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "UPDATE refugios SET camas = 16 WHERE id = 8; UPDATE refugios SET camas = 15 WHERE id = 1;"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "sql-where-textos"
+titulo = "Comparar textos"
+base = "cerros"
+teoria = '''
+Un texto va siempre entre comillas **simples**:
+
+```sql
+SELECT nombre, altura
+FROM cerros
+WHERE municipio = 'Valleseco';
+```
+```tabla
+nombre | altura
+Alto del Viento | 3420
+La Cuchilla | 2890
+```
+
+### Letra por letra
+
+Para SQLite, `'valleseco'` y `'Valleseco'` son textos distintos. Lo mismo pasa con las tildes:
+
+```sql aviso
+SELECT nombre
+FROM cerros
+WHERE nivel = 'facil';
+```
+```tabla
+nombre
+```
+
+No es un error: la consulta está bien escrita. Es solo que ninguna fila dice `facil`, sin tilde. Si un resultado sale vacío, revisa primero cómo está escrito el dato en la tabla.
+
+### Comillas simples y dobles
+
+- `'Valleseco'`, con simples, es un **texto**.
+- `"municipio"`, con dobles, es el **nombre** de una columna.
+
+```sql error
+SELECT nombre
+FROM cerros
+WHERE municipio = "Valleseco";
+```
+```error
+Nombre desconocido, línea 3: no such column: "Valleseco"
+```
+
+SQLite buscó una columna llamada Valleseco. No la hay.
+
+### Distinto de
+
+```sql
+SELECT nombre, nivel
+FROM cerros
+WHERE nivel <> 'difícil';
+```
+```tabla
+nombre | nivel
+La Cuchilla | medio
+Mirador del Río | fácil
+Cerro Quieto | medio
+Loma Verde | fácil
+Alto de la Cruz | medio
+```
+
+Los números, en cambio, van sin comillas: `altura > 3000`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál consulta muestra los cerros de San Lino?"
+opciones = ["`SELECT nombre FROM cerros WHERE municipio = 'San Lino'`", '`SELECT nombre FROM cerros WHERE municipio = "San Lino"`', "`SELECT nombre FROM cerros WHERE municipio = San Lino`", "`SELECT nombre FROM cerros WHERE municipio = 'san lino'`"]
+correcta = 0
+explica = "Comillas simples y el texto tal como está en la tabla. Con dobles, SQLite busca una columna; con minúsculas, no encuentra nada."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+mide = "filas"
+enunciado = "¿Cuántas filas muestra?"
+codigo = '''
+SELECT nombre
+FROM cerros
+WHERE nivel = 'Medio';
+'''
+respuesta = "0"
+explica = "En la tabla dice `medio`, con minúscula. Para SQLite no son iguales."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una consulta con `WHERE` no da error, pero sale vacía. ¿Qué significa?"
+opciones = ["Ninguna fila cumplió la condición", "La tabla está vacía", "Falta el punto y coma", "SQLite no pudo leer la tabla"]
+correcta = 0
+explica = "La consulta se entendió y se ejecutó. Revisa la condición: mayúsculas, tildes o el signo."
+
+[lecciones.reto]
+titulo = "Camino a Peña Blanca"
+base = "refugios"
+enunciado = '''
+Vas a subir a **Peña Blanca** y quieres saber dónde puedes dormir. Muestra `nombre`, `precio` y `telefono` de los refugios que están en ese cerro.
+'''
+inicial = '''
+-- Escribe aquí tu consulta
+'''
+solucion = '''
+SELECT nombre, precio, telefono
+FROM refugios
+WHERE cerro = 'Peña Blanca';
+'''
+pistas = [
+  "La condición compara la columna `cerro` con un texto.",
+  "El texto va entre comillas simples y con su eñe: `'Peña Blanca'`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO refugios VALUES (9, 'La Totuma', 'Peña Blanca', 4, 30000, '555-0101'); UPDATE refugios SET cerro = 'La Cuchilla' WHERE id = 1;"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "sql-and-or"
+titulo = "Varias condiciones"
+base = "cerros"
+teoria = '''
+Con `AND` se deben cumplir **las dos** condiciones:
+
+```sql
+SELECT nombre, altura, horas
+FROM cerros
+WHERE altura > 3000 AND horas < 8;
+```
+```tabla
+nombre | altura | horas
+Alto del Viento | 3420 | 7.5
+Cerro Quieto | 3105 | 6.0
+```
+
+Con `OR` basta con **una** de ellas:
+
+```sql
+SELECT nombre, municipio
+FROM cerros
+WHERE municipio = 'San Lino' OR municipio = 'El Retoño';
+```
+```tabla
+nombre | municipio
+Mirador del Río | San Lino
+Cerro Quieto | El Retoño
+Loma Verde | San Lino
+Alto de la Cruz | El Retoño
+```
+
+En español decimos «los de San Lino **y** los de El Retoño». Pero ningún cerro está en los dos municipios: cada fila debe estar en uno **o** en el otro.
+
+### Cada lado va completo
+
+Esta consulta funciona, pero no hace lo que parece:
+
+```sql aviso
+SELECT nombre
+FROM cerros
+WHERE altura = 1950 OR 1720;
+```
+```tabla
+nombre
+Alto del Viento
+La Cuchilla
+Mirador del Río
+Cerro Quieto
+Peña Blanca
+Loma Verde
+Pico Nublado
+Alto de la Cruz
+```
+
+El lado derecho es solo `1720`. Para SQLite, un número que no es cero cuenta como «sí», así que pasan todas las filas. Hay que repetir la columna: `altura = 1950 OR altura = 1720`.
+
+### Mezclar AND y OR
+
+`AND` va primero, como la multiplicación antes que la suma. Si los mezclas, usa **paréntesis**:
+
+```sql
+SELECT nombre, municipio, horas
+FROM cerros
+WHERE (municipio = 'La Arada' OR municipio = 'El Retoño')
+  AND horas < 7;
+```
+```tabla
+nombre | municipio | horas
+Cerro Quieto | El Retoño | 6.0
+Alto de la Cruz | El Retoño | 4.0
+```
+
+Sin los paréntesis, se cuelan los cerros de La Arada sin importar las horas:
+
+```sql
+SELECT nombre, municipio, horas
+FROM cerros
+WHERE municipio = 'La Arada' OR municipio = 'El Retoño'
+  AND horas < 7;
+```
+```tabla
+nombre | municipio | horas
+Cerro Quieto | El Retoño | 6.0
+Peña Blanca | La Arada | 9.0
+Pico Nublado | La Arada | 11.0
+Alto de la Cruz | El Retoño | 4.0
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres los cerros fáciles y también los medios. ¿Qué condición usas?"
+opciones = ["`nivel = 'fácil' OR nivel = 'medio'`", "`nivel = 'fácil' AND nivel = 'medio'`", "`nivel = 'fácil' OR 'medio'`", "`nivel = 'fácil', 'medio'`"]
+correcta = 0
+explica = "Ningún cerro tiene los dos niveles a la vez, así que `AND` no daría nada. Y cada lado de `OR` lleva su comparación completa."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+mide = "filas"
+enunciado = "¿Cuántas filas muestra?"
+codigo = '''
+SELECT nombre
+FROM cerros
+WHERE nivel = 'medio' AND altura > 2700;
+'''
+respuesta = "2"
+explica = "Hay tres cerros medios. Solo La Cuchilla (2890) y Cerro Quieto (3105) pasan de 2700."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Sin paréntesis, ¿cómo lee SQLite `a OR b AND c`?"
+opciones = ["`a OR (b AND c)`", "`(a OR b) AND c`", "De izquierda a derecha", "Da un error"]
+correcta = 0
+explica = "`AND` se resuelve primero. Los paréntesis dejan claro lo que quieres, aunque no hagan falta."
+
+[lecciones.reto]
+titulo = "Dormir barato"
+base = "refugios"
+enunciado = '''
+Buscas un refugio en **Alto del Viento** o en **Peña Blanca**, y no quieres pagar más de **40000**.
+
+Muestra `nombre`, `cerro` y `precio` de los que sirven.
+
+```tabla
+nombre | cerro | precio
+El Fogón | Alto del Viento | 38000
+El Frailejón | Peña Blanca | 40000
+El Arriero | Alto del Viento | 35000
+```
+'''
+inicial = '''
+SELECT nombre, cerro, precio
+FROM refugios
+WHERE cerro = 'Alto del Viento';
+'''
+solucion = '''
+SELECT nombre, cerro, precio
+FROM refugios
+WHERE (cerro = 'Alto del Viento' OR cerro = 'Peña Blanca')
+  AND precio <= 40000;
+'''
+pistas = [
+  "Son tres condiciones: dos cerros unidos con `OR`, y el precio.",
+  "Encierra en paréntesis lo de los cerros. Si no, el precio solo se revisa para uno de los dos.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "UPDATE refugios SET precio = 90000 WHERE id = 7; UPDATE refugios SET precio = 39000 WHERE id IN (1, 3);"
+
+[lecciones.extra]
+titulo = "Un paseo con la abuela"
+enunciado = '''
+De la tabla `cerros`, muestra `nombre`, `nivel` y `horas` de los que sirven para este paseo:
+
+- los **fáciles**, sin importar las horas;
+- los **medios**, solo si se suben en **4 horas o menos**.
+
+```tabla
+nombre | nivel | horas
+Mirador del Río | fácil | 2.0
+Loma Verde | fácil | 1.5
+Alto de la Cruz | medio | 4.0
+```
+'''
+inicial = '''
+-- Escribe aquí tu consulta
+'''
+solucion = '''
+SELECT nombre, nivel, horas
+FROM cerros
+WHERE nivel = 'fácil'
+  OR (nivel = 'medio' AND horas <= 4);
+'''
+pistas = [
+  "Hay dos caminos para entrar en la lista. Entre ellos va `OR`.",
+  "El segundo camino tiene dos condiciones que se cumplen juntas: `(nivel = 'medio' AND horas <= 4)`.",
+]
+
+[[lecciones.extra.pruebas]]
+
+[[lecciones.extra.pruebas]]
+antes = "UPDATE cerros SET horas = 6 WHERE id = 3; UPDATE cerros SET horas = 3 WHERE id IN (1, 2);"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "sql-in-between"
+titulo = "Listas y rangos"
+base = "cerros"
+teoria = '''
+### Uno de una lista
+
+Repetir `municipio =` una y otra vez cansa. `IN` pregunta si el valor está en una lista:
+
+```sql
+SELECT nombre, municipio
+FROM cerros
+WHERE municipio IN ('San Lino', 'El Retoño', 'La Arada');
+```
+```tabla
+nombre | municipio
+Mirador del Río | San Lino
+Cerro Quieto | El Retoño
+Peña Blanca | La Arada
+Loma Verde | San Lino
+Pico Nublado | La Arada
+Alto de la Cruz | El Retoño
+```
+
+La lista va entre paréntesis y separada por comas.
+
+### Entre dos valores
+
+`BETWEEN` pregunta si un valor está en un rango. **Incluye los dos extremos**:
+
+```sql
+SELECT nombre, altura
+FROM cerros
+WHERE altura BETWEEN 1950 AND 2890;
+```
+```tabla
+nombre | altura
+La Cuchilla | 2890
+Mirador del Río | 1950
+Alto de la Cruz | 2610
+```
+
+Es lo mismo que `altura >= 1950 AND altura <= 2890`. El menor va siempre primero: `BETWEEN 2890 AND 1950` no encuentra nada.
+
+### Lo contrario
+
+Con `NOT` se le da la vuelta a la condición:
+
+```sql
+SELECT nombre, municipio
+FROM cerros
+WHERE municipio NOT IN ('La Arada', 'Valleseco')
+  AND altura NOT BETWEEN 1900 AND 2000;
+```
+```tabla
+nombre | municipio
+Cerro Quieto | El Retoño
+Loma Verde | San Lino
+Alto de la Cruz | El Retoño
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál es lo mismo que `id = 2 OR id = 5 OR id = 7`?"
+opciones = ["`id IN (2, 5, 7)`", "`id BETWEEN 2 AND 7`", "`id = (2, 5, 7)`", "`id IN 2, 5, 7`"]
+correcta = 0
+explica = "`IN` compara con cada valor de la lista. `BETWEEN 2 AND 7` incluiría también el 3, el 4 y el 6."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+mide = "filas"
+enunciado = "¿Cuántas filas muestra?"
+codigo = '''
+SELECT nombre
+FROM cerros
+WHERE id BETWEEN 3 AND 6;
+'''
+respuesta = "4"
+explica = "3, 4, 5 y 6: `BETWEEN` incluye los dos extremos."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+mide = "filas"
+enunciado = "¿Y esta?"
+codigo = '''
+SELECT nombre
+FROM cerros
+WHERE nivel NOT IN ('fácil', 'difícil');
+'''
+respuesta = "3"
+explica = "Quedan los que no son ni fáciles ni difíciles: los tres medios."
+
+[lecciones.reto]
+titulo = "Presupuesto justo"
+base = "refugios"
+enunciado = '''
+Muestra `nombre`, `cerro` y `precio` de los refugios que cumplen las dos cosas:
+
+- cuestan **entre 38000 y 52000**, con los extremos incluidos;
+- están en **La Cuchilla**, **Alto del Viento** o **Loma Verde**.
+
+```tabla
+nombre | cerro | precio
+El Fogón | Alto del Viento | 38000
+Posada Rocío | La Cuchilla | 52000
+```
+'''
+inicial = '''
+-- Escribe aquí tu consulta
+'''
+solucion = '''
+SELECT nombre, cerro, precio
+FROM refugios
+WHERE precio BETWEEN 38000 AND 52000
+  AND cerro IN ('La Cuchilla', 'Alto del Viento', 'Loma Verde');
+'''
+pistas = [
+  "El rango se escribe `precio BETWEEN 38000 AND 52000`.",
+  "La otra condición se une con un `AND` más: `cerro IN (...)`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "UPDATE refugios SET precio = 52000 WHERE id = 6; UPDATE refugios SET precio = 37999 WHERE id = 2;"
+
+[[lecciones.reto.revisiones]]
+texto = "Usa `BETWEEN` y `IN`"
+codigo = "usa('BETWEEN') && usa('IN (')"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "sql-like"
+titulo = "Textos que se parecen"
+base = "cerros"
+teoria = '''
+A veces solo recuerdas una parte del nombre. `LIKE` compara con un **patrón**:
+
+```sql
+SELECT nombre
+FROM cerros
+WHERE nombre LIKE 'Alto%';
+```
+```tabla
+nombre
+Alto del Viento
+Alto de la Cruz
+```
+
+El `%` significa «cualquier cosa, o nada». Según dónde lo pongas:
+
+- `'Alto%'` empieza por Alto;
+- `'%Blanca'` termina en Blanca;
+- `'%de%'` tiene `de` en alguna parte.
+
+```sql
+SELECT nombre
+FROM cerros
+WHERE nombre LIKE '%de%';
+```
+```tabla
+nombre
+Alto del Viento
+Mirador del Río
+Loma Verde
+Alto de la Cruz
+```
+
+¿Qué hace ahí Loma Ver**de**? El patrón busca letras, no palabras. Para la palabra suelta se ponen los espacios: `'% de %'`.
+
+### Una sola letra
+
+El guion bajo `_` significa «exactamente una letra, la que sea»:
+
+```sql
+SELECT nombre, municipio
+FROM cerros
+WHERE municipio LIKE '__ Arada';
+```
+```tabla
+nombre | municipio
+Peña Blanca | La Arada
+Pico Nublado | La Arada
+```
+
+### Mayúsculas
+
+A diferencia de `=`, `LIKE` no distingue mayúsculas de minúsculas: `LIKE 'alto%'` también funciona. Las tildes sí cuentan.
+
+Y con `NOT LIKE` obtienes los que **no** se parecen.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué patrón encuentra los textos que **terminan** en `verde`?"
+opciones = ["`'%verde'`", "`'verde%'`", "`'_verde'`", "`'*verde'`"]
+correcta = 0
+explica = "El `%` va antes: cualquier cosa y, al final, `verde`. Con `_` habría una sola letra antes."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+mide = "filas"
+enunciado = "¿Cuántas filas muestra?"
+codigo = '''
+SELECT nombre
+FROM cerros
+WHERE nombre LIKE 'P%';
+'''
+respuesta = "2"
+explica = "Peña Blanca y Pico Nublado empiezan por P."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál de estos textos cumple `LIKE 'Ca__'`?"
+opciones = ["Casa", "Casas", "Ca", "Vaca"]
+correcta = 0
+explica = "`Ca` y después exactamente dos letras. Casas tiene tres, y Ca, ninguna."
+
+[lecciones.reto]
+titulo = "Casas y posadas"
+base = "refugios"
+enunciado = '''
+Muestra el `nombre` de los refugios que empiezan por **Casa** o por **Posada**.
+'''
+inicial = '''
+SELECT nombre
+FROM refugios;
+'''
+solucion = '''
+SELECT nombre
+FROM refugios
+WHERE nombre LIKE 'Casa%' OR nombre LIKE 'Posada%';
+'''
+pistas = [
+  "Son dos patrones. Cada uno termina en `%`.",
+  "Repite la columna a cada lado de `OR`: `nombre LIKE 'Casa%' OR nombre LIKE ...`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO refugios VALUES (9, 'La Casa Azul', 'Loma Verde', 4, 30000, NULL), (10, 'Posada Luna', 'Loma Verde', 4, 30000, NULL), (11, 'Casa Lucero', 'Loma Verde', 4, 30000, NULL);"
+
+[lecciones.extra]
+titulo = "El recado incompleto"
+base = "refugios"
+enunciado = '''
+Alguien dejó un recado mojado por la lluvia. Solo se lee esto: el teléfono **termina en 0, 1, 2 o 3**, y el nombre del refugio **no** empieza por `El`.
+
+Muestra `nombre` y `telefono` de los que pueden ser.
+
+```tabla
+nombre | telefono
+Casa del Cóndor | 555-0142
+Casa Musgo | 555-0190
+Posada Niebla | 555-0121
+```
+'''
+inicial = '''
+-- Escribe aquí tu consulta
+'''
+solucion = '''
+SELECT nombre, telefono
+FROM refugios
+WHERE nombre NOT LIKE 'El%'
+  AND (telefono LIKE '%0' OR telefono LIKE '%1' OR telefono LIKE '%2' OR telefono LIKE '%3');
+'''
+pistas = [
+  "Un teléfono que termina en 0 cumple `telefono LIKE '%0'`.",
+  "Los cuatro finales van unidos con `OR`, dentro de un paréntesis. Afuera, `AND` con `NOT LIKE`.",
+]
+
+[[lecciones.extra.pruebas]]
+
+[[lecciones.extra.pruebas]]
+antes = "UPDATE refugios SET telefono = '555-0200' WHERE id = 3; UPDATE refugios SET telefono = '555-0199' WHERE id = 1;"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "sql-null"
+titulo = "Lo que no se sabe"
+base = "refugios"
+teoria = '''
+Mira el precio de La Ruana y de Posada Niebla:
+
+```tablas
+refugios
+```
+
+`NULL` significa **«no se sabe»** o «no hay dato». No es cero, ni un texto vacío: un refugio con precio 0 sería gratis, y de La Ruana no sabemos cuánto cuesta.
+
+### NULL no es igual a nada
+
+```sql aviso
+SELECT nombre
+FROM refugios
+WHERE precio = NULL;
+```
+```tabla
+nombre
+```
+
+¿Un dato que no se sabe es igual a otro que no se sabe? No se puede responder. Por eso, comparar con `NULL` nunca se cumple. Se pregunta de otra manera:
+
+```sql
+SELECT nombre
+FROM refugios
+WHERE precio IS NULL;
+```
+```tabla
+nombre
+La Ruana
+Posada Niebla
+```
+
+Para los que **sí** tienen el dato, `IS NOT NULL`:
+
+```sql
+SELECT nombre, telefono
+FROM refugios
+WHERE telefono IS NOT NULL AND camas > 20;
+```
+```tabla
+nombre | telefono
+Casa del Cóndor | 555-0142
+El Frailejón | 555-0113
+```
+
+### Se escapan de los filtros
+
+Este es el error más común con `NULL`:
+
+```sql
+SELECT nombre, precio
+FROM refugios
+WHERE precio <> 60000;
+```
+```tabla
+nombre | precio
+Casa del Cóndor | 45000
+El Fogón | 38000
+Posada Rocío | 52000
+El Frailejón | 40000
+El Arriero | 35000
+```
+
+Faltan La Ruana y Posada Niebla. ¿Su precio es distinto de 60000? No se sabe, así que no pasan. Si también los quieres, dilo: `WHERE precio <> 60000 OR precio IS NULL`.
+
+En las cuentas pasa lo mismo: `NULL + 10` es `NULL`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué significa un `NULL` en la columna `telefono`?"
+opciones = ["Que no se sabe si tiene teléfono, o cuál es", "Que el teléfono es 0", "Que hubo un error al guardar", "Que el teléfono es la palabra NULL"]
+correcta = 0
+explica = "`NULL` es la ausencia de un dato."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+mide = "filas"
+enunciado = "¿Cuántas filas muestra?"
+codigo = '''
+SELECT nombre
+FROM refugios
+WHERE telefono <> '555-0142';
+'''
+respuesta = "5"
+explica = "Son 8 refugios. Se va el 555-0142 y también los dos que tienen `NULL`, porque no se sabe si son distintos."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo buscas los refugios sin teléfono?"
+opciones = ["`WHERE telefono IS NULL`", "`WHERE telefono = NULL`", "`WHERE telefono = ''`", "`WHERE NOT telefono`"]
+correcta = 0
+explica = "Con `NULL` se usa `IS`, nunca `=`."
+
+[lecciones.reto]
+titulo = "Datos por completar"
+enunciado = '''
+Hay que llamar o visitar los refugios que tienen la ficha incompleta. Muestra `nombre`, `precio` y `telefono` de aquellos a los que les falta **el precio o el teléfono**, o los dos.
+'''
+inicial = '''
+SELECT nombre, precio, telefono
+FROM refugios;
+'''
+solucion = '''
+SELECT nombre, precio, telefono
+FROM refugios
+WHERE precio IS NULL OR telefono IS NULL;
+'''
+pistas = [
+  "Para saber si falta un dato se usa `IS NULL`.",
+  "Basta con que falte uno: las dos condiciones se unen con `OR`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "UPDATE refugios SET precio = NULL WHERE id = 1; UPDATE refugios SET telefono = '555-0000' WHERE id IN (2, 5);"
+
+[lecciones.extra]
+titulo = "Sin sorpresas"
+enunciado = '''
+Muestra `nombre`, `camas` y `precio` de los refugios con **más de 8 camas** que cuestan **menos de 40000** o que **no tienen precio** en la tabla. A esos les preguntaremos por teléfono, así que deben **tener teléfono**.
+
+```tabla
+nombre | camas | precio
+El Arriero | 20 | 35000
+Posada Niebla | 10 | NULL
+```
+'''
+inicial = '''
+-- Escribe aquí tu consulta
+'''
+solucion = '''
+SELECT nombre, camas, precio
+FROM refugios
+WHERE camas > 8
+  AND (precio < 40000 OR precio IS NULL)
+  AND telefono IS NOT NULL;
+'''
+pistas = [
+  "Son tres condiciones que se cumplen a la vez. La del precio tiene dos opciones y va entre paréntesis.",
+  "«Tener teléfono» es `telefono IS NOT NULL`.",
+]
+
+[[lecciones.extra.pruebas]]
+
+[[lecciones.extra.pruebas]]
+antes = "UPDATE refugios SET telefono = '555-0001' WHERE id = 5; UPDATE refugios SET precio = NULL WHERE id = 6; UPDATE refugios SET precio = 40000 WHERE id = 7;"

@@ -1,0 +1,535 @@
+id = "sql-ordenar"
+titulo = "Ordenar"
+resumen = "Pon las filas en orden y quédate con las primeras."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "sql-order-by"
+titulo = "De menor a mayor"
+base = "cerros"
+teoria = '''
+Si no dices nada, las filas salen en el orden que le resulte más fácil a la base de datos. Hoy puede ser el del `id`; mañana, otro. Si el orden te importa, pídelo con `ORDER BY`:
+
+```sql
+SELECT nombre, altura
+FROM cerros
+ORDER BY altura;
+```
+```tabla
+nombre | altura
+Loma Verde | 1720
+Mirador del Río | 1950
+Alto de la Cruz | 2610
+La Cuchilla | 2890
+Cerro Quieto | 3105
+Alto del Viento | 3420
+Peña Blanca | 3980
+Pico Nublado | 4350
+```
+
+Va de menor a mayor. Los textos se ordenan alfabéticamente:
+
+```sql
+SELECT nombre
+FROM cerros
+ORDER BY nombre;
+```
+```tabla
+nombre
+Alto de la Cruz
+Alto del Viento
+Cerro Quieto
+La Cuchilla
+Loma Verde
+Mirador del Río
+Peña Blanca
+Pico Nublado
+```
+
+### De mayor a menor
+
+Se agrega `DESC`, de *descendente*:
+
+```sql
+SELECT nombre, horas
+FROM cerros
+ORDER BY horas DESC;
+```
+```tabla
+nombre | horas
+Pico Nublado | 11.0
+Peña Blanca | 9.0
+Alto del Viento | 7.5
+Cerro Quieto | 6.0
+La Cuchilla | 5.0
+Alto de la Cruz | 4.0
+Mirador del Río | 2.0
+Loma Verde | 1.5
+```
+
+### Después del filtro
+
+`ORDER BY` va después de `WHERE`. Primero se eligen las filas y luego se ordenan:
+
+```sql
+SELECT nombre, altura
+FROM cerros
+WHERE nivel = 'difícil'
+ORDER BY altura DESC;
+```
+```tabla
+nombre | altura
+Pico Nublado | 4350
+Peña Blanca | 3980
+Alto del Viento | 3420
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena la consulta: los cerros de más de 2500 metros, del más bajo al más alto."
+lineas = ["SELECT nombre, altura", "FROM cerros", "WHERE altura > 2500", "ORDER BY altura;"]
+explica = "Primero se filtra con `WHERE` y al final se ordena."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué cerro sale en la **primera** fila?"
+codigo = '''
+SELECT nombre
+FROM cerros
+ORDER BY horas;
+'''
+opciones = ["Loma Verde", "Pico Nublado", "Alto del Viento", "Alto de la Cruz"]
+correcta = 0
+explica = "Sin `DESC` va de menor a mayor, y Loma Verde se sube en 1.5 horas."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una consulta sin `ORDER BY` siempre te ha salido ordenada por `id`. ¿Puedes confiar en eso?"
+opciones = ["No: si el orden importa, hay que pedirlo", "Sí, las tablas siempre se guardan en orden", "Sí, si hay menos de cien filas", "No: sale en un orden al azar cada vez"]
+correcta = 0
+explica = "Sin `ORDER BY`, la base de datos elige el camino más rápido, y ese puede cambiar."
+
+[lecciones.reto]
+titulo = "Los más grandes primero"
+base = "refugios"
+enunciado = '''
+Muestra `nombre` y `camas` de los refugios con **10 camas o más**, del que tiene más camas al que tiene menos.
+'''
+inicial = '''
+SELECT nombre, camas
+FROM refugios;
+'''
+solucion = '''
+SELECT nombre, camas
+FROM refugios
+WHERE camas >= 10
+ORDER BY camas DESC;
+'''
+pistas = ["Primero filtra con `WHERE` y después ordena.", "De más a menos es `ORDER BY camas DESC`."]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "UPDATE refugios SET camas = 50 WHERE id = 6; UPDATE refugios SET camas = 9 WHERE id = 2;"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "sql-order-by-varias"
+titulo = "Desempatar"
+base = "cerros"
+teoria = '''
+Al ordenar por municipio hay empates: dos cerros en cada uno. ¿Cuál va primero? Lo decides con una segunda columna:
+
+```sql
+SELECT municipio, nombre, altura
+FROM cerros
+ORDER BY municipio, altura;
+```
+```tabla
+municipio | nombre | altura
+El Retoño | Alto de la Cruz | 2610
+El Retoño | Cerro Quieto | 3105
+La Arada | Peña Blanca | 3980
+La Arada | Pico Nublado | 4350
+San Lino | Loma Verde | 1720
+San Lino | Mirador del Río | 1950
+Valleseco | La Cuchilla | 2890
+Valleseco | Alto del Viento | 3420
+```
+
+Ordena por municipio. **Solo cuando dos filas empatan**, mira la altura.
+
+### Cada columna con su dirección
+
+`DESC` afecta únicamente a la columna que tiene delante:
+
+```sql
+SELECT municipio, nombre, altura
+FROM cerros
+ORDER BY municipio, altura DESC;
+```
+```tabla
+municipio | nombre | altura
+El Retoño | Cerro Quieto | 3105
+El Retoño | Alto de la Cruz | 2610
+La Arada | Pico Nublado | 4350
+La Arada | Peña Blanca | 3980
+San Lino | Mirador del Río | 1950
+San Lino | Loma Verde | 1720
+Valleseco | Alto del Viento | 3420
+Valleseco | La Cuchilla | 2890
+```
+
+Los municipios siguen de la A a la Z. Lo que se invirtió es la altura dentro de cada uno.
+
+### Ordenar por un cálculo
+
+También sirve el alias de una columna calculada:
+
+```sql
+SELECT nombre, altura / horas AS ritmo
+FROM cerros
+WHERE nivel <> 'fácil'
+ORDER BY ritmo DESC;
+```
+```tabla
+nombre | ritmo
+Alto de la Cruz | 652.5
+La Cuchilla | 578.0
+Cerro Quieto | 517.5
+Alto del Viento | 456.0
+Peña Blanca | 442.22222222222223
+Pico Nublado | 395.45454545454544
+```
+
+### ¿Y los NULL?
+
+SQLite los pone **al principio** cuando ordena de menor a mayor, y al final con `DESC`. Si prefieres otra cosa, agrega `NULLS LAST` o `NULLS FIRST`:
+
+`ORDER BY precio NULLS LAST`
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En `ORDER BY nivel, altura DESC`, ¿qué va de mayor a menor?"
+opciones = ["Solo la altura, dentro de cada nivel", "El nivel y la altura", "Solo el nivel", "Nada: falta otro `DESC`"]
+correcta = 0
+explica = "`DESC` solo cambia la columna que tiene justo antes."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué cerro sale en la primera fila?"
+codigo = '''
+SELECT nombre
+FROM cerros
+ORDER BY nivel DESC, horas;
+'''
+opciones = ["Alto de la Cruz", "Loma Verde", "Pico Nublado", "Cerro Quieto"]
+correcta = 0
+explica = "De la Z a la A, el primer nivel es `medio`. De los tres medios, Alto de la Cruz tiene menos horas: 4."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuándo se mira la segunda columna de `ORDER BY`?"
+opciones = ["Cuando dos filas empatan en la primera", "Siempre, para todas las filas", "Cuando la primera tiene `NULL`", "Nunca: solo vale la primera"]
+correcta = 0
+explica = "La segunda columna solo desempata."
+
+[lecciones.reto]
+titulo = "La lista del portero"
+base = "refugios"
+enunciado = '''
+Muestra `cerro`, `nombre` y `precio` de los refugios que **tienen precio**, ordenados así:
+
+1. por `cerro`, de la A a la Z;
+2. dentro de cada cerro, del **más caro** al más barato.
+
+```tabla
+cerro | nombre | precio
+Alto del Viento | El Fogón | 38000
+Alto del Viento | El Arriero | 35000
+La Cuchilla | Posada Rocío | 52000
+Loma Verde | Casa Musgo | 60000
+Peña Blanca | Casa del Cóndor | 45000
+Peña Blanca | El Frailejón | 40000
+```
+'''
+inicial = '''
+SELECT cerro, nombre, precio
+FROM refugios;
+'''
+solucion = '''
+SELECT cerro, nombre, precio
+FROM refugios
+WHERE precio IS NOT NULL
+ORDER BY cerro, precio DESC;
+'''
+pistas = [
+  "Primero quita los que no tienen precio, con `IS NOT NULL`.",
+  "En `ORDER BY` van las dos columnas separadas por una coma. Solo la segunda lleva `DESC`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "UPDATE refugios SET precio = 48000 WHERE id = 4; UPDATE refugios SET precio = 20000, cerro = 'Peña Blanca' WHERE id = 5;"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "sql-limit"
+titulo = "Solo las primeras"
+base = "cerros"
+teoria = '''
+¿Cuáles son los tres cerros más altos? Ordena y quédate con los tres primeros:
+
+```sql
+SELECT nombre, altura
+FROM cerros
+ORDER BY altura DESC
+LIMIT 3;
+```
+```tabla
+nombre | altura
+Pico Nublado | 4350
+Peña Blanca | 3980
+Alto del Viento | 3420
+```
+
+`LIMIT` va al final de todo y dice cuántas filas quieres, como máximo.
+
+### Sin orden no hay «primeros»
+
+`LIMIT` corta lo que haya. Sin `ORDER BY`, te da tres filas cualesquiera, no las mejores. Úsalo así solo para echar un vistazo a una tabla grande.
+
+### Saltarse algunas
+
+`OFFSET` dice cuántas filas saltar antes de empezar. Es lo que usan los sitios web para mostrar resultados por páginas:
+
+```sql
+SELECT nombre, altura
+FROM cerros
+ORDER BY altura DESC
+LIMIT 3 OFFSET 3;
+```
+```tabla
+nombre | altura
+Cerro Quieto | 3105
+La Cuchilla | 2890
+Alto de la Cruz | 2610
+```
+
+Esa es la «página 2»: se saltó los tres más altos y mostró los tres siguientes.
+
+### El orden completo
+
+Una consulta puede tener todas estas partes, siempre en este orden:
+
+1. `SELECT` columnas
+2. `FROM` tabla
+3. `WHERE` condición
+4. `ORDER BY` columnas
+5. `LIMIT` cantidad
+'''
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena la consulta que da el cerro difícil que se sube en menos tiempo."
+lineas = ["SELECT nombre", "FROM cerros", "WHERE nivel = 'difícil'", "ORDER BY horas", "LIMIT 1;"]
+explica = "Filtrar, ordenar y, al final, cortar."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué cerro muestra esta consulta?"
+codigo = '''
+SELECT nombre
+FROM cerros
+ORDER BY altura DESC
+LIMIT 1 OFFSET 1;
+'''
+opciones = ["El segundo más alto", "El más alto", "El más bajo", "Los dos más altos"]
+correcta = 0
+explica = "`OFFSET 1` se salta el más alto y `LIMIT 1` toma el que sigue: Peña Blanca."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con páginas de 10 resultados, ¿qué pide la página 3?"
+opciones = ["`LIMIT 10 OFFSET 20`", "`LIMIT 10 OFFSET 3`", "`LIMIT 3 OFFSET 10`", "`LIMIT 30`"]
+correcta = 0
+explica = "Las páginas 1 y 2 ya mostraron 20 filas. Se saltan esas y se toman las 10 siguientes."
+
+[lecciones.reto]
+titulo = "Los dos más baratos"
+base = "refugios"
+enunciado = '''
+Muestra `nombre` y `precio` de los **dos refugios más baratos**, empezando por el más barato.
+
+Ojo con los que no tienen precio: no sabemos si son baratos.
+'''
+inicial = '''
+SELECT nombre, precio
+FROM refugios
+ORDER BY precio
+LIMIT 2;
+'''
+solucion = '''
+SELECT nombre, precio
+FROM refugios
+WHERE precio IS NOT NULL
+ORDER BY precio
+LIMIT 2;
+'''
+pistas = [
+  "Ejecuta la consulta como está. ¿Quiénes salen de primeros?",
+  "Los `NULL` van al principio. Quítalos con `WHERE precio IS NOT NULL`, antes de `ORDER BY`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "UPDATE refugios SET precio = 21000 WHERE id = 8; UPDATE refugios SET precio = NULL WHERE id = 7;"
+
+[lecciones.extra]
+titulo = "La segunda página"
+enunciado = '''
+Una aplicación muestra los cerros de **tres en tres**, por orden alfabético del nombre. Escribe la consulta que da la **segunda página**, con `nombre`, `municipio` y `altura`.
+
+```tabla
+nombre | municipio | altura
+La Cuchilla | Valleseco | 2890
+Loma Verde | San Lino | 1720
+Mirador del Río | San Lino | 1950
+```
+'''
+inicial = '''
+-- Escribe aquí tu consulta
+'''
+solucion = '''
+SELECT nombre, municipio, altura
+FROM cerros
+ORDER BY nombre
+LIMIT 3 OFFSET 3;
+'''
+pistas = ["La primera página son las filas 1, 2 y 3. ¿Cuántas hay que saltar?", "Termina con `LIMIT 3 OFFSET 3`, después de `ORDER BY nombre`."]
+
+[[lecciones.extra.pruebas]]
+
+[[lecciones.extra.pruebas]]
+antes = "INSERT INTO cerros VALUES (9, 'Alto Bonito', 2000, 'San Lino', 'fácil', 2);"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "sql-pregunta-a-consulta"
+titulo = "De la pregunta a la consulta"
+base = "cerros"
+teoria = '''
+Ya conoces las piezas. Lo difícil ahora es convertir una pregunta de verdad en una consulta. Toma esta:
+
+*¿A qué cerro de más de 2000 metros se sube más rápido?*
+
+### Parte la pregunta
+
+1. **¿Qué quiero ver?** El nombre del cerro, y las horas para comprobar. Eso va en `SELECT`.
+2. **¿Dónde está?** En la tabla `cerros`: `FROM`.
+3. **¿Qué filas cuentan?** Las de más de 2000 metros: `WHERE`.
+4. **¿En qué orden?** De menos a más horas: `ORDER BY`.
+5. **¿Cuántas?** Una: `LIMIT`.
+
+```sql
+SELECT nombre, horas
+FROM cerros
+WHERE altura > 2000
+ORDER BY horas
+LIMIT 1;
+```
+```tabla
+nombre | horas
+Alto de la Cruz | 4.0
+```
+
+### Palabras que son pistas
+
+- «de más de», «que tengan», «solo los de»: `WHERE`.
+- «el más», «los cinco mejores»: `ORDER BY` con `LIMIT`.
+- «sin repetir», «qué tipos hay»: `DISTINCT`.
+- «por orden de», «empezando por»: `ORDER BY`.
+
+### Poco a poco
+
+No escribas todo de una vez. Empieza con `SELECT` y `FROM`, ejecútala y mira. Agrega el filtro y vuelve a mirar. Después, el orden. Si algo sale raro, sabrás qué parte fue.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "«¿Cuáles son los cinco libros más recientes?» ¿Qué piezas necesitas, además de `SELECT` y `FROM`?"
+opciones = ["`ORDER BY` y `LIMIT`", "`WHERE` y `DISTINCT`", "Solo `WHERE`", "`DISTINCT` y `LIMIT`"]
+correcta = 0
+explica = "«Los más recientes» pide ordenar por fecha, de mayor a menor. «Cinco» pide cortar."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "«¿De qué ciudades vienen quienes nos visitan?» ¿Qué pieza evita que una ciudad salga veinte veces?"
+opciones = ["`DISTINCT`", "`LIMIT 1`", "`ORDER BY`", "`LIKE`"]
+correcta = 0
+explica = "`SELECT DISTINCT ciudad` deja cada ciudad una sola vez."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué pregunta responde esta consulta?"
+codigo = '''
+SELECT nombre
+FROM cerros
+WHERE municipio = 'La Arada'
+ORDER BY altura DESC
+LIMIT 1;
+'''
+opciones = ["¿Cuál es el cerro más alto de La Arada?", "¿Cuál es el cerro más alto de todos?", "¿Cuál es el cerro más bajo de La Arada?", "¿Cuántos cerros hay en La Arada?"]
+correcta = 0
+explica = "Filtra por municipio, ordena de más a menos altura y toma la primera."
+
+[lecciones.reto]
+titulo = "Tres preguntas"
+base = "refugios"
+enunciado = '''
+Responde estas preguntas con **tres consultas**, en este orden. Cada una termina con su punto y coma.
+
+1. ¿Cómo se llama el refugio con más camas? Muestra `nombre`.
+2. ¿En qué cerros hay refugios de menos de 50000? Muestra `cerro`, sin repetir, de la A a la Z.
+3. ¿Cuáles son los refugios con teléfono, del más barato al más caro? Muestra `nombre` y `precio`, solo de los que tienen precio.
+'''
+inicial = '''
+-- 1. El refugio con más camas
+
+-- 2. Cerros con refugios de menos de 50000
+
+-- 3. Con teléfono, del más barato al más caro
+'''
+solucion = '''
+-- 1. El refugio con más camas
+SELECT nombre
+FROM refugios
+ORDER BY camas DESC
+LIMIT 1;
+
+-- 2. Cerros con refugios de menos de 50000
+SELECT DISTINCT cerro
+FROM refugios
+WHERE precio < 50000
+ORDER BY cerro;
+
+-- 3. Con teléfono, del más barato al más caro
+SELECT nombre, precio
+FROM refugios
+WHERE telefono IS NOT NULL AND precio IS NOT NULL
+ORDER BY precio;
+'''
+pistas = [
+  "1: ordena por `camas` de mayor a menor y quédate con una fila.",
+  "2: `SELECT DISTINCT cerro`, con un filtro por precio y un orden.",
+  "3: hay dos condiciones con `IS NOT NULL`, unidas con `AND`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "UPDATE refugios SET camas = 41, precio = 71000 WHERE id = 3; UPDATE refugios SET precio = 49000 WHERE id = 6; UPDATE refugios SET telefono = '555-0005' WHERE id = 2;"

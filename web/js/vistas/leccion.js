@@ -5,6 +5,7 @@ import { motorDe, motorDePaginas, explicarFalla } from '../ejecutor.js';
 import { alEjecutar } from '../mensajes.js';
 import { crearTaller, crearVisor, partesPintadas } from '../pagina.js';
 import { sesion } from '../preguntas.js';
+import { dibujarTablas, leerTabla, loQueHizo, tabla } from '../tablas.js';
 import { vistaReto } from '../reto.js';
 import * as estado from '../estado.js';
 import { buscar, despuesDe, elegirCurso, estaAbierta, preguntasDe } from '../datos.js';
@@ -64,7 +65,12 @@ const actualizarPasos = (leccion, activo) => document.querySelector('.pasos')?.r
 
 const VISTAS = {
   lee: (leccion) => h('article.lectura', null,
-    formato(leccion.teoria, { alPrograma: (datos) => ejemplo(datos, motorDe(leccion.curso)), alPagina: paginaDeEjemplo }),
+    formato(leccion.teoria, {
+      alPrograma: (datos) => ejemplo(datos, motorDe(leccion.curso), leccion.base),
+      alPagina: paginaDeEjemplo,
+      alTablas: (nombres) => dibujarTablas(leccion.base, nombres),
+      alTabla: (texto, titulo) => tabla(leerTabla(texto), titulo),
+    }),
     h('div.acciones', null, h('a.boton.principal', { href: ruta(leccion, 'comprueba') }, 'Comprobar lo que leí'), h('a.boton', { href: ruta(leccion, 'practica') }, 'Ir directo al reto'))),
 
   comprueba: (leccion) => sesion(preguntasDe(leccion), {
@@ -104,13 +110,14 @@ const VISTAS = {
   }),
 };
 
-/** Un ejemplo de la teoría que se puede modificar y ejecutar ahí mismo. */
-function ejemplo({ codigo, lenguaje, muestra, entrada, archivos, quedan }, motor) {
+/** Un ejemplo de la teoría que se puede modificar y ejecutar ahí mismo. `base` son las tablas, si es de SQL. */
+function ejemplo({ codigo, lenguaje, muestra, entrada, archivos, quedan, tablas }, motor, base) {
   const caja = h('div.ejemplo', null,
     codigoPintado(codigo, lenguaje),
     h('button.probar', { type: 'button', 'aria-label': 'Probar este ejemplo', onclick: editar }, 'Probar'),
     entrada !== null && salida(entrada, 'Recibe'),
     muestra !== null && salida(muestra),
+    tablas.map((t) => tabla(leerTabla(t))),
     archivosQueQuedan(quedan));
 
   function editar() {
@@ -134,12 +141,13 @@ function ejemplo({ codigo, lenguaje, muestra, entrada, archivos, quedan }, motor
         const r = await motor.ejecutar(editor.leer(), {
           entrada: datos ? datos.value : '',
           archivos: { ...archivos, ...Object.fromEntries(usados.map(([nombre, caja]) => [nombre, caja.value && `${caja.value}\n`])) },
+          base: base?.sql,
         });
         editor.marcarLinea(r.error?.linea);
-        resultado.replaceChildren(
+        resultado.replaceChildren(...(base ? loQueHizo(r) : [
           salida(r.salida || '(nada)', 'Ahora muestra'),
           ...archivosQueQuedan(r.archivos),
-          ...alEjecutar(r, motor.nombre));
+          ...alEjecutar(r, motor.nombre)]));
       } catch (error) {
         resultado.replaceChildren(h('p.nota', null, explicarFalla(error)));
       } finally {

@@ -1,6 +1,7 @@
 // Explica en español lo que falla en una página: los errores de su programa y
 // los descuidos de HTML y CSS, que el navegador perdona sin decir nada.
-import { BucleSinFin, describirError, descuido, parecido } from '../javascript/errores.js';
+import { parecido } from '../comun.js';
+import { BucleSinFin, describirError, descuido } from '../javascript/errores.js';
 
 export const ARCHIVO = 'programa.js';
 

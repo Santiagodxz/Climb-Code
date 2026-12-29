@@ -1,6 +1,7 @@
 // Preguntas de los cuestionarios y del repaso.
 import { h, icono, enLinea, codigoPintado, archivo, mezclar } from './formato.js';
 import { partesPintadas } from './pagina.js';
+import { dibujarTablas, leerTabla, miniatura, tablasNombradas } from './tablas.js';
 
 /**
  * Hace las preguntas una por una. Las que se fallan vuelven al final hasta
@@ -64,6 +65,7 @@ function tarjeta(pregunta, { alResponder, alSeguir, ultima }) {
   return h('section.pregunta', null,
     h('p.pregunta-enunciado', { tabindex: '-1' }, enLinea(pregunta.enunciado)),
     Object.entries(pregunta.archivos ?? {}).map(([nombre, texto]) => archivo(nombre, texto)),
+    pregunta.base && dibujarTablas(pregunta.base, pregunta.tablas ?? tablasNombradas(pregunta.base, pregunta.codigo ?? pregunta.lineas?.join('\n') ?? '')),
     pregunta.html || pregunta.css
       ? h('div.partes-pagina', null, partesPintadas({ html: pregunta.html, css: pregunta.css, js: pregunta.codigo }))
       : pregunta.codigo && codigoPintado(pregunta.codigo.trimEnd(), lenguajeDe(pregunta)),
@@ -74,13 +76,16 @@ function tarjeta(pregunta, { alResponder, alSeguir, ultima }) {
 /** Las preguntas sobre páginas también pueden mostrar HTML o CSS. */
 const lenguajeDe = (pregunta) => pregunta.lenguaje ?? pregunta.curso.id;
 
-const textoOpcion = (texto, literal) => (literal ? h('span.opcion-literal', null, texto) : h('span', null, enLinea(texto)));
+/** Si la opción es lo que muestra el código, se ve igual que en la pantalla. En SQL es una tabla. */
+function textoOpcion(texto, { comprobar, base }) {
+  if (!comprobar) return h('span', null, enLinea(texto));
+  return base ? miniatura(leerTabla(texto)) : h('span.opcion-literal', null, texto);
+}
 
 const CUERPOS = {
   opcion(pregunta, responder) {
-    const literal = Boolean(pregunta.comprobar);
     const botones = mezclar(pregunta.opciones.map((texto, i) => {
-      const boton = h('button.opcion', { type: 'button', onclick: () => elegir(boton, i) }, textoOpcion(texto, literal));
+      const boton = h('button.opcion', { type: 'button', onclick: () => elegir(boton, i) }, textoOpcion(texto, pregunta));
       boton.esCorrecta = i === pregunta.correcta;
       return boton;
     }));
@@ -107,11 +112,11 @@ const CUERPOS = {
         if (campo.readOnly) return;
         if (!campo.value.trim()) { campo.focus(); return; }
         const dada = campo.value.trim();
-        const acierto = dada === pregunta.respuesta;
+        const acierto = dada === pregunta.respuesta || (Boolean(pregunta.base) && mismoNumero(dada, pregunta.respuesta));
         campo.readOnly = true;
         campo.classList.add(acierto ? 'correcta' : 'incorrecta');
         boton.remove();
-        responder(acierto, h('p', null, 'Muestra ', h('code', null, pregunta.respuesta), '. ', pista(dada, pregunta.respuesta)));
+        responder(acierto, h('p', null, pregunta.mide === 'filas' ? 'Son ' : 'Muestra ', h('code', null, pregunta.respuesta), '. ', pista(dada, pregunta.respuesta)));
       },
     }, h('label', { for: 'respuesta' }, 'Tu respuesta'), h('div.escribe-fila', null, campo, boton));
   },
@@ -154,6 +159,12 @@ const CUERPOS = {
     return h('div', null, lista, boton);
   },
 };
+
+/** 2,5 y 2.50 son la misma respuesta que 2.5. */
+function mismoNumero(dada, correcta) {
+  const [una, otra] = [dada, correcta].map((t) => Number(t.replace(',', '.')));
+  return una === otra;
+}
 
 function pista(dada, correcta) {
   const sinEspacios = (t) => t.replace(/\s+/g, '');

@@ -1,0 +1,785 @@
+id = "sql-inicio"
+titulo = "Primeras consultas"
+resumen = "Qué es una tabla y cómo pedirle solo lo que necesitas."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "sql-tabla"
+titulo = "Preguntarle a una tabla"
+base = "cerros"
+teoria = '''
+Una base de datos guarda información en **tablas**. Esta se llama `cerros`:
+
+```tablas
+cerros
+```
+
+- Cada **fila** es una cosa: aquí, un cerro.
+- Cada **columna** es un dato de esa cosa: su altura, su municipio.
+- La columna `id` es un número que no se repite. Sirve para distinguir una fila de otra.
+
+SQL es el idioma con el que se le pide información a una base de datos. Una petición se llama **consulta**:
+
+```sql
+SELECT nombre
+FROM cerros;
+```
+```tabla
+nombre
+Alto del Viento
+La Cuchilla
+Mirador del Río
+Cerro Quieto
+Peña Blanca
+Loma Verde
+Pico Nublado
+Alto de la Cruz
+```
+
+Se lee casi como una frase: *selecciona el nombre desde cerros*.
+
+- `SELECT` dice qué columnas quieres ver.
+- `FROM` dice de qué tabla salen.
+- El punto y coma marca el final.
+
+### Todas las columnas
+
+El asterisco significa «todas»:
+
+```sql
+SELECT *
+FROM cerros;
+```
+```tabla
+id | nombre | altura | municipio | nivel | horas
+1 | Alto del Viento | 3420 | Valleseco | difícil | 7.5
+2 | La Cuchilla | 2890 | Valleseco | medio | 5.0
+3 | Mirador del Río | 1950 | San Lino | fácil | 2.0
+4 | Cerro Quieto | 3105 | El Retoño | medio | 6.0
+5 | Peña Blanca | 3980 | La Arada | difícil | 9.0
+6 | Loma Verde | 1720 | San Lino | fácil | 1.5
+7 | Pico Nublado | 4350 | La Arada | difícil | 11.0
+8 | Alto de la Cruz | 2610 | El Retoño | medio | 4.0
+```
+
+### Mayúsculas y espacios
+
+A SQL le da igual que escribas `select` o `SELECT`, y que todo vaya en una línea o en varias. La costumbre es poner en mayúsculas las palabras de SQL: así se distinguen de los nombres de tus tablas.
+
+Pulsa **Probar** en cualquier ejemplo para cambiarlo. Aunque te equivoques, las tablas vuelven a estar completas la próxima vez.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En una tabla de caminantes, ¿qué es cada fila?"
+opciones = ["Un caminante, con todos sus datos", "Un dato, como la edad de todos", "Una tabla más pequeña", "El nombre de la tabla"]
+correcta = 0
+explica = "Una fila reúne los datos de una sola cosa. La edad de todos sería una columna."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué parte de la consulta dice de qué tabla salen los datos?"
+codigo = '''
+SELECT nombre
+FROM cerros;
+'''
+tablas = []
+opciones = ["`FROM cerros`", "`SELECT nombre`", "`nombre`", "El punto y coma"]
+correcta = 0
+explica = "`FROM` significa «desde». `SELECT` dice qué columnas se muestran."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué hace el asterisco en `SELECT * FROM cerros`?"
+opciones = ["Muestra todas las columnas", "Muestra una sola fila", "Multiplica las alturas", "Marca la columna más importante"]
+correcta = 0
+explica = "Es una forma corta de pedir todas las columnas, en el orden en que están en la tabla."
+
+[lecciones.reto]
+titulo = "Los refugios"
+base = "refugios"
+enunciado = '''
+Hay otra tabla, `refugios`, con los lugares para dormir en la montaña. Muestra **todo** lo que contiene: todas sus columnas y todas sus filas.
+'''
+inicial = '''
+-- Escribe aquí tu consulta
+'''
+solucion = '''
+SELECT *
+FROM refugios;
+'''
+pistas = [
+  "La consulta tiene dos partes: qué quieres ver (`SELECT`) y de dónde sale (`FROM`).",
+  "Para pedir todas las columnas se usa el asterisco: `SELECT *`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO refugios VALUES (9, 'La Totuma', 'Loma Verde', 4, 30000, NULL);"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "sql-columnas"
+titulo = "Elegir columnas"
+base = "cerros"
+teoria = '''
+Una tabla puede tener decenas de columnas. Casi nunca las necesitas todas. Escribe las que quieres, separadas por comas:
+
+```sql
+SELECT nombre, altura
+FROM cerros;
+```
+```tabla
+nombre | altura
+Alto del Viento | 3420
+La Cuchilla | 2890
+Mirador del Río | 1950
+Cerro Quieto | 3105
+Peña Blanca | 3980
+Loma Verde | 1720
+Pico Nublado | 4350
+Alto de la Cruz | 2610
+```
+
+### Tú decides el orden
+
+El resultado sigue el orden en que las escribes, no el de la tabla:
+
+```sql
+SELECT municipio, nombre
+FROM cerros;
+```
+```tabla
+municipio | nombre
+Valleseco | Alto del Viento
+Valleseco | La Cuchilla
+San Lino | Mirador del Río
+El Retoño | Cerro Quieto
+La Arada | Peña Blanca
+San Lino | Loma Verde
+La Arada | Pico Nublado
+El Retoño | Alto de la Cruz
+```
+
+La tabla guardada no cambia. Una consulta solo **mira**: arma una tabla nueva con lo que pediste y te la muestra.
+
+### La coma que falta
+
+Las comas van **entre** las columnas, nunca después de la última. Si sobra una, SQLite se queja:
+
+```sql error
+SELECT nombre, altura,
+FROM cerros;
+```
+```error
+Error de escritura, línea 2: near "FROM": syntax error
+```
+
+Si falta una, es peor, porque no avisa. Cree que la segunda palabra es otro nombre para la primera:
+
+```sql aviso
+SELECT nombre altura
+FROM cerros;
+```
+```tabla
+altura
+Alto del Viento
+La Cuchilla
+Mirador del Río
+Cerro Quieto
+Peña Blanca
+Loma Verde
+Pico Nublado
+Alto de la Cruz
+```
+
+Hay una sola columna, llamada `altura`, ¡con nombres adentro! Si ves algo así, busca la coma.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál consulta muestra primero el nivel y después el nombre?"
+tablas = ["cerros"]
+opciones = ["`SELECT nivel, nombre FROM cerros`", "`SELECT nombre, nivel FROM cerros`", "`SELECT nivel nombre FROM cerros`", "`SELECT nivel, nombre, FROM cerros`"]
+correcta = 0
+explica = "Las columnas salen en el orden en que las escribes, separadas por comas y sin una coma al final."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra esta consulta? Fíjate bien en las comas."
+codigo = '''
+SELECT nombre horas
+FROM cerros;
+'''
+opciones = ["Los nombres, con el título `horas`", "Los nombres y las horas", "Las horas, con el título `nombre`", "Un error"]
+correcta = 0
+explica = "Sin coma, `horas` es solo otro título para la columna `nombre`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Después de `SELECT nombre FROM cerros`, ¿qué pasa con la columna `altura` de la tabla?"
+opciones = ["Nada: sigue guardada", "Se borra", "Queda vacía", "Se mueve al final"]
+correcta = 0
+explica = "`SELECT` solo mira. Los datos guardados quedan como estaban."
+
+[lecciones.reto]
+titulo = "Una lista para llamar"
+base = "refugios"
+enunciado = '''
+Alguien va a llamar a los refugios para reservar. De la tabla `refugios`, muestra solo estas tres columnas, en este orden:
+
+1. `nombre`
+2. `telefono`
+3. `camas`
+'''
+inicial = '''
+SELECT *
+FROM refugios;
+'''
+solucion = '''
+SELECT nombre, telefono, camas
+FROM refugios;
+'''
+pistas = [
+  "Cambia el asterisco por los nombres de las columnas.",
+  "Van separadas por comas, sin coma después de la última: `SELECT nombre, telefono, camas`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "DELETE FROM refugios WHERE camas < 12;"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "sql-alias"
+titulo = "Nombres más claros"
+base = "cerros"
+teoria = '''
+Con `AS` le pones otro nombre a una columna del resultado. Se llama **alias**:
+
+```sql
+SELECT nombre AS cerro, altura AS metros
+FROM cerros;
+```
+```tabla
+cerro | metros
+Alto del Viento | 3420
+La Cuchilla | 2890
+Mirador del Río | 1950
+Cerro Quieto | 3105
+Peña Blanca | 3980
+Loma Verde | 1720
+Pico Nublado | 4350
+Alto de la Cruz | 2610
+```
+
+El alias solo vive en esa consulta. En la tabla, las columnas se siguen llamando `nombre` y `altura`.
+
+### Alias con espacios
+
+Un alias de una sola palabra no necesita comillas. Si lleva espacios, va entre comillas **dobles**:
+
+```sql
+SELECT nombre, horas AS "horas de subida"
+FROM cerros;
+```
+```tabla
+nombre | horas de subida
+Alto del Viento | 7.5
+La Cuchilla | 5.0
+Mirador del Río | 2.0
+Cerro Quieto | 6.0
+Peña Blanca | 9.0
+Loma Verde | 1.5
+Pico Nublado | 11.0
+Alto de la Cruz | 4.0
+```
+
+Casi siempre es más cómodo usar guiones bajos: `horas_de_subida`.
+
+### Comentarios
+
+Lo que va después de dos guiones es una nota para las personas. SQL no la lee:
+
+```sql
+-- Para el cartel de la entrada
+SELECT nombre, nivel AS dificultad  -- fácil, medio o difícil
+FROM cerros;
+```
+```tabla
+nombre | dificultad
+Alto del Viento | difícil
+La Cuchilla | medio
+Mirador del Río | fácil
+Cerro Quieto | medio
+Peña Blanca | difícil
+Loma Verde | fácil
+Pico Nublado | difícil
+Alto de la Cruz | medio
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué cambia `AS` en esta consulta?"
+codigo = '''
+SELECT altura AS metros
+FROM cerros;
+'''
+tablas = []
+opciones = ["El título de la columna en el resultado", "El nombre de la columna en la tabla", "Las alturas, que pasan a metros", "El nombre de la tabla"]
+correcta = 0
+explica = "Un alias solo cambia cómo se llama la columna en el resultado. Los datos y la tabla quedan igual."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál es correcta para llamar a la columna `punto más alto`, con espacios?"
+opciones = ['`SELECT altura AS "punto más alto" FROM cerros`', "`SELECT altura AS punto más alto FROM cerros`", '`SELECT "punto más alto" AS altura FROM cerros`', "`SELECT altura = punto más alto FROM cerros`"]
+correcta = 0
+explica = "Un alias con espacios va entre comillas dobles, después de `AS`."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena la consulta que muestra el municipio con el título `lugar`."
+lineas = ["SELECT municipio", "AS lugar", "FROM cerros;"]
+explica = "El alias va justo después de su columna, y `FROM` va al final."
+
+[lecciones.reto]
+titulo = "El cartel"
+enunciado = '''
+En la entrada del parque van a poner un cartel. Muestra tres columnas de `cerros`, con estos títulos:
+
+- `cerro`: el nombre;
+- `msnm`: la altura (metros sobre el nivel del mar);
+- `dificultad`: el nivel.
+'''
+inicial = '''
+SELECT nombre, altura, nivel
+FROM cerros;
+'''
+solucion = '''
+SELECT nombre AS cerro, altura AS msnm, nivel AS dificultad
+FROM cerros;
+'''
+pistas = [
+  "Después de cada columna escribe `AS` y el título nuevo.",
+  "La primera queda así: `nombre AS cerro`. No olvides la coma antes de la siguiente.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "DELETE FROM cerros WHERE municipio = 'Valleseco';"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "sql-calcular"
+titulo = "Columnas que se calculan"
+base = "cerros"
+teoria = '''
+En `SELECT` también caben cuentas. Se hacen fila por fila:
+
+```sql
+SELECT nombre, horas, horas * 60 AS minutos
+FROM cerros;
+```
+```tabla
+nombre | horas | minutos
+Alto del Viento | 7.5 | 450.0
+La Cuchilla | 5.0 | 300.0
+Mirador del Río | 2.0 | 120.0
+Cerro Quieto | 6.0 | 360.0
+Peña Blanca | 9.0 | 540.0
+Loma Verde | 1.5 | 90.0
+Pico Nublado | 11.0 | 660.0
+Alto de la Cruz | 4.0 | 240.0
+```
+
+Los signos son `+`, `-`, `*` para multiplicar y `/` para dividir. Los paréntesis deciden qué va primero.
+
+Ponle siempre un alias a lo que calculas. Sin él, el título es la cuenta misma: `horas * 60`.
+
+### Dividir números enteros
+
+Si los dos números son enteros, SQLite **bota los decimales**:
+
+```sql
+SELECT 7 / 2 AS enteros, 7 / 2.0 AS con_decimales;
+```
+```tabla
+enteros | con_decimales
+3 | 3.5
+```
+
+Basta con que uno de los dos tenga decimales. Por eso, para pasar metros a kilómetros, se divide entre `1000.0`:
+
+```sql
+SELECT nombre, altura / 1000 AS mal, altura / 1000.0 AS bien
+FROM cerros;
+```
+```tabla
+nombre | mal | bien
+Alto del Viento | 3 | 3.42
+La Cuchilla | 2 | 2.89
+Mirador del Río | 1 | 1.95
+Cerro Quieto | 3 | 3.105
+Peña Blanca | 3 | 3.98
+Loma Verde | 1 | 1.72
+Pico Nublado | 4 | 4.35
+Alto de la Cruz | 2 | 2.61
+```
+
+Fíjate en que `SELECT 7 / 2` funcionó sin `FROM`. Si no necesitas ninguna tabla, sirve para hacer cuentas.
+
+### Varias columnas en la misma cuenta
+
+```sql
+SELECT nombre, altura / horas AS metros_por_hora
+FROM cerros;
+```
+```tabla
+nombre | metros_por_hora
+Alto del Viento | 456.0
+La Cuchilla | 578.0
+Mirador del Río | 975.0
+Cerro Quieto | 517.5
+Peña Blanca | 442.22222222222223
+Loma Verde | 1146.6666666666667
+Pico Nublado | 395.45454545454544
+Alto de la Cruz | 652.5
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra esta consulta?"
+codigo = "SELECT 9 / 2;"
+respuesta = "4"
+explica = "9 y 2 son enteros, así que se pierden los decimales: 4.5 queda en 4."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Y esta?"
+codigo = "SELECT (4 + 6) / 4.0;"
+respuesta = "2.5"
+explica = "Primero el paréntesis: 10. Como 4.0 tiene decimales, la división los conserva."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué hace `horas * 60` con la tabla guardada?"
+codigo = '''
+SELECT nombre, horas * 60 AS minutos
+FROM cerros;
+'''
+tablas = []
+opciones = ["Nada: la cuenta solo aparece en el resultado", "Cambia la columna `horas`", "Agrega la columna `minutos`", "Suma 60 filas"]
+correcta = 0
+explica = "`SELECT` nunca cambia lo guardado, tampoco cuando calcula."
+
+[lecciones.reto]
+titulo = "Ida y vuelta"
+enunciado = '''
+Para cada cerro, muestra:
+
+- `nombre`;
+- `ida_y_vuelta`: el doble de `horas`;
+- `km`: la altura en kilómetros, **con decimales**.
+
+```tabla
+nombre | ida_y_vuelta | km
+Alto del Viento | 15.0 | 3.42
+La Cuchilla | 10.0 | 2.89
+Mirador del Río | 4.0 | 1.95
+Cerro Quieto | 12.0 | 3.105
+Peña Blanca | 18.0 | 3.98
+Loma Verde | 3.0 | 1.72
+Pico Nublado | 22.0 | 4.35
+Alto de la Cruz | 8.0 | 2.61
+```
+'''
+inicial = '''
+SELECT nombre
+FROM cerros;
+'''
+solucion = '''
+SELECT nombre, horas * 2 AS ida_y_vuelta, altura / 1000.0 AS km
+FROM cerros;
+'''
+pistas = [
+  "Cada columna nueva es una cuenta con su alias: `horas * 2 AS ida_y_vuelta`.",
+  "Si la altura en kilómetros sale 3 en vez de 3.42, divide entre `1000.0`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "UPDATE cerros SET altura = altura + 55, horas = horas + 1;"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "sql-distintos"
+titulo = "Sin repetidos"
+base = "cerros"
+teoria = '''
+¿En qué municipios hay cerros? Si pides la columna, algunos salen varias veces:
+
+```sql
+SELECT municipio
+FROM cerros;
+```
+```tabla
+municipio
+Valleseco
+Valleseco
+San Lino
+El Retoño
+La Arada
+San Lino
+La Arada
+El Retoño
+```
+
+Con `DISTINCT`, cada valor sale una sola vez:
+
+```sql
+SELECT DISTINCT municipio
+FROM cerros;
+```
+```tabla
+municipio
+Valleseco
+San Lino
+El Retoño
+La Arada
+```
+
+### Con varias columnas
+
+`DISTINCT` va una sola vez, justo después de `SELECT`, y mira la **fila completa** del resultado. Quita una fila solo si todas sus columnas son iguales a las de otra:
+
+```sql
+SELECT DISTINCT municipio, nivel
+FROM cerros;
+```
+```tabla
+municipio | nivel
+Valleseco | difícil
+Valleseco | medio
+San Lino | fácil
+El Retoño | medio
+La Arada | difícil
+```
+
+Valleseco aparece dos veces porque tiene cerros de dos niveles: son combinaciones distintas.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+mide = "filas"
+enunciado = "¿Cuántas filas muestra esta consulta?"
+codigo = '''
+SELECT DISTINCT nivel
+FROM cerros;
+'''
+respuesta = "3"
+explica = "Hay ocho cerros, pero solo tres niveles: fácil, medio y difícil."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Dónde va `DISTINCT`?"
+opciones = ["Una vez, justo después de `SELECT`", "Antes de cada columna", "Al final de la consulta", "Después de `FROM`"]
+correcta = 0
+explica = "`SELECT DISTINCT municipio, nivel` revisa la fila completa; no se escribe una vez por columna."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuántas filas da `SELECT DISTINCT id, nivel FROM cerros`, si hay 8 cerros?"
+opciones = ["8, porque cada `id` es distinto", "3, una por nivel", "1", "11, que es 8 más 3"]
+correcta = 0
+explica = "`DISTINCT` compara la fila completa. Como el `id` nunca se repite, ninguna fila es igual a otra."
+
+[lecciones.reto]
+titulo = "Cerros con techo"
+base = "refugios"
+enunciado = '''
+Muestra en qué cerros hay por lo menos un refugio, sin repetir ninguno. El resultado tiene una sola columna: `cerro`.
+
+```tabla
+cerro
+Peña Blanca
+Alto del Viento
+La Cuchilla
+Cerro Quieto
+Loma Verde
+Pico Nublado
+```
+'''
+inicial = '''
+SELECT cerro
+FROM refugios;
+'''
+solucion = '''
+SELECT DISTINCT cerro
+FROM refugios;
+'''
+pistas = ["Falta una palabra entre `SELECT` y `cerro`.", "Es `DISTINCT`, que quita las filas repetidas."]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO refugios VALUES (9, 'La Totuma', 'Loma Verde', 4, 30000, NULL), (10, 'Casa Luna', 'Mirador del Río', 4, 30000, NULL);"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "sql-errores"
+titulo = "Leer los errores"
+base = "cerros"
+teoria = '''
+Todo el mundo se equivoca al escribir consultas. Lo que cambia con la práctica es la rapidez para encontrar el error. SQLite, el programa que responde tus consultas, da tres tipos de aviso.
+
+### No entiende la frase
+
+```sql error
+SELECT nombre
+FORM cerros;
+```
+```error
+Error de escritura, línea 2: near "cerros": syntax error
+```
+
+`near "cerros"` quiere decir «cerca de cerros». El error suele estar ahí **o justo antes**: aquí, `FORM` en vez de `FROM`.
+
+### No conoce un nombre
+
+```sql error
+SELECT nombre, alto
+FROM cerros;
+```
+```error
+Nombre desconocido, línea 1: no such column: alto
+```
+
+*No such column* es «no hay tal columna». Mira la tabla y copia el nombre exacto. Para las tablas dice *no such table*.
+
+### Funciona, pero responde otra cosa
+
+Este es el más peligroso, porque no hay mensaje:
+
+```sql
+SELECT nombre, altura / 1000 AS km
+FROM cerros;
+```
+```tabla
+nombre | km
+Alto del Viento | 3
+La Cuchilla | 2
+Mirador del Río | 1
+Cerro Quieto | 3
+Peña Blanca | 3
+Loma Verde | 1
+Pico Nublado | 4
+Alto de la Cruz | 2
+```
+
+Ningún cerro mide justo 3 km. Por eso, antes de confiar en un resultado, mira una o dos filas y piensa: *¿tiene sentido?*
+
+### Un método
+
+1. Lee el mensaje y ve a la línea que dice.
+2. Revisa esa palabra y la anterior.
+3. Si no lo ves, quita partes hasta que funcione, y vuelve a ponerlas de una en una.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "SQLite dice `near \"altura\": syntax error`. ¿Dónde buscas primero?"
+opciones = ["En `altura` y en lo que está justo antes", "En la última línea", "En los datos de la columna `altura`", "En el nombre de la tabla"]
+correcta = 0
+explica = "SQLite se detiene en la primera palabra que no encaja. Muchas veces, la culpa es de la anterior."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué error da esta consulta?"
+codigo = '''
+SELECT nombre, municipo
+FROM cerros;
+'''
+falla = true
+opciones = ["No existe la columna `municipo`", "No existe la tabla `cerros`", "Sobra una coma", "Falta el punto y coma"]
+correcta = 0
+explica = "La columna se llama `municipio`: le falta una i."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una consulta no da error. ¿Eso significa que la respuesta es la que buscabas?"
+opciones = ["No: puede estar bien escrita y responder otra pregunta", "Sí, siempre", "Sí, si tiene más de una fila", "No: SQLite se equivoca con frecuencia"]
+correcta = 0
+explica = "SQLite responde lo que escribiste, no lo que querías. Mira el resultado y piensa si tiene sentido."
+
+[lecciones.reto]
+titulo = "Tres errores"
+enunciado = '''
+Esta consulta debe mostrar el nombre, la altura en kilómetros y el nivel de cada cerro. Tiene **tres errores**. Encuéntralos y corrígelos.
+
+Ejecútala después de cada cambio: los mensajes te van guiando. El último error no tiene mensaje.
+'''
+inicial = '''
+SELECT nombre, altura / 1000 AS km nivel
+FORM cerros;
+'''
+solucion = '''
+SELECT nombre, altura / 1000.0 AS km, nivel
+FROM cerros;
+'''
+pistas = [
+  "En la primera línea falta una coma. ¿Entre cuáles columnas?",
+  "La segunda línea tiene dos letras cambiadas de lugar.",
+  "Si los kilómetros salen sin decimales, recuerda cómo se dividen dos números enteros.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "UPDATE cerros SET altura = altura - 70;"
+
+[lecciones.extra]
+titulo = "La ficha del refugio"
+base = "refugios"
+enunciado = '''
+Muestra una ficha de los refugios con estas columnas, en este orden:
+
+- `refugio`: el nombre;
+- `cerro`;
+- `cuartos`: cuántos cuartos tiene, si en cada uno hay 4 camas. Un cuarto a medias no cuenta;
+- `precio_grupo`: lo que paga un grupo de 5 personas por una noche. El `precio` es por persona.
+
+```tabla
+refugio | cerro | cuartos | precio_grupo
+Casa del Cóndor | Peña Blanca | 6 | 225000
+El Fogón | Alto del Viento | 3 | 190000
+Posada Rocío | La Cuchilla | 2 | 260000
+El Frailejón | Peña Blanca | 7 | 200000
+La Ruana | Cerro Quieto | 4 | NULL
+Casa Musgo | Loma Verde | 1 | 300000
+El Arriero | Alto del Viento | 5 | 175000
+Posada Niebla | Pico Nublado | 2 | NULL
+```
+'''
+inicial = '''
+-- Escribe aquí tu consulta
+'''
+solucion = '''
+SELECT nombre AS refugio, cerro, camas / 4 AS cuartos, precio * 5 AS precio_grupo
+FROM refugios;
+'''
+pistas = [
+  "Para no contar cuartos a medias, aprovecha que dos enteros se dividen sin decimales.",
+  "La última columna es `precio * 5 AS precio_grupo`. Si no hay precio, el resultado tampoco tiene: sale `NULL`.",
+]
+
+[[lecciones.extra.pruebas]]
+
+[[lecciones.extra.pruebas]]
+antes = "UPDATE refugios SET camas = camas + 3, precio = precio + 1000;"

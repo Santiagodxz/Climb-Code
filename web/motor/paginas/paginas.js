@@ -1,6 +1,7 @@
 // Abre, prueba y califica las páginas web de los ejercicios. Cada página vive en
 // un marco aislado (marco.js), sin acceso a ClimbCode ni al progreso guardado.
-import { analizar, ayudantes, cumple, vigilarBucles } from '../javascript/calificador.js';
+import { cumple } from '../comun.js';
+import { analizar, ayudantes, vigilarBucles } from '../javascript/calificador.js';
 import { describirSintaxis } from '../javascript/errores.js';
 import { ARCHIVO, descuidoDePagina, explicarError } from './descuidos.js';
 import { describirPaso, leerPasos } from './pasos.js';
