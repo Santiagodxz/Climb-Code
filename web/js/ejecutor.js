@@ -62,6 +62,9 @@ function crearMotor(nombre, archivo, limite) {
     nombre,
     preparar,
     ejecutar: (codigo, { entrada = '', archivos = {}, base = '' } = {}) => pedir({ tipo: 'ejecutar', codigo, entrada, archivos, base }),
+    /** Solo en TypeScript: los errores de tipos, sin ejecutar, y lo que se sabe de un nombre. */
+    revisar: (codigo) => pedir({ tipo: 'revisar', codigo }),
+    nombreEn: (codigo, posicion) => pedir({ tipo: 'nombre', codigo, posicion }),
     calificar: (codigo, { solucion, pruebas, revisiones = [], archivos = {}, base }) =>
       pedir({ tipo: 'calificar', codigo, solucion, pruebas, revisiones, archivos, base: base?.sql }),
   };
@@ -71,10 +74,10 @@ const MOTORES = {
   python: crearMotor('Python', 'motor/python/trabajador.js', 6000),
   javascript: crearMotor('JavaScript', 'motor/javascript/trabajador.js', 6000),
   sql: crearMotor('SQL', 'motor/sql/trabajador.js', 6000),
+  typescript: crearMotor('TypeScript', 'motor/typescript/trabajador.js', 6000),
 };
 
-/** El motor de un curso. */
-export const motorDe = (curso) => MOTORES[curso.id];
+export const motorDe = (lenguaje) => MOTORES[lenguaje];
 
 /** Las páginas necesitan la pantalla, así que su motor no va en un hilo aparte. Se carga al usarlo. */
 export async function motorDePaginas() {

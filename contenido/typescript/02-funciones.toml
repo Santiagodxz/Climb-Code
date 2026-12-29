@@ -1,0 +1,767 @@
+id = "ts-funciones"
+titulo = "Funciones con tipos"
+resumen = "Di qué recibe y qué entrega cada función, y nadie podrá usarla mal."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "ts-recibe-entrega"
+titulo = "Lo que recibe y lo que entrega"
+teoria = '''
+Una función tiene dos lugares para escribir tipos: los datos que **recibe** y el que **entrega**.
+
+```typescript
+function tiempo(km: number, porHora: number): number {
+  return km / porHora;
+}
+
+console.log(tiempo(12, 4));
+```
+```salida
+3
+```
+
+El último `: number`, después del paréntesis, es el tipo de lo que sale con `return`.
+
+### Revisa a quien la llama
+
+```typescript error
+function tiempo(km: number, porHora: number): number {
+  return km / porHora;
+}
+
+tiempo(12);
+tiempo("12", 4);
+const texto: string = tiempo(12, 4);
+```
+```error
+Error de tipos, línea 5: Expected 2 arguments, but got 1.
+Error de tipos, línea 6: Argument of type 'string' is not assignable to parameter of type 'number'.
+Error de tipos, línea 7: Type 'number' is not assignable to type 'string'.
+```
+
+En JavaScript, `tiempo(12)` habría dado `NaN`, sin decir nada.
+
+### Y revisa a quien la escribe
+
+Si prometes un número, todos los caminos deben entregar uno:
+
+```typescript error
+function descuento(edad: number): number {
+  if (edad < 12) {
+    return 50;
+  }
+}
+```
+```error
+Error de tipos, línea 1: Function lacks ending return statement and return type does not include 'undefined'.
+```
+
+¿Qué pasa si la edad es 30? Nadie lo dijo. Falta un `return 0;` al final.
+
+### ¿Hay que escribir lo que entrega?
+
+TypeScript lo deduce si no lo escribes. Conviene hacerlo de todos modos: es una promesa. Si después cambias la función y dejas de cumplirla, el error sale **en la función**, y no en los diez lugares que la usan.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál función recibe un texto y entrega un número?"
+opciones = ["`function f(a: string): number`", "`function f(a: number): string`", "`function f(string): number`", "`function number f(a: string)`"]
+correcta = 0
+explica = "Dentro del paréntesis va lo que recibe. Después del paréntesis, lo que entrega."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué tipo tiene `ficha`?"
+codigo = '''
+function describir(cerro: string, altura: number) {
+  return `${cerro}: ${altura} m`;
+}
+const ficha = describir("Loma Verde", 2700);
+'''
+mide = "tipo"
+tipo_de = "ficha"
+respuesta = "string"
+explica = "No dice qué entrega, pero devuelve una plantilla, que siempre es un texto."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿En qué línea está el error?"
+codigo = '''
+function esLarga(km: number): boolean {
+  const limite = 15;
+  return km - limite;
+}
+console.log(esLarga(20));
+'''
+mide = "linea"
+respuesta = "3"
+explica = "Promete un `boolean` y entrega una resta, que es un número. Debía ser `km > limite`."
+
+[lecciones.reto]
+titulo = "Litros por persona"
+enunciado = '''
+Escribe la función `litros`, que recibe la cantidad de `personas` y de `horas`, ambas números, y entrega cuánta agua llevar: medio litro por persona cada hora.
+
+Escribe también el tipo de lo que entrega.
+
+```salida
+Para 4 personas y 6 horas: 12 litros
+```
+'''
+inicial = '''
+// Escribe aquí la función litros
+
+console.log(`Para 4 personas y 6 horas: ${litros(4, 6)} litros`);
+'''
+solucion = '''
+function litros(personas: number, horas: number): number {
+  return personas * horas * 0.5;
+}
+
+console.log(`Para 4 personas y 6 horas: ${litros(4, 6)} litros`);
+'''
+pistas = [
+  "Empieza por la primera línea: `function litros(personas: number, horas: number): number {`.",
+  "Medio litro por persona cada hora es `personas * horas * 0.5`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Para 4 personas y 6 horas: 12 litros"
+
+[[lecciones.reto.pruebas]]
+texto = "Con otras cantidades"
+despues = "console.log(litros(1, 3), litros(10, 2));"
+salida = "1.5 10"
+
+[[lecciones.reto.pruebas]]
+texto = "No recibe textos"
+rechaza = 'litros("4", 6);'
+
+[[lecciones.reto.revisiones]]
+texto = "Dice qué entrega: `number`"
+codigo = "anotado('litros') === 'number'"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "ts-opcionales"
+titulo = "Datos que pueden faltar"
+teoria = '''
+Si un dato tiene un valor por defecto, se puede omitir. TypeScript deduce su tipo de ese valor:
+
+```typescript
+function reservar(nombre: string, noches = 1) {
+  return `${nombre}: ${noches} noche(s)`;
+}
+
+console.log(reservar("Elsa"));
+console.log(reservar("Iván", 3));
+```
+```salida
+Elsa: 1 noche(s)
+Iván: 3 noche(s)
+```
+
+### Sin valor por defecto
+
+A veces no hay un valor que sirva para todos. Entonces se marca con `?`, que se lee «puede faltar»:
+
+```typescript
+function saludar(nombre: string, cargo?: string) {
+  if (cargo) {
+    return `${nombre}, ${cargo}`;
+  }
+  return nombre;
+}
+
+console.log(saludar("Marina"));
+console.log(saludar("Marina", "guía"));
+```
+```salida
+Marina
+Marina, guía
+```
+
+### Lo que puede faltar, hay que revisarlo
+
+Dentro de la función, `cargo` es «un texto **o** `undefined`». TypeScript lo escribe `string | undefined`, y no te deja usarlo como si siempre estuviera:
+
+```typescript error
+function saludar(nombre: string, cargo?: string) {
+  return `${nombre}, ${cargo.toUpperCase()}`;
+}
+```
+```error
+Error de tipos, línea 2: 'cargo' is possibly 'undefined'.
+```
+
+Es el error más común de JavaScript, y aquí sale antes de ejecutar. Se arregla con un `if`, como arriba, o con lo que ya conoces: `cargo?.toUpperCase()` o `cargo ?? "sin cargo"`.
+
+### Al final
+
+Los datos que pueden faltar van **después** de los obligatorios. Si no, no habría forma de saber cuál falta.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Dentro de esta función, ¿qué tipo tiene `nota` en la línea 2?"
+codigo = '''
+function guardar(cerro: string, nota?: string) {
+  console.log(cerro, nota);
+}
+'''
+tipo_de = "nota"
+en_linea = 2
+opciones = ["`string | undefined`", "`string`", "`string | null`", "`any`"]
+correcta = 0
+explica = "El `?` avisa que puede no llegar. Si no llega, vale `undefined`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con esta función, ¿cuál llamada **rechaza** TypeScript?"
+codigo = '''
+function carpa(personas: number, color = "verde", marca?: string) {
+  return personas;
+}
+'''
+uso = "rechaza"
+opciones = ['`carpa();`', '`carpa(2);`', '`carpa(2, "roja");`', '`carpa(2, "roja", "Nube");`']
+correcta = 0
+explica = "`personas` es obligatorio. `color` tiene un valor por defecto y `marca` puede faltar."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+function ruta(nombre: string, km?: number) {
+  return `${nombre} (${km ?? "?"} km)`;
+}
+console.log(ruta("Los Pinos"));
+'''
+respuesta = "Los Pinos (? km)"
+explica = "`km` no llegó, así que vale `undefined`, y `??` pone el otro valor."
+
+[lecciones.reto]
+titulo = "Letreros del sendero"
+enunciado = '''
+Escribe la función `letrero`, que entrega un texto y recibe:
+
+- `lugar`, un texto;
+- `metros`, un número que **puede faltar**;
+- `flecha`, un texto que, si no llega, es `"→"`.
+
+Si `metros` llega, el letrero es `→ Mirador, 300 m`. Si no, solo `→ Mirador`. Ten en cuenta que `0` metros también es una distancia.
+
+```salida
+→ Mirador
+→ Cascada, 300 m
+← Refugio, 1200 m
+```
+'''
+inicial = '''
+// Escribe aquí la función letrero
+
+console.log(letrero("Mirador"));
+console.log(letrero("Cascada", 300));
+console.log(letrero("Refugio", 1200, "←"));
+'''
+solucion = '''
+function letrero(lugar: string, metros?: number, flecha = "→"): string {
+  if (metros === undefined) {
+    return `${flecha} ${lugar}`;
+  }
+  return `${flecha} ${lugar}, ${metros} m`;
+}
+
+console.log(letrero("Mirador"));
+console.log(letrero("Cascada", 300));
+console.log(letrero("Refugio", 1200, "←"));
+'''
+pistas = [
+  "La primera línea es `function letrero(lugar: string, metros?: number, flecha = \"→\"): string {`.",
+  "`if (metros)` falla con `0`. Compara con `metros === undefined`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "→ Mirador\n→ Cascada, 300 m\n← Refugio, 1200 m"
+
+[[lecciones.reto.pruebas]]
+texto = "Con 0 metros"
+despues = 'console.log(letrero("Aquí", 0));'
+salida = "→ Aquí, 0 m"
+
+[[lecciones.reto.pruebas]]
+texto = "El lugar es obligatorio"
+rechaza = "letrero();"
+
+[[lecciones.reto.pruebas]]
+texto = "Los metros son un número"
+rechaza = 'letrero("Cascada", "300");'
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "ts-void"
+titulo = "Funciones que no entregan nada"
+teoria = '''
+Algunas funciones **hacen** algo, como mostrar un mensaje, y no entregan ningún dato. Eso se escribe `void`, que en inglés es «vacío»:
+
+```typescript
+function avisar(mensaje: string): void {
+  console.log(`» ${mensaje}`);
+}
+
+avisar("Empieza a llover");
+```
+```salida
+» Empieza a llover
+```
+
+### No esperes nada de ella
+
+```typescript error
+function avisar(mensaje: string): void {
+  console.log(`» ${mensaje}`);
+}
+
+const largo = avisar("Llueve").length;
+```
+```error
+Error de tipos, línea 5: Property 'length' does not exist on type 'void'.
+```
+
+Es un descuido común: usar el resultado de una función que solo muestra.
+
+### return sin dato
+
+En una función `void` se puede escribir `return;` para terminar antes, pero sin dato al lado:
+
+```typescript
+function avisarFrio(grados: number): void {
+  if (grados > 10) return;
+  console.log(`Abrígate: ${grados} °C`);
+}
+
+avisarFrio(18);
+avisarFrio(2);
+```
+```salida
+Abrígate: 2 °C
+```
+
+### Mostrar o entregar
+
+Una función que entrega el dato sirve en más lugares que una que lo muestra: el resultado se puede guardar, sumar o comparar. Deja `void` para las que de verdad solo hacen algo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué quiere decir `: void` al final de una función?"
+opciones = ["Que no entrega ningún dato", "Que entrega un texto vacío", "Que no recibe nada", "Que todavía no está escrita"]
+correcta = 0
+explica = "Habla de lo que sale. Una función `void` puede recibir todos los datos que quiera."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿En qué línea está el error?"
+codigo = '''
+function anotar(lista: string[], ave: string): void {
+  if (ave === "") return;
+  lista.push(ave);
+  return lista;
+}
+'''
+mide = "linea"
+respuesta = "4"
+explica = "Promete no entregar nada, y en la línea 4 entrega la lista. El `return;` de la línea 2 sí se puede."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué debe decir después del paréntesis?"
+codigo = '''
+function mayor(a: number, b: number) {
+  return a > b ? a : b;
+}
+'''
+opciones = ["`: number`", "`: void`", "`: boolean`", "`: a | b`"]
+correcta = 0
+explica = "`a > b` es un `boolean`, pero la función entrega uno de los dos números."
+
+[lecciones.reto]
+titulo = "Mostrar y calcular"
+enunciado = '''
+La función `total` suma las distancias, pero en lugar de entregar el resultado lo muestra. Por eso no se puede usar en la cuenta de abajo.
+
+Separa las dos tareas:
+
+- `total` recibe la lista y **entrega** la suma;
+- `mostrar` recibe un `titulo` y los `km`, y muestra la línea. No entrega nada.
+
+Escribe lo que entrega cada una.
+
+```salida
+Ida: 14 km
+Ida y vuelta: 28 km
+```
+'''
+inicial = '''
+const tramos = [3, 5, 6];
+
+function total(distancias: number[]): void {
+  let suma = 0;
+  for (const d of distancias) suma += d;
+  console.log(`Ida: ${suma} km`);
+}
+
+// Escribe aquí la función mostrar
+
+const ida = total(tramos);
+mostrar("Ida", ida);
+mostrar("Ida y vuelta", ida * 2);
+'''
+solucion = '''
+const tramos = [3, 5, 6];
+
+function total(distancias: number[]): number {
+  let suma = 0;
+  for (const d of distancias) suma += d;
+  return suma;
+}
+
+function mostrar(titulo: string, km: number): void {
+  console.log(`${titulo}: ${km} km`);
+}
+
+const ida = total(tramos);
+mostrar("Ida", ida);
+mostrar("Ida y vuelta", ida * 2);
+'''
+pistas = [
+  "En `total`, cambia el `console.log` por `return suma;` y el `void` por `number`.",
+  "`mostrar` empieza así: `function mostrar(titulo: string, km: number): void {`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Ida: 14 km\nIda y vuelta: 28 km"
+
+[[lecciones.reto.pruebas]]
+texto = "`total` solo entrega"
+despues = "console.log(total([1, 2]) + 10);"
+salida = "13"
+
+[[lecciones.reto.revisiones]]
+texto = "`total` entrega `number` y `mostrar`, `void`"
+codigo = "anotado('total') === 'number' && anotado('mostrar') === 'void'"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "ts-tipo-funcion"
+titulo = "Funciones como datos"
+teoria = '''
+Una función también es un dato: se guarda en una variable y se le pasa a otra función. Por eso también tiene tipo:
+
+`(km: number) => string`
+
+Se lee: «recibe un número y entrega un texto». Se parece a una función flecha, pero después de la flecha va un **tipo** y no un resultado.
+
+```typescript
+const enMetros: (km: number) => string = (km) => `${km * 1000} m`;
+console.log(enMetros(3));
+```
+```salida
+3000 m
+```
+
+Fíjate en que la segunda parte no dice qué es `km`: TypeScript ya lo sabe por la primera.
+
+### Recibir una función
+
+```typescript
+function cadaTramo(tramos: number[], hacer: (km: number) => void) {
+  for (const km of tramos) hacer(km);
+}
+
+cadaTramo([3, 5], (km) => console.log(`Tramo de ${km} km`));
+```
+```salida
+Tramo de 3 km
+Tramo de 5 km
+```
+
+`hacer` puede ser cualquier función que reciba un número. Y al escribir la flecha, TypeScript ya sabe que `km` es un `number`.
+
+### Una que no encaja
+
+```typescript error
+function cadaTramo(tramos: number[], hacer: (km: number) => void) {
+  for (const km of tramos) hacer(km);
+}
+
+cadaTramo([3, 5], (km) => console.log(km.toUpperCase()));
+cadaTramo([3, 5], (km: string) => console.log(km));
+```
+```error
+Error de tipos, línea 5: Property 'toUpperCase' does not exist on type 'number'.
+Error de tipos, línea 6: Argument of type '(km: string) => void' is not assignable to parameter of type '(km: number) => void'.
+```
+
+### Puede recibir menos
+
+Una función que ignora lo que le dan también sirve:
+
+```typescript
+function cadaTramo(tramos: number[], hacer: (km: number) => void) {
+  for (const km of tramos) hacer(km);
+}
+
+cadaTramo([3, 5], () => console.log("Un tramo más"));
+```
+```salida
+Un tramo más
+Un tramo más
+```
+
+Es lo que haces con `map`: él ofrece el dato, la posición y la lista, y tú casi siempre recibes solo el dato.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué quiere decir el tipo `(nombre: string) => boolean`?"
+opciones = ["Una función que recibe un texto y entrega `true` o `false`", "Una función que recibe `true` o `false` y entrega un texto", "Un texto que se convierte en `boolean`", "Una función que no entrega nada"]
+correcta = 0
+explica = "Antes de la flecha, lo que recibe. Después, lo que entrega."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con este código, ¿cuál línea acepta TypeScript?"
+codigo = '''
+function repetir(veces: number, hacer: (i: number) => void) {
+  for (let i = 1; i <= veces; i++) hacer(i);
+}
+'''
+uso = "acepta"
+opciones = ['`repetir(3, (i) => console.log(i));`', '`repetir(3, console.log("hola"));`', '`repetir((i) => console.log(i), 3);`', '`repetir(3, (i: string) => console.log(i));`']
+correcta = 0
+explica = "La segunda **llama** a `console.log` y pasa su resultado, que no es una función."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué tipo tiene `triple`?"
+codigo = '''
+const triple = (n: number) => n * 3;
+'''
+tipo_de = "triple"
+opciones = ["`(n: number) => number`", "`number`", "`(n: number) => void`", "`(n: string) => number`"]
+correcta = 0
+explica = "Recibe un número y entrega el resultado de una multiplicación, que es otro número."
+
+[lecciones.reto]
+titulo = "Contar los que cumplen"
+enunciado = '''
+Escribe la función `contar`, que recibe:
+
+- `alturas`, una lista de números;
+- `cumple`, una función que recibe un número y entrega un `boolean`.
+
+Y entrega cuántas alturas cumplen.
+
+```salida
+Páramos: 3
+Nevados: 1
+```
+'''
+inicial = '''
+const cerros = [3200, 4950, 2100, 3650, 1800, 3900];
+
+// Escribe aquí la función contar
+
+console.log(`Páramos: ${contar(cerros, (m) => m >= 3000 && m < 4800)}`);
+console.log(`Nevados: ${contar(cerros, (m) => m >= 4800)}`);
+'''
+solucion = '''
+const cerros = [3200, 4950, 2100, 3650, 1800, 3900];
+
+function contar(alturas: number[], cumple: (m: number) => boolean): number {
+  let cuantas = 0;
+  for (const m of alturas) {
+    if (cumple(m)) cuantas++;
+  }
+  return cuantas;
+}
+
+console.log(`Páramos: ${contar(cerros, (m) => m >= 3000 && m < 4800)}`);
+console.log(`Nevados: ${contar(cerros, (m) => m >= 4800)}`);
+'''
+pistas = [
+  "El segundo dato se escribe `cumple: (m: number) => boolean`.",
+  "Dentro del `for`, llama a la función: `if (cumple(m)) cuantas++;`. También sirve `alturas.filter(cumple).length`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Páramos: 3\nNevados: 1"
+
+[[lecciones.reto.pruebas]]
+texto = "Con una lista vacía"
+despues = "console.log(contar([], () => true));"
+salida = "0"
+
+[[lecciones.reto.pruebas]]
+texto = "La función debe recibir un número"
+rechaza = "contar([1, 2], (m: string) => true);"
+
+[[lecciones.reto.pruebas]]
+texto = "La función debe entregar un `boolean`"
+rechaza = "contar([1, 2], (m) => m * 2);"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "ts-rest"
+titulo = "Todos los datos que lleguen"
+teoria = '''
+Con tres puntos, una función recibe cualquier cantidad de datos y los junta en una lista. Por eso su tipo es el de una lista:
+
+```typescript
+function sumar(...tramos: number[]): number {
+  return tramos.reduce((suma, km) => suma + km, 0);
+}
+
+console.log(sumar(3, 5));
+console.log(sumar(3, 5, 6, 2));
+console.log(sumar());
+```
+```salida
+8
+16
+0
+```
+
+### Junto a otros datos
+
+Lo que lleva tres puntos va al final, y recoge lo que sobra:
+
+```typescript
+function equipo(guia: string, ...personas: string[]): string {
+  return `${guia} guía a ${personas.length}: ${personas.join(", ")}`;
+}
+
+console.log(equipo("Rosa", "Iván", "Elsa", "Teo"));
+```
+```salida
+Rosa guía a 3: Iván, Elsa, Teo
+```
+
+### Cada uno se revisa
+
+```typescript error
+function sumar(...tramos: number[]): number {
+  return tramos.reduce((suma, km) => suma + km, 0);
+}
+
+sumar(3, 5, "6");
+sumar([3, 5]);
+```
+```error
+Error de tipos, línea 5: Argument of type 'string' is not assignable to parameter of type 'number'.
+Error de tipos, línea 6: Argument of type 'number[]' is not assignable to parameter of type 'number'.
+```
+
+En la última línea llegó **una lista**, y la función espera los números sueltos. Los tres puntos también sirven para repartirla:
+
+```typescript
+function sumar(...tramos: number[]): number {
+  return tramos.reduce((suma, km) => suma + km, 0);
+}
+
+const semana = [4, 7, 3];
+console.log(sumar(...semana));
+```
+```salida
+14
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Dentro de esta función, ¿qué tipo tiene `notas`?"
+codigo = '''
+function bitacora(dia: number, ...notas: string[]) {
+  console.log(dia, notas);
+}
+'''
+tipo_de = "notas"
+opciones = ["`string[]`", "`string`", "`...string[]`", "`string | undefined`"]
+correcta = 0
+explica = "Los tres puntos juntan los datos en una lista. Adentro se usa como cualquier otra."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con este código, ¿cuál línea acepta TypeScript?"
+codigo = '''
+function mayor(...alturas: number[]) {
+  return Math.max(...alturas);
+}
+const cerros = [2900, 3400];
+'''
+uso = "acepta"
+opciones = ['`mayor(...cerros, 5000);`', '`mayor(cerros);`', '`mayor("2900");`', '`mayor(2900, cerros);`']
+correcta = 0
+explica = "`...cerros` reparte la lista en números sueltos, y después puede ir otro."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+function mochila(peso: number, ...cosas: string[]) {
+  return cosas.length * peso;
+}
+console.log(mochila(2, "carpa", "mapa", "agua"));
+'''
+respuesta = "6"
+explica = "`peso` recibe el 2 y `cosas` recoge los otros tres. 3 × 2 es 6."
+
+[lecciones.reto]
+titulo = "Promedio de temperaturas"
+enunciado = '''
+Escribe la función `promedio`, que recibe el nombre de un `lugar` y después todas las temperaturas que quieras. Entrega un texto con el promedio, con un decimal:
+
+```salida
+Refugio: 4.5 °C
+Cumbre: -3.0 °C
+Laguna: sin datos
+```
+
+Si no llega ninguna temperatura, dice `sin datos`.
+'''
+inicial = '''
+// Escribe aquí la función promedio
+
+console.log(promedio("Refugio", 6, 4, 3.5));
+console.log(promedio("Cumbre", -2, -4));
+console.log(promedio("Laguna"));
+'''
+solucion = '''
+function promedio(lugar: string, ...grados: number[]): string {
+  if (grados.length === 0) return `${lugar}: sin datos`;
+  const suma = grados.reduce((total, g) => total + g, 0);
+  return `${lugar}: ${(suma / grados.length).toFixed(1)} °C`;
+}
+
+console.log(promedio("Refugio", 6, 4, 3.5));
+console.log(promedio("Cumbre", -2, -4));
+console.log(promedio("Laguna"));
+'''
+pistas = [
+  "La primera línea es `function promedio(lugar: string, ...grados: number[]): string {`.",
+  "Para mostrar un decimal: `(suma / grados.length).toFixed(1)`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Refugio: 4.5 °C\nCumbre: -3.0 °C\nLaguna: sin datos"
+
+[[lecciones.reto.pruebas]]
+texto = "Una sola temperatura"
+despues = 'console.log(promedio("Puente", 12));'
+salida = "Puente: 12.0 °C"
+
+[[lecciones.reto.pruebas]]
+texto = "Solo recibe números después del lugar"
+rechaza = 'promedio("Puente", 12, "13");'

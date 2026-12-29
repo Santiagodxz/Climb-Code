@@ -1,0 +1,819 @@
+id = "ts-cumbre"
+titulo = "La cumbre"
+resumen = "Un proyecto de cuatro partes: el diario de una expedición, desde los tipos hasta el informe."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "ts-cumbre-tipos"
+titulo = "Primero, los tipos"
+teoria = '''
+Vas a escribir el programa que lleva el diario de una expedición. Durante la subida, el grupo manda por radio mensajes cortos como estos:
+
+- `06:30 avance 350`: subieron 350 metros;
+- `08:10 descanso 20`: pararon 20 minutos;
+- `09:00 novedad Se rompió un bastón`: pasó algo.
+
+Al final, el programa entrega un informe.
+
+### Se empieza por los datos
+
+Antes de escribir funciones, conviene pensar **qué puede existir**. Con buenos tipos, buena parte del programa se escribe sola. Estas preguntas ayudan:
+
+- ¿Qué cosas hay? Aquí, mensajes, y son de tres clases.
+- ¿Qué tienen todas? La `hora`.
+- ¿Qué tiene cada una? `metros`, `minutos` o `texto`.
+- ¿Qué no debería poder escribirse? Un descanso con metros, o una clase que no existe.
+
+La respuesta a la última es lo que separa un tipo útil de uno que solo adorna.
+
+### Lo común, una sola vez
+
+Cuando varios casos comparten propiedades, se juntan con `&`:
+
+```typescript
+interface Base {
+  fecha: string;
+}
+
+type Pago =
+  | (Base & { modo: "efectivo"; vueltas: number })
+  | (Base & { modo: "tarjeta"; cuotas: number });
+
+const pago: Pago = { fecha: "2026-03-01", modo: "tarjeta", cuotas: 3 };
+console.log(pago.modo, pago.fecha);
+```
+```salida
+tarjeta 2026-03-01
+```
+
+### Un tipo dentro de la unión
+
+Con `Extract` se saca uno de los casos por su etiqueta, y con `Pago["modo"]`, la lista de etiquetas:
+
+```typescript
+type Pago =
+  | { modo: "efectivo"; vueltas: number }
+  | { modo: "tarjeta"; cuotas: number };
+
+type Tarjeta = Extract<Pago, { modo: "tarjeta" }>;
+type Modo = Pago["modo"]; // "efectivo" | "tarjeta"
+
+const t: Tarjeta = { modo: "tarjeta", cuotas: 6 };
+const m: Modo = "efectivo";
+console.log(t.cuotas, m);
+```
+```salida
+6 efectivo
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál tipo impide escribir un descanso con metros?"
+opciones = ["`{ clase: \"avance\"; metros: number } | { clase: \"descanso\"; minutos: number }`", "`{ clase: string; metros?: number; minutos?: number }`", "`{ clase: \"avance\" | \"descanso\"; metros?: number; minutos?: number }`", "`Record<string, string | number>`"]
+correcta = 0
+explica = "Las otras permiten cualquier mezcla. Con la unión, cada clase lleva solo lo suyo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué tipo es `Clase`?"
+codigo = '''
+type Aviso = { clase: "sol" } | { clase: "lluvia"; mm: number };
+type Clase = Aviso["clase"];
+'''
+tipo_de = "Clase"
+opciones = ["`\"sol\" | \"lluvia\"`", "`string`", "`\"clase\" | \"mm\"`", "`Aviso`"]
+correcta = 0
+explica = "Pregunta por el tipo de `clase` en toda la unión, y junta las respuestas."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con este código, ¿cuál línea **rechaza** TypeScript?"
+codigo = '''
+interface Base { hora: string }
+type Nota = Base & ({ tipo: "texto"; texto: string } | { tipo: "foto"; ancho: number });
+'''
+uso = "rechaza"
+opciones = ['`const n: Nota = { tipo: "foto", ancho: 800 };`', '`const n: Nota = { hora: "06:00", tipo: "foto", ancho: 800 };`', '`const n: Nota = { hora: "06:00", tipo: "texto", texto: "Frío" };`', '`const t: Nota["tipo"] = "foto";`']
+correcta = 0
+explica = "Le falta la `hora`, que todas las notas llevan."
+
+[lecciones.reto]
+titulo = "Los mensajes de la expedición"
+enunciado = '''
+Crea el tipo `Mensaje`. Todos tienen `hora` (texto), y la etiqueta `clase` dice cuál es:
+
+- `"avance"`, con `metros` (número);
+- `"descanso"`, con `minutos` (número);
+- `"novedad"`, con `texto` (texto).
+
+Después escribe `contar`, que recibe un `Mensaje` y lo entrega en palabras.
+
+```salida
+06:30 subieron 350 m
+08:10 descansaron 20 min
+09:00 Se rompió un bastón
+```
+'''
+inicial = '''
+// Escribe aquí el tipo Mensaje y la función contar
+
+const diario: Mensaje[] = [
+  { hora: "06:30", clase: "avance", metros: 350 },
+  { hora: "08:10", clase: "descanso", minutos: 20 },
+  { hora: "09:00", clase: "novedad", texto: "Se rompió un bastón" },
+];
+
+for (const mensaje of diario) console.log(contar(mensaje));
+'''
+solucion = '''
+interface Base {
+  hora: string;
+}
+
+type Mensaje =
+  | (Base & { clase: "avance"; metros: number })
+  | (Base & { clase: "descanso"; minutos: number })
+  | (Base & { clase: "novedad"; texto: string });
+
+function contar(mensaje: Mensaje): string {
+  switch (mensaje.clase) {
+    case "avance": return `${mensaje.hora} subieron ${mensaje.metros} m`;
+    case "descanso": return `${mensaje.hora} descansaron ${mensaje.minutos} min`;
+    case "novedad": return `${mensaje.hora} ${mensaje.texto}`;
+  }
+}
+
+const diario: Mensaje[] = [
+  { hora: "06:30", clase: "avance", metros: 350 },
+  { hora: "08:10", clase: "descanso", minutos: 20 },
+  { hora: "09:00", clase: "novedad", texto: "Se rompió un bastón" },
+];
+
+for (const mensaje of diario) console.log(contar(mensaje));
+'''
+pistas = [
+  "Es una unión de tres objetos. El primero: `{ hora: string; clase: \"avance\"; metros: number }`.",
+  "En `contar`, un `switch (mensaje.clase)` con tres `case`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "06:30 subieron 350 m\n08:10 descansaron 20 min\n09:00 Se rompió un bastón"
+
+[[lecciones.reto.pruebas]]
+texto = "Un descanso no lleva metros"
+rechaza = 'const m: Mensaje = { hora: "10:00", clase: "descanso", metros: 20 };'
+
+[[lecciones.reto.pruebas]]
+texto = "Todos llevan hora"
+rechaza = 'const m: Mensaje = { clase: "avance", metros: 20 };'
+
+[[lecciones.reto.pruebas]]
+texto = "No hay otras clases"
+rechaza = 'const m: Mensaje = { hora: "10:00", clase: "siesta", minutos: 20 };'
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "ts-cumbre-leer"
+titulo = "Después, la puerta"
+teoria = '''
+Los mensajes llegan como texto, escritos con frío y con guantes. Algunos vendrán mal: `06:3O avance 350`, `avance`, `07:00 avance mucho`.
+
+Todo lo que entra pasa por **una** función que convierte un texto en un `Mensaje`, o explica por qué no pudo. El resto del programa solo conoce mensajes buenos.
+
+```typescript
+type Resultado<T> =
+  | { ok: true; valor: T }
+  | { ok: false; motivo: string };
+
+function leerHora(texto: string): Resultado<string> {
+  if (!/^\d\d:\d\d$/.test(texto)) return { ok: false, motivo: `«${texto}» no es una hora` };
+  return { ok: true, valor: texto };
+}
+
+for (const texto of ["06:30", "6 y media"]) {
+  const hora = leerHora(texto);
+  console.log(hora.ok ? hora.valor : hora.motivo);
+}
+```
+```salida
+06:30
+«6 y media» no es una hora
+```
+
+`/^\d\d:\d\d$/` es una **expresión regular**, un molde para textos: dos cifras, dos puntos y dos cifras más, sin nada antes ni después. `test` dice si el texto cumple.
+
+### Separar el texto
+
+`split` corta por los espacios. Con los tres puntos se recoge lo que sobra:
+
+```typescript
+const [hora, clase, ...resto] = "09:00 novedad Se rompió un bastón".split(" ");
+console.log(hora, "|", clase, "|", resto.join(" "));
+```
+```salida
+09:00 | novedad | Se rompió un bastón
+```
+
+Cuidado: si el texto es corto, `clase` vale `undefined` aunque TypeScript diga que es `string`. Con las listas confía en que hay algo en cada posición. Por eso el `switch` necesita un `default`.
+
+### Un motivo que ayude
+
+`Error` no le sirve a nadie. `«mucho» no es una cantidad` le dice a quien está en la montaña qué debe repetir.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+const [hora, clase, ...resto] = "07:15 descanso 20".split(" ");
+console.log(resto.length + clase.length);
+'''
+respuesta = "9"
+explica = "En `resto` queda solo `\"20\"`: 1. Y `descanso` tiene 8 letras."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué conviene una sola función de entrada?"
+opciones = ["Lo que pasa por ella ya es de confianza, y nadie más tiene que revisar", "Porque TypeScript solo permite una", "Porque así el programa ocupa menos", "Para poder usar `any` en el resto"]
+correcta = 0
+explica = "Se revisa en la puerta. Adentro, los tipos bastan."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál texto cumple con `/^\\d\\d:\\d\\d$/`?"
+opciones = ["`\"18:45\"`", "`\"6:30\"`", "`\"18:45 p. m.\"`", "`\"18.45\"`"]
+correcta = 0
+explica = "Pide exactamente dos cifras, dos puntos y dos cifras. A `6:30` le falta una."
+
+[lecciones.reto]
+titulo = "Entender la radio"
+enunciado = '''
+Escribe `leerMensaje`, que recibe un texto y entrega un `Resultado<Mensaje>`. Los motivos son:
+
+- `«…» no es una hora`, si no tiene la forma `06:30`;
+- `«…» no es una cantidad`, si en un avance o un descanso no llega un número mayor que 0;
+- `No entiendo «…»`, si la clase no existe.
+
+```salida
+{ok: true, valor: {hora: '06:30', clase: 'avance', metros: 350}}
+{ok: true, valor: {hora: '09:00', clase: 'novedad', texto: 'Se rompió un bastón'}}
+{ok: false, motivo: '«6am» no es una hora'}
+{ok: false, motivo: '«mucho» no es una cantidad'}
+{ok: false, motivo: 'No entiendo «siesta»'}
+```
+'''
+inicial = '''
+type Mensaje =
+  | { hora: string; clase: "avance"; metros: number }
+  | { hora: string; clase: "descanso"; minutos: number }
+  | { hora: string; clase: "novedad"; texto: string };
+
+type Resultado<T> =
+  | { ok: true; valor: T }
+  | { ok: false; motivo: string };
+
+// Escribe aquí la función leerMensaje
+
+console.log(leerMensaje("06:30 avance 350"));
+console.log(leerMensaje("09:00 novedad Se rompió un bastón"));
+console.log(leerMensaje("6am avance 350"));
+console.log(leerMensaje("07:00 avance mucho"));
+console.log(leerMensaje("08:00 siesta 20"));
+'''
+solucion = '''
+type Mensaje =
+  | { hora: string; clase: "avance"; metros: number }
+  | { hora: string; clase: "descanso"; minutos: number }
+  | { hora: string; clase: "novedad"; texto: string };
+
+type Resultado<T> =
+  | { ok: true; valor: T }
+  | { ok: false; motivo: string };
+
+function leerMensaje(linea: string): Resultado<Mensaje> {
+  const [hora, clase, ...resto] = linea.split(" ");
+  const texto = resto.join(" ");
+  if (!/^\d\d:\d\d$/.test(hora)) return { ok: false, motivo: `«${hora}» no es una hora` };
+  if (clase === "novedad") return { ok: true, valor: { hora, clase, texto } };
+  if (clase !== "avance" && clase !== "descanso") return { ok: false, motivo: `No entiendo «${clase}»` };
+
+  const cantidad = Number(texto);
+  if (!(cantidad > 0)) return { ok: false, motivo: `«${texto}» no es una cantidad` };
+  return clase === "avance"
+    ? { ok: true, valor: { hora, clase, metros: cantidad } }
+    : { ok: true, valor: { hora, clase, minutos: cantidad } };
+}
+
+console.log(leerMensaje("06:30 avance 350"));
+console.log(leerMensaje("09:00 novedad Se rompió un bastón"));
+console.log(leerMensaje("6am avance 350"));
+console.log(leerMensaje("07:00 avance mucho"));
+console.log(leerMensaje("08:00 siesta 20"));
+'''
+pistas = [
+  "Separa con `const [hora, clase, ...resto] = linea.split(\" \");` y sal temprano: primero la hora, después la clase, al final la cantidad.",
+  "`Number(\"mucho\")` es `NaN`, y `NaN > 0` es falso. Con `if (!(cantidad > 0))` descartas las dos cosas.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "{ok: true, valor: {hora: '06:30', clase: 'avance', metros: 350}}\n{ok: true, valor: {hora: '09:00', clase: 'novedad', texto: 'Se rompió un bastón'}}\n{ok: false, motivo: '«6am» no es una hora'}\n{ok: false, motivo: '«mucho» no es una cantidad'}\n{ok: false, motivo: 'No entiendo «siesta»'}"
+
+[[lecciones.reto.pruebas]]
+texto = "Un descanso, y uno de 0 minutos"
+despues = '''
+console.log(leerMensaje("08:10 descanso 20"));
+console.log(leerMensaje("08:10 descanso 0"));
+'''
+salida = "{ok: true, valor: {hora: '08:10', clase: 'descanso', minutos: 20}}\n{ok: false, motivo: '«0» no es una cantidad'}"
+
+[[lecciones.reto.revisiones]]
+texto = "Sin `any` ni `as`"
+codigo = "!usa('any') && !usa('as')"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "ts-cumbre-cuentas"
+titulo = "Luego, las cuentas"
+teoria = '''
+Con los mensajes ya revisados, las cuentas son funciones que reciben datos y entregan datos. No muestran nada ni cambian lo que reciben, y por eso son fáciles de probar.
+
+### Quedarse con una clase
+
+Para sumar los metros hay que quedarse con los avances. Con `filter`, TypeScript deduce el resto:
+
+```typescript
+type Mensaje =
+  | { clase: "avance"; metros: number }
+  | { clase: "descanso"; minutos: number };
+
+const diario: Mensaje[] = [
+  { clase: "avance", metros: 350 },
+  { clase: "descanso", minutos: 20 },
+  { clase: "avance", metros: 200 },
+];
+
+const avances = diario.filter((m) => m.clase === "avance");
+console.log(avances.reduce((suma, m) => suma + m.metros, 0));
+```
+```salida
+550
+```
+
+`avances` ya no es `Mensaje[]`: es una lista de los que tienen `metros`. La comparación hace de pregunta, sin escribir `is`.
+
+### Una pieza que sirve siempre
+
+Sumar una propiedad de una lista se repite en casi todos los programas. Con genéricos se escribe una vez:
+
+```typescript
+function sumar<T>(lista: T[], cuanto: (dato: T) => number): number {
+  return lista.reduce((suma, dato) => suma + cuanto(dato), 0);
+}
+
+const cosas = [{ cosa: "carpa", peso: 2.5 }, { cosa: "olla", peso: 1 }];
+console.log(sumar(cosas, (c) => c.peso));
+console.log(sumar(["mapa", "agua"], (t) => t.length));
+```
+```salida
+3.5
+8
+```
+
+### Horas
+
+Para saber cuánto duró algo, conviene pasar las horas a minutos, que se restan sin problema: `07:45` son `7 * 60 + 45` minutos.
+
+```typescript
+function enMinutos(hora: string): number {
+  const [h, m] = hora.split(":").map(Number);
+  return h * 60 + m;
+}
+
+console.log(enMinutos("07:45") - enMinutos("06:30"));
+```
+```salida
+75
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué tipo tiene `fotos`?"
+codigo = '''
+type Nota = { tipo: "texto"; letras: string } | { tipo: "foto"; ancho: number };
+const notas: Nota[] = [{ tipo: "foto", ancho: 800 }];
+const fotos = notas.filter((n) => n.tipo === "foto");
+'''
+tipo_de = "fotos"
+opciones = ["`{ tipo: \"foto\"; ancho: number; }[]`", "`Nota[]`", "`Nota`", "`{ tipo: \"texto\"; letras: string; }[]`"]
+correcta = 0
+explica = "TypeScript entiende la comparación: lo que queda son fotos, y se puede leer `ancho`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+const [h, m] = "02:05".split(":").map(Number);
+console.log(h * 60 + m);
+'''
+respuesta = "125"
+explica = "`map(Number)` convierte cada parte: 2 y 5. Dos horas son 120 minutos, más 5."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué son fáciles de probar las funciones que solo reciben y entregan datos?"
+opciones = ["Con la misma entrada dan siempre el mismo resultado", "Porque no necesitan tipos", "Porque son más cortas", "Porque TypeScript las prueba solo"]
+correcta = 0
+explica = "No dependen de nada más, y no cambian nada afuera."
+
+[lecciones.reto]
+titulo = "El resumen del día"
+enunciado = '''
+Escribe `resumir`, que recibe los mensajes y entrega un `Resumen`:
+
+- `metros`: los que subieron en total;
+- `descanso`: los minutos de descanso;
+- `marcha`: los minutos entre el primer mensaje y el último, **sin contar** los descansos;
+- `novedades`: una lista con los textos.
+
+Sin mensajes, todo queda en 0 y la lista vacía.
+
+```salida
+{metros: 550, descanso: 20, marcha: 190, novedades: ['Se rompió un bastón']}
+```
+'''
+inicial = '''
+type Mensaje =
+  | { hora: string; clase: "avance"; metros: number }
+  | { hora: string; clase: "descanso"; minutos: number }
+  | { hora: string; clase: "novedad"; texto: string };
+
+interface Resumen {
+  metros: number;
+  descanso: number;
+  marcha: number;
+  novedades: string[];
+}
+
+function enMinutos(hora: string): number {
+  const [h, m] = hora.split(":").map(Number);
+  return h * 60 + m;
+}
+
+const diario: Mensaje[] = [
+  { hora: "06:30", clase: "avance", metros: 350 },
+  { hora: "08:10", clase: "descanso", minutos: 20 },
+  { hora: "09:00", clase: "novedad", texto: "Se rompió un bastón" },
+  { hora: "10:00", clase: "avance", metros: 200 },
+];
+
+// Escribe aquí la función resumir
+
+console.log(resumir(diario));
+'''
+solucion = '''
+type Mensaje =
+  | { hora: string; clase: "avance"; metros: number }
+  | { hora: string; clase: "descanso"; minutos: number }
+  | { hora: string; clase: "novedad"; texto: string };
+
+interface Resumen {
+  metros: number;
+  descanso: number;
+  marcha: number;
+  novedades: string[];
+}
+
+function enMinutos(hora: string): number {
+  const [h, m] = hora.split(":").map(Number);
+  return h * 60 + m;
+}
+
+const diario: Mensaje[] = [
+  { hora: "06:30", clase: "avance", metros: 350 },
+  { hora: "08:10", clase: "descanso", minutos: 20 },
+  { hora: "09:00", clase: "novedad", texto: "Se rompió un bastón" },
+  { hora: "10:00", clase: "avance", metros: 200 },
+];
+
+function resumir(mensajes: Mensaje[]): Resumen {
+  const resumen: Resumen = { metros: 0, descanso: 0, marcha: 0, novedades: [] };
+  if (mensajes.length === 0) return resumen;
+
+  for (const mensaje of mensajes) {
+    if (mensaje.clase === "avance") resumen.metros += mensaje.metros;
+    else if (mensaje.clase === "descanso") resumen.descanso += mensaje.minutos;
+    else resumen.novedades.push(mensaje.texto);
+  }
+  const primero = mensajes[0];
+  const ultimo = mensajes[mensajes.length - 1];
+  resumen.marcha = enMinutos(ultimo.hora) - enMinutos(primero.hora) - resumen.descanso;
+  return resumen;
+}
+
+console.log(resumir(diario));
+'''
+pistas = [
+  "Crea el resumen con todo en 0, recorre los mensajes y suma según su `clase`.",
+  "La marcha es `enMinutos(ultimo.hora) - enMinutos(primero.hora) - resumen.descanso`. Si no hay mensajes, sal antes.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "{metros: 550, descanso: 20, marcha: 190, novedades: ['Se rompió un bastón']}"
+
+[[lecciones.reto.pruebas]]
+texto = "Un día sin mensajes"
+despues = "console.log(resumir([]));"
+salida = "{metros: 0, descanso: 0, marcha: 0, novedades: []}"
+
+[[lecciones.reto.pruebas]]
+texto = "Otro día"
+despues = '''
+console.log(resumir([
+  { hora: "05:00", clase: "descanso", minutos: 15 },
+  { hora: "06:00", clase: "avance", metros: 90 },
+  { hora: "07:30", clase: "descanso", minutos: 30 },
+]));
+'''
+salida = "{metros: 90, descanso: 45, marcha: 105, novedades: []}"
+
+[[lecciones.reto.revisiones]]
+texto = "Sin `any` ni `as`"
+codigo = "!usa('any') && !usa('as')"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "ts-cumbre-final"
+titulo = "Última cumbre: el diario completo"
+teoria = '''
+Ya tienes las piezas: el tipo `Mensaje`, la puerta que lee la radio y las cuentas. Falta juntarlas.
+
+Una clase queda bien aquí, porque hay algo que se va llenando con el tiempo: el diario. Adentro guarda los mensajes buenos y los que no se entendieron. Afuera solo ofrece lo necesario.
+
+### Tu código, en tu computador
+
+Este es el último reto del curso, pero TypeScript sigue. Para usarlo fuera de aquí:
+
+- Instala **Node.js**, que ejecuta JavaScript sin navegador.
+- En una carpeta vacía, `npm init -y` crea el proyecto y `npm install --save-dev typescript` agrega TypeScript.
+- `npx tsc --init` crea `tsconfig.json`, el archivo con sus reglas. Deja `strict` en `true`: es lo que has usado en todo el curso.
+- `npx tsc` revisa tus archivos `.ts` y los convierte en `.js`.
+
+Las versiones recientes de Node también ejecutan un `.ts` directamente, con `node diario.ts`. Pero solo **borran** los tipos, sin revisarlos, y no entienden lo que hay que convertir, como el atajo `constructor(private x: number)`. Para revisar sigue haciendo falta `tsc`, o un editor como Visual Studio Code, que lo hace mientras escribes.
+
+### Bibliotecas
+
+Muchas bibliotecas de JavaScript traen sus tipos en archivos `.d.ts`, que solo describen. Si una no los trae, casi siempre están aparte, en un paquete que empieza por `@types/`.
+
+### Lo que te llevas
+
+- Los tipos describen **qué puede existir**. Mientras menos cosas absurdas permitan, mejor.
+- Deja que TypeScript deduzca, y anota las fronteras: lo que recibe y entrega cada función.
+- Lo de afuera se revisa en la puerta.
+- Un error antes de ejecutar es una buena noticia.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué hace `npx tsc`?"
+opciones = ["Revisa los archivos `.ts` y los convierte en `.js`", "Instala Node.js", "Ejecuta el programa sin revisar", "Descarga los tipos de internet"]
+correcta = 0
+explica = "`tsc` es el compilador de TypeScript, el mismo que revisa tus retos."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Dónde conviene anotar tipos siempre?"
+opciones = ["En lo que recibe y entrega cada función", "En cada variable, aunque nazca con su valor", "En ninguna parte: todo se deduce", "Solo en los programas grandes"]
+correcta = 0
+explica = "Son las fronteras. Adentro, casi todo se deduce."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué contiene un archivo `.d.ts`?"
+opciones = ["Solo la descripción de los tipos, sin código que se ejecute", "El programa ya convertido", "Los errores encontrados", "Una copia comprimida"]
+correcta = 0
+explica = "Le cuenta a TypeScript qué ofrece una biblioteca escrita en JavaScript."
+
+[lecciones.reto]
+titulo = "El diario de la expedición"
+enunciado = '''
+Escribe la clase `Diario`:
+
+- se crea con el nombre del `cerro`, que se puede leer pero no cambiar;
+- `recibir(linea)` lee un mensaje con `leerMensaje`. Si es bueno, lo guarda y entrega `true`. Si no, guarda la línea entre las perdidas y entrega `false`;
+- `metros` es una propiedad calculada con lo que han subido;
+- `informe()` entrega **una lista de textos**: el título, los metros, cada novedad con su hora y, solo si hay, cuántos mensajes se perdieron.
+
+`leerMensaje` ya está escrita. Los mensajes guardados son privados.
+
+```salida
+Alto del Viento
+Subieron 550 m
+09:00 Se rompió un bastón
+Mensajes perdidos: 1
+```
+'''
+inicial = '''
+type Mensaje =
+  | { hora: string; clase: "avance"; metros: number }
+  | { hora: string; clase: "novedad"; texto: string };
+
+type Resultado<T> = { ok: true; valor: T } | { ok: false; motivo: string };
+
+function leerMensaje(linea: string): Resultado<Mensaje> {
+  const [hora, clase, ...resto] = linea.split(" ");
+  const texto = resto.join(" ");
+  if (!/^\d\d:\d\d$/.test(hora)) return { ok: false, motivo: `«${hora}» no es una hora` };
+  if (clase === "novedad") return { ok: true, valor: { hora, clase, texto } };
+  if (clase === "avance" && Number(texto) > 0) return { ok: true, valor: { hora, clase, metros: Number(texto) } };
+  return { ok: false, motivo: `No entiendo «${linea}»` };
+}
+
+// Escribe aquí la clase Diario
+
+const diario = new Diario("Alto del Viento");
+const radio = ["06:30 avance 350", "09:00 novedad Se rompió un bastón", "9 y pico avance 80", "10:00 avance 200"];
+for (const linea of radio) diario.recibir(linea);
+
+for (const linea of diario.informe()) console.log(linea);
+'''
+solucion = '''
+type Mensaje =
+  | { hora: string; clase: "avance"; metros: number }
+  | { hora: string; clase: "novedad"; texto: string };
+
+type Resultado<T> = { ok: true; valor: T } | { ok: false; motivo: string };
+
+function leerMensaje(linea: string): Resultado<Mensaje> {
+  const [hora, clase, ...resto] = linea.split(" ");
+  const texto = resto.join(" ");
+  if (!/^\d\d:\d\d$/.test(hora)) return { ok: false, motivo: `«${hora}» no es una hora` };
+  if (clase === "novedad") return { ok: true, valor: { hora, clase, texto } };
+  if (clase === "avance" && Number(texto) > 0) return { ok: true, valor: { hora, clase, metros: Number(texto) } };
+  return { ok: false, motivo: `No entiendo «${linea}»` };
+}
+
+class Diario {
+  private mensajes: Mensaje[] = [];
+  private perdidos: string[] = [];
+
+  constructor(readonly cerro: string) {}
+
+  recibir(linea: string): boolean {
+    const leido = leerMensaje(linea);
+    if (leido.ok) this.mensajes.push(leido.valor);
+    else this.perdidos.push(linea);
+    return leido.ok;
+  }
+
+  get metros(): number {
+    return this.mensajes.reduce((suma, m) => suma + (m.clase === "avance" ? m.metros : 0), 0);
+  }
+
+  informe(): string[] {
+    const lineas = [this.cerro, `Subieron ${this.metros} m`];
+    for (const m of this.mensajes) {
+      if (m.clase === "novedad") lineas.push(`${m.hora} ${m.texto}`);
+    }
+    if (this.perdidos.length > 0) lineas.push(`Mensajes perdidos: ${this.perdidos.length}`);
+    return lineas;
+  }
+}
+
+const diario = new Diario("Alto del Viento");
+const radio = ["06:30 avance 350", "09:00 novedad Se rompió un bastón", "9 y pico avance 80", "10:00 avance 200"];
+for (const linea of radio) diario.recibir(linea);
+
+for (const linea of diario.informe()) console.log(linea);
+'''
+pistas = [
+  "Dos listas privadas, `private mensajes: Mensaje[] = [];` y `private perdidos: string[] = [];`, y `constructor(readonly cerro: string) {}`.",
+  "En `recibir`: `const leido = leerMensaje(linea);`. Si `leido.ok`, guarda `leido.valor`; si no, guarda la línea. Al final, `return leido.ok;`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Alto del Viento\nSubieron 550 m\n09:00 Se rompió un bastón\nMensajes perdidos: 1"
+
+[[lecciones.reto.pruebas]]
+texto = "Un diario sin problemas no habla de mensajes perdidos"
+despues = '''
+const otro = new Diario("Loma Verde");
+console.log(otro.recibir("07:00 avance 90"), otro.metros);
+console.log(otro.informe());
+'''
+salida = "true 90\n['Loma Verde', 'Subieron 90 m']"
+
+[[lecciones.reto.pruebas]]
+texto = "Avisa si no entendió"
+despues = 'console.log(diario.recibir("hola"));'
+salida = "false"
+
+[[lecciones.reto.pruebas]]
+texto = "El cerro no se puede cambiar"
+rechaza = 'diario.cerro = "Otro";'
+
+[[lecciones.reto.revisiones]]
+texto = "Los mensajes son privados, sin `any` ni `as`"
+codigo = "usa('private') && !usa('any') && !usa('as')"
+
+[lecciones.extra]
+titulo = "Un mensaje nuevo"
+enunciado = '''
+Ahora el grupo también manda la temperatura: `11:00 clima -4`. Agrega ese caso al programa, siguiendo los errores que TypeScript te vaya mostrando:
+
+- al tipo `Mensaje`, la clase `"clima"`, con `grados` (número);
+- a `leerMensaje`, que acepte cualquier número, también bajo cero;
+- a `contar`, el texto `11:00 hacía -4 °C`.
+
+```salida
+06:30 subieron 350 m
+11:00 hacía -4 °C
+12:00 hacía 0 °C
+«frío» no es un número
+```
+'''
+inicial = '''
+type Mensaje =
+  | { hora: string; clase: "avance"; metros: number }
+  | { hora: string; clase: "novedad"; texto: string };
+
+type Resultado<T> = { ok: true; valor: T } | { ok: false; motivo: string };
+
+function leerMensaje(linea: string): Resultado<Mensaje> {
+  const [hora, clase, ...resto] = linea.split(" ");
+  const texto = resto.join(" ");
+  const numero = Number(texto);
+  switch (clase) {
+    case "novedad": return { ok: true, valor: { hora, clase, texto } };
+    case "avance":
+      if (Number.isNaN(numero)) return { ok: false, motivo: `«${texto}» no es un número` };
+      return { ok: true, valor: { hora, clase, metros: numero } };
+    default: return { ok: false, motivo: `No entiendo «${clase}»` };
+  }
+}
+
+function contar(mensaje: Mensaje): string {
+  switch (mensaje.clase) {
+    case "avance": return `${mensaje.hora} subieron ${mensaje.metros} m`;
+    case "novedad": return `${mensaje.hora} ${mensaje.texto}`;
+  }
+}
+
+for (const linea of ["06:30 avance 350", "11:00 clima -4", "12:00 clima 0", "13:00 clima frío"]) {
+  const leido = leerMensaje(linea);
+  console.log(leido.ok ? contar(leido.valor) : leido.motivo);
+}
+'''
+solucion = '''
+type Mensaje =
+  | { hora: string; clase: "avance"; metros: number }
+  | { hora: string; clase: "clima"; grados: number }
+  | { hora: string; clase: "novedad"; texto: string };
+
+type Resultado<T> = { ok: true; valor: T } | { ok: false; motivo: string };
+
+function leerMensaje(linea: string): Resultado<Mensaje> {
+  const [hora, clase, ...resto] = linea.split(" ");
+  const texto = resto.join(" ");
+  const numero = Number(texto);
+  switch (clase) {
+    case "novedad": return { ok: true, valor: { hora, clase, texto } };
+    case "avance":
+      if (Number.isNaN(numero)) return { ok: false, motivo: `«${texto}» no es un número` };
+      return { ok: true, valor: { hora, clase, metros: numero } };
+    case "clima":
+      if (Number.isNaN(numero)) return { ok: false, motivo: `«${texto}» no es un número` };
+      return { ok: true, valor: { hora, clase, grados: numero } };
+    default: return { ok: false, motivo: `No entiendo «${clase}»` };
+  }
+}
+
+function contar(mensaje: Mensaje): string {
+  switch (mensaje.clase) {
+    case "avance": return `${mensaje.hora} subieron ${mensaje.metros} m`;
+    case "clima": return `${mensaje.hora} hacía ${mensaje.grados} °C`;
+    case "novedad": return `${mensaje.hora} ${mensaje.texto}`;
+  }
+}
+
+for (const linea of ["06:30 avance 350", "11:00 clima -4", "12:00 clima 0", "13:00 clima frío"]) {
+  const leido = leerMensaje(linea);
+  console.log(leido.ok ? contar(leido.valor) : leido.motivo);
+}
+'''
+pistas = [
+  "Empieza por el tipo. En cuanto agregues `\"clima\"`, TypeScript marcará `contar`: le falta un caso.",
+  "En `leerMensaje`, el caso nuevo es igual al de `avance`, pero entrega `grados: numero`.",
+]
+
+[[lecciones.extra.pruebas]]
+salida = "06:30 subieron 350 m\n11:00 hacía -4 °C\n12:00 hacía 0 °C\n«frío» no es un número"
+
+[[lecciones.extra.pruebas]]
+texto = "El clima lleva grados, no metros"
+rechaza = 'const m: Mensaje = { hora: "11:00", clase: "clima", metros: 3 };'
+
+[[lecciones.extra.revisiones]]
+texto = "Sin `any` ni `as`"
+codigo = "!usa('any') && !usa('as')"

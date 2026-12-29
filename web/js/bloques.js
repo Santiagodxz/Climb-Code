@@ -1,6 +1,6 @@
 // Lee el texto de una lección, sin dibujarlo: lo usan la página y los revisores.
 
-const EJECUTABLES = ['python', 'javascript', 'sql'];
+const EJECUTABLES = ['python', 'javascript', 'sql', 'typescript'];
 const DE_PAGINA = { html: 'html', css: 'css', javascript: 'js' };
 
 const sinUltimoSalto = (texto) => texto.replace(/\n$/, '');

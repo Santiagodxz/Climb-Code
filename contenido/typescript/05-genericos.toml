@@ -1,0 +1,1115 @@
+id = "ts-genericos"
+titulo = "Piezas para cualquier tipo"
+resumen = "Funciones y formas que sirven para todo sin perder de vista qué dato llevan."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "ts-generica"
+titulo = "El tipo también se puede recibir"
+teoria = '''
+Quieres una función que entregue el último dato de una lista. ¿Qué tipo le pones? Con `any[]` sirve para todas, pero se pierde qué hay adentro:
+
+```typescript
+function ultimo(lista: any[]): any {
+  return lista[lista.length - 1];
+}
+
+const cerro = ultimo(["Loma Verde", "La Cuchilla"]);
+console.log(cerro);
+```
+```salida
+La Cuchilla
+```
+
+`cerro` es `any`. Se podría escribir `cerro.camas` y nadie avisaría.
+
+La solución es que la función reciba **también el tipo**:
+
+```typescript
+function ultimo<T>(lista: T[]): T {
+  return lista[lista.length - 1];
+}
+
+const cerro = ultimo(["Loma Verde", "La Cuchilla"]);
+const altura = ultimo([2700, 3105]);
+
+console.log(cerro.toUpperCase());
+console.log(altura + 100);
+```
+```salida
+LA CUCHILLA
+3205
+```
+
+`<T>` se lee «para un tipo cualquiera, que voy a llamar `T`». La línea completa dice: recibe una lista de `T` y entrega un `T`.
+
+- Con una lista de textos, `T` es `string`, y `cerro` también.
+- Con una de números, `T` es `number`, y `altura` también.
+
+Eso es una función **genérica**.
+
+### Nadie lo escribe al llamar
+
+TypeScript deduce `T` de lo que le pasas. Si hiciera falta decirlo, va entre `< >`:
+
+```typescript
+function ultimo<T>(lista: T[]): T {
+  return lista[lista.length - 1];
+}
+
+console.log(ultimo<number>([1, 2, 3]));
+```
+```salida
+3
+```
+
+### Un nombre como cualquier otro
+
+`T` es una costumbre, por la palabra *tipo*. Podría llamarse `Dato`. Lo importante es que sea **el mismo** en los dos lugares: eso es lo que conecta la entrada con la salida.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué tipo tiene `sale`?"
+codigo = '''
+function envolver<T>(dato: T): T[] {
+  return [dato];
+}
+let km = 12;
+const sale = envolver(km);
+'''
+tipo_de = "sale"
+opciones = ["`number[]`", "`T[]`", "`any[]`", "`number`"]
+correcta = 0
+explica = "`km` es un `number`, así que `T` es `number`. La función entrega `T[]`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué gana `ultimo<T>(lista: T[]): T` frente a usar `any`?"
+opciones = ["El resultado conserva el tipo de los datos", "La función corre más rápido", "Acepta listas vacías", "Permite mezclar textos y números"]
+correcta = 0
+explica = "Con `any`, el resultado pierde el tipo y nadie lo revisa."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿En qué línea está el error?"
+codigo = '''
+function primero<T>(lista: T[]): T {
+  return lista[0];
+}
+const a = primero(["mapa", "agua"]);
+const b = primero([5, 8]);
+console.log(a.length + b);
+console.log(b.length);
+'''
+mide = "linea"
+respuesta = "7"
+explica = "`b` es un número, y los números no tienen `length`. `a` es un texto, y sí tiene."
+
+[lecciones.reto]
+titulo = "La mitad de la fila"
+enunciado = '''
+Escribe `delMedio`, una función genérica que recibe una lista de cualquier tipo y entrega el dato que está en la mitad. Si la lista tiene una cantidad par, entrega el primero de la segunda mitad.
+
+```salida
+TEO
+2901
+```
+'''
+inicial = '''
+// Escribe aquí la función delMedio
+
+const fila = ["Elsa", "Teo", "Rosa"];
+const alturas = [2700, 3105, 2900, 3420];
+
+console.log(delMedio(fila).toUpperCase());
+console.log(delMedio(alturas) + 1);
+'''
+solucion = '''
+function delMedio<T>(lista: T[]): T {
+  return lista[Math.floor(lista.length / 2)];
+}
+
+const fila = ["Elsa", "Teo", "Rosa"];
+const alturas = [2700, 3105, 2900, 3420];
+
+console.log(delMedio(fila).toUpperCase());
+console.log(delMedio(alturas) + 1);
+'''
+pistas = [
+  "La posición del medio es `Math.floor(lista.length / 2)`.",
+  "La primera línea es `function delMedio<T>(lista: T[]): T {`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "TEO\n2901"
+
+[[lecciones.reto.pruebas]]
+texto = "Con una lista de `boolean`"
+despues = '''
+const b: boolean = delMedio([false, true, false]);
+console.log(b);
+'''
+salida = "true"
+
+[[lecciones.reto.pruebas]]
+texto = "El resultado conserva su tipo"
+rechaza = "const n: number = delMedio(fila);"
+
+[[lecciones.reto.revisiones]]
+texto = "Es genérica y no usa `any`"
+codigo = "usa('<T>') && !usa('any')"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "ts-dos-genericos"
+titulo = "Dos tipos a la vez"
+teoria = '''
+Una función puede recibir más de un tipo. Esta empareja dos datos:
+
+```typescript
+function pareja<A, B>(uno: A, otro: B): [A, B] {
+  return [uno, otro];
+}
+
+const guia = pareja("Rosa", 12);
+console.log(guia[0].toUpperCase(), guia[1] + 1);
+```
+```salida
+ROSA 13
+```
+
+Aquí `A` es `string` y `B` es `number`. El resultado es la tupla `[string, number]`.
+
+### El tipo de map
+
+Con esto ya puedes leer el tipo de `map`. Esta es una versión propia:
+
+```typescript
+function transformar<A, B>(lista: A[], cambio: (dato: A) => B): B[] {
+  const nueva: B[] = [];
+  for (const dato of lista) nueva.push(cambio(dato));
+  return nueva;
+}
+
+const largos = transformar(["mapa", "linterna"], (cosa) => cosa.length);
+console.log(largos);
+```
+```salida
+[4, 8]
+```
+
+- Entra una lista de `A`.
+- La función recibe un `A` y entrega un `B`.
+- Sale una lista de `B`.
+
+De la primera lista, TypeScript deduce que `A` es `string`. De lo que entrega la flecha, que `B` es `number`. Por eso `largos` es `number[]`.
+
+### Uno solo, dos lugares
+
+Si dos datos deben ser del **mismo** tipo, usa la misma letra:
+
+```typescript error
+function escoger<T>(a: T, b: T, primero: boolean): T {
+  return primero ? a : b;
+}
+
+let km = 5;
+let ruta = "Los Pinos";
+escoger(km, 8, true);
+escoger(km, ruta, true);
+```
+```error
+Error de tipos, línea 8: Argument of type 'string' is not assignable to parameter of type 'number'.
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué tipo tiene `r`?"
+codigo = '''
+function voltear<A, B>(par: [A, B]): [B, A] {
+  return [par[1], par[0]];
+}
+const cerro: [string, number] = ["Loma Verde", 2700];
+const r = voltear(cerro);
+'''
+tipo_de = "r"
+opciones = ["`[number, string]`", "`[string, number]`", "`[A, B]`", "`(string | number)[]`"]
+correcta = 0
+explica = "`A` es `string` y `B` es `number`. La función entrega `[B, A]`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál es el tipo de una función como `filter`, que recibe una lista y una condición?"
+opciones = ["`<T>(lista: T[], cumple: (dato: T) => boolean) => T[]`", "`<T>(lista: T[], cumple: boolean) => T`", "`<A, B>(lista: A[], cumple: (dato: B) => A) => B[]`", "`<T>(lista: T[], cumple: (dato: T) => T) => boolean`"]
+correcta = 0
+explica = "La condición responde sí o no por cada dato, y sale una lista con los mismos tipos que entraron."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con este código, ¿cuál línea acepta TypeScript?"
+codigo = '''
+function repartir<T>(a: T[], b: T[]): T[] {
+  return [...a, ...b];
+}
+const aves: string[] = ["mirla"];
+const pesos: number[] = [90];
+'''
+uso = "acepta"
+opciones = ['`repartir(aves, ["búho"]);`', '`repartir(aves, pesos);`', '`repartir(aves, "búho");`', '`repartir(pesos, ["90"]);`']
+correcta = 0
+explica = "La misma letra pide el mismo tipo en las dos listas."
+
+[lecciones.reto]
+titulo = "Dos listas en una"
+enunciado = '''
+Escribe `juntar`, que recibe dos listas, cada una de su propio tipo, y entrega una lista de parejas. Si una es más corta, se detiene ahí.
+
+```salida
+Rosa guía 12 personas
+Iván guía 8 personas
+```
+'''
+inicial = '''
+// Escribe aquí la función juntar
+
+const guias = ["Rosa", "Iván", "Teo"];
+const grupos = [12, 8];
+
+for (const [guia, personas] of juntar(guias, grupos)) {
+  console.log(`${guia} guía ${personas} personas`);
+}
+'''
+solucion = '''
+function juntar<A, B>(unos: A[], otros: B[]): [A, B][] {
+  const parejas: [A, B][] = [];
+  for (let i = 0; i < Math.min(unos.length, otros.length); i++) {
+    parejas.push([unos[i], otros[i]]);
+  }
+  return parejas;
+}
+
+const guias = ["Rosa", "Iván", "Teo"];
+const grupos = [12, 8];
+
+for (const [guia, personas] of juntar(guias, grupos)) {
+  console.log(`${guia} guía ${personas} personas`);
+}
+'''
+pistas = [
+  "Una lista de parejas se escribe `[A, B][]`.",
+  "Recorre hasta `Math.min(unos.length, otros.length)` y agrega `[unos[i], otros[i]]`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Rosa guía 12 personas\nIván guía 8 personas"
+
+[[lecciones.reto.pruebas]]
+texto = "Al revés, y con otros tipos"
+despues = '''
+const r: [boolean, string][] = juntar([true, false], ["sí", "no", "tal vez"]);
+console.log(r.length, r[1][1]);
+'''
+salida = "2 no"
+
+[[lecciones.reto.pruebas]]
+texto = "Cada lugar conserva su tipo"
+rechaza = "const r: [number, number][] = juntar(guias, grupos);"
+
+[[lecciones.reto.revisiones]]
+texto = "Sin `any`"
+codigo = "!usa('any')"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "ts-restriccion"
+titulo = "Cualquiera, pero que tenga esto"
+teoria = '''
+Dentro de una función genérica, `T` puede ser cualquier cosa. Por eso casi no se puede hacer nada con él:
+
+```typescript error
+function masAlto<T>(a: T, b: T): T {
+  return a.altura > b.altura ? a : b;
+}
+```
+```error
+Error de tipos, línea 2: Property 'altura' does not exist on type 'T'.
+```
+
+¿Y si alguien pasa dos textos? No tienen `altura`.
+
+Con `extends` se pide un mínimo. Aquí quiere decir «cualquier tipo que tenga al menos esto»:
+
+```typescript
+interface ConAltura {
+  altura: number;
+}
+
+function masAlto<T extends ConAltura>(a: T, b: T): T {
+  return a.altura > b.altura ? a : b;
+}
+
+const uno = { nombre: "Loma Verde", altura: 2700 };
+const otro = { nombre: "La Cuchilla", altura: 3105 };
+
+console.log(masAlto(uno, otro).nombre);
+```
+```salida
+La Cuchilla
+```
+
+### ¿Por qué no recibir un ConAltura?
+
+`function masAlto(a: ConAltura, b: ConAltura): ConAltura` también aceptaría los dos objetos. Pero lo que **entrega** sería un `ConAltura`, y se perdería el `nombre`:
+
+```typescript error
+interface ConAltura {
+  altura: number;
+}
+
+function masAlto(a: ConAltura, b: ConAltura): ConAltura {
+  return a.altura > b.altura ? a : b;
+}
+
+const uno = { nombre: "Loma Verde", altura: 2700 };
+const otro = { nombre: "La Cuchilla", altura: 3105 };
+
+console.log(masAlto(uno, otro).nombre);
+```
+```error
+Error de tipos, línea 12: Property 'nombre' does not exist on type 'ConAltura'.
+```
+
+La genérica recuerda el tipo completo. La otra solo recuerda lo que pidió.
+
+Regla práctica: si no entregas el dato, basta con pedir la forma. Si lo entregas, usa `T extends`.
+
+### Con la forma ahí mismo
+
+No hace falta una `interface` aparte:
+
+```typescript
+function elMasLargo<T extends { length: number }>(a: T, b: T): T {
+  return a.length >= b.length ? a : b;
+}
+
+console.log(elMasLargo("Páramo", "Río"));
+console.log(elMasLargo([1, 2], [3, 4, 5]));
+```
+```salida
+Páramo
+[3, 4, 5]
+```
+
+Los textos y las listas tienen `length`, así que sirven los dos.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué quiere decir `<T extends { id: number }>`?"
+opciones = ["Cualquier tipo que tenga al menos un `id` numérico", "Solo objetos con `id` y nada más", "Que `T` es un número", "Que a `T` se le agrega un `id`"]
+correcta = 0
+explica = "Pone un mínimo. Puede tener más propiedades, y no se pierden."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con esta función, ¿cuál llamada **rechaza** TypeScript?"
+codigo = '''
+function contar<T extends { length: number }>(dato: T): number {
+  return dato.length;
+}
+'''
+uso = "rechaza"
+opciones = ['`contar(1234);`', '`contar("Páramo");`', '`contar([1, 2]);`', '`contar({ length: 7, color: "rojo" });`']
+correcta = 0
+explica = "Los números no tienen `length`. Un objeto con `length` sí cumple, aunque no sea una lista."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+function barato<T extends { precio: number }>(cosas: T[]): T {
+  return cosas.reduce((a, b) => (b.precio < a.precio ? b : a));
+}
+const camas = [
+  { cuarto: "norte", precio: 50000 },
+  { cuarto: "sur", precio: 38000 },
+];
+console.log(barato(camas).cuarto);
+'''
+respuesta = "sur"
+explica = "Entrega el objeto completo, así que se puede leer `cuarto`."
+
+[lecciones.reto]
+titulo = "Ordenar por peso"
+enunciado = '''
+Escribe `porPeso`, una función genérica que recibe una lista de **cualquier cosa que tenga `peso`** y entrega una lista nueva, del más liviano al más pesado. La original no cambia.
+
+```salida
+linterna: 0.3 kg
+olla: 0.9 kg
+carpa: 2.4 kg
+Primero en la lista: carpa
+```
+'''
+inicial = '''
+const equipo = [
+  { cosa: "carpa", peso: 2.4 },
+  { cosa: "linterna", peso: 0.3 },
+  { cosa: "olla", peso: 0.9 },
+];
+
+// Escribe aquí la función porPeso
+
+for (const e of porPeso(equipo)) console.log(`${e.cosa}: ${e.peso} kg`);
+console.log(`Primero en la lista: ${equipo[0].cosa}`);
+'''
+solucion = '''
+const equipo = [
+  { cosa: "carpa", peso: 2.4 },
+  { cosa: "linterna", peso: 0.3 },
+  { cosa: "olla", peso: 0.9 },
+];
+
+function porPeso<T extends { peso: number }>(lista: T[]): T[] {
+  return [...lista].sort((a, b) => a.peso - b.peso);
+}
+
+for (const e of porPeso(equipo)) console.log(`${e.cosa}: ${e.peso} kg`);
+console.log(`Primero en la lista: ${equipo[0].cosa}`);
+'''
+pistas = [
+  "Pide el mínimo: `<T extends { peso: number }>`.",
+  "Ordena una copia: `[...lista].sort((a, b) => a.peso - b.peso)`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "linterna: 0.3 kg\nolla: 0.9 kg\ncarpa: 2.4 kg\nPrimero en la lista: carpa"
+
+[[lecciones.reto.pruebas]]
+texto = "Con mulas en lugar de cosas"
+despues = 'console.log(porPeso([{ mula: "Nube", peso: 310 }, { mula: "Luna", peso: 280 }])[0].mula);'
+salida = "Luna"
+
+[[lecciones.reto.pruebas]]
+texto = "No acepta algo sin peso"
+rechaza = 'porPeso([{ cosa: "mapa" }]);'
+
+[[lecciones.reto.revisiones]]
+texto = "Es genérica y no usa `any`"
+codigo = "usa('<T>') && !usa('any')"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "ts-tipos-genericos"
+titulo = "Formas con un espacio en blanco"
+teoria = '''
+Las formas también pueden recibir un tipo. Esta describe una respuesta que puede traer cualquier dato:
+
+```typescript
+interface Respuesta<T> {
+  hora: string;
+  datos: T;
+}
+
+const clima: Respuesta<number> = { hora: "06:00", datos: -2 };
+const aves: Respuesta<string[]> = { hora: "07:30", datos: ["mirla", "búho"] };
+
+console.log(clima.datos - 1, aves.datos.length);
+```
+```salida
+-3 2
+```
+
+`Respuesta<T>` es como un formulario con un espacio en blanco. Al escribir `Respuesta<number>` lo llenas.
+
+Ya usaste dos sin saberlo: `Array<number>` y `Record<string, number>`.
+
+### El espacio hay que llenarlo
+
+```typescript error
+interface Respuesta<T> {
+  hora: string;
+  datos: T;
+}
+
+const clima: Respuesta = { hora: "06:00", datos: -2 };
+const aves: Respuesta<string[]> = { hora: "07:30", datos: "mirla" };
+```
+```error
+Error de tipos, línea 6: Generic type 'Respuesta<T>' requires 1 type argument(s).
+Error de tipos, línea 7: Type 'string' is not assignable to type 'string[]'.
+```
+
+### Salió bien o salió mal
+
+Con una unión y una etiqueta, un tipo genérico sirve para algo que harás a menudo: contar si algo funcionó.
+
+```typescript
+type Resultado<T> =
+  | { ok: true; valor: T }
+  | { ok: false; motivo: string };
+
+function leerAltura(texto: string): Resultado<number> {
+  const altura = Number(texto);
+  if (Number.isNaN(altura)) return { ok: false, motivo: `«${texto}» no es un número` };
+  return { ok: true, valor: altura };
+}
+
+for (const texto of ["3105", "alto"]) {
+  const r = leerAltura(texto);
+  if (r.ok) console.log(r.valor + 1);
+  else console.log(r.motivo);
+}
+```
+```salida
+3106
+«alto» no es un número
+```
+
+No se puede leer `r.valor` sin preguntar antes por `r.ok`. Así nadie olvida que podía fallar.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con esta forma, ¿cuál línea acepta TypeScript?"
+codigo = '''
+interface Caja<T> { etiqueta: string; adentro: T }
+'''
+uso = "acepta"
+opciones = ['`const c: Caja<number> = { etiqueta: "km", adentro: 9 };`', '`const c: Caja = { etiqueta: "km", adentro: 9 };`', '`const c: Caja<string> = { etiqueta: "km", adentro: 9 };`', '`const c: Caja<number> = { adentro: 9 };`']
+correcta = 0
+explica = "Hay que decir qué va en `T`, y el dato debe ser de ese tipo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué tipo tiene `x`?"
+codigo = '''
+interface Caja<T> { etiqueta: string; adentro: T }
+const cajas: Caja<string[]>[] = [{ etiqueta: "aves", adentro: ["mirla"] }];
+const x = cajas[0].adentro;
+'''
+tipo_de = "x"
+opciones = ["`string[]`", "`Caja<string[]>`", "`string`", "`string[][]`"]
+correcta = 0
+explica = "`cajas` es una lista de cajas. `cajas[0]` es una, y lo de adentro es una lista de textos."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿En qué línea está el error?"
+codigo = '''
+type Resultado<T> = { ok: true; valor: T } | { ok: false; motivo: string };
+declare const r: Resultado<number>;
+console.log(r.ok);
+if (r.ok) console.log(r.valor * 2);
+else console.log(r.motivo);
+console.log(r.valor);
+'''
+mide = "linea"
+respuesta = "6"
+explica = "Afuera del `if` no se sabe si salió bien, y si salió mal no hay `valor`. (`declare` dice que `r` existe, sin crearlo.)"
+
+[lecciones.reto]
+titulo = "Una página de resultados"
+enunciado = '''
+Crea la `interface` genérica `Pagina<T>`, con:
+
+- `numero`: qué página es;
+- `total`: cuántos datos hay en todas;
+- `datos`: la lista de esta página.
+
+Después escribe `paginar`, que recibe una lista de cualquier tipo, el número de página y cuántos caben, y entrega una `Pagina`.
+
+```salida
+Página 2 de rutas: Laguna, Mirador
+Hay 5 en total
+```
+'''
+inicial = '''
+// Escribe aquí la interface y la función
+
+const rutas = ["Pinos", "Cuchilla", "Laguna", "Mirador", "Cascada"];
+
+const segunda = paginar(rutas, 2, 2);
+console.log(`Página ${segunda.numero} de rutas: ${segunda.datos.join(", ")}`);
+console.log(`Hay ${segunda.total} en total`);
+'''
+solucion = '''
+interface Pagina<T> {
+  numero: number;
+  total: number;
+  datos: T[];
+}
+
+function paginar<T>(lista: T[], numero: number, caben: number): Pagina<T> {
+  const desde = (numero - 1) * caben;
+  return { numero, total: lista.length, datos: lista.slice(desde, desde + caben) };
+}
+
+const rutas = ["Pinos", "Cuchilla", "Laguna", "Mirador", "Cascada"];
+
+const segunda = paginar(rutas, 2, 2);
+console.log(`Página ${segunda.numero} de rutas: ${segunda.datos.join(", ")}`);
+console.log(`Hay ${segunda.total} en total`);
+'''
+pistas = [
+  "En la `interface`, la última línea es `datos: T[];`. La función entrega `Pagina<T>`.",
+  "La página 2, de a 2, empieza en la posición 2: `(numero - 1) * caben`. Usa `slice(desde, desde + caben)`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Página 2 de rutas: Laguna, Mirador\nHay 5 en total"
+
+[[lecciones.reto.pruebas]]
+texto = "La última página queda incompleta"
+despues = "console.log(paginar([10, 20, 30], 2, 2).datos);"
+salida = "[30]"
+
+[[lecciones.reto.pruebas]]
+texto = "`Pagina` sirve con cualquier dato"
+despues = 'const p: Pagina<number> = paginar([1, 2, 3], 1, 2);'
+
+[[lecciones.reto.pruebas]]
+texto = "Los datos conservan su tipo"
+rechaza = 'const p: Pagina<number> = paginar(rutas, 1, 2);'
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "ts-keyof"
+titulo = "Los nombres de las propiedades"
+teoria = '''
+`keyof` toma una forma y entrega la unión de los **nombres** de sus propiedades:
+
+```typescript
+interface Ruta {
+  nombre: string;
+  km: number;
+  cerrada: boolean;
+}
+
+type Campo = keyof Ruta; // "nombre" | "km" | "cerrada"
+
+const orden: Campo = "km";
+console.log(orden);
+```
+```salida
+km
+```
+
+Si mañana agregas una propiedad a `Ruta`, `Campo` la incluye solo.
+
+### El tipo de una propiedad
+
+Con corchetes se pregunta qué tipo tiene una:
+
+```typescript
+interface Ruta {
+  nombre: string;
+  km: number;
+  cerrada: boolean;
+}
+
+type Distancia = Ruta["km"]; // number
+const larga: Distancia = 24;
+console.log(larga);
+```
+```salida
+24
+```
+
+### Los dos juntos
+
+Una función que saca una columna de una lista de objetos:
+
+```typescript
+interface Ruta {
+  nombre: string;
+  km: number;
+  cerrada: boolean;
+}
+
+const rutas: Ruta[] = [
+  { nombre: "Los Pinos", km: 9, cerrada: false },
+  { nombre: "La Cuchilla", km: 14, cerrada: true },
+];
+
+function columna<T, K extends keyof T>(lista: T[], campo: K): T[K][] {
+  return lista.map((dato) => dato[campo]);
+}
+
+const nombres = columna(rutas, "nombre");
+const distancias = columna(rutas, "km");
+console.log(nombres, distancias);
+```
+```salida
+['Los Pinos', 'La Cuchilla'] [9, 14]
+```
+
+Léelo por partes:
+
+- `T` es el tipo de cada objeto.
+- `K extends keyof T`: `K` es uno de los nombres de `T`.
+- `T[K]` es el tipo de esa propiedad, y `T[K][]`, una lista de ellos.
+
+Por eso `nombres` es `string[]` y `distancias` es `number[]`. Y un nombre equivocado se nota de inmediato:
+
+```typescript error
+function columna<T, K extends keyof T>(lista: T[], campo: K): T[K][] {
+  return lista.map((dato) => dato[campo]);
+}
+
+const rutas = [{ nombre: "Los Pinos", km: 9 }];
+columna(rutas, "kms");
+```
+```error
+Error de tipos, línea 6: Argument of type '"kms"' is not assignable to parameter of type '"nombre" | "km"'.
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué es `Campo`?"
+codigo = '''
+interface Ave { especie: string; alas: number }
+type Campo = keyof Ave;
+'''
+opciones = ["`\"especie\" | \"alas\"`", "`string | number`", "`[\"especie\", \"alas\"]`", "`{ especie: string; alas: number }`"]
+correcta = 0
+explica = "`keyof` entrega los nombres, no los tipos de los valores."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué tipo es `X`?"
+codigo = '''
+interface Reserva { huesped: { nombre: string }; noches: number }
+type X = Reserva["huesped"];
+'''
+tipo_de = "X"
+opciones = ["`{ nombre: string; }`", "`string`", "`\"huesped\"`", "`number`"]
+correcta = 0
+explica = "Los corchetes preguntan por el tipo de esa propiedad: aquí, otro objeto."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con este código, ¿cuál línea acepta TypeScript?"
+codigo = '''
+function leer<T, K extends keyof T>(objeto: T, campo: K): T[K] {
+  return objeto[campo];
+}
+const cerro = { nombre: "Loma Verde", altura: 2700 };
+'''
+uso = "acepta"
+opciones = ['`const n: number = leer(cerro, "altura");`', '`const n: number = leer(cerro, "nombre");`', '`leer(cerro, "Altura");`', '`leer("altura", cerro);`']
+correcta = 0
+explica = "`\"altura\"` es un nombre de `cerro`, y su valor es un número."
+
+[lecciones.reto]
+titulo = "Ordenar por cualquier columna"
+enunciado = '''
+Escribe `ordenarPor`, que recibe una lista de objetos y el nombre de una propiedad, y entrega una lista nueva ordenada de menor a mayor por esa propiedad.
+
+TypeScript debe rechazar un nombre que no exista.
+
+Para comparar sirve `<` tanto con números como con textos.
+
+```salida
+Mirador, Pinos, Cuchilla
+Cuchilla, Mirador, Pinos
+```
+'''
+inicial = '''
+const rutas = [
+  { nombre: "Pinos", km: 9 },
+  { nombre: "Cuchilla", km: 14 },
+  { nombre: "Mirador", km: 4 },
+];
+
+// Escribe aquí la función ordenarPor
+
+console.log(ordenarPor(rutas, "km").map((r) => r.nombre).join(", "));
+console.log(ordenarPor(rutas, "nombre").map((r) => r.nombre).join(", "));
+'''
+solucion = '''
+const rutas = [
+  { nombre: "Pinos", km: 9 },
+  { nombre: "Cuchilla", km: 14 },
+  { nombre: "Mirador", km: 4 },
+];
+
+function ordenarPor<T>(lista: T[], campo: keyof T): T[] {
+  return [...lista].sort((a, b) => (a[campo] < b[campo] ? -1 : 1));
+}
+
+console.log(ordenarPor(rutas, "km").map((r) => r.nombre).join(", "));
+console.log(ordenarPor(rutas, "nombre").map((r) => r.nombre).join(", "));
+'''
+pistas = [
+  "El segundo dato es `campo: keyof T`.",
+  "Al comparar: `a[campo] < b[campo] ? -1 : 1`. Un número negativo deja a `a` primero.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Mirador, Pinos, Cuchilla\nCuchilla, Mirador, Pinos"
+
+[[lecciones.reto.pruebas]]
+texto = "La lista original no cambia"
+despues = '''
+ordenarPor(rutas, "km");
+console.log(rutas[0].nombre);
+'''
+salida = "Pinos"
+
+[[lecciones.reto.pruebas]]
+texto = "Rechaza un nombre que no existe"
+rechaza = 'ordenarPor(rutas, "metros");'
+
+[[lecciones.reto.pruebas]]
+texto = "Con otros objetos"
+despues = 'console.log(ordenarPor([{ x: 3 }, { x: 1 }], "x")[0].x);'
+salida = "1"
+
+[[lecciones.reto.revisiones]]
+texto = "Usa `keyof` y no usa `any`"
+codigo = "usa('keyof') && !usa('any')"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "ts-map-set"
+titulo = "Map y Set"
+teoria = '''
+JavaScript trae dos cajas que en TypeScript se usan mucho, y las dos son genéricas.
+
+### Set: sin repetidos
+
+Un `Set` guarda cada dato **una sola vez**:
+
+```typescript
+const vistas = new Set<string>();
+
+vistas.add("mirla");
+vistas.add("búho");
+vistas.add("mirla");
+
+console.log(vistas.size);
+console.log(vistas.has("búho"));
+console.log([...vistas]);
+```
+```salida
+2
+true
+['mirla', 'búho']
+```
+
+- `add` agrega, `delete` quita y `has` pregunta si está.
+- Se cuenta con `size`, no con `length`.
+- `[...vistas]` lo convierte en lista.
+
+`new Set(lista)` crea uno con los datos de una lista. Quitar repetidos es una línea: `[...new Set(lista)]`.
+
+### Map: buscar por clave
+
+Un `Map` guarda parejas. Se parece a un objeto usado como tabla, y lleva dos tipos: el de la clave y el del valor.
+
+```typescript
+const camas = new Map<string, number>();
+
+camas.set("El Cóndor", 12);
+camas.set("La Niebla", 8);
+
+console.log(camas.get("La Niebla"));
+console.log(camas.get("Los Pinos"));
+
+for (const [refugio, cuantas] of camas) {
+  console.log(`${refugio}: ${cuantas}`);
+}
+```
+```salida
+8
+undefined
+El Cóndor: 12
+La Niebla: 8
+```
+
+### get puede no encontrar
+
+```typescript error
+const camas = new Map<string, number>([["La Niebla", 8]]);
+const total: number = camas.get("La Niebla") + 1;
+```
+```error
+Error de tipos, línea 2: Object is possibly 'undefined'.
+```
+
+`get` entrega `number | undefined`. Es más honesto que `Record`, que daba por hecho que todo existe. Se arregla con `(camas.get("La Niebla") ?? 0) + 1`.
+
+### ¿Cuál uso?
+
+- `Map` si agregas y quitas claves mientras el programa corre, o si las claves no son textos: pueden ser números y hasta objetos.
+- `Record` si las claves ya se conocen, o si vas a guardar los datos como JSON. Un `Map` no se convierte solo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+const sectores = new Set(["norte", "sur", "norte", "este", "sur"]);
+sectores.delete("este");
+console.log(sectores.size);
+'''
+respuesta = "2"
+explica = "Sin repetidos quedan tres. Al quitar `\"este\"`, dos."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué tipo tiene `n`?"
+codigo = '''
+const turnos = new Map<number, string>([[1, "Teo"]]);
+const n = turnos.get(1);
+'''
+tipo_de = "n"
+opciones = ["`string | undefined`", "`string`", "`number | undefined`", "`[number, string]`"]
+correcta = 0
+explica = "Las claves son números y los valores, textos. Y la clave puede no estar."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál línea quita los repetidos de `aves`?"
+codigo = '''
+const aves = ["mirla", "búho", "mirla"];
+'''
+opciones = ["`const unicas = [...new Set(aves)];`", "`const unicas = aves.unique();`", "`const unicas = new Map(aves);`", "`const unicas = aves.size;`"]
+correcta = 0
+explica = "El `Set` guarda cada dato una vez, y los tres puntos lo vuelven lista."
+
+[lecciones.reto]
+titulo = "Quién ha ido a dónde"
+enunciado = '''
+Cada visita es una pareja `[persona, ruta]`. Escribe `porRuta`, que recibe la lista y entrega un `Map` donde cada ruta tiene un `Set` con las personas que la hicieron, sin repetir.
+
+```salida
+Pinos: Elsa, Teo
+Cuchilla: Rosa
+```
+'''
+inicial = '''
+const visitas: [string, string][] = [
+  ["Elsa", "Pinos"],
+  ["Rosa", "Cuchilla"],
+  ["Teo", "Pinos"],
+  ["Elsa", "Pinos"],
+];
+
+// Escribe aquí la función porRuta
+
+for (const [ruta, personas] of porRuta(visitas)) {
+  console.log(`${ruta}: ${[...personas].join(", ")}`);
+}
+'''
+solucion = '''
+const visitas: [string, string][] = [
+  ["Elsa", "Pinos"],
+  ["Rosa", "Cuchilla"],
+  ["Teo", "Pinos"],
+  ["Elsa", "Pinos"],
+];
+
+function porRuta(lista: [string, string][]): Map<string, Set<string>> {
+  const rutas = new Map<string, Set<string>>();
+  for (const [persona, ruta] of lista) {
+    const personas = rutas.get(ruta) ?? new Set<string>();
+    personas.add(persona);
+    rutas.set(ruta, personas);
+  }
+  return rutas;
+}
+
+for (const [ruta, personas] of porRuta(visitas)) {
+  console.log(`${ruta}: ${[...personas].join(", ")}`);
+}
+'''
+pistas = [
+  "La función entrega un `Map<string, Set<string>>`.",
+  "En cada vuelta: toma el `Set` de esa ruta, o crea uno con `rutas.get(ruta) ?? new Set<string>()`. Agrega la persona y guárdalo con `set`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Pinos: Elsa, Teo\nCuchilla: Rosa"
+
+[[lecciones.reto.pruebas]]
+texto = "Las personas no se repiten"
+despues = 'console.log(porRuta(visitas).get("Pinos")?.size, porRuta([]).size);'
+salida = "2 0"
+
+[[lecciones.reto.pruebas]]
+texto = "Entrega un `Map` de rutas"
+despues = "const m: Map<string, Set<string>> = porRuta(visitas);"
+
+[lecciones.extra]
+titulo = "Una memoria para cuentas lentas"
+enunciado = '''
+Escribe `recordar`, una función genérica que recibe una función de un dato y entrega **otra función** igual, pero que recuerda lo que ya calculó: si le piden el mismo dato, no vuelve a hacer la cuenta.
+
+Usa un `Map` para guardar los resultados.
+
+```salida
+calculando 4
+16
+16
+calculando 5
+25
+```
+'''
+inicial = '''
+// Escribe aquí la función recordar
+
+const cuadrado = recordar((n: number) => {
+  console.log(`calculando ${n}`);
+  return n * n;
+});
+
+console.log(cuadrado(4));
+console.log(cuadrado(4));
+console.log(cuadrado(5));
+'''
+solucion = '''
+function recordar<A, B>(calcular: (dato: A) => B): (dato: A) => B {
+  const sabidos = new Map<A, B>();
+  return (dato) => {
+    const sabido = sabidos.get(dato);
+    if (sabido !== undefined) return sabido;
+    const nuevo = calcular(dato);
+    sabidos.set(dato, nuevo);
+    return nuevo;
+  };
+}
+
+const cuadrado = recordar((n: number) => {
+  console.log(`calculando ${n}`);
+  return n * n;
+});
+
+console.log(cuadrado(4));
+console.log(cuadrado(4));
+console.log(cuadrado(5));
+'''
+pistas = [
+  "Hay dos tipos: `A`, lo que recibe la función, y `B`, lo que entrega. La primera línea es `function recordar<A, B>(calcular: (dato: A) => B): (dato: A) => B {`.",
+  "El `Map` se crea fuera de la función que entregas, para que dure entre llamadas. Adentro: si `get` encuentra algo, entrégalo; si no, calcula, guarda y entrega.",
+]
+
+[[lecciones.extra.pruebas]]
+salida = "calculando 4\n16\n16\ncalculando 5\n25"
+
+[[lecciones.extra.pruebas]]
+texto = "Con textos"
+despues = '''
+const largo = recordar((t: string) => t.length);
+const n: number = largo("mapa") + largo("mapa");
+console.log(n);
+'''
+salida = "8"
+
+[[lecciones.extra.pruebas]]
+texto = "Conserva los tipos de la función"
+rechaza = 'cuadrado("4");'

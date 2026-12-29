@@ -256,6 +256,18 @@ a.punto-enlace:hover .punto-texto { text-decoration: underline; text-underline-o
 .cm-keyword, .cm-builtin, .cm-tag:not(.cm-bracket) { font-weight: 600; }
 .cm-m-css.cm-atom { color: var(--cod-texto); }
 .cm-comment { color: var(--cod-nota); }
+.cm-type { color: var(--cod-numero); }
+
+/* Los números de línea de un código que solo se lee. */
+.numerado { display: grid; grid-template-columns: auto minmax(0, 1fr); overflow: hidden; border-radius: var(--radio); background: var(--suave); }
+.numerado .codigo { border-radius: 0; }
+.numerado .codigo:first-child { padding-right: 0; color: var(--cod-nota); text-align: right; }
+
+/* Lo que TypeScript dice mientras se escribe. */
+.subrayado { text-decoration: underline wavy var(--mal); text-decoration-thickness: 1.5px; text-decoration-skip-ink: none; text-underline-offset: 5px; }
+.tipos { padding: 10px 16px; border-top: 1px solid var(--linea); color: var(--tinta-suave); font-size: .95rem; }
+.tipos.mal p { color: var(--tinta); }
+.tipos .codigo { padding: 0; border-radius: 0; background: none; font-size: .95rem; white-space: pre-wrap; }
 
 /* -------------------------------------------------------------- páginas web */
 

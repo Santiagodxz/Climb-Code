@@ -1,5 +1,6 @@
 // Editor de código. Usa CodeMirror y, si no cargó, un cuadro de texto simple.
 import { h, MODOS } from './formato.js';
+import { acompanar } from './tipos.js';
 
 export function crearEditor({ valor, lenguaje, etiqueta, soloLectura = false, alCambiar, alEnviar, alSalir }) {
   const caja = h('div.editor');
@@ -37,6 +38,7 @@ export function crearEditor({ valor, lenguaje, etiqueta, soloLectura = false, al
   // CodeMirror mide el texto al mostrarse; aquí todavía no está en la página.
   requestAnimationFrame(() => cm.refresh());
   document.fonts?.ready.then(() => cm.refresh());
+  if (lenguaje === 'typescript') acompanar(cm, caja);
 
   return {
     caja,

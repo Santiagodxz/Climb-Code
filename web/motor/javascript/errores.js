@@ -13,10 +13,10 @@ export class BucleSinFin extends Error {
 // ------------------------------------------------------- mientras se ejecuta
 
 /** En las páginas, `mirar` explica lo suyo y `conocidos` agrega nombres como document. */
-export function describirError(e, { nodos, archivo, conocidos = [], mirar = () => null }) {
+export function describirError(e, { nodos, archivo, lineaReal = (n) => n, conocidos = [], mirar = () => null }) {
   const lanzados = nodos.filter((n) => n.type === 'ThrowStatement').map((n) => n.loc);
   // throw "texto" no guarda dónde pasó; si hay un solo throw, fue ese.
-  const linea = lineaDe(e, archivo) ?? (lanzados.length === 1 ? lanzados[0].start.line : null);
+  const linea = lineaReal(lineaDe(e, archivo)) ?? (lanzados.length === 1 ? lanzados[0].start.line : null);
   if (e instanceof SalidaExcesiva) return { tipo: 'SalidaExcesiva', linea, detalle: '', explicacion: 'Tu programa mostró muchísimo texto y lo detuve. ¿Hay un bucle que no termina?' };
   if (e instanceof SinDatos) return { tipo: 'Faltan datos', linea, detalle: '', explicacion: 'Tu programa pidió con `prompt` más datos de los que hay. Revisa cuántas veces lo llamas.' };
   if (e instanceof BucleSinFin) {
@@ -65,7 +65,7 @@ function deRango(detalle) {
 }
 
 // Lo que se escribe distinto en Python.
-const DE_PYTHON = {
+export const DE_PYTHON = {
   print: 'Para mostrar algo se usa `console.log(...)`.',
   input: 'Para pedir un dato se usa `prompt(...)`.',
   len: 'El tamaño se lee con `.length`, sin paréntesis: `lista.length`.',
@@ -183,13 +183,15 @@ export function describirSintaxis(e, codigo) {
   return { tipo: 'SyntaxError', linea: Math.min(linea ?? 1, codigo.trimEnd().split('\n').length), detalle, explicacion: explicarSintaxis(e, codigo) };
 }
 
-function explicarSintaxis(e, codigo) {
+/** `e` dice qué pasó y dónde: { message, pos, loc: { line } }. */
+export function explicarSintaxis(e, codigo) {
   const mensaje = String(e.message);
   const donde = e.pos ?? codigo.length;
   const renglon = codigo.split('\n')[(e.loc?.line ?? 1) - 1] ?? '';
   const repetido = mensaje.match(/Identifier '(.+?)' has already been declared/)?.[1];
   const raro = mensaje.match(/Unexpected character '(.+?)'/)?.[1];
 
+  if (/'import' and 'export'/.test(mensaje)) return 'Aquí cada programa es un solo archivo, así que `import` y `export` no hacen falta.';
   if (repetido && !/^\s*for\b/.test(renglon)) return `Ya hay algo llamado \`${repetido}\`. Para cambiar una variable no repitas \`let\`: escribe \`${repetido} = ...\`.`;
   if (/Unterminated string/.test(mensaje)) return 'Falta cerrar las comillas de este texto.';
   if (/Unterminated template/.test(mensaje)) return 'Falta cerrar la comilla invertida de este texto.';
@@ -237,6 +239,8 @@ function explicarSintaxis(e, codigo) {
   const abierto = abiertos.at(-1);
   if (/^[;{]/.test(resto) && abierto && abierto.signo !== '{') return `Falta cerrar ${NOMBRES[abierto.signo]} \`${abierto.signo}\` de la línea ${abierto.linea}.`;
   if (abierto && abierto.signo !== '{' && /^["'`\w$]/.test(resto)) return 'Entre dos datos falta algo: una coma, un `+` o cerrar un paréntesis.';
+  // Dentro de un objeto no puede haber un punto y coma: es que nadie lo cerró.
+  if (/^;/.test(resto) && abierto?.signo === '{' && /[=(,:[]\s*\{/.test(codigo.split('\n')[abierto.linea - 1])) return `Falta cerrar la llave \`{\` de la línea ${abierto.linea}.`;
   if (/^;/.test(resto)) return 'Falta algo antes de `;`. Revisa si la cuenta o la expresión quedó a medias.';
   if (/^:/.test(resto)) return 'Los dos puntos no van aquí. En JavaScript, un bloque se abre con `{` y se cierra con `}`.';
   const sorpresa = resto.match(/^[\p{L}\p{N}_$]+|^["']/u)?.[0];

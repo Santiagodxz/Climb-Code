@@ -1,0 +1,1107 @@
+id = "ts-uniones"
+titulo = "Esto o aquello"
+resumen = "Datos que pueden ser de varias clases, y cómo averiguar cuál llegó."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "ts-union"
+titulo = "Dos tipos posibles"
+teoria = '''
+El código de un refugio puede ser un número, como `12`, o un texto, como `"B-4"`. El signo `|` se lee «o»:
+
+```typescript
+let codigo: string | number = 12;
+codigo = "B-4";
+console.log(codigo);
+```
+```salida
+B-4
+```
+
+A eso se le llama **unión**. Ya la viste sin escribirla: un dato opcional es `string | undefined`.
+
+### Solo lo que sirve para todos
+
+TypeScript no sabe cuál de los dos llegó, así que solo deja hacer lo que funciona con **cualquiera**:
+
+```typescript error
+function mostrar(codigo: string | number) {
+  console.log(codigo.toString());
+  console.log(codigo.toUpperCase());
+}
+```
+```error
+Error de tipos, línea 3: Property 'toUpperCase' does not exist on type 'string | number'.
+```
+
+`toString` lo tienen los textos y los números. `toUpperCase`, solo los textos.
+
+### Preguntar cuál es
+
+Con `typeof` averiguas cuál llegó, y TypeScript **sigue tu razonamiento**:
+
+```typescript
+function mostrar(codigo: string | number): string {
+  if (typeof codigo === "string") {
+    return codigo.toUpperCase();
+  }
+  return `N.º ${codigo.toFixed(0)}`;
+}
+
+console.log(mostrar("b-4"));
+console.log(mostrar(12));
+```
+```salida
+B-4
+N.º 12
+```
+
+- Dentro del `if`, `codigo` es `string`.
+- Después, como los textos ya salieron con `return`, solo queda `number`.
+
+Esto se llama **estrechar** el tipo: de varios posibles, pasas a menos.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué tipo tiene `dato` en la línea 3?"
+codigo = '''
+function doble(dato: string | number) {
+  if (typeof dato === "string") return dato + dato;
+  return dato * 2;
+}
+'''
+tipo_de = "dato"
+en_linea = 3
+opciones = ["`number`", "`string`", "`string | number`", "`undefined`"]
+correcta = 0
+explica = "Si fuera un texto, habría salido en la línea 2. Solo queda el número."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con esta función, ¿cuál llamada **rechaza** TypeScript?"
+codigo = '''
+function buscar(id: string | number) {
+  console.log(id);
+}
+'''
+uso = "rechaza"
+opciones = ['`buscar(true);`', '`buscar(7);`', '`buscar("7");`', '`buscar(3 + 4);`']
+correcta = 0
+explica = "Acepta textos y números. Un `boolean` no es ninguno de los dos."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿En qué línea está el error?"
+codigo = '''
+function largo(dato: string | string[]) {
+  console.log(dato.length);
+  console.log(dato.includes("a"));
+  console.log(dato.join("-"));
+}
+'''
+mide = "linea"
+respuesta = "4"
+explica = "`length` e `includes` existen en los textos y en las listas. `join`, solo en las listas."
+
+[lecciones.reto]
+titulo = "Precio escrito o en número"
+enunciado = '''
+Algunos precios llegan como número y otros como texto, con el signo adelante: `"$45000"`.
+
+Escribe `valor`, que recibe un `string | number` y entrega siempre un número.
+
+```salida
+Total: 98000
+```
+'''
+inicial = '''
+// Escribe aquí la función valor
+
+const precios: (string | number)[] = ["$45000", 35000, "$18000"];
+let total = 0;
+for (const p of precios) total += valor(p);
+
+console.log(`Total: ${total}`);
+'''
+solucion = '''
+function valor(precio: string | number): number {
+  if (typeof precio === "number") return precio;
+  return Number(precio.replace("$", ""));
+}
+
+const precios: (string | number)[] = ["$45000", 35000, "$18000"];
+let total = 0;
+for (const p of precios) total += valor(p);
+
+console.log(`Total: ${total}`);
+'''
+pistas = [
+  "Pregunta con `typeof precio === \"number\"`. En ese caso, entrégalo tal cual.",
+  "Si es un texto: `Number(precio.replace(\"$\", \"\"))`. También sirve `precio.slice(1)`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Total: 98000"
+
+[[lecciones.reto.pruebas]]
+texto = "Con cada clase de dato"
+despues = 'console.log(valor("$500") + 1, valor(500) + 1);'
+salida = "501 501"
+
+[[lecciones.reto.pruebas]]
+texto = "No acepta otros datos"
+rechaza = "valor(true);"
+
+[[lecciones.reto.revisiones]]
+texto = "Pregunta con `typeof` y no usa `any`"
+codigo = "usa('typeof') && !usa('any')"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "ts-literales"
+titulo = "Solo estos valores"
+teoria = '''
+Un valor también puede ser un tipo. `"norte"` como tipo quiere decir «exactamente ese texto». Uno solo sirve de poco, pero varios unidos con `|` hacen una lista cerrada:
+
+```typescript
+type Nivel = "fácil" | "medio" | "difícil";
+
+function consejo(nivel: Nivel): string {
+  if (nivel === "difícil") return "Lleva guía";
+  return "Lleva agua";
+}
+
+console.log(consejo("medio"));
+console.log(consejo("difícil"));
+```
+```salida
+Lleva agua
+Lleva guía
+```
+
+### Las letras equivocadas ya no pasan
+
+```typescript error
+type Nivel = "fácil" | "medio" | "difícil";
+
+function consejo(nivel: Nivel): string {
+  if (nivel === "dificil") return "Lleva guía";
+  return "Lleva agua";
+}
+
+consejo("Medio");
+```
+```error
+Error de tipos, línea 4: This comparison appears to be unintentional because the types 'Nivel' and '"dificil"' have no overlap.
+Error de tipos, línea 8: Argument of type '"Medio"' is not assignable to parameter of type 'Nivel'.
+```
+
+En la línea 4 falta una tilde: TypeScript avisa que esa comparación **nunca** se va a cumplir. Con `string`, ese error habría pasado meses escondido.
+
+### También con números
+
+```typescript
+type Dado = 1 | 2 | 3 | 4 | 5 | 6;
+const tiro: Dado = 4;
+console.log(tiro);
+```
+```salida
+4
+```
+
+### Un texto cualquiera no sirve
+
+```typescript error
+type Nivel = "fácil" | "medio" | "difícil";
+
+let elegido = "medio";
+const nivel: Nivel = elegido;
+```
+```error
+Error de tipos, línea 4: Type 'string' is not assignable to type 'Nivel'.
+```
+
+`elegido` se creó con `let`, así que su tipo es `string`: mañana podría guardar cualquier cosa. Con `const`, o con `let elegido: Nivel`, funciona. ¿Recuerdas que `const` guarda el valor exacto? Para esto servía.
+
+### enum
+
+En programas más viejos verás `enum Nivel { Facil, Medio }`, que hace algo parecido. Hoy se prefiere la unión de textos: es más corta y se lee sola.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con este código, ¿cuál línea acepta TypeScript?"
+codigo = '''
+type Lado = "izquierda" | "derecha";
+const elegido = "derecha";
+let otro = "derecha";
+'''
+uso = "acepta"
+opciones = ['`const lado: Lado = elegido;`', '`const lado: Lado = otro;`', '`const lado: Lado = "Derecha";`', '`const lado: Lado = "recto";`']
+correcta = 0
+explica = "`elegido` es `const`: su tipo es el valor exacto. `otro` es `let`, y su tipo es `string`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué ventaja tiene `\"abierto\" | \"cerrado\"` sobre `string`?"
+opciones = ["Avisa si escribes un valor que no existe", "El programa corre más rápido", "Se pueden agregar valores mientras corre", "Convierte los textos a minúscula"]
+correcta = 0
+explica = "Con `string` cabe cualquier texto, incluso uno mal escrito."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿En qué línea está el error?"
+codigo = '''
+type Estado = "sol" | "nube" | "lluvia";
+let hoy: Estado = "sol";
+hoy = "lluvia";
+const manana: Estado = hoy;
+hoy = "nieve";
+'''
+mide = "linea"
+respuesta = "5"
+explica = "`\"nieve\"` no está entre los tres valores de `Estado`."
+
+[lecciones.reto]
+titulo = "Semáforo del sendero"
+enunciado = '''
+Crea el tipo `Color`, que solo puede ser `"verde"`, `"amarillo"` o `"rojo"`.
+
+Después escribe `color`, que recibe la velocidad del viento y entrega un `Color`:
+
+- menos de 30: verde;
+- menos de 60: amarillo;
+- desde 60: rojo.
+
+```salida
+12 km/h: verde
+45 km/h: amarillo
+60 km/h: rojo
+```
+'''
+inicial = '''
+// Escribe aquí el tipo y la función
+
+for (const viento of [12, 45, 60]) {
+  console.log(`${viento} km/h: ${color(viento)}`);
+}
+'''
+solucion = '''
+type Color = "verde" | "amarillo" | "rojo";
+
+function color(viento: number): Color {
+  if (viento < 30) return "verde";
+  if (viento < 60) return "amarillo";
+  return "rojo";
+}
+
+for (const viento of [12, 45, 60]) {
+  console.log(`${viento} km/h: ${color(viento)}`);
+}
+'''
+pistas = [
+  "El tipo es `type Color = \"verde\" | \"amarillo\" | \"rojo\";`.",
+  "La función promete un `Color`: `function color(viento: number): Color {`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "12 km/h: verde\n45 km/h: amarillo\n60 km/h: rojo"
+
+[[lecciones.reto.pruebas]]
+texto = "Justo en los límites"
+despues = "console.log(color(29), color(30), color(59));"
+salida = "verde amarillo amarillo"
+
+[[lecciones.reto.pruebas]]
+texto = "`Color` no acepta otros textos"
+rechaza = 'const c: Color = "azul";'
+
+[[lecciones.reto.pruebas]]
+texto = "La función entrega un `Color`, no cualquier texto"
+despues = "const c: Color = color(5);"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "ts-null"
+titulo = "Cuando no hay nada"
+teoria = '''
+Hay dos formas de decir «no hay dato»: `undefined`, que es lo que da JavaScript cuando algo falta, y `null`, que se escribe a propósito.
+
+En TypeScript, ninguno de los dos cabe en un tipo si no lo dices:
+
+```typescript error
+let guia: string = "Rosa";
+guia = null;
+```
+```error
+Error de tipos, línea 2: Type 'null' is not assignable to type 'string'.
+```
+
+Si puede no haber guía, se dice con una unión:
+
+```typescript
+let guia: string | null = null;
+console.log(guia ?? "Sin guía");
+
+guia = "Rosa";
+console.log(guia.toUpperCase());
+```
+```salida
+Sin guía
+ROSA
+```
+
+En la última línea no hizo falta preguntar: TypeScript vio que se le acaba de dar un texto.
+
+### Lo que devuelve la gente
+
+En JavaScript, `prompt` pide un dato y entrega un texto, o `null` si la persona cancela. TypeScript te obliga a pensar en las dos:
+
+```typescript
+const respuesta = prompt("¿Cuántos kilómetros?");
+
+if (respuesta === null) {
+  console.log("Otro día será");
+} else {
+  console.log(`Son ${Number(respuesta) * 1000} metros`);
+}
+```
+```entrada
+7
+```
+```salida
+Son 7000 metros
+```
+
+### Tres formas de resolverlo
+
+- `if (dato === null)`: cuando son dos caminos distintos.
+- `dato ?? otro`: cuando hay un valor de repuesto.
+- `dato?.propiedad`: cuando basta con no hacer nada.
+
+### Cuidado con el atajo
+
+`if (dato)` también descarta `0` y `""`, que son datos buenos:
+
+```typescript
+function medir(nieve: number | null): string {
+  if (nieve === null) return "Sin medir";
+  return `${nieve} cm`;
+}
+
+console.log(medir(0), "/", medir(null));
+```
+```salida
+0 cm / Sin medir
+```
+
+Con `if (!nieve)`, los 0 centímetros habrían dado `Sin medir`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué tipo tiene `turno`?"
+codigo = '''
+interface Persona { nombre: string; turno: number | null }
+const p: Persona = JSON.parse("{}");
+const turno = p.turno ?? 0;
+'''
+tipo_de = "turno"
+opciones = ["`number`", "`number | null`", "`null`", "`0`"]
+correcta = 0
+explica = "`??` cambia el `null` por `0`. Pase lo que pase, queda un número."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+function visitas(n: number | null) {
+  if (!n) return "nadie sabe";
+  return `${n} personas`;
+}
+console.log(visitas(0));
+'''
+respuesta = "nadie sabe"
+explica = "`!n` es verdadero también con el `0`. Debía preguntar `n === null`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con este código, ¿cuál línea acepta TypeScript?"
+codigo = '''
+interface Refugio { nombre: string; encargado: string | null }
+const r: Refugio = JSON.parse('{ "nombre": "La Niebla", "encargado": null }');
+'''
+uso = "acepta"
+opciones = ['`console.log(r.encargado?.length);`', '`console.log(r.encargado.length);`', '`const e: string = r.encargado;`', '`r.nombre = null;`']
+correcta = 0
+explica = "`?.` pregunta antes de seguir. Las demás actúan como si siempre hubiera un encargado, o dejan sin nombre al refugio."
+
+[lecciones.reto]
+titulo = "El turno de guardia"
+enunciado = '''
+Cada noche tiene una persona de guardia, o `null` si nadie se ha ofrecido.
+
+Escribe `guardia`, que recibe la lista de turnos y un número de noche, y entrega un texto. Las noches empiezan en 1. Si la noche no está en la lista, dice `no existe`.
+
+```salida
+Noche 1: Teo
+Noche 2: libre
+Noche 9: no existe
+```
+'''
+inicial = '''
+const turnos: (string | null)[] = ["Teo", null, "Elsa"];
+
+// Escribe aquí la función guardia
+
+console.log(guardia(turnos, 1));
+console.log(guardia(turnos, 2));
+console.log(guardia(turnos, 9));
+'''
+solucion = '''
+const turnos: (string | null)[] = ["Teo", null, "Elsa"];
+
+function guardia(lista: (string | null)[], noche: number): string {
+  if (noche < 1 || noche > lista.length) return `Noche ${noche}: no existe`;
+  return `Noche ${noche}: ${lista[noche - 1] ?? "libre"}`;
+}
+
+console.log(guardia(turnos, 1));
+console.log(guardia(turnos, 2));
+console.log(guardia(turnos, 9));
+'''
+pistas = [
+  "La lista se recibe como `lista: (string | null)[]`, y la noche 1 está en la posición 0.",
+  "Primero descarta las que no existen: `if (noche < 1 || noche > lista.length)`. Después, `lista[noche - 1] ?? \"libre\"`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Noche 1: Teo\nNoche 2: libre\nNoche 9: no existe"
+
+[[lecciones.reto.pruebas]]
+texto = "La noche 0 y la última"
+despues = '''
+console.log(guardia(turnos, 0));
+console.log(guardia(turnos, 3));
+'''
+salida = "Noche 0: no existe\nNoche 3: Elsa"
+
+[[lecciones.reto.revisiones]]
+texto = "Sin `any`"
+codigo = "!usa('any')"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "ts-estrechar"
+titulo = "Más formas de preguntar"
+teoria = '''
+`typeof` reconoce textos, números y `boolean`, pero hay más preguntas que TypeScript entiende.
+
+### ¿Es una lista?
+
+```typescript
+function unir(dato: string | string[]): string {
+  if (Array.isArray(dato)) return dato.join(" y ");
+  return dato;
+}
+
+console.log(unir("Elsa"));
+console.log(unir(["Elsa", "Teo"]));
+```
+```salida
+Elsa
+Elsa y Teo
+```
+
+`typeof` de una lista da `"object"`, así que no sirve. Para las listas está `Array.isArray`.
+
+### ¿Tiene esta propiedad?
+
+`in` pregunta si un objeto tiene una propiedad:
+
+```typescript
+interface APie { ruta: string; km: number }
+interface EnBus { ruta: string; pasaje: number }
+
+function detalle(viaje: APie | EnBus): string {
+  if ("km" in viaje) return `${viaje.ruta}: ${viaje.km} km a pie`;
+  return `${viaje.ruta}: pasaje de ${viaje.pasaje}`;
+}
+
+console.log(detalle({ ruta: "Los Pinos", km: 9 }));
+console.log(detalle({ ruta: "Al pueblo", pasaje: 7000 }));
+```
+```salida
+Los Pinos: 9 km a pie
+Al pueblo: pasaje de 7000
+```
+
+Antes de preguntar, solo se puede usar `ruta`, que está en los dos.
+
+### Una igualdad también cuenta
+
+```typescript
+function precio(entrada: number | "gratis"): number {
+  if (entrada === "gratis") return 0;
+  return entrada;
+}
+
+console.log(precio("gratis") + precio(12000));
+```
+```salida
+12000
+```
+
+### Salir temprano
+
+Fíjate en el patrón: se atiende un caso, se sale con `return`, y para lo que sigue ya no hay duda. Se lee mejor que varios `else` anidados.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué pregunta sirve para saber si `dato` es una lista?"
+opciones = ["`Array.isArray(dato)`", "`typeof dato === \"array\"`", "`typeof dato === \"list\"`", "`\"lista\" in dato`"]
+correcta = 0
+explica = "`typeof` de una lista da `\"object\"`, igual que el de cualquier objeto."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué tipo tiene `x` en la línea 5?"
+codigo = '''
+interface Rio { nombre: string; ancho: number }
+interface Pozo { nombre: string; fondo: number }
+function medir(x: Rio | Pozo) {
+  if ("ancho" in x) return x.ancho;
+  return x.fondo;
+}
+'''
+tipo_de = "x"
+en_linea = 5
+opciones = ["`Pozo`", "`Rio`", "`Rio | Pozo`", "`number`"]
+correcta = 0
+explica = "Los que tienen `ancho` ya salieron. Solo puede ser un `Pozo`."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena el programa para que diga lo que hay en la mochila."
+lineas = [
+  "const decir = (dato: string | string[]) => {",
+  "  if (Array.isArray(dato))",
+  "    return dato.join(\" y \");",
+  "  return dato;",
+  "};",
+  "console.log(decir([\"mapa\", \"agua\"]));",
+]
+salida = "mapa y agua"
+explica = "Primero se atiende el caso de la lista. Lo que sigue solo puede ser un texto."
+
+[lecciones.reto]
+titulo = "Avisos de radio"
+enunciado = '''
+Por la radio llegan tres clases de avisos:
+
+- un **texto** suelto;
+- una **lista** de textos;
+- un objeto `Urgente`, con `mensaje` y `sector`.
+
+Escribe `leer`, que recibe cualquiera de los tres y entrega un texto.
+
+```salida
+Todo tranquilo
+Llueve | Baja la niebla
+¡SECTOR NORTE! Se cayó un puente
+```
+'''
+inicial = '''
+interface Urgente {
+  mensaje: string;
+  sector: string;
+}
+
+// Escribe aquí la función leer
+
+console.log(leer("Todo tranquilo"));
+console.log(leer(["Llueve", "Baja la niebla"]));
+console.log(leer({ mensaje: "Se cayó un puente", sector: "norte" }));
+'''
+solucion = '''
+interface Urgente {
+  mensaje: string;
+  sector: string;
+}
+
+function leer(aviso: string | string[] | Urgente): string {
+  if (typeof aviso === "string") return aviso;
+  if (Array.isArray(aviso)) return aviso.join(" | ");
+  return `¡SECTOR ${aviso.sector.toUpperCase()}! ${aviso.mensaje}`;
+}
+
+console.log(leer("Todo tranquilo"));
+console.log(leer(["Llueve", "Baja la niebla"]));
+console.log(leer({ mensaje: "Se cayó un puente", sector: "norte" }));
+'''
+pistas = [
+  "El dato es `aviso: string | string[] | Urgente`. Atiende un caso por línea, cada uno con su `return`.",
+  "Primero `typeof aviso === \"string\"`, después `Array.isArray(aviso)`. Lo que queda es un `Urgente`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Todo tranquilo\nLlueve | Baja la niebla\n¡SECTOR NORTE! Se cayó un puente"
+
+[[lecciones.reto.pruebas]]
+texto = "Otros avisos"
+despues = 'console.log(leer([]) + ".", leer({ sector: "sur", mensaje: "Humo" }));'
+salida = ". ¡SECTOR SUR! Humo"
+
+[[lecciones.reto.pruebas]]
+texto = "No acepta un número"
+rechaza = "leer(5);"
+
+[[lecciones.reto.revisiones]]
+texto = "Sin `any`"
+codigo = "!usa('any')"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "ts-etiqueta"
+titulo = "Cada caso con su etiqueta"
+teoria = '''
+Preguntar qué propiedades tiene un objeto se complica cuando hay muchos casos. Es más claro que cada uno **diga** qué es, con una propiedad que nunca cambia:
+
+```typescript
+interface Lluvia { clase: "lluvia"; milimetros: number }
+interface Viento { clase: "viento"; velocidad: number; desde: string }
+interface Niebla { clase: "niebla" }
+
+type Reporte = Lluvia | Viento | Niebla;
+
+function contar(r: Reporte): string {
+  switch (r.clase) {
+    case "lluvia": return `Cayeron ${r.milimetros} mm`;
+    case "viento": return `Sopla a ${r.velocidad} km/h desde el ${r.desde}`;
+    case "niebla": return "No se ve nada";
+  }
+}
+
+console.log(contar({ clase: "lluvia", milimetros: 12 }));
+console.log(contar({ clase: "viento", velocidad: 40, desde: "sur" }));
+console.log(contar({ clase: "niebla" }));
+```
+```salida
+Cayeron 12 mm
+Sopla a 40 km/h desde el sur
+No se ve nada
+```
+
+`clase` es la **etiqueta**. En cada `case`, TypeScript sabe cuál de los tres es y qué propiedades tiene.
+
+Si no recuerdas `switch`: compara un dato con cada `case` y salta al que coincide. Es otra forma de escribir varios `if`.
+
+### No se pueden mezclar
+
+```typescript error
+interface Lluvia { clase: "lluvia"; milimetros: number }
+interface Viento { clase: "viento"; velocidad: number }
+type Reporte = Lluvia | Viento;
+
+const uno: Reporte = { clase: "lluvia", velocidad: 40 };
+
+function medida(r: Reporte): number {
+  if (r.clase === "viento") return r.milimetros;
+  return r.milimetros;
+}
+```
+```error
+Error de tipos, línea 5: Object literal may only specify known properties, and 'velocidad' does not exist in type 'Lluvia'.
+Error de tipos, línea 8: Property 'milimetros' does not exist on type 'Viento'.
+```
+
+### Estados que no pueden ser
+
+Compara estas dos formas de decir cómo va una búsqueda:
+
+- `{ cargando: boolean; datos?: string[]; error?: string }` permite cosas absurdas, como estar cargando y tener un error a la vez.
+- `{ estado: "cargando" } | { estado: "lista"; datos: string[] } | { estado: "falló"; error: string }` solo permite las tres que existen.
+
+Con la segunda, si hay `datos`, es porque la búsqueda terminó. Un buen tipo hace **imposible** escribir lo que no tiene sentido.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué necesita una propiedad para servir de etiqueta?"
+opciones = ["Un valor exacto y distinto en cada caso", "Llamarse `clase`", "Ser un número", "Poder faltar en algunos casos"]
+correcta = 0
+explica = "El nombre da igual: puede ser `tipo`, `estado` o cualquier otro. Lo que importa es que el valor sea único en cada caso."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con este código, ¿cuál línea acepta TypeScript?"
+codigo = '''
+type Pago =
+  | { modo: "efectivo"; vueltas: number }
+  | { modo: "tarjeta"; cuotas: number };
+'''
+uso = "acepta"
+opciones = ['`const p: Pago = { modo: "tarjeta", cuotas: 3 };`', '`const p: Pago = { modo: "tarjeta", vueltas: 0 };`', '`const p: Pago = { modo: "efectivo" };`', '`const p: Pago = { modo: "cheque", cuotas: 1 };`']
+correcta = 0
+explica = "Cada modo lleva su propio dato: `tarjeta` pide `cuotas` y `efectivo` pide `vueltas`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿En qué línea está el error?"
+codigo = '''
+type Nota = { tipo: "texto"; letras: string } | { tipo: "foto"; ancho: number };
+function resumen(n: Nota): string {
+  if (n.tipo === "foto") return `Foto de ${n.ancho}`;
+  console.log(n.tipo, n.letras);
+  return `Mide ${n.ancho}`;
+}
+'''
+mide = "linea"
+respuesta = "5"
+explica = "Las fotos salieron en la línea 3. Lo que queda es una nota de texto, que no tiene `ancho`."
+
+[lecciones.reto]
+titulo = "Tres formas de llegar"
+enunciado = '''
+Crea el tipo `Viaje`, con tres casos y la etiqueta `modo`:
+
+- `"pie"`, con `km` (número);
+- `"mula"`, con `horas` (número);
+- `"carro"`, con `km` y `peaje` (números).
+
+Después escribe `costo`, que entrega cuánto vale:
+
+- a pie es gratis;
+- la mula vale 15000 por hora;
+- el carro vale 2000 por kilómetro, más el peaje.
+
+```salida
+0
+45000
+38500
+```
+'''
+inicial = '''
+// Escribe aquí el tipo Viaje y la función costo
+
+console.log(costo({ modo: "pie", km: 12 }));
+console.log(costo({ modo: "mula", horas: 3 }));
+console.log(costo({ modo: "carro", km: 15, peaje: 8500 }));
+'''
+solucion = '''
+type Viaje =
+  | { modo: "pie"; km: number }
+  | { modo: "mula"; horas: number }
+  | { modo: "carro"; km: number; peaje: number };
+
+function costo(viaje: Viaje): number {
+  switch (viaje.modo) {
+    case "pie": return 0;
+    case "mula": return viaje.horas * 15000;
+    case "carro": return viaje.km * 2000 + viaje.peaje;
+  }
+}
+
+console.log(costo({ modo: "pie", km: 12 }));
+console.log(costo({ modo: "mula", horas: 3 }));
+console.log(costo({ modo: "carro", km: 15, peaje: 8500 }));
+'''
+pistas = [
+  "El primer caso es `{ modo: \"pie\"; km: number }`. Une los tres con `|`.",
+  "En la función, `switch (viaje.modo)` con tres `case`. En `\"mula\"` ya puedes usar `viaje.horas`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "0\n45000\n38500"
+
+[[lecciones.reto.pruebas]]
+texto = "Una mula no lleva peaje"
+rechaza = 'const v: Viaje = { modo: "mula", horas: 2, peaje: 5000 };'
+
+[[lecciones.reto.pruebas]]
+texto = "No hay viajes en globo"
+rechaza = 'const v: Viaje = { modo: "globo", km: 2 };'
+
+[[lecciones.reto.pruebas]]
+texto = "El carro necesita el peaje"
+rechaza = 'costo({ modo: "carro", km: 15 });'
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "ts-never"
+titulo = "Que no se escape ningún caso"
+teoria = '''
+Mañana alguien agrega un caso a tu tipo. ¿Cómo sabes en qué funciones falta atenderlo? TypeScript puede decírtelo.
+
+```typescript error
+type Clima = "sol" | "lluvia" | "granizo";
+
+function ropa(clima: Clima): string {
+  switch (clima) {
+    case "sol": return "gorra";
+    case "lluvia": return "poncho";
+  }
+}
+```
+```error
+Error de tipos, línea 3: Function lacks ending return statement and return type does not include 'undefined'.
+```
+
+Como prometió un `string` y con `"granizo"` no entrega nada, avisa. Por eso conviene escribir lo que entrega cada función.
+
+### never
+
+Ese aviso no llega si la función es `void`, o si tiene un `return` al final para todo lo demás. Para esos casos hay un tipo que quiere decir «esto no puede pasar»: `never`.
+
+En él no cabe **ningún** dato. Y si ya atendiste todos los casos, eso es lo que queda:
+
+```typescript
+type Clima = "sol" | "lluvia" | "granizo";
+
+function imposible(caso: never): never {
+  throw new Error(`Caso sin atender: ${caso}`);
+}
+
+function ropa(clima: Clima): void {
+  if (clima === "sol") console.log("gorra");
+  else if (clima === "lluvia") console.log("poncho");
+  else if (clima === "granizo") console.log("casco");
+  else imposible(clima);
+}
+
+ropa("granizo");
+```
+```salida
+casco
+```
+
+`imposible` pide un `never`. En el último `else` ya no queda ningún valor posible, así que TypeScript lo acepta.
+
+Si borras una línea, deja de ser imposible:
+
+```typescript error
+type Clima = "sol" | "lluvia" | "granizo";
+
+function imposible(caso: never): never {
+  throw new Error(`Caso sin atender: ${caso}`);
+}
+
+function ropa(clima: Clima): void {
+  if (clima === "sol") console.log("gorra");
+  else if (clima === "lluvia") console.log("poncho");
+  else imposible(clima);
+}
+```
+```error
+Error de tipos, línea 10: Argument of type '"granizo"' is not assignable to parameter of type 'never'.
+```
+
+El error dice exactamente cuál falta: `"granizo"`.
+
+### Un objeto que los cubre todos
+
+Cuando cada caso solo tiene un valor, hay algo más corto. `Record` con la unión como nombre exige que estén **todos**:
+
+```typescript
+type Clima = "sol" | "lluvia" | "granizo";
+
+const ropa: Record<Clima, string> = {
+  sol: "gorra",
+  lluvia: "poncho",
+  granizo: "casco",
+};
+
+console.log(ropa["lluvia"]);
+```
+```salida
+poncho
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué datos caben en una variable de tipo `never`?"
+opciones = ["Ninguno", "Solo `undefined`", "Cualquiera", "Solo `null`"]
+correcta = 0
+explica = "Por eso sirve para marcar un lugar al que no se debería llegar."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué tipo tiene `s` en la línea 5?"
+codigo = '''
+type Senal = "alto" | "siga";
+function leer(s: Senal) {
+  if (s === "alto") return 1;
+  if (s === "siga") return 2;
+  return s;
+}
+'''
+tipo_de = "s"
+en_linea = 5
+opciones = ["`never`", "`Senal`", "`\"siga\"`", "`undefined`"]
+correcta = 0
+explica = "Los dos valores ya salieron con `return`. No queda ninguno."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con este tipo, ¿cuál línea acepta TypeScript?"
+codigo = '''
+type Talla = "S" | "M" | "L";
+'''
+uso = "acepta"
+opciones = ['`const c: Record<Talla, number> = { S: 4, M: 9, L: 2 };`', '`const c: Record<Talla, number> = { S: 4, M: 9 };`', '`const c: Record<Talla, number> = { S: 4, M: 9, L: 2, XL: 1 };`', '`const c: Record<Talla, number> = {};`']
+correcta = 0
+explica = "`Record` con una unión exige todos los nombres y no deja agregar otros."
+
+[lecciones.reto]
+titulo = "Llegó un caso nuevo"
+enunciado = '''
+Al tipo `Senal` le agregaron `"desvío"`, y el programa dejó de pasar la revisión. Arréglalo:
+
+- en `simbolo`, el signo del desvío es `↷`;
+- en `explicar`, el desvío muestra `Toma el otro camino`.
+
+No borres la función `imposible`: es la que avisa.
+
+```salida
+■ Detente
+↑ Continúa
+↷ Toma el otro camino
+```
+'''
+inicial = '''
+type Senal = "alto" | "siga" | "desvío";
+
+function imposible(caso: never): never {
+  throw new Error(`Caso sin atender: ${caso}`);
+}
+
+const simbolo: Record<Senal, string> = {
+  alto: "■",
+  siga: "↑",
+};
+
+function explicar(senal: Senal): string {
+  switch (senal) {
+    case "alto": return "Detente";
+    case "siga": return "Continúa";
+    default: return imposible(senal);
+  }
+}
+
+const camino: Senal[] = ["alto", "siga", "desvío"];
+for (const senal of camino) {
+  console.log(simbolo[senal], explicar(senal));
+}
+'''
+solucion = '''
+type Senal = "alto" | "siga" | "desvío";
+
+function imposible(caso: never): never {
+  throw new Error(`Caso sin atender: ${caso}`);
+}
+
+const simbolo: Record<Senal, string> = {
+  alto: "■",
+  siga: "↑",
+  desvío: "↷",
+};
+
+function explicar(senal: Senal): string {
+  switch (senal) {
+    case "alto": return "Detente";
+    case "siga": return "Continúa";
+    case "desvío": return "Toma el otro camino";
+    default: return imposible(senal);
+  }
+}
+
+const camino: Senal[] = ["alto", "siga", "desvío"];
+for (const senal of camino) {
+  console.log(simbolo[senal], explicar(senal));
+}
+'''
+pistas = [
+  "Al objeto `simbolo` le falta una línea: `desvío: \"↷\",`.",
+  "Al `switch` le falta `case \"desvío\": return \"Toma el otro camino\";`, antes del `default`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "■ Detente\n↑ Continúa\n↷ Toma el otro camino"
+
+[[lecciones.reto.revisiones]]
+texto = "`imposible` sigue cuidando los casos"
+codigo = "usa('never') && llamadas('imposible') === 1 && !usa('any')"
+
+[[lecciones.reto.revisiones]]
+texto = "`Senal` conserva sus tres valores"
+codigo = "tipo('Senal') === '\"alto\" | \"siga\" | \"desvío\"'"
+
+[lecciones.extra]
+titulo = "Máquina de estados"
+enunciado = '''
+Una puerta del refugio pasa por tres estados: `"cerrada"`, `"abierta"` y `"trancada"`. Escribe `siguiente`, que recibe el estado y una acción (`"empujar"` o `"trancar"`), y entrega el nuevo estado:
+
+- `empujar` abre la cerrada y cierra la abierta. A la trancada no le hace nada;
+- `trancar` tranca la cerrada y destranca la trancada, que queda cerrada. A la abierta no le hace nada.
+
+Escribe un tipo para los estados, `Puerta`, y otro para las acciones, `Accion`.
+
+```salida
+abierta
+cerrada
+trancada
+trancada
+cerrada
+```
+'''
+inicial = '''
+// Escribe aquí los tipos y la función
+
+const acciones: Accion[] = ["empujar", "empujar", "trancar", "empujar", "trancar"];
+let puerta: Puerta = "cerrada";
+
+for (const accion of acciones) {
+  puerta = siguiente(puerta, accion);
+  console.log(puerta);
+}
+'''
+solucion = '''
+type Puerta = "cerrada" | "abierta" | "trancada";
+type Accion = "empujar" | "trancar";
+
+const cambios: Record<Accion, Record<Puerta, Puerta>> = {
+  empujar: { cerrada: "abierta", abierta: "cerrada", trancada: "trancada" },
+  trancar: { cerrada: "trancada", abierta: "abierta", trancada: "cerrada" },
+};
+
+function siguiente(puerta: Puerta, accion: Accion): Puerta {
+  return cambios[accion][puerta];
+}
+
+const acciones: Accion[] = ["empujar", "empujar", "trancar", "empujar", "trancar"];
+let puerta: Puerta = "cerrada";
+
+for (const accion of acciones) {
+  puerta = siguiente(puerta, accion);
+  console.log(puerta);
+}
+'''
+pistas = [
+  "Se puede resolver con `if`: atiende `\"empujar\"` y sus tres estados, y después `\"trancar\"`.",
+  "También con una tabla: `Record<Accion, Record<Puerta, Puerta>>` dice, para cada acción, a qué estado pasa cada uno.",
+]
+
+[[lecciones.extra.pruebas]]
+salida = "abierta\ncerrada\ntrancada\ntrancada\ncerrada"
+
+[[lecciones.extra.pruebas]]
+texto = "Una puerta abierta no se puede trancar"
+despues = 'console.log(siguiente("abierta", "trancar"));'
+salida = "abierta"
+
+[[lecciones.extra.pruebas]]
+texto = "No existen otras acciones"
+rechaza = 'siguiente("abierta", "patear");'

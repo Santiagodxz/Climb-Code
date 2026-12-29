@@ -1,0 +1,1337 @@
+id = "ts-clases"
+titulo = "Clases"
+resumen = "Moldes para crear objetos que guardan sus datos y saben qué hacer con ellos."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "ts-clase"
+titulo = "Un molde para objetos"
+teoria = '''
+Una `interface` describe un objeto, pero no lo crea. Una **clase** hace las dos cosas: es un molde del que salen objetos con sus datos y sus funciones.
+
+```typescript
+class Mochila {
+  cosas: string[] = [];
+  peso = 0;
+
+  guardar(cosa: string, kilos: number): void {
+    this.cosas.push(cosa);
+    this.peso += kilos;
+  }
+}
+
+const mia = new Mochila();
+mia.guardar("carpa", 2.5);
+mia.guardar("agua", 2);
+
+console.log(mia.cosas, mia.peso);
+```
+```salida
+['carpa', 'agua'] 4.5
+```
+
+- `new Mochila()` crea un objeto a partir del molde.
+- Dentro de la clase, `this` es **ese** objeto. `this.peso` es el peso de esta mochila, no el de otra.
+- `guardar` es un **método**: una función que pertenece al objeto. Se escribe sin `function`.
+
+### Cada una con lo suyo
+
+```typescript
+class Contador {
+  total = 0;
+
+  sumar(): void {
+    this.total++;
+  }
+}
+
+const aves = new Contador();
+const osos = new Contador();
+aves.sumar();
+aves.sumar();
+osos.sumar();
+
+console.log(aves.total, osos.total);
+```
+```salida
+2 1
+```
+
+### Datos al crear
+
+`constructor` es la función que corre con `new`. Recibe lo que pongas entre paréntesis:
+
+```typescript
+class Cerro {
+  nombre: string;
+  altura: number;
+
+  constructor(nombre: string, altura: number) {
+    this.nombre = nombre;
+    this.altura = altura;
+  }
+
+  ficha(): string {
+    return `${this.nombre} (${this.altura} m)`;
+  }
+}
+
+const loma = new Cerro("Loma Verde", 2700);
+console.log(loma.ficha());
+```
+```salida
+Loma Verde (2700 m)
+```
+
+Arriba van las propiedades con su tipo. Si prometes una y el constructor no la llena, hay error:
+
+```typescript error
+class Cerro {
+  nombre: string;
+  altura: number;
+
+  constructor(nombre: string) {
+    this.nombre = nombre;
+  }
+}
+```
+```error
+Error de tipos, línea 3: Property 'altura' has no initializer and is not definitely assigned in the constructor.
+```
+
+La clase también es un tipo: `const c: Cerro` quiere decir «un objeto de esta clase».
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Dentro de un método, ¿qué es `this`?"
+opciones = ["El objeto sobre el que se llamó", "La clase completa", "El último objeto creado", "La función misma"]
+correcta = 0
+explica = "En `mia.guardar(...)`, `this` es `mia`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+class Cantimplora {
+  litros: number;
+  constructor(litros: number) {
+    this.litros = litros;
+  }
+  beber(cuanto: number): void {
+    this.litros -= cuanto;
+  }
+}
+const una = new Cantimplora(3);
+const otra = new Cantimplora(2);
+una.beber(1);
+una.beber(1);
+console.log(una.litros + otra.litros);
+'''
+respuesta = "3"
+explica = "`una` queda con 1 litro. `otra` conserva sus 2: cada objeto tiene lo suyo."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿En qué línea está el error?"
+codigo = '''
+class Ruta {
+  km = 0;
+  alargar(cuanto: number): void {
+    km += cuanto;
+  }
+}
+const r = new Ruta();
+r.alargar(4);
+'''
+mide = "linea"
+respuesta = "4"
+explica = "Dentro de la clase, las propiedades se nombran con `this`: `this.km += cuanto;`."
+
+[lecciones.reto]
+titulo = "La alcancía del grupo"
+enunciado = '''
+Escribe la clase `Alcancia`:
+
+- se crea con una `meta` (número) y empieza con `ahorrado` en 0;
+- `guardar(cuanto)` suma al ahorro;
+- `falta()` entrega cuánto falta para la meta, sin bajar de 0.
+
+```salida
+Faltan 60000
+Faltan 0
+Ahorrado: 110000
+```
+'''
+inicial = '''
+// Escribe aquí la clase Alcancia
+
+const viaje = new Alcancia(100000);
+viaje.guardar(40000);
+console.log(`Faltan ${viaje.falta()}`);
+viaje.guardar(70000);
+console.log(`Faltan ${viaje.falta()}`);
+console.log(`Ahorrado: ${viaje.ahorrado}`);
+'''
+solucion = '''
+class Alcancia {
+  meta: number;
+  ahorrado = 0;
+
+  constructor(meta: number) {
+    this.meta = meta;
+  }
+
+  guardar(cuanto: number): void {
+    this.ahorrado += cuanto;
+  }
+
+  falta(): number {
+    return Math.max(0, this.meta - this.ahorrado);
+  }
+}
+
+const viaje = new Alcancia(100000);
+viaje.guardar(40000);
+console.log(`Faltan ${viaje.falta()}`);
+viaje.guardar(70000);
+console.log(`Faltan ${viaje.falta()}`);
+console.log(`Ahorrado: ${viaje.ahorrado}`);
+'''
+pistas = [
+  "Arriba van `meta: number;` y `ahorrado = 0;`. El constructor recibe la meta y hace `this.meta = meta;`.",
+  "En `falta`: `return Math.max(0, this.meta - this.ahorrado);`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Faltan 60000\nFaltan 0\nAhorrado: 110000"
+
+[[lecciones.reto.pruebas]]
+texto = "Dos alcancías no se mezclan"
+despues = "const a = new Alcancia(10);\nconst b = new Alcancia(20);\na.guardar(5);\nconsole.log(a.falta(), b.falta());"
+salida = "5 20"
+
+[[lecciones.reto.pruebas]]
+texto = "La meta es obligatoria"
+rechaza = "new Alcancia();"
+
+[[lecciones.reto.pruebas]]
+texto = "Solo se guardan números"
+rechaza = 'viaje.guardar("40000");'
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "ts-private"
+titulo = "Lo que queda adentro"
+teoria = '''
+En la alcancía cualquiera podía escribir `viaje.ahorrado = 999999`. Con `private`, una propiedad solo se usa **dentro** de la clase:
+
+```typescript error
+class Alcancia {
+  private ahorrado = 0;
+
+  guardar(cuanto: number): void {
+    if (cuanto > 0) this.ahorrado += cuanto;
+  }
+
+  total(): number {
+    return this.ahorrado;
+  }
+}
+
+const viaje = new Alcancia();
+viaje.guardar(5000);
+viaje.ahorrado = 999999;
+```
+```error
+Error de tipos, línea 15: Property 'ahorrado' is private and only accessible within class 'Alcancia'.
+```
+
+Ahora la única forma de cambiar el ahorro es `guardar`, y ahí tú decides las reglas. Desde afuera se puede leer con `total()`.
+
+También los métodos pueden ser `private`: sirven para los pasos internos que nadie más debe llamar.
+
+### readonly
+
+Para lo que se llena al crear y ya no cambia, `readonly`: se puede leer desde afuera, pero no modificar.
+
+### Un atajo
+
+Recibir un dato en el constructor y guardarlo es tan común que hay una forma corta. Si el dato lleva `private` o `readonly`, TypeScript crea la propiedad y la llena:
+
+```typescript
+class Refugio {
+  private ocupadas = 0;
+
+  constructor(readonly nombre: string, private camas: number) {}
+
+  ocupar(cuantas: number): boolean {
+    if (this.ocupadas + cuantas > this.camas) return false;
+    this.ocupadas += cuantas;
+    return true;
+  }
+}
+
+const niebla = new Refugio("La Niebla", 8);
+console.log(niebla.nombre);
+console.log(niebla.ocupar(5));
+console.log(niebla.ocupar(5));
+```
+```salida
+La Niebla
+true
+false
+```
+
+Las llaves del constructor quedan vacías: no hay nada más que hacer.
+
+### Leer como si fuera un dato
+
+`get` crea una propiedad que se **calcula** cada vez que alguien la lee. Se usa sin paréntesis:
+
+```typescript
+class Refugio {
+  private ocupadas = 3;
+
+  constructor(private camas: number) {}
+
+  get libres(): number {
+    return this.camas - this.ocupadas;
+  }
+}
+
+const niebla = new Refugio(8);
+console.log(niebla.libres);
+```
+```salida
+5
+```
+
+No se puede escribir en ella: `niebla.libres = 4` es un error.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con esta clase, ¿cuál línea acepta TypeScript?"
+codigo = '''
+class Caja {
+  private clave = 1234;
+  constructor(readonly color: string) {}
+  abrir(intento: number): boolean {
+    return intento === this.clave;
+  }
+}
+const c = new Caja("roja");
+'''
+uso = "acepta"
+opciones = ['`console.log(c.color, c.abrir(1));`', '`console.log(c.clave);`', '`c.color = "verde";`', '`c.clave = 1;`']
+correcta = 0
+explica = "`color` se puede leer, pero no cambiar. `clave` ni siquiera se puede leer desde afuera."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué hace `constructor(private km: number) {}`?"
+opciones = ["Crea la propiedad `km` y guarda ahí lo que llega", "Recibe `km` y lo descarta", "Impide crear objetos desde afuera", "Hace que `km` valga 0"]
+correcta = 0
+explica = "Es la forma corta de declarar la propiedad y escribir `this.km = km;`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+class Fogata {
+  private troncos = 2;
+  get minutos(): number {
+    return this.troncos * 20;
+  }
+  avivar(): void {
+    this.troncos++;
+  }
+}
+const f = new Fogata();
+f.avivar();
+console.log(f.minutos);
+'''
+respuesta = "60"
+explica = "`minutos` se calcula al leerlo, cuando ya hay 3 troncos."
+
+[lecciones.reto]
+titulo = "Un termómetro que recuerda"
+enunciado = '''
+Escribe la clase `Termometro`:
+
+- se crea con un `lugar`, que se puede leer pero no cambiar;
+- guarda sus lecturas en una lista **privada**;
+- `anotar(grados)` agrega una lectura, pero descarta las que estén por debajo de -60 o por encima de 60;
+- `maxima` es una propiedad calculada con la lectura más alta, o `null` si no hay ninguna.
+
+```salida
+Cumbre: null
+Cumbre: 4
+```
+'''
+inicial = '''
+// Escribe aquí la clase Termometro
+
+const t = new Termometro("Cumbre");
+console.log(`${t.lugar}: ${t.maxima}`);
+t.anotar(-3);
+t.anotar(4);
+t.anotar(400);
+console.log(`${t.lugar}: ${t.maxima}`);
+'''
+solucion = '''
+class Termometro {
+  private lecturas: number[] = [];
+
+  constructor(readonly lugar: string) {}
+
+  anotar(grados: number): void {
+    if (grados < -60 || grados > 60) return;
+    this.lecturas.push(grados);
+  }
+
+  get maxima(): number | null {
+    if (this.lecturas.length === 0) return null;
+    return Math.max(...this.lecturas);
+  }
+}
+
+const t = new Termometro("Cumbre");
+console.log(`${t.lugar}: ${t.maxima}`);
+t.anotar(-3);
+t.anotar(4);
+t.anotar(400);
+console.log(`${t.lugar}: ${t.maxima}`);
+'''
+pistas = [
+  "Empieza con `private lecturas: number[] = [];` y `constructor(readonly lugar: string) {}`.",
+  "La calculada es `get maxima(): number | null { ... }`. Si la lista está vacía, entrega `null`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Cumbre: null\nCumbre: 4"
+
+[[lecciones.reto.pruebas]]
+texto = "Solo con temperaturas bajo cero"
+despues = '''
+const otro = new Termometro("Glaciar");
+otro.anotar(-8);
+otro.anotar(-2);
+console.log(otro.maxima);
+'''
+salida = "-2"
+
+[[lecciones.reto.pruebas]]
+texto = "El lugar no se puede cambiar"
+rechaza = 't.lugar = "Valle";'
+
+[[lecciones.reto.pruebas]]
+texto = "La máxima no se puede escribir"
+rechaza = "t.maxima = 50;"
+
+[[lecciones.reto.revisiones]]
+texto = "La lista es privada"
+codigo = "usa('private')"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "ts-implements"
+titulo = "Cumplir un acuerdo"
+teoria = '''
+Una `interface` también puede pedir métodos. Funciona como un acuerdo: «si vas a ser esto, debes saber hacer esto otro».
+
+```typescript
+interface Transporte {
+  nombre: string;
+  costo(km: number): number;
+}
+```
+
+`costo(km: number): number;` es un método sin cuerpo: dice qué recibe y qué entrega, pero no cómo.
+
+Una clase dice que cumple el acuerdo con `implements`:
+
+```typescript
+interface Transporte {
+  nombre: string;
+  costo(km: number): number;
+}
+
+class Mula implements Transporte {
+  nombre = "Mula";
+  costo(km: number): number {
+    return km * 5000;
+  }
+}
+
+class Campero implements Transporte {
+  nombre = "Campero";
+  constructor(private peaje: number) {}
+  costo(km: number): number {
+    return km * 2000 + this.peaje;
+  }
+}
+
+function masBarato(opciones: Transporte[], km: number): string {
+  return opciones.reduce((a, b) => (b.costo(km) < a.costo(km) ? b : a)).nombre;
+}
+
+const opciones = [new Mula(), new Campero(12000)];
+console.log(masBarato(opciones, 2));
+console.log(masBarato(opciones, 10));
+```
+```salida
+Mula
+Campero
+```
+
+`masBarato` no sabe nada de mulas ni de camperos. Solo sabe que cada opción tiene un `costo`. Mañana agregas un `Bote` y no hay que tocarla.
+
+### Si no cumple, avisa
+
+```typescript error
+interface Transporte {
+  nombre: string;
+  costo(km: number): number;
+}
+
+class Bote implements Transporte {
+  nombre = "Bote";
+  costo(km: number): string {
+    return `${km * 3000} pesos`;
+  }
+}
+```
+```error
+Error de tipos, línea 8: Property 'costo' in type 'Bote' is not assignable to the same property in base type 'Transporte'.
+```
+
+### ¿Es obligatorio escribirlo?
+
+No. Si la clase tiene la forma, sirve igual. Pero con `implements` el error aparece **en la clase**, donde se arregla, y no en el lugar donde se usa.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué hace `implements`?"
+opciones = ["Revisa que la clase tenga lo que pide la `interface`", "Copia a la clase el código de la `interface`", "Crea un objeto", "Convierte la clase en una `interface`"]
+correcta = 0
+explica = "No agrega nada: solo revisa. Los métodos los escribes tú."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con esta `interface`, ¿cuál línea acepta TypeScript?"
+codigo = '''
+interface Sonido {
+  sonar(veces: number): string;
+}
+'''
+uso = "acepta"
+opciones = ['`const s: Sonido = { sonar: (v) => "cu ".repeat(v) };`', '`const s: Sonido = { sonar: "cu" };`', '`const s: Sonido = { sonar: (v) => v * 2 };`', '`const s: Sonido = {};`']
+correcta = 0
+explica = "También un objeto común puede cumplir el acuerdo: tiene `sonar`, recibe un número y entrega un texto."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una función recibe `opciones: Transporte[]`. ¿Qué ventaja tiene sobre recibir `Mula[]`?"
+opciones = ["Sirve para cualquier clase que cumpla, incluso las que aún no existen", "Puede usar las propiedades privadas", "Acepta también textos", "No necesita revisar los tipos"]
+correcta = 0
+explica = "Pide solo lo que necesita, y no quién lo hace."
+
+[lecciones.reto]
+titulo = "Figuras del mapa"
+enunciado = '''
+Las zonas de un mapa se dibujan como figuras. Crea la `interface` `Zona`, con `nombre` (texto) y el método `area()`, que entrega un número.
+
+Después crea dos clases que la cumplan:
+
+- `Rectangulo`, que se crea con `nombre`, `ancho` y `alto`;
+- `Circulo`, que se crea con `nombre` y `radio`. Su área es `Math.PI * radio * radio`.
+
+```salida
+Bosque: 24.0
+Laguna: 12.6
+Total: 36.6
+```
+'''
+inicial = '''
+// Escribe aquí la interface y las dos clases
+
+const zonas: Zona[] = [new Rectangulo("Bosque", 6, 4), new Circulo("Laguna", 2)];
+
+let total = 0;
+for (const zona of zonas) {
+  console.log(`${zona.nombre}: ${zona.area().toFixed(1)}`);
+  total += zona.area();
+}
+console.log(`Total: ${total.toFixed(1)}`);
+'''
+solucion = '''
+interface Zona {
+  nombre: string;
+  area(): number;
+}
+
+class Rectangulo implements Zona {
+  constructor(readonly nombre: string, private ancho: number, private alto: number) {}
+  area(): number {
+    return this.ancho * this.alto;
+  }
+}
+
+class Circulo implements Zona {
+  constructor(readonly nombre: string, private radio: number) {}
+  area(): number {
+    return Math.PI * this.radio * this.radio;
+  }
+}
+
+const zonas: Zona[] = [new Rectangulo("Bosque", 6, 4), new Circulo("Laguna", 2)];
+
+let total = 0;
+for (const zona of zonas) {
+  console.log(`${zona.nombre}: ${zona.area().toFixed(1)}`);
+  total += zona.area();
+}
+console.log(`Total: ${total.toFixed(1)}`);
+'''
+pistas = [
+  "El método, en la `interface`, es `area(): number;`.",
+  "Con el atajo del constructor: `constructor(readonly nombre: string, private ancho: number, private alto: number) {}`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Bosque: 24.0\nLaguna: 12.6\nTotal: 36.6"
+
+[[lecciones.reto.pruebas]]
+texto = "Una clase nueva también puede ser una `Zona`"
+despues = '''
+class Punto implements Zona {
+  nombre = "Letrero";
+  area() { return 0; }
+}
+const z: Zona = new Punto();
+console.log(z.nombre, z.area());
+'''
+salida = "Letrero 0"
+
+[[lecciones.reto.pruebas]]
+texto = "Una `Zona` sin área no sirve"
+rechaza = 'const z: Zona = { nombre: "Nada" };'
+
+[[lecciones.reto.revisiones]]
+texto = "Las dos clases dicen que cumplen el acuerdo"
+codigo = "cuantos('implements') === 2"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "ts-heredar"
+titulo = "Una clase a partir de otra"
+teoria = '''
+`extends` también funciona con clases: la nueva empieza con todo lo de la otra, incluidos sus métodos.
+
+```typescript
+class Animal {
+  constructor(readonly nombre: string) {}
+
+  presentar(): string {
+    return `Soy ${this.nombre}`;
+  }
+}
+
+class Ave extends Animal {
+  volar(metros: number): string {
+    return `${this.nombre} vuela a ${metros} m`;
+  }
+}
+
+const condor = new Ave("Cóndor");
+console.log(condor.presentar());
+console.log(condor.volar(5000));
+```
+```salida
+Soy Cóndor
+Cóndor vuela a 5000 m
+```
+
+`Ave` no escribió `nombre` ni `presentar`, y los tiene. Eso se llama **herencia**.
+
+### Agregar datos
+
+Si la nueva clase tiene su propio constructor, primero debe llamar al de la otra con `super`:
+
+```typescript
+class Animal {
+  constructor(readonly nombre: string) {}
+}
+
+class Ave extends Animal {
+  constructor(nombre: string, readonly alas: number) {
+    super(nombre);
+  }
+}
+
+const condor = new Ave("Cóndor", 310);
+console.log(condor.nombre, condor.alas);
+```
+```salida
+Cóndor 310
+```
+
+Si lo olvidas, TypeScript te lo recuerda.
+
+Lo que es `private` no lo ven ni las clases que heredan. Si deben usarlo, se escribe `protected`: por fuera sigue cerrado, pero ellas sí lo ven.
+
+### Cambiar un método
+
+La nueva puede escribir su propia versión. `override` dice que lo haces a propósito, y `super.` llama a la versión original:
+
+```typescript
+class Animal {
+  constructor(readonly nombre: string) {}
+  presentar(): string {
+    return `Soy ${this.nombre}`;
+  }
+}
+
+class Oso extends Animal {
+  override presentar(): string {
+    return `${super.presentar()}, y tengo sueño`;
+  }
+}
+
+const animales: Animal[] = [new Animal("Conejo"), new Oso("Oso")];
+for (const a of animales) console.log(a.presentar());
+```
+```salida
+Soy Conejo
+Soy Oso, y tengo sueño
+```
+
+En el ciclo, cada uno responde a su manera.
+
+### Con medida
+
+La herencia amarra mucho: si cambias `Animal`, cambian todas. Úsala cuando de verdad se cumpla «es un»: un oso **es un** animal. Si solo quieres que varias clases sepan hacer algo, basta una `interface`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+class Ruta {
+  constructor(readonly km: number) {}
+  horas(): number {
+    return this.km / 4;
+  }
+}
+class RutaDura extends Ruta {
+  override horas(): number {
+    return super.horas() * 2;
+  }
+}
+console.log(new RutaDura(12).horas());
+'''
+respuesta = "6"
+explica = "La versión original da 3 horas, y la nueva la multiplica por 2."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿En qué línea está el error?"
+codigo = '''
+class Lugar {
+  constructor(readonly nombre: string) {}
+}
+class Refugio extends Lugar {
+  constructor(nombre: string, readonly camas: number) {
+  }
+}
+'''
+mide = "linea"
+respuesta = "5"
+explica = "Ese constructor debe llamar primero a `super(nombre);`, para que `Lugar` haga su parte."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con estas clases, ¿cuál línea **rechaza** TypeScript?"
+codigo = '''
+class Animal { comer(): void {} }
+class Pez extends Animal { nadar(): void {} }
+const pez = new Pez();
+const animal: Animal = pez;
+'''
+uso = "rechaza"
+opciones = ['`animal.nadar();`', '`animal.comer();`', '`pez.comer();`', '`pez.nadar();`']
+correcta = 0
+explica = "La variable dice `Animal`, y de un animal cualquiera no se sabe si nada."
+
+[lecciones.reto]
+titulo = "Entradas al parque"
+enunciado = '''
+La clase `Entrada` ya está escrita. Crea dos más a partir de ella:
+
+- `EntradaNino`: vale la mitad del precio;
+- `EntradaGrupo`: se crea con `precio` y `personas`. Vale el precio por la cantidad de personas y, si son 10 o más, tiene un 20 % de descuento.
+
+```salida
+Entrada: 20000
+Entrada: 10000
+Entrada: 60000
+Entrada: 160000
+```
+'''
+inicial = '''
+class Entrada {
+  constructor(protected precio: number) {}
+
+  valor(): number {
+    return this.precio;
+  }
+
+  recibo(): string {
+    return `Entrada: ${this.valor()}`;
+  }
+}
+
+// Escribe aquí las otras dos clases
+
+const venta: Entrada[] = [
+  new Entrada(20000),
+  new EntradaNino(20000),
+  new EntradaGrupo(20000, 3),
+  new EntradaGrupo(20000, 10),
+];
+for (const entrada of venta) console.log(entrada.recibo());
+'''
+solucion = '''
+class Entrada {
+  constructor(protected precio: number) {}
+
+  valor(): number {
+    return this.precio;
+  }
+
+  recibo(): string {
+    return `Entrada: ${this.valor()}`;
+  }
+}
+
+class EntradaNino extends Entrada {
+  override valor(): number {
+    return super.valor() / 2;
+  }
+}
+
+class EntradaGrupo extends Entrada {
+  constructor(precio: number, private personas: number) {
+    super(precio);
+  }
+
+  override valor(): number {
+    const total = this.precio * this.personas;
+    return this.personas >= 10 ? total * 0.8 : total;
+  }
+}
+
+const venta: Entrada[] = [
+  new Entrada(20000),
+  new EntradaNino(20000),
+  new EntradaGrupo(20000, 3),
+  new EntradaGrupo(20000, 10),
+];
+for (const entrada of venta) console.log(entrada.recibo());
+'''
+pistas = [
+  "Solo cambia `valor`: `recibo` se hereda y ya lo usa. Como `precio` es `protected`, tus clases pueden leer `this.precio`.",
+  "En `EntradaGrupo`: `constructor(precio: number, private personas: number) { super(precio); }`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Entrada: 20000\nEntrada: 10000\nEntrada: 60000\nEntrada: 160000"
+
+[[lecciones.reto.pruebas]]
+texto = "Con 9 personas todavía no hay descuento"
+despues = "console.log(new EntradaGrupo(1000, 9).valor());"
+salida = "9000"
+
+[[lecciones.reto.pruebas]]
+texto = "Un grupo necesita la cantidad de personas"
+rechaza = "new EntradaGrupo(20000);"
+
+[[lecciones.reto.revisiones]]
+texto = "Las dos parten de `Entrada`"
+codigo = "cuantos('extends') === 2"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "ts-abstract"
+titulo = "Clases incompletas a propósito"
+teoria = '''
+A veces varias clases comparten casi todo, menos un paso. Ese paso no se puede escribir en la clase común, porque cada una lo hace distinto.
+
+Una clase **abstracta** deja ese hueco marcado:
+
+```typescript
+abstract class Actividad {
+  constructor(readonly nombre: string) {}
+
+  abstract minutos(): number;
+
+  resumen(): string {
+    return `${this.nombre}: ${this.minutos()} min`;
+  }
+}
+
+class Caminata extends Actividad {
+  constructor(private km: number) {
+    super("Caminata");
+  }
+  minutos(): number {
+    return this.km * 15;
+  }
+}
+
+class Fogata extends Actividad {
+  minutos(): number {
+    return 90;
+  }
+}
+
+const plan: Actividad[] = [new Caminata(6), new Fogata("Fogata con cuentos")];
+for (const actividad of plan) console.log(actividad.resumen());
+```
+```salida
+Caminata: 90 min
+Fogata con cuentos: 90 min
+```
+
+- `abstract minutos(): number;` no tiene cuerpo: cada clase **debe** escribir el suyo.
+- `resumen` sí está completo, y usa `minutos` aunque aquí no exista todavía.
+
+### No se puede crear una
+
+```typescript error
+abstract class Actividad {
+  abstract minutos(): number;
+}
+
+class Siesta extends Actividad {}
+
+const algo = new Actividad();
+```
+```error
+Error de tipos, línea 5: Non-abstract class 'Siesta' does not implement inherited abstract member minutos from class 'Actividad'.
+Error de tipos, línea 7: Cannot create an instance of an abstract class.
+```
+
+Son dos errores: `Siesta` no llenó el hueco, y `Actividad` está incompleta, así que no sirve con `new`.
+
+### ¿interface o clase abstracta?
+
+- Una `interface` solo dice qué debe haber. No trae código.
+- Una clase abstracta trae una parte ya hecha y deja otra pendiente.
+
+Si no hay código que compartir, `interface`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué quiere decir que un método sea `abstract`?"
+opciones = ["Que cada clase que herede debe escribirlo", "Que nadie lo puede usar", "Que es más rápido", "Que solo lo usa la clase por dentro"]
+correcta = 0
+explica = "Es un hueco con nombre y tipo. La clase que hereda lo llena."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con este código, ¿cuál línea acepta TypeScript?"
+codigo = '''
+abstract class Figura {
+  abstract lados(): number;
+}
+class Triangulo extends Figura {
+  lados() { return 3; }
+}
+'''
+uso = "acepta"
+opciones = ['`const f: Figura = new Triangulo();`', '`const f = new Figura();`', '`class Punto extends Figura {}`', '`const f: Triangulo = new Figura();`']
+correcta = 0
+explica = "`Figura` sirve como tipo, aunque no se pueda crear con `new`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+abstract class Comida {
+  abstract precio(): number;
+  conPropina(): number {
+    return this.precio() * 1.1;
+  }
+}
+class Caldo extends Comida {
+  precio() { return 10000; }
+}
+console.log(Math.round(new Caldo().conPropina()));
+'''
+respuesta = "11000"
+explica = "`conPropina` viene de `Comida`, y usa el `precio` que escribió `Caldo`."
+
+[lecciones.reto]
+titulo = "Avisos con formato"
+enunciado = '''
+Escribe la clase abstracta `Aviso`:
+
+- se crea con un `texto`;
+- tiene un método abstracto `marco()`, que entrega el signo que va a cada lado;
+- tiene `mostrar()`, que entrega el aviso con el signo a cada lado.
+
+Después crea `Alerta`, con el signo `!!`, y `Nota`, con el signo `--`.
+
+```salida
+!! Puente roto !!
+-- Hay café --
+```
+'''
+inicial = '''
+// Escribe aquí las tres clases
+
+const avisos: Aviso[] = [new Alerta("Puente roto"), new Nota("Hay café")];
+for (const aviso of avisos) console.log(aviso.mostrar());
+'''
+solucion = '''
+abstract class Aviso {
+  constructor(private texto: string) {}
+
+  abstract marco(): string;
+
+  mostrar(): string {
+    return `${this.marco()} ${this.texto} ${this.marco()}`;
+  }
+}
+
+class Alerta extends Aviso {
+  marco(): string {
+    return "!!";
+  }
+}
+
+class Nota extends Aviso {
+  marco(): string {
+    return "--";
+  }
+}
+
+const avisos: Aviso[] = [new Alerta("Puente roto"), new Nota("Hay café")];
+for (const aviso of avisos) console.log(aviso.mostrar());
+'''
+pistas = [
+  "El hueco es `abstract marco(): string;`. `mostrar` se escribe completo en `Aviso` y llama a `this.marco()`.",
+  "`Alerta` solo necesita su método `marco`: el constructor ya lo hereda.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "!! Puente roto !!\n-- Hay café --"
+
+[[lecciones.reto.pruebas]]
+texto = "Otra clase puede llenar el hueco"
+despues = '''
+class Fiesta extends Aviso {
+  marco() { return "**"; }
+}
+console.log(new Fiesta("Hoy hay música").mostrar());
+'''
+salida = "** Hoy hay música **"
+
+[[lecciones.reto.pruebas]]
+texto = "`Aviso` no se puede crear"
+rechaza = 'new Aviso("Nada");'
+
+[[lecciones.reto.revisiones]]
+texto = "`mostrar` se escribe una sola vez"
+codigo = "(codigo.match(/mostrar\\(\\)[^;{]*\\{/g) ?? []).length === 1"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "ts-clase-generica"
+titulo = "Clases para cualquier dato"
+teoria = '''
+Una clase también puede recibir un tipo. Esta es una **pila**: lo último que entra es lo primero que sale, como los platos.
+
+```typescript
+class Pila<T> {
+  private datos: T[] = [];
+
+  poner(dato: T): void {
+    this.datos.push(dato);
+  }
+
+  sacar(): T | undefined {
+    return this.datos.pop();
+  }
+
+  get cuantos(): number {
+    return this.datos.length;
+  }
+}
+
+const pasos = new Pila<string>();
+pasos.poner("puente");
+pasos.poner("cascada");
+
+console.log(pasos.sacar());
+console.log(pasos.cuantos);
+```
+```salida
+cascada
+1
+```
+
+El tipo se dice al crearla, `new Pila<string>()`, y queda fijo para ese objeto:
+
+```typescript error
+class Pila<T> {
+  private datos: T[] = [];
+  poner(dato: T): void {
+    this.datos.push(dato);
+  }
+}
+
+const pasos = new Pila<string>();
+pasos.poner(5);
+```
+```error
+Error de tipos, línea 9: Argument of type 'number' is not assignable to parameter of type 'string'.
+```
+
+Ya usaste dos clases así: `Set<T>` y `Map<K, V>`.
+
+### Cosas de la clase, no del objeto
+
+Con `static`, algo pertenece a la clase misma. No hace falta crear un objeto para usarlo:
+
+```typescript
+class Refugio {
+  static readonly MAXIMO = 20;
+
+  constructor(readonly nombre: string, readonly camas: number) {}
+
+  static desdeTexto(linea: string): Refugio {
+    const [nombre, camas] = linea.split(";");
+    return new Refugio(nombre, Math.min(Number(camas), Refugio.MAXIMO));
+  }
+}
+
+const niebla = Refugio.desdeTexto("La Niebla;35");
+console.log(niebla.nombre, niebla.camas);
+```
+```salida
+La Niebla 20
+```
+
+Es útil para otras formas de crear objetos, como desde un texto.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué tipo tiene `x`?"
+codigo = '''
+class Caja<T> {
+  constructor(private dato: T) {}
+  abrir(): T { return this.dato; }
+}
+const caja = new Caja([4, 8]);
+const x = caja.abrir();
+'''
+tipo_de = "x"
+opciones = ["`number[]`", "`T`", "`Caja<number[]>`", "`number`"]
+correcta = 0
+explica = "TypeScript dedujo `T` de lo que recibió el constructor: una lista de números."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo se usa un método `static` llamado `crear` de la clase `Mapa`?"
+opciones = ["`Mapa.crear()`", "`new Mapa().crear()`", "`crear(Mapa)`", "`this.crear()` desde cualquier parte"]
+correcta = 0
+explica = "Pertenece a la clase, así que se llama con el nombre de la clase."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+class Ticket {
+  private static siguiente = 1;
+  readonly numero: number;
+  constructor() {
+    this.numero = Ticket.siguiente++;
+  }
+}
+new Ticket();
+new Ticket();
+console.log(new Ticket().numero);
+'''
+respuesta = "3"
+explica = "`siguiente` es uno solo para todos los tickets, y sube con cada uno que se crea."
+
+[lecciones.reto]
+titulo = "Una fila de espera"
+enunciado = '''
+Escribe la clase genérica `Fila<T>`, donde el primero que llega es el primero que sale:
+
+- `llegar(dato)` agrega al final;
+- `atender()` quita y entrega el primero, o `undefined` si no hay nadie;
+- `siguiente` es una propiedad calculada que entrega el primero **sin quitarlo**, o `undefined`;
+- `espera` es una propiedad calculada con cuántos hay.
+
+La lista de adentro es privada.
+
+```salida
+Atiendo a Elsa
+Sigue Teo, y esperan 2
+```
+'''
+inicial = '''
+// Escribe aquí la clase Fila
+
+const fila = new Fila<string>();
+fila.llegar("Elsa");
+fila.llegar("Teo");
+fila.llegar("Rosa");
+
+console.log(`Atiendo a ${fila.atender()}`);
+console.log(`Sigue ${fila.siguiente}, y esperan ${fila.espera}`);
+'''
+solucion = '''
+class Fila<T> {
+  private datos: T[] = [];
+
+  llegar(dato: T): void {
+    this.datos.push(dato);
+  }
+
+  atender(): T | undefined {
+    return this.datos.shift();
+  }
+
+  get siguiente(): T | undefined {
+    return this.datos[0];
+  }
+
+  get espera(): number {
+    return this.datos.length;
+  }
+}
+
+const fila = new Fila<string>();
+fila.llegar("Elsa");
+fila.llegar("Teo");
+fila.llegar("Rosa");
+
+console.log(`Atiendo a ${fila.atender()}`);
+console.log(`Sigue ${fila.siguiente}, y esperan ${fila.espera}`);
+'''
+pistas = [
+  "`shift` quita el primero de una lista y lo entrega.",
+  "Las calculadas llevan `get`: `get espera(): number { return this.datos.length; }`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Atiendo a Elsa\nSigue Teo, y esperan 2"
+
+[[lecciones.reto.pruebas]]
+texto = "Con números, y hasta quedar vacía"
+despues = '''
+const turnos = new Fila<number>();
+turnos.llegar(7);
+console.log(turnos.siguiente, turnos.atender(), turnos.atender(), turnos.espera);
+'''
+salida = "7 7 undefined 0"
+
+[[lecciones.reto.pruebas]]
+texto = "Una fila de textos no recibe números"
+rechaza = "fila.llegar(5);"
+
+[[lecciones.reto.pruebas]]
+texto = "`atender` puede no entregar a nadie"
+rechaza = "const quien: string = fila.atender();"
+
+[[lecciones.reto.revisiones]]
+texto = "La lista es privada, y no usa `any`"
+codigo = "usa('private') && !usa('any')"
+
+[lecciones.extra]
+titulo = "Deshacer"
+enunciado = '''
+Escribe la clase genérica `Historial<T>`, que guarda un valor y permite volver atrás:
+
+- se crea con el valor inicial;
+- `actual` es una propiedad calculada con el valor de ahora;
+- `cambiar(nuevo)` guarda un valor nuevo;
+- `deshacer()` vuelve al anterior y entrega `true`, o `false` si ya no hay más atrás.
+
+```salida
+12 km
+15 km
+12 km
+true false
+```
+'''
+inicial = '''
+// Escribe aquí la clase Historial
+
+const ruta = new Historial("10 km");
+ruta.cambiar("12 km");
+console.log(ruta.actual);
+ruta.cambiar("15 km");
+console.log(ruta.actual);
+ruta.deshacer();
+console.log(ruta.actual);
+console.log(ruta.deshacer(), ruta.deshacer());
+'''
+solucion = '''
+class Historial<T> {
+  private valores: T[];
+
+  constructor(inicial: T) {
+    this.valores = [inicial];
+  }
+
+  get actual(): T {
+    return this.valores[this.valores.length - 1];
+  }
+
+  cambiar(nuevo: T): void {
+    this.valores.push(nuevo);
+  }
+
+  deshacer(): boolean {
+    if (this.valores.length === 1) return false;
+    this.valores.pop();
+    return true;
+  }
+}
+
+const ruta = new Historial("10 km");
+ruta.cambiar("12 km");
+console.log(ruta.actual);
+ruta.cambiar("15 km");
+console.log(ruta.actual);
+ruta.deshacer();
+console.log(ruta.actual);
+console.log(ruta.deshacer(), ruta.deshacer());
+'''
+pistas = [
+  "Guarda todos los valores en una lista, `private valores: T[]`. El actual es el último: `this.valores[this.valores.length - 1]`.",
+  "`deshacer` hace `pop()` solo si en la lista hay más de un valor.",
+]
+
+[[lecciones.extra.pruebas]]
+salida = "12 km\n15 km\n12 km\ntrue false"
+
+[[lecciones.extra.pruebas]]
+texto = "Con números"
+despues = "const n = new Historial(1);\nn.cambiar(2);\nn.deshacer();\nconst v: number = n.actual;\nconsole.log(v);"
+salida = "1"
+
+[[lecciones.extra.pruebas]]
+texto = "`actual` no se puede escribir"
+rechaza = 'ruta.actual = "0 km";'

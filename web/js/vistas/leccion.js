@@ -18,7 +18,7 @@ export function vistaLeccion(id, paso = 'lee') {
   elegirCurso(leccion.curso);
   if (!estaAbierta(leccion)) return cerrada(leccion);
   // Se va cargando mientras la persona lee.
-  (leccion.dePaginas ? motorDePaginas() : motorDe(leccion.curso).preparar()).catch(() => {});
+  (leccion.dePaginas ? motorDePaginas() : motorDe(leccion.curso.id).preparar()).catch(() => {});
 
   return {
     titulo: leccion.titulo,
@@ -66,7 +66,7 @@ const actualizarPasos = (leccion, activo) => document.querySelector('.pasos')?.r
 const VISTAS = {
   lee: (leccion) => h('article.lectura', null,
     formato(leccion.teoria, {
-      alPrograma: (datos) => ejemplo(datos, motorDe(leccion.curso), leccion.base),
+      alPrograma: (datos) => ejemplo(datos, motorDe(datos.lenguaje), leccion.base),
       alPagina: paginaDeEjemplo,
       alTablas: (nombres) => dibujarTablas(leccion.base, nombres),
       alTabla: (texto, titulo) => tabla(leerTabla(texto), titulo),
@@ -145,7 +145,7 @@ function ejemplo({ codigo, lenguaje, muestra, entrada, archivos, quedan, tablas 
         });
         editor.marcarLinea(r.error?.linea);
         resultado.replaceChildren(...(base ? loQueHizo(r) : [
-          salida(r.salida || '(nada)', 'Ahora muestra'),
+          ...(r.error?.codigo ? [] : [salida(r.salida || '(nada)', 'Ahora muestra')]),
           ...archivosQueQuedan(r.archivos),
           ...alEjecutar(r, motor.nombre)]));
       } catch (error) {

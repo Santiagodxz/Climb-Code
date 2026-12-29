@@ -1,0 +1,34 @@
+titulo = "TypeScript"
+
+# El curso tiene partes, y cada parte, capítulos.
+# Cada nombre corresponde a un archivo .toml de esta carpeta, en orden.
+
+[[partes]]
+id = "ts-primeros-tipos"
+titulo = "Primeros tipos"
+resumen = "JavaScript con avisos: di qué es cada dato y encuentra los errores antes de ejecutar."
+capitulos = [
+  "01-primeros-tipos",
+  "02-funciones",
+  "03-objetos",
+]
+
+[[partes]]
+id = "ts-dar-forma"
+titulo = "Dar forma a los datos"
+resumen = "Datos que pueden ser varias cosas, piezas que sirven para cualquier tipo y clases."
+capitulos = [
+  "04-uniones",
+  "05-genericos",
+  "06-clases",
+]
+
+[[partes]]
+id = "ts-vida-real"
+titulo = "Tipos en la vida real"
+resumen = "Saca unos tipos de otros, revisa los datos que llegan de afuera y termina un proyecto."
+capitulos = [
+  "07-transformar-tipos",
+  "08-datos-de-afuera",
+  "09-la-cumbre",
+]

@@ -1,0 +1,1318 @@
+id = "ts-objetos"
+titulo = "La forma de los objetos"
+resumen = "Describe qué propiedades tiene un objeto y dale un nombre a esa forma."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "ts-forma"
+titulo = "Qué tiene adentro"
+teoria = '''
+El tipo de un objeto se escribe como el objeto, con el tipo de cada propiedad en lugar de su valor:
+
+```typescript
+const refugio: { nombre: string; camas: number } = {
+  nombre: "El Cóndor",
+  camas: 12,
+};
+
+console.log(refugio.nombre, refugio.camas);
+```
+```salida
+El Cóndor 12
+```
+
+En el tipo, las propiedades se separan con **punto y coma**. En el objeto, con coma.
+
+### Casi siempre se deduce
+
+Igual que con los números, si el objeto nace con sus datos no hace falta decirlo. TypeScript avisa si te equivocas de nombre:
+
+```typescript error
+const refugio = { nombre: "El Cóndor", camas: 12 };
+
+console.log(refugio.cama);
+refugio.camas = "doce";
+refugio.precio = 45000;
+```
+```error
+Error de tipos, línea 3: Property 'cama' does not exist on type '{ nombre: string; camas: number; }'. Did you mean 'camas'?
+Error de tipos, línea 4: Type 'string' is not assignable to type 'number'.
+Error de tipos, línea 5: Property 'precio' does not exist on type '{ nombre: string; camas: number; }'.
+```
+
+La última línea es interesante: en JavaScript se puede **agregar** una propiedad cuando quieras. Aquí no, porque la forma quedó fija al crear el objeto.
+
+### En las funciones sí se escribe
+
+```typescript
+function ficha(refugio: { nombre: string; camas: number }): string {
+  return `${refugio.nombre} (${refugio.camas} camas)`;
+}
+
+console.log(ficha({ nombre: "La Niebla", camas: 8 }));
+```
+```salida
+La Niebla (8 camas)
+```
+
+### Ni de menos ni mal escritas
+
+```typescript error
+function ficha(refugio: { nombre: string; camas: number }): string {
+  return `${refugio.nombre} (${refugio.camas} camas)`;
+}
+
+ficha({ nombre: "La Niebla" });
+ficha({ nombre: "La Niebla", canas: 8 });
+```
+```error
+Error de tipos, línea 5: Argument of type '{ nombre: string; }' is not assignable to parameter of type '{ nombre: string; camas: number; }'.
+Error de tipos, línea 6: Object literal may only specify known properties, but 'canas' does not exist in type '{ nombre: string; camas: number; }'. Did you mean to write 'camas'?
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál es el tipo de `{ cerro: \"Loma Verde\", altura: 2700 }`?"
+opciones = ["`{ cerro: string; altura: number }`", "`{ string; number }`", "`{ cerro = string, altura = number }`", "`[string, number]`"]
+correcta = 0
+explica = "Las mismas propiedades, con el tipo en lugar del valor."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿En qué línea está el error?"
+codigo = '''
+const ruta = { nombre: "Los Pinos", km: 9 };
+ruta.km = 10;
+ruta.nombre = "Los Pinos Altos";
+ruta.dificil = true;
+'''
+mide = "linea"
+respuesta = "4"
+explica = "Cambiar el valor de una propiedad se puede. Agregar una nueva, no."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con esta función, ¿cuál llamada acepta TypeScript?"
+codigo = '''
+function llegar(p: { x: number; y: number }) {
+  return p.x + p.y;
+}
+'''
+uso = "acepta"
+opciones = ['`llegar({ y: 2, x: 5 });`', '`llegar(5, 2);`', '`llegar({ x: 5 });`', '`llegar({ x: "5", y: 2 });`']
+correcta = 0
+explica = "El orden de las propiedades no importa. Importa que estén todas y que sean del tipo correcto."
+
+[lecciones.reto]
+titulo = "Tarjeta de una cascada"
+enunciado = '''
+Escribe la función `tarjeta`, que recibe un objeto con `nombre` (texto), `caida` (número) y `sePuedeNadar` (`boolean`), y entrega un texto.
+
+```salida
+Velo Blanco: 42 m de caída. Se puede nadar.
+La Garganta: 85 m de caída. Solo para mirar.
+```
+'''
+inicial = '''
+const velo = { nombre: "Velo Blanco", caida: 42, sePuedeNadar: true };
+const garganta = { nombre: "La Garganta", caida: 85, sePuedeNadar: false };
+
+// Escribe aquí la función tarjeta
+
+console.log(tarjeta(velo));
+console.log(tarjeta(garganta));
+'''
+solucion = '''
+const velo = { nombre: "Velo Blanco", caida: 42, sePuedeNadar: true };
+const garganta = { nombre: "La Garganta", caida: 85, sePuedeNadar: false };
+
+function tarjeta(cascada: { nombre: string; caida: number; sePuedeNadar: boolean }): string {
+  const bano = cascada.sePuedeNadar ? "Se puede nadar." : "Solo para mirar.";
+  return `${cascada.nombre}: ${cascada.caida} m de caída. ${bano}`;
+}
+
+console.log(tarjeta(velo));
+console.log(tarjeta(garganta));
+'''
+pistas = [
+  "El dato se escribe `cascada: { nombre: string; caida: number; sePuedeNadar: boolean }`.",
+  "Para escoger la última frase: `cascada.sePuedeNadar ? \"Se puede nadar.\" : \"Solo para mirar.\"`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Velo Blanco: 42 m de caída. Se puede nadar.\nLa Garganta: 85 m de caída. Solo para mirar."
+
+[[lecciones.reto.pruebas]]
+texto = "Con otra cascada"
+despues = 'console.log(tarjeta({ nombre: "Chorro", caida: 6, sePuedeNadar: true }));'
+salida = "Chorro: 6 m de caída. Se puede nadar."
+
+[[lecciones.reto.pruebas]]
+texto = "No acepta un objeto incompleto"
+rechaza = 'tarjeta({ nombre: "Chorro", caida: 6 });'
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "ts-interface"
+titulo = "Un nombre para la forma"
+teoria = '''
+Si tres funciones reciben un refugio, escribir su forma tres veces cansa. Con `interface` se escribe una vez y se le da un nombre:
+
+```typescript
+interface Refugio {
+  nombre: string;
+  camas: number;
+}
+
+function ficha(refugio: Refugio): string {
+  return `${refugio.nombre} (${refugio.camas} camas)`;
+}
+
+const niebla: Refugio = { nombre: "La Niebla", camas: 8 };
+console.log(ficha(niebla));
+```
+```salida
+La Niebla (8 camas)
+```
+
+El nombre va con mayúscula y en singular: es la forma de **un** refugio.
+
+Al ejecutar, la `interface` desaparece. No crea nada: solo describe.
+
+### También con type
+
+`type` le pone nombre a cualquier tipo, no solo a objetos:
+
+```typescript
+type Grados = number;
+type Mapa = { titulo: string; escala: number };
+
+const hoy: Grados = 14;
+const mapa: Mapa = { titulo: "Sector norte", escala: 25000 };
+console.log(hoy, mapa.titulo);
+```
+```salida
+14 Sector norte
+```
+
+¿Cuál usar? Para objetos sirven los dos. En este curso, `interface` para los objetos y `type` para lo demás.
+
+### Los errores se leen mejor
+
+```typescript error
+interface Refugio {
+  nombre: string;
+  camas: number;
+}
+
+const niebla: Refugio = { nombre: "La Niebla" };
+const cama: Refugio = 5;
+```
+```error
+Error de tipos, línea 6: Property 'camas' is missing in type '{ nombre: string; }' but required in type 'Refugio'.
+Error de tipos, línea 7: Type 'number' is not assignable to type 'Refugio'.
+```
+
+### Importa la forma, no el nombre
+
+Un objeto sirve si tiene lo que se pide, aunque nadie haya dicho que es un `Refugio`, y aunque tenga cosas de más:
+
+```typescript
+interface Refugio {
+  nombre: string;
+  camas: number;
+}
+
+function ficha(refugio: Refugio): string {
+  return `${refugio.nombre} (${refugio.camas} camas)`;
+}
+
+const hotel = { nombre: "Hotel Páramo", camas: 40, piscina: true };
+console.log(ficha(hotel));
+```
+```salida
+Hotel Páramo (40 camas)
+```
+
+Con una excepción que ya viste: si escribes el objeto ahí mismo, en la llamada, una propiedad de más sí es un error, porque casi siempre es una letra equivocada.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué queda de una `interface` cuando el programa se ejecuta?"
+opciones = ["Nada: solo sirve para revisar", "Un objeto vacío", "Una función que crea objetos", "Una copia de cada objeto"]
+correcta = 0
+explica = "Describe una forma. Como todos los tipos, se borra antes de ejecutar."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con este código, ¿cuál línea acepta TypeScript?"
+codigo = '''
+interface Ave {
+  especie: string;
+  alas: number;
+}
+function contar(ave: Ave) {
+  return ave.alas;
+}
+const condor = { especie: "cóndor", alas: 310, vista: "2 de mayo" };
+'''
+uso = "acepta"
+opciones = ['`contar(condor);`', '`contar({ especie: "mirla" });`', '`contar("cóndor");`', '`contar({ especie: "mirla", ala: 20 });`']
+correcta = 0
+explica = "`condor` tiene `especie` y `alas`. Que además tenga `vista` no estorba, porque ya estaba guardado en una variable."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál le pone el nombre `Kilos` a un número?"
+opciones = ["`type Kilos = number;`", "`interface Kilos = number;`", "`const Kilos: number;`", "`type Kilos: number;`"]
+correcta = 0
+explica = "`type` lleva un `=`. `interface` solo sirve para la forma de un objeto."
+
+[lecciones.reto]
+titulo = "El equipo de la salida"
+enunciado = '''
+Las dos funciones repiten la misma forma. Crea una `interface` llamada `Persona` y úsala en ambas. Después crea `ana`, con el tipo `Persona`: se llama Ana, tiene 31 años y su `ciudad` es Manizales.
+
+```salida
+Ana, de Manizales
+Ana puede ir sin acompañante
+```
+'''
+inicial = '''
+function presentar(persona: { nombre: string; edad: number; ciudad: string }): string {
+  return `${persona.nombre}, de ${persona.ciudad}`;
+}
+
+function permiso(persona: { nombre: string; edad: number; ciudad: string }): string {
+  return persona.edad >= 18
+    ? `${persona.nombre} puede ir sin acompañante`
+    : `${persona.nombre} necesita acompañante`;
+}
+
+// Crea aquí a ana
+
+console.log(presentar(ana));
+console.log(permiso(ana));
+'''
+solucion = '''
+interface Persona {
+  nombre: string;
+  edad: number;
+  ciudad: string;
+}
+
+function presentar(persona: Persona): string {
+  return `${persona.nombre}, de ${persona.ciudad}`;
+}
+
+function permiso(persona: Persona): string {
+  return persona.edad >= 18
+    ? `${persona.nombre} puede ir sin acompañante`
+    : `${persona.nombre} necesita acompañante`;
+}
+
+const ana: Persona = { nombre: "Ana", edad: 31, ciudad: "Manizales" };
+
+console.log(presentar(ana));
+console.log(permiso(ana));
+'''
+pistas = [
+  "La `interface` lleva tres líneas adentro: `nombre: string;`, `edad: number;` y `ciudad: string;`.",
+  "Las funciones quedan `presentar(persona: Persona)`, y la variable, `const ana: Persona = { ... };`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Ana, de Manizales\nAna puede ir sin acompañante"
+
+[[lecciones.reto.pruebas]]
+texto = "A una `Persona` no le puede faltar la ciudad"
+rechaza = 'const otra: Persona = { nombre: "Teo", edad: 9 };'
+
+[[lecciones.reto.revisiones]]
+texto = "La forma se escribe una sola vez, con `interface`"
+codigo = "cuantos('interface') === 1 && codigo.split('edad: number').length === 2"
+
+[[lecciones.reto.revisiones]]
+texto = "`ana` tiene el tipo `Persona`"
+codigo = "anotado('ana') === 'Persona'"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "ts-faltan-o-fijas"
+titulo = "Las que faltan y las que no cambian"
+teoria = '''
+No todos los objetos traen lo mismo. Una propiedad con `?` puede faltar:
+
+```typescript
+interface Caminata {
+  ruta: string;
+  km: number;
+  notas?: string;
+}
+
+const lunes: Caminata = { ruta: "Los Pinos", km: 9 };
+const martes: Caminata = { ruta: "La Cuchilla", km: 14, notas: "Mucho barro" };
+
+for (const c of [lunes, martes]) {
+  console.log(c.ruta, "-", c.notas ?? "sin notas");
+}
+```
+```salida
+Los Pinos - sin notas
+La Cuchilla - Mucho barro
+```
+
+Sin el `?`, `lunes` habría sido un error.
+
+### Hay que contar con que falte
+
+```typescript error
+interface Caminata {
+  ruta: string;
+  km: number;
+  notas?: string;
+}
+
+function resumen(c: Caminata): string {
+  return c.notas.slice(0, 20);
+}
+```
+```error
+Error de tipos, línea 8: 'c.notas' is possibly 'undefined'.
+```
+
+Es lo mismo que con los datos opcionales de una función: `c.notas` es `string | undefined`. Se resuelve con `?.`, con `??` o con un `if`:
+
+```typescript
+interface Caminata {
+  ruta: string;
+  km: number;
+  notas?: string;
+}
+
+function resumen(c: Caminata): string {
+  if (c.notas === undefined) return "Nada que contar";
+  return c.notas.slice(0, 11);
+}
+
+console.log(resumen({ ruta: "La Cuchilla", km: 14, notas: "Mucho barro y viento" }));
+```
+```salida
+Mucho barro
+```
+
+Después del `if`, TypeScript ya sabe que `c.notas` sí está.
+
+### Las que no cambian
+
+`readonly` quiere decir «solo se lee»: se llena al crear el objeto y no se vuelve a cambiar.
+
+```typescript error
+interface Cerro {
+  readonly nombre: string;
+  visitas: number;
+}
+
+const alto: Cerro = { nombre: "Alto del Viento", visitas: 0 };
+alto.visitas = 1;
+alto.nombre = "Otro";
+```
+```error
+Error de tipos, línea 8: Cannot assign to 'nombre' because it is a read-only property.
+```
+
+`const` no basta para eso: cuida la variable, no lo que hay dentro del objeto.
+
+También hay listas de solo lectura: `readonly string[]`. No tienen `push` ni `sort`, porque cambian la lista.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con esta forma, ¿cuál línea **rechaza** TypeScript?"
+codigo = '''
+interface Reserva {
+  readonly codigo: string;
+  noches: number;
+  comentario?: string;
+}
+const r: Reserva = { codigo: "A7", noches: 2 };
+'''
+uso = "rechaza"
+opciones = ['`r.codigo = "B3";`', '`r.noches = 5;`', '`r.comentario = "Cama baja";`', '`console.log(r.codigo);`']
+correcta = 0
+explica = "`codigo` es de solo lectura. El comentario sí se puede agregar: la forma dice que puede estar."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué tipo tiene `peso`?"
+codigo = '''
+interface Mochila {
+  color: string;
+  kilos?: number;
+}
+const m: Mochila = JSON.parse("{}");
+const peso = m.kilos;
+'''
+tipo_de = "peso"
+opciones = ["`number | undefined`", "`number`", "`number | null`", "`number | string`"]
+correcta = 0
+explica = "La propiedad lleva `?`: puede ser un número o no estar."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+interface Carpa {
+  personas: number;
+  peso?: number;
+}
+const c: Carpa = { personas: 2 };
+console.log((c.peso ?? 3) * c.personas);
+'''
+respuesta = "6"
+explica = "`peso` no está, así que `??` usa el 3. Y 3 × 2 es 6."
+
+[lecciones.reto]
+titulo = "Fichas de la flora"
+enunciado = '''
+Crea la `interface` `Planta` con:
+
+- `nombre`, un texto que **no se puede cambiar**;
+- `altura`, un número en centímetros;
+- `flor`, un texto con el color, que **puede faltar**.
+
+Después escribe `describir`, que recibe una `Planta` y entrega un texto. Si tiene flor, el color va en mayúsculas.
+
+```salida
+Frailejón (180 cm), flor AMARILLA
+Helecho (60 cm), sin flor
+```
+'''
+inicial = '''
+// Escribe aquí la interface y la función
+
+console.log(describir({ nombre: "Frailejón", altura: 180, flor: "amarilla" }));
+console.log(describir({ nombre: "Helecho", altura: 60 }));
+'''
+solucion = '''
+interface Planta {
+  readonly nombre: string;
+  altura: number;
+  flor?: string;
+}
+
+function describir(planta: Planta): string {
+  const flor = planta.flor ? `flor ${planta.flor.toUpperCase()}` : "sin flor";
+  return `${planta.nombre} (${planta.altura} cm), ${flor}`;
+}
+
+console.log(describir({ nombre: "Frailejón", altura: 180, flor: "amarilla" }));
+console.log(describir({ nombre: "Helecho", altura: 60 }));
+'''
+pistas = [
+  "Las tres líneas son `readonly nombre: string;`, `altura: number;` y `flor?: string;`.",
+  "Dentro de la función pregunta primero: `planta.flor ? \\`flor ${planta.flor.toUpperCase()}\\` : \"sin flor\"`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Frailejón (180 cm), flor AMARILLA\nHelecho (60 cm), sin flor"
+
+[[lecciones.reto.pruebas]]
+texto = "La altura se puede cambiar"
+despues = '''
+const p: Planta = { nombre: "Musgo", altura: 2 };
+p.altura = 3;
+console.log(describir(p));
+'''
+salida = "Musgo (3 cm), sin flor"
+
+[[lecciones.reto.pruebas]]
+texto = "El nombre no se puede cambiar"
+rechaza = '''
+const p: Planta = { nombre: "Musgo", altura: 2 };
+p.nombre = "Liquen";
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La altura es obligatoria"
+rechaza = 'const p: Planta = { nombre: "Musgo" };'
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "ts-objetos-anidados"
+titulo = "Listas de objetos y objetos dentro de otros"
+teoria = '''
+Una vez que una forma tiene nombre, se usa como cualquier tipo. `Cerro[]` es una lista de cerros:
+
+```typescript
+interface Cerro {
+  nombre: string;
+  altura: number;
+}
+
+const cerros: Cerro[] = [
+  { nombre: "Alto del Viento", altura: 3420 },
+  { nombre: "Loma Verde", altura: 2700 },
+  { nombre: "La Cuchilla", altura: 3105 },
+];
+
+const altos = cerros.filter((c) => c.altura > 3000).map((c) => c.nombre);
+console.log(altos);
+```
+```salida
+['Alto del Viento', 'La Cuchilla']
+```
+
+Al escribir `c.`, TypeScript ya sabe que ahí están `nombre` y `altura`.
+
+### Una forma dentro de otra
+
+```typescript
+interface Punto {
+  lat: number;
+  lon: number;
+}
+
+interface Refugio {
+  nombre: string;
+  lugar: Punto;
+  servicios: string[];
+}
+
+const condor: Refugio = {
+  nombre: "El Cóndor",
+  lugar: { lat: 4.89, lon: -75.32 },
+  servicios: ["agua", "cocina"],
+};
+
+console.log(condor.lugar.lat, condor.servicios.length);
+```
+```salida
+4.89 2
+```
+
+Formas pequeñas con nombre se leen mejor que una sola enorme, y `Punto` sirve también para otras cosas.
+
+### Buscar puede no encontrar
+
+`find` entrega el primero que cumple, o `undefined` si no hay ninguno. TypeScript lo tiene en cuenta:
+
+```typescript error
+interface Cerro {
+  nombre: string;
+  altura: number;
+}
+
+const cerros: Cerro[] = [{ nombre: "Loma Verde", altura: 2700 }];
+const hallado = cerros.find((c) => c.altura > 5000);
+console.log(hallado.nombre);
+```
+```error
+Error de tipos, línea 8: 'hallado' is possibly 'undefined'.
+```
+
+Se arregla preguntando: `hallado?.nombre ?? "Ninguno"`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué tipo tiene `largos`?"
+codigo = '''
+interface Ruta {
+  nombre: string;
+  km: number;
+}
+const rutas: Ruta[] = [{ nombre: "Los Pinos", km: 9 }];
+const largos = rutas.map((r) => r.km);
+'''
+tipo_de = "largos"
+opciones = ["`number[]`", "`Ruta[]`", "`string[]`", "`number`"]
+correcta = 0
+explica = "De cada ruta se toma `km`, que es un número."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué tipo tiene `primera`?"
+codigo = '''
+interface Ruta {
+  nombre: string;
+  km: number;
+}
+const rutas: Ruta[] = [{ nombre: "Los Pinos", km: 9 }];
+const primera = rutas.find((r) => r.km > 5);
+'''
+tipo_de = "primera"
+opciones = ["`Ruta | undefined`", "`Ruta | null`", "`Ruta[]`", "`Ruta`"]
+correcta = 0
+explica = "`find` puede no encontrar ninguna, y entonces entrega `undefined`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿En qué línea está el error?"
+codigo = '''
+interface Punto { x: number; y: number }
+interface Mapa { titulo: string; centro: Punto }
+const mapa: Mapa = {
+  titulo: "Sector sur",
+  centro: { x: 4 },
+};
+'''
+mide = "linea"
+respuesta = "5"
+explica = "`centro` es un `Punto`, y le falta la `y`."
+
+[lecciones.reto]
+titulo = "Reservas del refugio"
+enunciado = '''
+Crea dos `interface`:
+
+- `Huesped`, con `nombre` y `telefono`, que son textos;
+- `Reserva`, con `huesped` (un `Huesped`), `noches` (número) y `extras` (una lista de textos).
+
+Después escribe:
+
+- `nochesTotales`, que recibe una lista de reservas y entrega la suma de las noches;
+- `quienPidio`, que recibe la lista y un extra, y entrega el nombre del primer huésped que lo pidió, o `"Nadie"`.
+
+```salida
+Noches: 6
+Leña: Iván
+Sauna: Nadie
+```
+'''
+inicial = '''
+// Escribe aquí las interfaces y las funciones
+
+const reservas: Reserva[] = [
+  { huesped: { nombre: "Elsa", telefono: "555 0101" }, noches: 1, extras: [] },
+  { huesped: { nombre: "Iván", telefono: "555 0102" }, noches: 3, extras: ["leña", "desayuno"] },
+  { huesped: { nombre: "Rosa", telefono: "555 0103" }, noches: 2, extras: ["leña"] },
+];
+
+console.log(`Noches: ${nochesTotales(reservas)}`);
+console.log(`Leña: ${quienPidio(reservas, "leña")}`);
+console.log(`Sauna: ${quienPidio(reservas, "sauna")}`);
+'''
+solucion = '''
+interface Huesped {
+  nombre: string;
+  telefono: string;
+}
+
+interface Reserva {
+  huesped: Huesped;
+  noches: number;
+  extras: string[];
+}
+
+function nochesTotales(lista: Reserva[]): number {
+  return lista.reduce((suma, r) => suma + r.noches, 0);
+}
+
+function quienPidio(lista: Reserva[], extra: string): string {
+  const hallada = lista.find((r) => r.extras.includes(extra));
+  return hallada?.huesped.nombre ?? "Nadie";
+}
+
+const reservas: Reserva[] = [
+  { huesped: { nombre: "Elsa", telefono: "555 0101" }, noches: 1, extras: [] },
+  { huesped: { nombre: "Iván", telefono: "555 0102" }, noches: 3, extras: ["leña", "desayuno"] },
+  { huesped: { nombre: "Rosa", telefono: "555 0103" }, noches: 2, extras: ["leña"] },
+];
+
+console.log(`Noches: ${nochesTotales(reservas)}`);
+console.log(`Leña: ${quienPidio(reservas, "leña")}`);
+console.log(`Sauna: ${quienPidio(reservas, "sauna")}`);
+'''
+pistas = [
+  "En `Reserva`, la primera línea es `huesped: Huesped;`.",
+  "`lista.find((r) => r.extras.includes(extra))` puede no encontrar nada. Termina con `hallada?.huesped.nombre ?? \"Nadie\"`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Noches: 6\nLeña: Iván\nSauna: Nadie"
+
+[[lecciones.reto.pruebas]]
+texto = "Con una lista vacía"
+despues = 'console.log(nochesTotales([]), quienPidio([], "leña"));'
+salida = "0 Nadie"
+
+[[lecciones.reto.pruebas]]
+texto = "El huésped es un objeto, no un texto"
+rechaza = 'const r: Reserva = { huesped: "Elsa", noches: 1, extras: [] };'
+
+[[lecciones.reto.revisiones]]
+texto = "`Huesped` y `Reserva` tienen nombre propio"
+codigo = "hayTipo('Huesped') && cuantos('interface') + cuantos('type') >= 2"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "ts-extender"
+titulo = "Una forma a partir de otra"
+teoria = '''
+Un refugio de montaña es un lugar, y un mirador también. Los dos tienen nombre y altura, y cada uno agrega lo suyo.
+
+Con `extends`, una `interface` empieza con todo lo de otra:
+
+```typescript
+interface Lugar {
+  nombre: string;
+  altura: number;
+}
+
+interface Refugio extends Lugar {
+  camas: number;
+}
+
+const condor: Refugio = { nombre: "El Cóndor", altura: 4100, camas: 12 };
+console.log(condor.nombre, condor.camas);
+```
+```salida
+El Cóndor 12
+```
+
+`extends` quiere decir «amplía». Un `Refugio` tiene `nombre`, `altura` y `camas`.
+
+### Donde va un lugar, va un refugio
+
+Como tiene todo lo de `Lugar`, sirve en cualquier función que pida uno:
+
+```typescript
+interface Lugar {
+  nombre: string;
+  altura: number;
+}
+
+interface Refugio extends Lugar {
+  camas: number;
+}
+
+interface Mirador extends Lugar {
+  vista: string;
+}
+
+function masAlto(a: Lugar, b: Lugar): string {
+  return a.altura > b.altura ? a.nombre : b.nombre;
+}
+
+const condor: Refugio = { nombre: "El Cóndor", altura: 4100, camas: 12 };
+const balcon: Mirador = { nombre: "El Balcón", altura: 3900, vista: "el valle" };
+console.log(masAlto(condor, balcon));
+```
+```salida
+El Cóndor
+```
+
+Al revés no: a un `Lugar` cualquiera le faltarían las camas.
+
+### Con type, se juntan con &
+
+`&` se lee «y además»:
+
+```typescript
+type Lugar = { nombre: string; altura: number };
+type ConPrecio = { precio: number };
+type Hostal = Lugar & ConPrecio;
+
+const niebla: Hostal = { nombre: "La Niebla", altura: 2900, precio: 45000 };
+console.log(niebla.precio);
+```
+```salida
+45000
+```
+
+Es útil para juntar piezas pequeñas que se repiten en muchas partes.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuántas propiedades debe tener un `Guia`?"
+codigo = '''
+interface Persona { nombre: string; edad: number }
+interface Guia extends Persona { rutas: string[] }
+'''
+opciones = ["3", "1", "2", "Las que quiera"]
+correcta = 0
+explica = "Las dos de `Persona` y la suya: `nombre`, `edad` y `rutas`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con este código, ¿cuál línea **rechaza** TypeScript?"
+codigo = '''
+interface Animal { especie: string }
+interface Ave extends Animal { alas: number }
+
+const animal: Animal = { especie: "oso" };
+const ave: Ave = { especie: "mirla", alas: 38 };
+'''
+uso = "rechaza"
+opciones = ['`const x: Ave = animal;`', '`const x: Animal = ave;`', '`const x: string = ave.especie;`', '`const x: Animal[] = [animal, ave];`']
+correcta = 0
+explica = "Toda ave es un animal, pero no todo animal es un ave: a `animal` le faltan las `alas`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué describe `type C = A & B`?"
+opciones = ["Un objeto que tiene lo de `A` y también lo de `B`", "Un objeto que es `A` o es `B`", "Lo que `A` y `B` tienen en común", "Una lista con un `A` y un `B`"]
+correcta = 0
+explica = "`&` junta las dos formas. Para «uno u otro» hay otro signo, que verás en el próximo capítulo."
+
+[lecciones.reto]
+titulo = "Equipo para alquilar"
+enunciado = '''
+Todo lo que se alquila tiene `nombre` y `precio` por día. Crea:
+
+- `Articulo`, con `nombre` y `precio`;
+- `Carpa`, que amplía `Articulo` con `personas` (número);
+- `Bota`, que amplía `Articulo` con `talla` (número).
+
+Después escribe `alquiler`, que recibe **cualquier** artículo y los días, y entrega lo que cuesta.
+
+```salida
+Carpa Nube para 3: 54000
+Botas talla 38: 24000
+```
+'''
+inicial = '''
+// Escribe aquí las interfaces y la función
+
+const nube: Carpa = { nombre: "Nube", precio: 18000, personas: 3 };
+const botas: Bota = { nombre: "Trocha", precio: 8000, talla: 38 };
+
+console.log(`Carpa ${nube.nombre} para ${nube.personas}: ${alquiler(nube, 3)}`);
+console.log(`Botas talla ${botas.talla}: ${alquiler(botas, 3)}`);
+'''
+solucion = '''
+interface Articulo {
+  nombre: string;
+  precio: number;
+}
+
+interface Carpa extends Articulo {
+  personas: number;
+}
+
+interface Bota extends Articulo {
+  talla: number;
+}
+
+function alquiler(articulo: Articulo, dias: number): number {
+  return articulo.precio * dias;
+}
+
+const nube: Carpa = { nombre: "Nube", precio: 18000, personas: 3 };
+const botas: Bota = { nombre: "Trocha", precio: 8000, talla: 38 };
+
+console.log(`Carpa ${nube.nombre} para ${nube.personas}: ${alquiler(nube, 3)}`);
+console.log(`Botas talla ${botas.talla}: ${alquiler(botas, 3)}`);
+'''
+pistas = [
+  "Después de `Articulo`, la carpa es `interface Carpa extends Articulo { personas: number; }`.",
+  "`alquiler` recibe `articulo: Articulo`. Así sirve para carpas, botas y lo que venga.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Carpa Nube para 3: 54000\nBotas talla 38: 24000"
+
+[[lecciones.reto.pruebas]]
+texto = "`alquiler` sirve para cualquier artículo"
+despues = '''
+const linterna: Articulo = { nombre: "Linterna", precio: 3000 };
+console.log(alquiler(linterna, 2));
+'''
+salida = "6000"
+
+[[lecciones.reto.pruebas]]
+texto = "Una `Carpa` también necesita precio"
+rechaza = 'const c: Carpa = { nombre: "Brisa", personas: 2 };'
+
+[[lecciones.reto.revisiones]]
+texto = "`Carpa` y `Bota` parten de `Articulo`"
+codigo = "cuantos('extends') === 2 || cuantos('&') === 2"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "ts-tuplas"
+titulo = "Listas con lugares fijos"
+teoria = '''
+A veces una lista corta tiene un significado por posición: primero la latitud, después la longitud. Eso es una **tupla**, y su tipo dice qué va en cada lugar:
+
+```typescript
+const refugio: [number, number] = [4.89, -75.32];
+const cerro: [string, number] = ["Alto del Viento", 3420];
+
+const [nombre, altura] = cerro;
+console.log(`${nombre} mide ${altura} m`);
+```
+```salida
+Alto del Viento mide 3420 m
+```
+
+Al sacar los datos, `nombre` es `string` y `altura` es `number`.
+
+### Lugar y cantidad exactos
+
+```typescript error
+const cerro: [string, number] = [3420, "Alto del Viento"];
+const punto: [number, number] = [4.89];
+const [a, b, c] = punto;
+```
+```error
+Error de tipos, línea 1: Type 'number' is not assignable to type 'string'.
+Error de tipos, línea 2: Type '[number]' is not assignable to type '[number, number]'.
+Error de tipos, línea 3: Tuple type '[number, number]' of length '2' has no element at index '2'.
+```
+
+Una lista normal, `number[]`, puede tener cualquier cantidad. Una tupla no.
+
+### Hay que anotarla
+
+Si no dices nada, TypeScript cree que es una lista común:
+
+```typescript error
+const cerro = ["Alto del Viento", 3420];
+const altura: number = cerro[1];
+```
+```error
+Error de tipos, línea 2: Type 'string | number' is not assignable to type 'number'.
+```
+
+`string | number` quiere decir «un texto o un número»: no sabe cuál está en cada lugar.
+
+### Donde ya las usaste
+
+`Object.entries` entrega una lista de tuplas `[nombre, valor]`:
+
+```typescript
+const visitas = { "Los Pinos": 14, "La Cuchilla": 6 };
+
+for (const [ruta, veces] of Object.entries(visitas)) {
+  console.log(`${ruta}: ${veces}`);
+}
+```
+```salida
+Los Pinos: 14
+La Cuchilla: 6
+```
+
+### ¿Tupla u objeto?
+
+`{ lat, lon }` se entiende solo. `[4.89, -75.32]` hay que saber leerlo. Usa tuplas cuando sean dos o tres datos y el orden sea evidente.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál dato cumple con el tipo `[string, boolean]`?"
+opciones = ["`[\"Los Pinos\", true]`", "`[true, \"Los Pinos\"]`", "`[\"Los Pinos\"]`", "`{ ruta: \"Los Pinos\", abierta: true }`"]
+correcta = 0
+explica = "Primero el texto y después el `boolean`, ni más ni menos."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué tipo tiene `km`?"
+codigo = '''
+const tramo: [string, number, boolean] = ["Puente", 3, true];
+const [lugar, km, abierto] = tramo;
+'''
+tipo_de = "km"
+opciones = ["`number`", "`string | number | boolean`", "`string`", "`[number]`"]
+correcta = 0
+explica = "En la tupla, el segundo lugar es de un número."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Sin anotar nada, ¿qué tipo deduce para `dato`?"
+codigo = '''
+const dato = ["Refugio", 12];
+'''
+tipo_de = "dato"
+opciones = ["`(string | number)[]`", "`[string, number]`", "`string[]`", "`any[]`"]
+correcta = 0
+explica = "Lo ve como una lista donde caben textos y números. Para que sea una tupla, hay que decirlo."
+
+[lecciones.reto]
+titulo = "Los extremos del día"
+enunciado = '''
+Escribe `extremos`, que recibe una lista de temperaturas y entrega una tupla con la **menor** y la **mayor**, en ese orden. Escribe el tipo de lo que entrega.
+
+```salida
+Entre -4 y 17 °C
+Diferencia: 21
+```
+'''
+inicial = '''
+const lecturas = [3, 17, -4, 9, 12];
+
+// Escribe aquí la función extremos
+
+const [minima, maxima] = extremos(lecturas);
+console.log(`Entre ${minima} y ${maxima} °C`);
+console.log(`Diferencia: ${maxima - minima}`);
+'''
+solucion = '''
+const lecturas = [3, 17, -4, 9, 12];
+
+function extremos(grados: number[]): [number, number] {
+  return [Math.min(...grados), Math.max(...grados)];
+}
+
+const [minima, maxima] = extremos(lecturas);
+console.log(`Entre ${minima} y ${maxima} °C`);
+console.log(`Diferencia: ${maxima - minima}`);
+'''
+pistas = [
+  "Lo que entrega se escribe `: [number, number]`.",
+  "`Math.min(...grados)` da el menor de la lista, y `Math.max(...grados)`, el mayor.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Entre -4 y 17 °C\nDiferencia: 21"
+
+[[lecciones.reto.pruebas]]
+texto = "Con una sola lectura"
+despues = "console.log(extremos([8]));"
+salida = "[8, 8]"
+
+[[lecciones.reto.pruebas]]
+texto = "Entrega dos datos, no una lista cualquiera"
+rechaza = "const [a, b, c] = extremos([1, 2, 3]);"
+
+[[lecciones.reto.revisiones]]
+texto = "El tipo de lo que entrega es una tupla"
+codigo = "usa('[]=')"
+
+# ------------------------------------------------------------------ Lección 7
+[[lecciones]]
+id = "ts-record"
+titulo = "Objetos para buscar"
+teoria = '''
+Algunos objetos no tienen propiedades fijas: son una tabla para buscar por nombre. Por ejemplo, cuántas veces se vio cada ave. No sabes de antemano cuáles aves serán.
+
+`Record<string, number>` describe eso: «nombres de texto con un número cada uno».
+
+```typescript
+const vistas: Record<string, number> = {};
+
+vistas["colibrí"] = 3;
+vistas["mirla"] = 5;
+console.log(vistas);
+```
+```salida
+{colibrí: 3, mirla: 5}
+```
+
+Entre `< >` van dos tipos: primero el del **nombre** y después el del **valor**.
+
+Con `const vistas = {}` a secas, TypeScript entiende «un objeto sin nada» y no deja agregar.
+
+### Los valores se revisan
+
+```typescript error
+const vistas: Record<string, number> = { mirla: 5 };
+vistas["búho"] = "dos";
+```
+```error
+Error de tipos, línea 2: Type 'string' is not assignable to type 'number'.
+```
+
+### Contar
+
+```typescript
+const avistamientos = ["mirla", "colibrí", "mirla", "búho", "mirla"];
+const cuenta: Record<string, number> = {};
+
+for (const ave of avistamientos) {
+  cuenta[ave] = (cuenta[ave] ?? 0) + 1;
+}
+
+console.log(cuenta);
+```
+```salida
+{mirla: 3, colibrí: 1, búho: 1}
+```
+
+### Cuidado al leer
+
+Aquí TypeScript confía demasiado: cree que **todos** los nombres existen.
+
+```typescript
+const cuenta: Record<string, number> = { mirla: 3 };
+const condores = cuenta["cóndor"];
+console.log(condores);
+```
+```salida
+undefined
+```
+
+El tipo de `condores` es `number`, pero vale `undefined`. Si un nombre puede no estar, dilo en el tipo: `Record<string, number | undefined>`. O usa `??` al leer, como en el ejemplo de contar.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué describe `Record<string, boolean>`?"
+opciones = ["Un objeto con nombres de texto y valores `true` o `false`", "Una lista de textos y `boolean`", "Un objeto con dos propiedades: `string` y `boolean`", "Una tupla con un texto y un `boolean`"]
+correcta = 0
+explica = "Primero el tipo de los nombres, después el de los valores."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con este código, ¿cuál línea **rechaza** TypeScript?"
+codigo = '''
+const precios: Record<string, number> = { cama: 45000 };
+'''
+uso = "rechaza"
+opciones = ['`precios["cena"] = "gratis";`', '`precios["cena"] = 18000;`', '`precios.cama = 50000;`', '`console.log(precios["ducha"]);`']
+correcta = 0
+explica = "Todos los valores son números. El último no es un error de tipos, aunque muestre `undefined`: por eso hay que tener cuidado al leer."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+const camas: Record<string, number> = { norte: 4, sur: 6 };
+camas["sur"] = (camas["sur"] ?? 0) + 2;
+camas["este"] = (camas["este"] ?? 0) + 2;
+console.log(camas["sur"] + camas["este"]);
+'''
+respuesta = "10"
+explica = "`sur` pasa de 6 a 8. `este` no estaba, así que empieza en 0 y queda en 2."
+
+[lecciones.reto]
+titulo = "Kilómetros por persona"
+enunciado = '''
+Cada caminata tiene la `persona` y los `km`. Escribe `porPersona`, que recibe la lista y entrega un objeto con el total de cada una.
+
+```salida
+{Elsa: 21, Teo: 9, Rosa: 14}
+```
+'''
+inicial = '''
+interface Caminata {
+  persona: string;
+  km: number;
+}
+
+const diario: Caminata[] = [
+  { persona: "Elsa", km: 12 },
+  { persona: "Teo", km: 9 },
+  { persona: "Elsa", km: 9 },
+  { persona: "Rosa", km: 14 },
+];
+
+// Escribe aquí la función porPersona
+
+console.log(porPersona(diario));
+'''
+solucion = '''
+interface Caminata {
+  persona: string;
+  km: number;
+}
+
+const diario: Caminata[] = [
+  { persona: "Elsa", km: 12 },
+  { persona: "Teo", km: 9 },
+  { persona: "Elsa", km: 9 },
+  { persona: "Rosa", km: 14 },
+];
+
+function porPersona(caminatas: Caminata[]): Record<string, number> {
+  const totales: Record<string, number> = {};
+  for (const { persona, km } of caminatas) {
+    totales[persona] = (totales[persona] ?? 0) + km;
+  }
+  return totales;
+}
+
+console.log(porPersona(diario));
+'''
+pistas = [
+  "Empieza con un objeto vacío que diga qué va a guardar: `const totales: Record<string, number> = {};`.",
+  "Dentro del `for`: `totales[c.persona] = (totales[c.persona] ?? 0) + c.km;`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "{Elsa: 21, Teo: 9, Rosa: 14}"
+
+[[lecciones.reto.pruebas]]
+texto = "Con una lista vacía"
+despues = "console.log(porPersona([]));"
+salida = "{}"
+
+[[lecciones.reto.pruebas]]
+texto = "Los totales son números"
+despues = 'const km: number = porPersona(diario)["Elsa"];'
+
+[[lecciones.reto.revisiones]]
+texto = "Sin `any`"
+codigo = "!usa('any')"
+
+[lecciones.extra]
+titulo = "Agrupar por sector"
+enunciado = '''
+Escribe `agrupar`, que recibe la lista de refugios y entrega un objeto con los **nombres** de cada sector.
+
+```salida
+norte: El Cóndor, La Niebla
+sur: Los Pinos
+```
+'''
+inicial = '''
+interface Refugio {
+  nombre: string;
+  sector: string;
+}
+
+const refugios: Refugio[] = [
+  { nombre: "El Cóndor", sector: "norte" },
+  { nombre: "Los Pinos", sector: "sur" },
+  { nombre: "La Niebla", sector: "norte" },
+];
+
+// Escribe aquí la función agrupar
+
+for (const [sector, nombres] of Object.entries(agrupar(refugios))) {
+  console.log(`${sector}: ${nombres.join(", ")}`);
+}
+'''
+solucion = '''
+interface Refugio {
+  nombre: string;
+  sector: string;
+}
+
+const refugios: Refugio[] = [
+  { nombre: "El Cóndor", sector: "norte" },
+  { nombre: "Los Pinos", sector: "sur" },
+  { nombre: "La Niebla", sector: "norte" },
+];
+
+function agrupar(lista: Refugio[]): Record<string, string[]> {
+  const grupos: Record<string, string[]> = {};
+  for (const { nombre, sector } of lista) {
+    grupos[sector] = [...(grupos[sector] ?? []), nombre];
+  }
+  return grupos;
+}
+
+for (const [sector, nombres] of Object.entries(agrupar(refugios))) {
+  console.log(`${sector}: ${nombres.join(", ")}`);
+}
+'''
+pistas = [
+  "Cada sector guarda una lista de textos: `Record<string, string[]>`.",
+  "Si el sector no está, crea su lista: `if (!grupos[r.sector]) grupos[r.sector] = [];`. Después, `push`.",
+]
+
+[[lecciones.extra.pruebas]]
+salida = "norte: El Cóndor, La Niebla\nsur: Los Pinos"
+
+[[lecciones.extra.pruebas]]
+texto = "Los grupos son listas de textos"
+despues = '''
+const nombres: string[] = agrupar(refugios)["sur"];
+console.log(nombres.length);
+'''
+salida = "1"

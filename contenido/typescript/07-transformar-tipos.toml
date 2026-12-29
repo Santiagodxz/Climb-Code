@@ -1,0 +1,1075 @@
+id = "ts-transformar"
+titulo = "Tipos que salen de otros"
+resumen = "Escribe cada forma una sola vez y saca de ella todas las demás."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "ts-partial"
+titulo = "Cambiar solo una parte"
+teoria = '''
+Tienes la forma de un refugio, y quieres una función que cambie **algunos** de sus datos. ¿Qué tipo tienen los cambios? Las mismas propiedades, pero todas pueden faltar.
+
+No hay que escribirlo de nuevo. `Partial` lo hace por ti:
+
+```typescript
+interface Refugio {
+  nombre: string;
+  camas: number;
+  precio: number;
+}
+
+function actualizar(refugio: Refugio, cambios: Partial<Refugio>): Refugio {
+  return { ...refugio, ...cambios };
+}
+
+const niebla: Refugio = { nombre: "La Niebla", camas: 8, precio: 40000 };
+console.log(actualizar(niebla, { precio: 45000 }));
+```
+```salida
+{nombre: 'La Niebla', camas: 8, precio: 45000}
+```
+
+`Partial<Refugio>` es `{ nombre?: string; camas?: number; precio?: number }`. Si agregas una propiedad a `Refugio`, aquí aparece sola.
+
+Lo que no existe sigue sin pasar:
+
+```typescript error
+interface Refugio {
+  nombre: string;
+  camas: number;
+}
+
+const cambios: Partial<Refugio> = { cama: 9 };
+```
+```error
+Error de tipos, línea 6: Object literal may only specify known properties, but 'cama' does not exist in type 'Partial<Refugio>'. Did you mean to write 'camas'?
+```
+
+### Sus parientes
+
+- `Required<T>`: lo contrario. Todas son obligatorias.
+- `Readonly<T>`: ninguna se puede cambiar.
+
+```typescript error
+interface Refugio {
+  nombre: string;
+  camas: number;
+}
+
+const fijo: Readonly<Refugio> = { nombre: "La Niebla", camas: 8 };
+fijo.camas = 9;
+```
+```error
+Error de tipos, línea 7: Cannot assign to 'camas' because it is a read-only property.
+```
+
+Estas herramientas vienen con TypeScript. Toman un tipo y entregan otro, igual que una función toma un dato y entrega otro.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con este código, ¿cuál línea acepta TypeScript?"
+codigo = '''
+interface Ruta { nombre: string; km: number }
+'''
+uso = "acepta"
+opciones = ['`const r: Partial<Ruta> = {};`', '`const r: Ruta = { km: 9 };`', '`const r: Partial<Ruta> = { km: "9" };`', '`const r: Required<Ruta> = { km: 9 };`']
+correcta = 0
+explica = "Con `Partial` pueden faltar todas, hasta quedar vacío. Las que estén deben ser del tipo correcto."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué hace `Required<T>`?"
+opciones = ["Quita los `?`: todas las propiedades son obligatorias", "Agrega una propiedad que faltaba", "Impide cambiar las propiedades", "Hace que todas puedan faltar"]
+correcta = 0
+explica = "Es lo contrario de `Partial`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿En qué línea está el error?"
+codigo = '''
+interface Mapa { titulo: string; escala: number }
+const a: Mapa = { titulo: "Norte", escala: 25000 };
+const b: Readonly<Mapa> = a;
+a.escala = 50000;
+b.titulo = "Sur";
+'''
+mide = "linea"
+respuesta = "5"
+explica = "`a` se puede cambiar. `b` es la vista de solo lectura."
+
+[lecciones.reto]
+titulo = "Preferencias con valores de fábrica"
+enunciado = '''
+Escribe `preparar`, que recibe solo las opciones que alguien quiso cambiar y entrega las `Opciones` completas: lo que no llegó toma el valor de `deFabrica`.
+
+```salida
+{unidad: 'km', brillo: 90, sonido: true}
+{unidad: 'km', brillo: 60, sonido: true}
+```
+'''
+inicial = '''
+interface Opciones {
+  unidad: string;
+  brillo: number;
+  sonido: boolean;
+}
+
+const deFabrica: Opciones = { unidad: "km", brillo: 60, sonido: true };
+
+// Escribe aquí la función preparar
+
+console.log(preparar({ brillo: 90 }));
+console.log(preparar({}));
+'''
+solucion = '''
+interface Opciones {
+  unidad: string;
+  brillo: number;
+  sonido: boolean;
+}
+
+const deFabrica: Opciones = { unidad: "km", brillo: 60, sonido: true };
+
+function preparar(elegidas: Partial<Opciones>): Opciones {
+  return { ...deFabrica, ...elegidas };
+}
+
+console.log(preparar({ brillo: 90 }));
+console.log(preparar({}));
+'''
+pistas = [
+  "Recibe `elegidas: Partial<Opciones>` y entrega `Opciones`.",
+  "Junta los dos objetos. El que va después gana: `{ ...deFabrica, ...elegidas }`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "{unidad: 'km', brillo: 90, sonido: true}\n{unidad: 'km', brillo: 60, sonido: true}"
+
+[[lecciones.reto.pruebas]]
+texto = "También cuando apagan algo"
+despues = 'console.log(preparar({ sonido: false, unidad: "mi" }).sonido);'
+salida = "false"
+
+[[lecciones.reto.pruebas]]
+texto = "No acepta opciones que no existen"
+rechaza = "preparar({ volumen: 5 });"
+
+[[lecciones.reto.revisiones]]
+texto = "Usa `Partial` en lugar de escribir otra forma"
+codigo = "hayTipo('Partial<Opciones>')"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "ts-pick-omit"
+titulo = "Quedarse con algunas propiedades"
+teoria = '''
+De una forma grande se sacan otras más pequeñas. `Pick` **escoge** propiedades y `Omit` las **quita**:
+
+```typescript
+interface Reserva {
+  id: number;
+  nombre: string;
+  telefono: string;
+  noches: number;
+}
+
+type Resumen = Pick<Reserva, "nombre" | "noches">;
+type Nueva = Omit<Reserva, "id">;
+
+const corta: Resumen = { nombre: "Elsa", noches: 2 };
+const recibida: Nueva = { nombre: "Teo", telefono: "555 0104", noches: 1 };
+console.log(corta, recibida.telefono);
+```
+```salida
+{nombre: 'Elsa', noches: 2} 555 0104
+```
+
+- `Resumen` tiene solo `nombre` y `noches`.
+- `Nueva` tiene todo menos el `id`, porque a una reserva nueva todavía no se lo han puesto.
+
+### Un caso muy común
+
+```typescript
+interface Reserva {
+  id: number;
+  nombre: string;
+  noches: number;
+}
+
+const reservas: Reserva[] = [];
+
+function crear(datos: Omit<Reserva, "id">): Reserva {
+  const reserva = { id: reservas.length + 1, ...datos };
+  reservas.push(reserva);
+  return reserva;
+}
+
+console.log(crear({ nombre: "Elsa", noches: 2 }).id);
+console.log(crear({ nombre: "Teo", noches: 1 }).id);
+```
+```salida
+1
+2
+```
+
+Quien llama a `crear` no puede inventarse el `id`, y tampoco olvidar los demás datos.
+
+### Se combinan
+
+Una herramienta entrega un tipo, y ese tipo entra en otra. Para editar una reserva sin tocar su `id`: `Partial<Omit<Reserva, "id">>`.
+
+Se lee de adentro hacia afuera: a `Reserva` le quito el `id`, y de lo que queda, todo puede faltar.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué propiedades tiene `X`?"
+codigo = '''
+interface Guia { nombre: string; edad: number; clave: string; rutas: string[] }
+type X = Omit<Guia, "clave" | "edad">;
+'''
+opciones = ["`nombre` y `rutas`", "`clave` y `edad`", "`nombre`, `edad` y `rutas`", "Solo `rutas`"]
+correcta = 0
+explica = "`Omit` quita las que nombras y deja las demás."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con este código, ¿cuál línea acepta TypeScript?"
+codigo = '''
+interface Ave { especie: string; alas: number; canto: string }
+type Corta = Pick<Ave, "especie" | "canto">;
+'''
+uso = "acepta"
+opciones = ['`const a: Corta = { especie: "mirla", canto: "flauta" };`', '`const a: Corta = { especie: "mirla", alas: 38 };`', '`const a: Corta = { especie: "mirla" };`', '`type Otra = Pick<Ave, "color">;`']
+correcta = 0
+explica = "`Pick` deja `especie` y `canto`, las dos obligatorias. Y solo se pueden escoger nombres que existan."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál describe «cambios para una `Ruta`, sin poder cambiar el `codigo`»?"
+opciones = ["`Partial<Omit<Ruta, \"codigo\">>`", "`Omit<Ruta, Partial<\"codigo\">>`", "`Pick<Ruta, \"codigo\">`", "`Partial<Pick<Ruta, \"codigo\">>`"]
+correcta = 0
+explica = "Primero se quita `codigo`. Después, todo lo que queda se vuelve opcional."
+
+[lecciones.reto]
+titulo = "La ficha pública"
+enunciado = '''
+Un `Guia` tiene datos que no se deben mostrar. A partir de `Guia`, sin volver a escribir las propiedades:
+
+- crea el tipo `Publico`, sin `telefono` ni `clave`;
+- escribe `publicar`, que recibe un `Guia` y entrega un `Publico`. El objeto que entrega **no debe tener** los datos privados.
+
+```salida
+{nombre: 'Rosa', rutas: 12}
+```
+'''
+inicial = '''
+interface Guia {
+  nombre: string;
+  telefono: string;
+  clave: string;
+  rutas: number;
+}
+
+// Escribe aquí el tipo Publico y la función publicar
+
+const rosa: Guia = { nombre: "Rosa", telefono: "555 0103", clave: "abc", rutas: 12 };
+console.log(publicar(rosa));
+'''
+solucion = '''
+interface Guia {
+  nombre: string;
+  telefono: string;
+  clave: string;
+  rutas: number;
+}
+
+type Publico = Omit<Guia, "telefono" | "clave">;
+
+function publicar(guia: Guia): Publico {
+  return { nombre: guia.nombre, rutas: guia.rutas };
+}
+
+const rosa: Guia = { nombre: "Rosa", telefono: "555 0103", clave: "abc", rutas: 12 };
+console.log(publicar(rosa));
+'''
+pistas = [
+  "Sirven los dos: `Omit<Guia, \"telefono\" | \"clave\">` o `Pick<Guia, \"nombre\" | \"rutas\">`.",
+  "`return guia;` pasaría la revisión, porque a un `Guia` no le falta nada, pero mostraría la clave. Arma un objeto nuevo.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "{nombre: 'Rosa', rutas: 12}"
+
+[[lecciones.reto.pruebas]]
+texto = "Desde la ficha no se puede leer la clave"
+rechaza = "publicar(rosa).clave;"
+
+[[lecciones.reto.pruebas]]
+texto = "`Publico` conserva las otras dos"
+despues = 'const p: Publico = { nombre: "Teo", rutas: 3 };'
+
+[[lecciones.reto.revisiones]]
+texto = "`Publico` sale de `Guia`"
+codigo = "/Publico\\b[^;{]*(Omit|Pick)<Guia/.test(codigo)"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "ts-typeof"
+titulo = "El tipo de un dato que ya existe"
+teoria = '''
+Hasta ahora primero iba el tipo y después el dato. También se puede al revés. En el lugar de un tipo, `typeof` quiere decir «el tipo de esta variable»:
+
+```typescript
+const deFabrica = { unidad: "km", brillo: 60 };
+
+type Opciones = typeof deFabrica;
+
+const mias: Opciones = { unidad: "mi", brillo: 90 };
+console.log(mias.unidad);
+```
+```salida
+mi
+```
+
+`Opciones` es `{ unidad: string; brillo: number }`. No hay que mantener dos cosas al día.
+
+Es la misma palabra que ya conocías, en otro lugar. En una condición, `typeof dato` da un texto mientras el programa corre. En un tipo, lo resuelve TypeScript antes de ejecutar.
+
+### as const: tal como está escrito
+
+Una lista de textos se deduce como `string[]`. Con `as const`, TypeScript guarda cada valor exacto y no deja cambiarla:
+
+```typescript
+const SECTORES = ["norte", "sur", "páramo"] as const;
+
+type Sector = (typeof SECTORES)[number]; // "norte" | "sur" | "páramo"
+
+const mio: Sector = "páramo";
+for (const sector of SECTORES) {
+  console.log(sector === mio ? `[${sector}]` : sector);
+}
+```
+```salida
+norte
+sur
+[páramo]
+```
+
+`(typeof SECTORES)[number]` se lee: «el tipo de lo que hay en cualquier posición numérica de esa lista».
+
+Es muy útil: la lista se puede **recorrer** al ejecutar, y el tipo **revisa** al escribir. Si agregas un sector, lo agregas una vez.
+
+### Con un objeto
+
+Si los datos están en un objeto, `keyof typeof` da sus nombres:
+
+```typescript
+const PRECIOS = { cama: 40000, carpa: 18000, ducha: 5000 };
+
+type Servicio = keyof typeof PRECIOS; // "cama" | "carpa" | "ducha"
+
+function cobrar(servicio: Servicio, veces: number): number {
+  return PRECIOS[servicio] * veces;
+}
+
+console.log(cobrar("ducha", 3));
+```
+```salida
+15000
+```
+
+```typescript error
+const PRECIOS = { cama: 40000, carpa: 18000, ducha: 5000 };
+type Servicio = keyof typeof PRECIOS;
+
+const uno: Servicio = "sauna";
+```
+```error
+Error de tipos, línea 4: Type '"sauna"' is not assignable to type '"cama" | "carpa" | "ducha"'.
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué tipo es `Clima`?"
+codigo = '''
+const CLIMAS = ["sol", "lluvia"] as const;
+type Clima = (typeof CLIMAS)[number];
+'''
+tipo_de = "Clima"
+opciones = ["`\"sol\" | \"lluvia\"`", "`string`", "`[\"sol\", \"lluvia\"]`", "`number`"]
+correcta = 0
+explica = "Con `as const`, la lista conserva los valores exactos. Sin eso, `Clima` sería `string`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué hace `as const` en una lista?"
+opciones = ["Guarda los valores exactos y no deja cambiarla", "La convierte en un `Set`", "La vuelve una variable `const`", "Quita los repetidos"]
+correcta = 0
+explica = "La variable ya era `const`. `as const` cuida lo que hay adentro."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con este código, ¿cuál línea **rechaza** TypeScript?"
+codigo = '''
+const TALLAS = ["S", "M", "L"] as const;
+const PESOS = { S: 1, M: 2 };
+'''
+uso = "rechaza"
+opciones = ['`TALLAS.push("XL");`', '`console.log(TALLAS.length);`', '`PESOS.S = 3;`', '`const k: keyof typeof PESOS = "M";`']
+correcta = 0
+explica = "`as const` hace la lista de solo lectura. `PESOS` no lo lleva, así que se puede cambiar."
+
+[lecciones.reto]
+titulo = "Menú del refugio"
+enunciado = '''
+Los platos están en el objeto `MENU`. Sin escribir otra vez sus nombres:
+
+- crea el tipo `Plato`, con los nombres de `MENU`;
+- escribe `cuenta`, que recibe una lista de platos y entrega lo que suman;
+- escribe `esPlato`, que recibe un texto cualquiera y dice si está en el menú.
+
+```salida
+Total: 29000
+caldo: true
+sushi: false
+```
+'''
+inicial = '''
+const MENU = {
+  caldo: 12000,
+  arepa: 5000,
+  chocolate: 6000,
+};
+
+// Escribe aquí el tipo y las funciones
+
+const pedido: Plato[] = ["caldo", "arepa", "chocolate", "chocolate"];
+console.log(`Total: ${cuenta(pedido)}`);
+console.log(`caldo: ${esPlato("caldo")}`);
+console.log(`sushi: ${esPlato("sushi")}`);
+'''
+solucion = '''
+const MENU = {
+  caldo: 12000,
+  arepa: 5000,
+  chocolate: 6000,
+};
+
+type Plato = keyof typeof MENU;
+
+function cuenta(platos: Plato[]): number {
+  return platos.reduce((suma, plato) => suma + MENU[plato], 0);
+}
+
+function esPlato(texto: string): boolean {
+  return Object.keys(MENU).includes(texto);
+}
+
+const pedido: Plato[] = ["caldo", "arepa", "chocolate", "chocolate"];
+console.log(`Total: ${cuenta(pedido)}`);
+console.log(`caldo: ${esPlato("caldo")}`);
+console.log(`sushi: ${esPlato("sushi")}`);
+'''
+pistas = [
+  "El tipo es `type Plato = keyof typeof MENU;`.",
+  "`Object.keys(MENU)` da la lista de nombres al ejecutar. Pregúntale con `includes(texto)`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Total: 29000\ncaldo: true\nsushi: false"
+
+[[lecciones.reto.pruebas]]
+texto = "Un pedido vacío"
+despues = "console.log(cuenta([]));"
+salida = "0"
+
+[[lecciones.reto.pruebas]]
+texto = "No se puede pedir lo que no hay"
+rechaza = 'cuenta(["sushi"]);'
+
+[[lecciones.reto.revisiones]]
+texto = "`Plato` sale de `MENU`"
+codigo = "usa('keyof') && usa('typeof tipo')"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "ts-satisfies"
+titulo = "Revisar sin perder detalle"
+teoria = '''
+Al anotar una variable, TypeScript la revisa, pero **olvida** lo que tenía de especial y recuerda solo lo que dice el tipo:
+
+```typescript error
+type Color = string | number[];
+
+const colores: Record<string, Color> = {
+  bosque: "verde",
+  nieve: [240, 248, 255],
+};
+
+console.log(colores.bosque.toUpperCase());
+```
+```error
+Error de tipos, línea 8: Property 'toUpperCase' does not exist on type 'Color'.
+```
+
+Tú ves que `bosque` es un texto. TypeScript solo recuerda «un texto o una lista», porque eso le dijiste.
+
+`satisfies` quiere decir «cumple con». Revisa lo mismo, pero conserva el tipo deducido:
+
+```typescript
+type Color = string | number[];
+
+const colores = {
+  bosque: "verde",
+  nieve: [240, 248, 255],
+} satisfies Record<string, Color>;
+
+console.log(colores.bosque.toUpperCase());
+console.log(colores.nieve.length);
+```
+```salida
+VERDE
+3
+```
+
+### Sigue revisando
+
+```typescript error
+type Color = string | number[];
+
+const colores = {
+  bosque: "verde",
+  nieve: true,
+} satisfies Record<string, Color>;
+
+console.log(colores.lago);
+```
+```error
+Error de tipos, línea 5: Type 'boolean' is not assignable to type 'Color'.
+Error de tipos, línea 8: Property 'lago' does not exist on type '{ bosque: string; nieve: boolean; }'.
+```
+
+Se ganan dos cosas: un valor equivocado se nota **donde está escrito**, y un nombre que no existe, como `lago`, también. Con la anotación, `colores.lago` habría pasado.
+
+### ¿Cuál uso?
+
+- **Anotar**, `const x: Tipo = ...`: si el dato va a cambiar o quieres que se trate como el tipo general.
+- **`satisfies`**: para tablas y configuraciones que se escriben una vez y se leen muchas.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué diferencia hay entre anotar y usar `satisfies`?"
+opciones = ["`satisfies` revisa, pero conserva el tipo exacto que se dedujo", "`satisfies` no revisa nada", "Anotar corre más rápido", "`satisfies` cambia el dato para que cumpla"]
+correcta = 0
+explica = "Las dos formas revisan. La diferencia está en lo que TypeScript recuerda después."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con este código, ¿cuál línea **rechaza** TypeScript?"
+codigo = '''
+const rutas = {
+  pinos: { km: 9 },
+  cuchilla: { km: 14 },
+} satisfies Record<string, { km: number }>;
+'''
+uso = "rechaza"
+opciones = ['`console.log(rutas.laguna.km);`', '`console.log(rutas.pinos.km);`', '`rutas.cuchilla.km = 15;`', '`const k: keyof typeof rutas = "pinos";`']
+correcta = 0
+explica = "`satisfies` conserva los nombres exactos: solo existen `pinos` y `cuchilla`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿En qué línea está el error?"
+codigo = '''
+type Cupo = number | "lleno";
+const cupos = {
+  norte: 4,
+  sur: "lleno",
+  este: "vacío",
+} satisfies Record<string, Cupo>;
+'''
+mide = "linea"
+respuesta = "5"
+explica = "Un cupo es un número o el texto exacto `\"lleno\"`."
+
+[lecciones.reto]
+titulo = "Tabla de equipos"
+enunciado = '''
+La tabla `TARIFAS` está anotada, y por eso TypeScript no sabe cuáles precios son números y cuáles textos. El programa no pasa la revisión.
+
+Cambia la anotación por `satisfies` y deja lo demás igual.
+
+```salida
+Dos carpas: 36000
+Brújula: GRATIS
+```
+'''
+inicial = '''
+type Tarifa = number | "gratis" | "agotado";
+
+const TARIFAS: Record<string, Tarifa> = {
+  carpa: 18000,
+  linterna: 4000,
+  brujula: "gratis",
+};
+
+console.log(`Dos carpas: ${TARIFAS.carpa * 2}`);
+console.log(`Brújula: ${TARIFAS.brujula.toUpperCase()}`);
+'''
+solucion = '''
+type Tarifa = number | "gratis" | "agotado";
+
+const TARIFAS = {
+  carpa: 18000,
+  linterna: 4000,
+  brujula: "gratis",
+} satisfies Record<string, Tarifa>;
+
+console.log(`Dos carpas: ${TARIFAS.carpa * 2}`);
+console.log(`Brújula: ${TARIFAS.brujula.toUpperCase()}`);
+'''
+pistas = [
+  "Quita `: Record<string, Tarifa>` de la primera línea de la tabla.",
+  "Después de la última llave escribe `satisfies Record<string, Tarifa>;`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Dos carpas: 36000\nBrújula: GRATIS"
+
+[[lecciones.reto.pruebas]]
+texto = "Un nombre que no está en la tabla se nota"
+rechaza = "TARIFAS.sauna;"
+
+[[lecciones.reto.revisiones]]
+texto = "La tabla todavía se revisa contra `Tarifa`"
+codigo = "usa('satisfies') && hayTipo('Record<string, Tarifa>') && !usa('any')"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "ts-returntype"
+titulo = "Lo que recibe y entrega una función"
+teoria = '''
+Si una función ya existe, sus tipos también se pueden aprovechar. `ReturnType` da el tipo de lo que **entrega**:
+
+```typescript
+function crearRuta(nombre: string, km: number) {
+  return { nombre, km, creada: new Date(2026, 0, 15) };
+}
+
+type Ruta = ReturnType<typeof crearRuta>;
+
+const rutas: Ruta[] = [crearRuta("Los Pinos", 9)];
+console.log(rutas[0].creada.getFullYear());
+```
+```salida
+2026
+```
+
+Nadie escribió la forma de `Ruta`: sale de lo que entrega `crearRuta`.
+
+Se escribe `typeof crearRuta` porque `ReturnType` pide un **tipo**, y `crearRuta` es una función. `typeof` pasa de una cosa a la otra.
+
+### Lo que recibe
+
+`Parameters` da una tupla con los tipos de los datos que recibe:
+
+```typescript
+function crearRuta(nombre: string, km: number) {
+  return { nombre, km };
+}
+
+const pendientes: Parameters<typeof crearRuta>[] = [
+  ["Los Pinos", 9],
+  ["La Cuchilla", 14],
+];
+
+const rutas = pendientes.map((datos) => crearRuta(...datos));
+console.log(rutas.map((r) => r.nombre));
+```
+```salida
+['Los Pinos', 'La Cuchilla']
+```
+
+### Sirve para envolver
+
+Con los dos se escribe una función que recibe otra y la deja igual por fuera:
+
+```typescript
+function anunciar<A extends unknown[], R>(nombre: string, f: (...datos: A) => R): (...datos: A) => R {
+  return (...datos) => {
+    console.log(`→ ${nombre}`);
+    return f(...datos);
+  };
+}
+
+const sumar = anunciar("sumar", (a: number, b: number) => a + b);
+console.log(sumar(2, 3) * 10);
+```
+```salida
+→ sumar
+50
+```
+
+`A` es la tupla con todo lo que recibe y `R` lo que entrega. `sumar` sigue pidiendo dos números, y entrega un número. (`unknown` quiere decir «cualquier dato»; lo verás en el próximo capítulo.)
+
+### ¿Cuándo conviene?
+
+Cuando la función es la fuente, por ejemplo si viene de una biblioteca que no escribiste. Si la forma es importante en tu programa, es mejor darle un nombre con `interface` y que la función la use.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué tipo es `X`?"
+codigo = '''
+function medir(cerro: string) {
+  return cerro.length > 5 ? cerro.length : null;
+}
+type X = ReturnType<typeof medir>;
+'''
+tipo_de = "X"
+opciones = ["`number | null`", "`number`", "`number | undefined`", "`string | null`"]
+correcta = 0
+explica = "Puede salir por cualquiera de los dos lados: un número o `null`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué se escribe `ReturnType<typeof crear>` y no `ReturnType<crear>`?"
+opciones = ["Porque `crear` es un dato, y ahí va un tipo", "Porque `crear` no entrega nada", "Porque así corre la función", "Las dos formas sirven"]
+correcta = 0
+explica = "`typeof crear` es el tipo de la función. La función no se ejecuta."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué tipo es `Datos`?"
+codigo = '''
+function reservar(nombre: string, noches: number, notas: string[]): boolean {
+  return noches > 0;
+}
+type Datos = Parameters<typeof reservar>;
+type Segundo = Datos[1];
+'''
+tipo_de = "Datos"
+opciones = ["`[nombre: string, noches: number, notas: string[]]`", "`{ nombre: string; noches: number }`", "`boolean`", "`string | number | string[]`"]
+correcta = 0
+explica = "Una tupla con un lugar por cada dato. TypeScript conserva los nombres para que se lea mejor. `Datos[1]` sería `number`."
+
+[lecciones.reto]
+titulo = "La fábrica manda"
+enunciado = '''
+La función `nuevaCaminata` crea las caminatas. Sin escribir la forma a mano:
+
+- crea el tipo `Caminata`, a partir de lo que entrega `nuevaCaminata`;
+- escribe `kmHechos`, que recibe una lista de `Caminata` y entrega los kilómetros de las terminadas.
+
+```salida
+Hechos: 21 km
+```
+'''
+inicial = '''
+function nuevaCaminata(ruta: string, km: number) {
+  return { ruta, km, terminada: false, notas: [] as string[] };
+}
+
+// Escribe aquí el tipo y la función
+
+const diario = [nuevaCaminata("Pinos", 9), nuevaCaminata("Mirador", 4), nuevaCaminata("Laguna", 12)];
+diario[0].terminada = true;
+diario[2].terminada = true;
+
+console.log(`Hechos: ${kmHechos(diario)} km`);
+'''
+solucion = '''
+function nuevaCaminata(ruta: string, km: number) {
+  return { ruta, km, terminada: false, notas: [] as string[] };
+}
+
+type Caminata = ReturnType<typeof nuevaCaminata>;
+
+function kmHechos(caminatas: Caminata[]): number {
+  return caminatas.filter((c) => c.terminada).reduce((suma, c) => suma + c.km, 0);
+}
+
+const diario = [nuevaCaminata("Pinos", 9), nuevaCaminata("Mirador", 4), nuevaCaminata("Laguna", 12)];
+diario[0].terminada = true;
+diario[2].terminada = true;
+
+console.log(`Hechos: ${kmHechos(diario)} km`);
+'''
+pistas = [
+  "El tipo es `type Caminata = ReturnType<typeof nuevaCaminata>;`.",
+  "Primero `filter` para quedarte con las terminadas, y después `reduce` para sumar.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Hechos: 21 km"
+
+[[lecciones.reto.pruebas]]
+texto = "Sin caminatas"
+despues = "console.log(kmHechos([]));"
+salida = "0"
+
+[[lecciones.reto.pruebas]]
+texto = "`Caminata` tiene lo mismo que entrega la función"
+rechaza = 'const c: Caminata = { ruta: "Pinos", km: 9 };'
+
+[[lecciones.reto.revisiones]]
+texto = "Usa `ReturnType`"
+codigo = "hayTipo('ReturnType<typeof nuevaCaminata>')"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "ts-mapeados"
+titulo = "Tus propias transformaciones"
+teoria = '''
+`Partial` y sus parientes no son magia. Están escritos con algo que también puedes usar: un tipo que **recorre** los nombres de otro.
+
+```typescript
+interface Refugio {
+  nombre: string;
+  camas: number;
+  abierto: boolean;
+}
+
+type Marcas<T> = { [K in keyof T]: boolean };
+
+const editados: Marcas<Refugio> = { nombre: false, camas: true, abierto: false };
+console.log(editados.camas);
+```
+```salida
+true
+```
+
+`[K in keyof T]: boolean` se lee: «para cada nombre `K` de los de `T`, una propiedad con ese nombre, de tipo `boolean`».
+
+### Conservar el tipo de cada una
+
+`T[K]` es el tipo que tenía la propiedad. Con eso se escribe una copia, y se le puede cambiar algo:
+
+```typescript
+type MiPartial<T> = { [K in keyof T]?: T[K] };
+type ConNulos<T> = { [K in keyof T]: T[K] | null };
+
+interface Lectura {
+  lugar: string;
+  grados: number;
+}
+
+const a: MiPartial<Lectura> = { grados: 4 };
+const b: ConNulos<Lectura> = { lugar: "Cumbre", grados: null };
+console.log(a, b);
+```
+```salida
+{grados: 4} {lugar: 'Cumbre', grados: null}
+```
+
+El `?` antes de los dos puntos es lo único que distingue a `Partial` de una copia.
+
+### Recortar uniones
+
+Otras herramientas trabajan con uniones en lugar de objetos:
+
+- `Exclude<U, X>` quita opciones.
+- `Extract<U, X>` deja solo esas.
+- `NonNullable<U>` quita `null` y `undefined`.
+
+```typescript
+type Estado = "abierto" | "cerrado" | "en obra";
+type Visitable = Exclude<Estado, "en obra">;
+
+const hoy: Visitable = "abierto";
+console.log(hoy);
+```
+```salida
+abierto
+```
+
+### Hasta dónde llegar
+
+Estos tipos pueden volverse muy ingeniosos y muy difíciles de leer. Si para entender uno hace falta un café, probablemente era mejor escribir la forma a mano.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con este tipo, ¿cuál línea acepta TypeScript?"
+codigo = '''
+interface Ave { especie: string; alas: number }
+type Textos<T> = { [K in keyof T]: string };
+'''
+uso = "acepta"
+opciones = ['`const t: Textos<Ave> = { especie: "mirla", alas: "38 cm" };`', '`const t: Textos<Ave> = { especie: "mirla", alas: 38 };`', '`const t: Textos<Ave> = { especie: "mirla" };`', '`const t: Textos<Ave> = { especie: "mirla", alas: "38", canto: "sí" };`']
+correcta = 0
+explica = "Los mismos nombres, todos obligatorios, y cada uno con un texto."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué tipo es `Resto`?"
+codigo = '''
+type Dia = "lunes" | "sábado" | "domingo";
+type Resto = Exclude<Dia, "lunes">;
+'''
+tipo_de = "Resto"
+opciones = ["`\"sábado\" | \"domingo\"`", "`\"lunes\"`", "`Dia`", "`string`"]
+correcta = 0
+explica = "`Exclude` quita de la unión lo que le nombres."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál es una versión propia de `Readonly`?"
+opciones = ["`type Fijo<T> = { readonly [K in keyof T]: T[K] };`", "`type Fijo<T> = { [K in T]: readonly };`", "`type Fijo<T> = readonly keyof T;`", "`type Fijo<T> = { [K in keyof T]?: T[K] };`"]
+correcta = 0
+explica = "Recorre los nombres, conserva cada tipo con `T[K]` y agrega `readonly`. La última es `Partial`."
+
+[lecciones.reto]
+titulo = "Errores de un formulario"
+enunciado = '''
+Un formulario muestra un mensaje al lado de cada dato que está mal. Crea el tipo genérico `Errores<T>`: los mismos nombres de `T`, pero cada uno es un texto y **puede faltar**.
+
+Después escribe `revisar`, que recibe una `Reserva` y entrega sus `Errores`:
+
+- `nombre`: `Falta el nombre`, si está vacío;
+- `noches`: `Mínimo una noche`, si es menor que 1.
+
+```salida
+{nombre: 'Falta el nombre', noches: 'Mínimo una noche'}
+{}
+```
+'''
+inicial = '''
+interface Reserva {
+  nombre: string;
+  noches: number;
+}
+
+// Escribe aquí el tipo Errores y la función revisar
+
+console.log(revisar({ nombre: "", noches: 0 }));
+console.log(revisar({ nombre: "Elsa", noches: 2 }));
+'''
+solucion = '''
+interface Reserva {
+  nombre: string;
+  noches: number;
+}
+
+type Errores<T> = { [K in keyof T]?: string };
+
+function revisar(reserva: Reserva): Errores<Reserva> {
+  const errores: Errores<Reserva> = {};
+  if (reserva.nombre === "") errores.nombre = "Falta el nombre";
+  if (reserva.noches < 1) errores.noches = "Mínimo una noche";
+  return errores;
+}
+
+console.log(revisar({ nombre: "", noches: 0 }));
+console.log(revisar({ nombre: "Elsa", noches: 2 }));
+'''
+pistas = [
+  "El tipo es `type Errores<T> = { [K in keyof T]?: string };`.",
+  "En la función, empieza con `const errores: Errores<Reserva> = {};` y agrega cada mensaje con un `if`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "{nombre: 'Falta el nombre', noches: 'Mínimo una noche'}\n{}"
+
+[[lecciones.reto.pruebas]]
+texto = "Con un solo error"
+despues = 'console.log(revisar({ nombre: "Teo", noches: -1 }));'
+salida = "{noches: 'Mínimo una noche'}"
+
+[[lecciones.reto.pruebas]]
+texto = "`Errores` sirve para cualquier forma"
+despues = 'const e: Errores<{ km: number }> = { km: "Muy largo" };'
+
+[[lecciones.reto.pruebas]]
+texto = "No acepta nombres que no están en la forma"
+rechaza = 'const e: Errores<{ km: number }> = { metros: "No" };'
+
+[lecciones.extra]
+titulo = "Un almacén con todo a la vez"
+enunciado = '''
+Escribe la clase genérica `Almacen<T>`, para guardar objetos de cualquier forma. El almacén les pone el `id`:
+
+- `crear(datos)` recibe un `T`, lo guarda con un `id` que empieza en 1 y entrega el objeto completo;
+- `editar(id, cambios)` recibe algunos cambios y entrega el objeto actualizado, o `undefined` si no existe;
+- `todos` es una propiedad calculada con la lista.
+
+Lo que se guarda es `T & { id: number }`.
+
+```salida
+{id: 1, nombre: 'La Niebla', camas: 8}
+{id: 1, nombre: 'La Niebla', camas: 10}
+undefined
+```
+'''
+inicial = '''
+interface Refugio {
+  nombre: string;
+  camas: number;
+}
+
+// Escribe aquí la clase Almacen
+
+const refugios = new Almacen<Refugio>();
+console.log(refugios.crear({ nombre: "La Niebla", camas: 8 }));
+console.log(refugios.editar(1, { camas: 10 }));
+console.log(refugios.editar(9, { camas: 10 }));
+'''
+solucion = '''
+interface Refugio {
+  nombre: string;
+  camas: number;
+}
+
+type ConId<T> = T & { id: number };
+
+class Almacen<T> {
+  private guardados: ConId<T>[] = [];
+
+  crear(datos: T): ConId<T> {
+    const nuevo = { id: this.guardados.length + 1, ...datos };
+    this.guardados.push(nuevo);
+    return nuevo;
+  }
+
+  editar(id: number, cambios: Partial<T>): ConId<T> | undefined {
+    const posicion = this.guardados.findIndex((g) => g.id === id);
+    if (posicion === -1) return undefined;
+    this.guardados[posicion] = { ...this.guardados[posicion], ...cambios };
+    return this.guardados[posicion];
+  }
+
+  get todos(): ConId<T>[] {
+    return this.guardados;
+  }
+}
+
+const refugios = new Almacen<Refugio>();
+console.log(refugios.crear({ nombre: "La Niebla", camas: 8 }));
+console.log(refugios.editar(1, { camas: 10 }));
+console.log(refugios.editar(9, { camas: 10 }));
+'''
+pistas = [
+  "Dale nombre a lo que se guarda: `type ConId<T> = T & { id: number };`. La lista es `private guardados: ConId<T>[] = [];`.",
+  "`editar` recibe `cambios: Partial<T>`. Busca la posición con `findIndex` y reemplaza el objeto por `{ ...anterior, ...cambios }`.",
+]
+
+[[lecciones.extra.pruebas]]
+salida = "{id: 1, nombre: 'La Niebla', camas: 8}\n{id: 1, nombre: 'La Niebla', camas: 10}\nundefined"
+
+[[lecciones.extra.pruebas]]
+texto = "Con otra forma, y varios datos"
+despues = '''
+const aves = new Almacen<{ especie: string }>();
+aves.crear({ especie: "mirla" });
+aves.crear({ especie: "búho" });
+console.log(aves.todos.map((a) => `${a.id}-${a.especie}`));
+'''
+salida = "['1-mirla', '2-búho']"
+
+[[lecciones.extra.pruebas]]
+texto = "No se pueden editar propiedades que no existen"
+rechaza = 'refugios.editar(1, { color: "azul" });'

@@ -68,7 +68,7 @@ function tarjeta(pregunta, { alResponder, alSeguir, ultima }) {
     pregunta.base && dibujarTablas(pregunta.base, pregunta.tablas ?? tablasNombradas(pregunta.base, pregunta.codigo ?? pregunta.lineas?.join('\n') ?? '')),
     pregunta.html || pregunta.css
       ? h('div.partes-pagina', null, partesPintadas({ html: pregunta.html, css: pregunta.css, js: pregunta.codigo }))
-      : pregunta.codigo && codigoPintado(pregunta.codigo.trimEnd(), lenguajeDe(pregunta)),
+      : pregunta.codigo && codigoPintado(pregunta.codigo.trimEnd(), lenguajeDe(pregunta), { numerado: pregunta.mide === 'linea' }),
     cuerpo,
     pie);
 }
@@ -81,6 +81,9 @@ function textoOpcion(texto, { comprobar, base }) {
   if (!comprobar) return h('span', null, enLinea(texto));
   return base ? miniatura(leerTabla(texto)) : h('span.opcion-literal', null, texto);
 }
+
+/** Lo que se dice antes de la respuesta correcta, según lo que se pregunta. */
+const ES = { filas: 'Son ', tipo: 'Es ', linea: 'Es la línea ' };
 
 const CUERPOS = {
   opcion(pregunta, responder) {
@@ -112,11 +115,14 @@ const CUERPOS = {
         if (campo.readOnly) return;
         if (!campo.value.trim()) { campo.focus(); return; }
         const dada = campo.value.trim();
-        const acierto = dada === pregunta.respuesta || (Boolean(pregunta.base) && mismoNumero(dada, pregunta.respuesta));
+        const acierto = dada === pregunta.respuesta
+          || (Boolean(pregunta.base) && mismoNumero(dada, pregunta.respuesta))
+          || (pregunta.mide === 'tipo' && mismoTipo(dada, pregunta.respuesta))
+          || (pregunta.mide === 'linea' && dada.replace(/^línea\s*/i, '') === pregunta.respuesta);
         campo.readOnly = true;
         campo.classList.add(acierto ? 'correcta' : 'incorrecta');
         boton.remove();
-        responder(acierto, h('p', null, pregunta.mide === 'filas' ? 'Son ' : 'Muestra ', h('code', null, pregunta.respuesta), '. ', pista(dada, pregunta.respuesta)));
+        responder(acierto, h('p', null, ES[pregunta.mide] ?? 'Muestra ', h('code', null, pregunta.respuesta), '. ', pista(dada, pregunta.respuesta)));
       },
     }, h('label', { for: 'respuesta' }, 'Tu respuesta'), h('div.escribe-fila', null, campo, boton));
   },
@@ -164,6 +170,12 @@ const CUERPOS = {
 function mismoNumero(dada, correcta) {
   const [una, otra] = [dada, correcta].map((t) => Number(t.replace(',', '.')));
   return una === otra;
+}
+
+/** En una unión da igual el orden, y las comillas pueden ser de cualquiera de las dos. */
+function mismoTipo(dada, correcta) {
+  const [uno, otro] = [dada, correcta].map((t) => t.replace(/'/g, '"').replace(/\s+/g, '').replace(/;?\}$/, '}').split('|').filter(Boolean).sort().join('|'));
+  return uno === otro;
 }
 
 function pista(dada, correcta) {

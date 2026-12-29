@@ -2,7 +2,7 @@
 import { h, icono, enLinea, formato, codigoPintado, salida, archivo, archivosQueQuedan } from './formato.js';
 import { crearEditor } from './editor.js';
 import { motorDe, motorDePaginas, explicarFalla } from './ejecutor.js';
-import { alEjecutar, listaRevisiones, resumen, tarjetaAviso, tarjetaError, tarjetaPrueba, textoPruebas } from './mensajes.js';
+import { alEjecutar, listaRevisiones, resumen, tarjetaAviso, tarjetaError, tarjetaPrueba, tarjetasError, textoPruebas } from './mensajes.js';
 import { crearTaller, crearVisor, detallePagina, paginaCompleta, partesPintadas } from './pagina.js';
 import { detalleSQL, dibujarTablas, leerTabla, loQueHizo, tabla, tablasDelReto } from './tablas.js';
 import * as estado from './estado.js';
@@ -13,7 +13,7 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
   const { dePaginas } = leccion;
   const { base } = reto; // solo en SQL
   const lenguaje = leccion.curso.id;
-  const motor = motorDe(leccion.curso);
+  const motor = motorDe(lenguaje);
   const terminado = (codigo) => `${codigo.trimEnd()}\n`;
   const guardado = estado.verReto(leccion.id, cual);
   const conDatos = reto.pruebas.some((p) => p.entrada);
@@ -78,8 +78,9 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
     const r = await motor.ejecutar(editor.leer(), { entrada: datos.value, archivos, base: base?.sql });
     editor.marcarLinea(r.error?.linea);
     if (base) return resultado.replaceChildren(...loQueHizo(r));
+    // Con un error de tipos no se ejecuta nada, así que no hay nada que mostrar.
     resultado.replaceChildren(
-      salida(r.salida || '(nada todavía)', 'Tu programa muestra'),
+      ...(r.error?.codigo ? [] : [salida(r.salida || '(nada todavía)', 'Tu programa muestra')]),
       ...archivosQueQuedan(r.archivos),
       ...alEjecutar(r, motor.nombre));
   });
@@ -190,7 +191,7 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
 
 function detalleFallos(informe, error, lenguaje) {
   const { pruebas, revisiones } = informe;
-  if (informe.error) return [tarjetaError(informe.error, lenguaje)];
+  if (informe.error) return tarjetasError(informe.error, lenguaje);
 
   const partes = [];
   if (error) partes.push(tarjetaError(error, lenguaje));
@@ -199,13 +200,23 @@ function detalleFallos(informe, error, lenguaje) {
 
   const primera = pruebas.findIndex((p) => !p.ok);
   if (primera < 0) return [...partes, listaRevisiones(revisiones)];
-  partes.push(...pruebas.map((p, i) => tarjetaPrueba({ ok: p.ok, titulo: pruebas.length === 1 ? 'Comparación' : `Prueba ${i + 1}`, abierta: i === primera },
+  partes.push(...pruebas.map((p, i) => tarjetaPrueba({ ok: p.ok, titulo: p.texto ? enLinea(p.texto) : pruebas.length === 1 ? 'Comparación' : `Prueba ${i + 1}`, abierta: i === primera },
+    p.uso && loQueDiceDelUso(p),
     p.entrada && salida(p.entrada, 'Datos que recibe'),
     Object.entries(p.archivos).filter(([nombre]) => !nombre.endsWith('.py')).map(([nombre, texto]) => archivo(nombre, texto || '(vacío)', `${nombre} al empezar`)),
     (p.esperada || p.obtenida) && comparar(p, 'Se espera', 'Tu programa muestra'),
     p.quedan.map(parejo).map((q) => comparar(q, `Se espera en ${q.nombre}`, q.obtenida === null ? `${q.nombre} no existe` : `Tu programa deja en ${q.nombre}`)),
-    !p.ok && !p.error && !informe.aviso && consejo(p, lenguaje))));
+    !p.ok && !p.error && !informe.aviso && p.debe !== 'rechazar' && p.acepta !== false && consejo(p, lenguaje))));
   return partes;
+}
+
+/** En TypeScript, una prueba puede usar el programa de una forma que debe aceptarse o rechazarse. */
+function loQueDiceDelUso({ uso, debe, acepta, motivo, ok }) {
+  const texto = debe === 'aceptar'
+    ? !acepta && `TypeScript debe aceptar este uso, y lo rechaza. ${motivo}`
+    : acepta ? 'TypeScript debe rechazar este uso, y lo acepta. Tus tipos permiten más de la cuenta.'
+      : ok ? `TypeScript lo rechaza, como debe ser. ${motivo}` : motivo;
+  return [codigoPintado(uso.trim(), 'typescript'), texto && h('p.consejo', null, enLinea(texto))];
 }
 
 /** Un JSON se compara por sus datos: los dos lados se muestran con el mismo formato. */
@@ -240,7 +251,7 @@ function salidaMarcada(p, titulo) {
   return caja;
 }
 
-const MOSTRAR = { Python: 'print', JavaScript: 'console.log' };
+const MOSTRAR = { Python: 'print', JavaScript: 'console.log', TypeScript: 'console.log' };
 
 function consejo(prueba, lenguaje) {
   // Si la pantalla está bien, lo que falla es un archivo.
@@ -252,8 +263,8 @@ function consejo(prueba, lenguaje) {
   const sale = (palabra) => p.obtenida.includes(palabra) && !p.esperada.includes(palabra);
   let texto;
   if (!p.obtenida.trim()) texto = p === prueba ? 'Tu programa no mostró nada. ¿Falta un `' + MOSTRAR[lenguaje] + '`?' : `\`${p.nombre}\` quedó vacío. ¿Falta un \`write\`?`;
-  else if (lenguaje === 'JavaScript' && sale('NaN')) texto = '`NaN` aparece al calcular con algo que no es un número. Revisa qué datos entran en la cuenta.';
-  else if (lenguaje === 'JavaScript' && sale('undefined')) texto = '`undefined` aparece donde no hay ningún dato. Revisa el nombre, la posición o si a una función le falta el `return`.';
+  else if (lenguaje !== 'Python' && sale('NaN')) texto = '`NaN` aparece al calcular con algo que no es un número. Revisa qué datos entran en la cuenta.';
+  else if (lenguaje !== 'Python' && sale('undefined')) texto = '`undefined` aparece donde no hay ningún dato. Revisa el nombre, la posición o si a una función le falta el `return`.';
   else if (junto(una).toLowerCase() === junto(otra).toLowerCase()) texto = 'Solo cambian las mayúsculas y minúsculas.';
   else if (junto(una).replace(/\s/g, '') === junto(otra).replace(/\s/g, '')) texto = 'Solo cambian los espacios o los saltos de línea.';
   else if (una.length < otra.length && una.every((l, i) => l === otra[i])) texto = 'Vas bien: faltan líneas al final.';

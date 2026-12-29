@@ -8,7 +8,7 @@ const enHilo = (archivo) => new Promise((resolver, rechazar) => {
   hilo.onerror = (e) => rechazar(new Error(`${archivo}, línea ${e.lineno}: ${e.message}`));
 });
 
-const informes = await Promise.all([enHilo('sql.js'), enHilo('javascript.js'), revisarTodo()]);
+const informes = await Promise.all([enHilo('sql.js'), enHilo('javascript.js'), enHilo('typescript.js'), revisarTodo()]);
 const cuenta = {};
 for (const i of informes) for (const [que, n] of Object.entries(i.cuenta)) cuenta[que] = (cuenta[que] ?? 0) + n;
 await fetch('/informe', { method: 'POST', body: JSON.stringify({ fallos: informes.flatMap((i) => i.fallos), cuenta }) });

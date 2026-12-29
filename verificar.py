@@ -7,8 +7,8 @@ Ejecuta cada ejemplo, cada pregunta y cada solución, y confirma que:
 - cada solución pasa todas sus pruebas;
 - el código inicial de cada reto todavía NO las pasa.
 
-Las lecciones de JavaScript y de SQL las revisan los programas de la carpeta
-revisores/ en Chrome o Edge, sin abrir ninguna ventana.
+Las lecciones de JavaScript, TypeScript y SQL las revisan los programas de la
+carpeta revisores/ en Chrome o Edge, sin abrir ninguna ventana.
 """
 
 import json
@@ -162,7 +162,7 @@ def revisar_capitulo(capitulo):
     return list(fallos), Counter(cuenta)
 
 
-# ---------------------------------------------------------- JavaScript y SQL
+# ---------------------------------------------- JavaScript, TypeScript y SQL
 
 PAGINA = """<!doctype html><meta charset="utf-8"><body><script>
 const fallar = (m) => fetch('/informe', { method: 'POST', body: JSON.stringify({ fallos: [`revisores: ${m}`], cuenta: {} }) });
@@ -188,7 +188,7 @@ def revisar_en_navegador(espera=90):
     """Abre los revisores en un navegador sin ventana y espera su informe."""
     navegador = buscar_navegador()
     if not navegador:
-        return ["JavaScript y SQL: sin revisar. Hace falta Chrome o Edge."], Counter()
+        return ["JavaScript, TypeScript y SQL: sin revisar. Hace falta Chrome o Edge."], Counter()
     informe = {}
     llego = threading.Event()
 
@@ -217,7 +217,7 @@ def revisar_en_navegador(espera=90):
         )
         try:
             if not llego.wait(espera):
-                return [f"JavaScript y SQL: el navegador no respondió en {espera} segundos."], Counter()
+                return [f"JavaScript, TypeScript y SQL: el navegador no respondió en {espera} segundos."], Counter()
         finally:
             proceso.terminate()
             proceso.wait()

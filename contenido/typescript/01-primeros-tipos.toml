@@ -1,0 +1,880 @@
+id = "ts-primeros"
+titulo = "Primeros tipos"
+resumen = "Qué agrega TypeScript a JavaScript y cómo entender lo que te dice."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "ts-por-que"
+titulo = "Errores antes de ejecutar"
+teoria = '''
+JavaScript no se queja cuando mezclas datos que no van juntos. Este programa quería sumar:
+
+```javascript
+const precio = "9000";
+const propina = 1000;
+console.log(precio + propina);
+```
+```salida
+90001000
+```
+
+El precio era un texto, así que se pegaron. Nadie avisó, y el error se ve cuando ya es tarde.
+
+**TypeScript** es JavaScript con una ayuda: dices qué clase de dato va en cada lugar, y él revisa **antes de ejecutar**.
+
+```typescript error
+function cobrar(precio: number, propina: number) {
+  return precio + propina;
+}
+
+console.log(cobrar("9000", 1000));
+```
+```error
+Error de tipos, línea 5: Argument of type 'string' is not assignable to parameter of type 'number'.
+```
+
+`precio: number` quiere decir «aquí va un número». Le llegó un texto, así que el programa ni siquiera empezó.
+
+### Todo lo que sabes sirve
+
+TypeScript no reemplaza a JavaScript: lo amplía. Las variables, las funciones, las listas y los objetos son los mismos. Un programa de JavaScript bien hecho suele ser también un programa de TypeScript.
+
+### Qué pasa al ejecutar
+
+- Primero se revisan los tipos. Si algo no encaja, ahí se detiene.
+- Si todo encaja, los tipos **se borran** y lo que corre es JavaScript.
+
+```typescript
+function cobrar(precio: number, propina: number) {
+  return precio + propina;
+}
+
+console.log(cobrar(9000, 1000));
+```
+```salida
+10000
+```
+
+### Lo verás mientras escribes
+
+En los retos, los errores aparecen subrayados sin tener que ejecutar nada. Y si pones el cursor sobre un nombre, debajo del editor se lee su tipo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuándo te avisa TypeScript de que un tipo no encaja?"
+opciones = ["Antes de ejecutar el programa", "Cuando el programa llega a esa línea", "Cuando alguien ve un resultado raro", "Nunca: solo corrige el dato"]
+correcta = 0
+explica = "Revisa todo el programa primero. Si hay un error de tipos, no se ejecuta nada."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué se ejecuta al final?"
+opciones = ["JavaScript, ya sin los tipos", "TypeScript, con los tipos incluidos", "Python", "Solo las líneas que tienen tipo"]
+correcta = 0
+explica = "Los tipos sirven para revisar. Antes de ejecutar se borran, y queda JavaScript."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿En qué línea encuentra TypeScript el error?"
+codigo = '''
+function subir(altura: number) {
+  return altura + 100;
+}
+console.log(subir(3000));
+console.log(subir("3000"));
+'''
+mide = "linea"
+respuesta = "5"
+explica = "En la línea 4 recibe un número. En la 5, un texto."
+
+[lecciones.reto]
+titulo = "La cuenta del desayuno"
+enunciado = '''
+El programa suma lo que costó el desayuno en el refugio, pero TypeScript no lo deja ejecutar: uno de los precios está escrito como texto.
+
+Encuentra la línea subrayada y corrígela para que muestre:
+
+```salida
+Total: 21500
+```
+'''
+inicial = '''
+function sumar(uno: number, otro: number) {
+  return uno + otro;
+}
+
+const caldo = 14000;
+const chocolate = "7500";
+
+console.log(`Total: ${sumar(caldo, chocolate)}`);
+'''
+solucion = '''
+function sumar(uno: number, otro: number) {
+  return uno + otro;
+}
+
+const caldo = 14000;
+const chocolate = 7500;
+
+console.log(`Total: ${sumar(caldo, chocolate)}`);
+'''
+pistas = [
+  "Pon el cursor sobre `chocolate` y mira su tipo debajo del editor.",
+  "`\"7500\"` es un texto por las comillas. `7500` es un número.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Total: 21500"
+
+[[lecciones.reto.revisiones]]
+texto = "La función `sumar` queda como estaba"
+codigo = "codigo.includes('function sumar(uno: number, otro: number)')"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "ts-anotar"
+titulo = "Decir el tipo"
+teoria = '''
+El tipo se escribe después del nombre, con dos puntos. Eso se llama **anotar**:
+
+```typescript
+let refugio: string = "El Cóndor";
+let altura: number = 4100;
+let abierto: boolean = true;
+
+console.log(refugio, altura, abierto);
+```
+```salida
+El Cóndor 4100 true
+```
+
+Los tres tipos más usados son:
+
+- `string`: textos.
+- `number`: números, con decimales o sin ellos.
+- `boolean`: `true` o `false`.
+
+Van siempre en minúscula.
+
+### El tipo no cambia
+
+En JavaScript, una variable puede guardar un número y después un texto. Aquí no:
+
+```typescript error
+let altura: number = 4100;
+altura = 4250;
+altura = "muy alto";
+```
+```error
+Error de tipos, línea 3: Type 'string' is not assignable to type 'number'.
+```
+
+La línea 2 está bien, porque sigue siendo un número.
+
+### Crear ahora, llenar después
+
+Anotar sirve sobre todo cuando la variable todavía no tiene valor:
+
+```typescript
+let mensaje: string;
+const temperatura = -3;
+
+if (temperatura < 0) {
+  mensaje = "Hay hielo en el camino";
+} else {
+  mensaje = "Camino despejado";
+}
+
+console.log(mensaje);
+```
+```salida
+Hay hielo en el camino
+```
+
+Si un camino la dejara sin valor, TypeScript también avisaría:
+
+```typescript error
+let mensaje: string;
+const temperatura = Number("12");
+
+if (temperatura < 0) {
+  mensaje = "Hay hielo en el camino";
+}
+
+console.log(mensaje);
+```
+```error
+Error de tipos, línea 8: Variable 'mensaje' is used before being assigned.
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo se crea una variable `km` que guarda un número?"
+opciones = ["`let km: number = 12;`", "`let number km = 12;`", "`let km = number(12);`", "`let km: 12 = number;`"]
+correcta = 0
+explica = "Primero el nombre, después los dos puntos y el tipo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Después de este código, ¿cuál línea acepta TypeScript?"
+codigo = '''
+let guia: string = "Rosa";
+let grupo: number = 6;
+let listo: boolean = false;
+'''
+uso = "acepta"
+opciones = ['`listo = grupo > 4;`', '`guia = 7;`', '`grupo = "siete";`', '`listo = "sí";`']
+correcta = 0
+explica = "`grupo > 4` es una comparación, y toda comparación entrega un `boolean`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿En qué línea está el error?"
+codigo = '''
+let cerro: string = "Nevado del Tolima";
+let metros: number = 5215;
+cerro = "Cerro Bravo";
+metros = metros + 1;
+cerro = metros;
+'''
+mide = "linea"
+respuesta = "5"
+explica = "`cerro` guarda textos, y `metros` es un número."
+
+[lecciones.reto]
+titulo = "Ficha de la caminata"
+enunciado = '''
+Crea cuatro variables con el tipo escrito:
+
+- `sendero`, con el texto `Los Frailejones`;
+- `distancia`, con el número `11.5`;
+- `horas`, con el número `4`;
+- `apto`, un `boolean` que diga si `horas` es menor o igual que 5.
+
+El programa ya muestra la ficha:
+
+```salida
+Los Frailejones: 11.5 km en 4 h
+Apto para el grupo: true
+```
+'''
+inicial = '''
+// Crea aquí las cuatro variables
+
+console.log(`${sendero}: ${distancia} km en ${horas} h`);
+console.log(`Apto para el grupo: ${apto}`);
+'''
+solucion = '''
+const sendero: string = "Los Frailejones";
+const distancia: number = 11.5;
+const horas: number = 4;
+const apto: boolean = horas <= 5;
+
+console.log(`${sendero}: ${distancia} km en ${horas} h`);
+console.log(`Apto para el grupo: ${apto}`);
+'''
+pistas = [
+  "La primera es `const sendero: string = \"Los Frailejones\";`.",
+  "El valor de `apto` es una comparación: `horas <= 5`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Los Frailejones: 11.5 km en 4 h\nApto para el grupo: true"
+
+[[lecciones.reto.revisiones]]
+texto = "Las cuatro tienen su tipo escrito: `string`, `number`, `number` y `boolean`"
+codigo = "anotado('sendero') === 'string' && anotado('distancia') === 'number' && anotado('horas') === 'number' && anotado('apto') === 'boolean'"
+
+[[lecciones.reto.revisiones]]
+texto = "`apto` sale de comparar `horas`"
+codigo = "usa('<=') || usa('>') || usa('<') || usa('>=')"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "ts-inferir"
+titulo = "TypeScript deduce"
+teoria = '''
+No hace falta anotar todo. Si una variable nace con un valor, TypeScript mira ese valor y **deduce** el tipo:
+
+```typescript error
+let altura = 4100;
+altura = "cuatro mil";
+```
+```error
+Error de tipos, línea 2: Type 'string' is not assignable to type 'number'.
+```
+
+Nadie escribió `number`, y aun así lo sabe.
+
+### Sigue el rastro
+
+También deduce lo que sale de una cuenta, de una comparación o de una función:
+
+```typescript
+const nombre = "Cerro Quieto";
+const letras = nombre.length;
+const largo = letras > 10;
+const titulo = nombre.toUpperCase();
+
+console.log(letras, largo, titulo);
+```
+```salida
+12 true CERRO QUIETO
+```
+
+Aquí `letras` es `number`, `largo` es `boolean` y `titulo` es `string`.
+
+### const guarda un valor exacto
+
+Una variable de `let` puede cambiar, así que su tipo es general. Una de `const` nunca cambia, y su tipo es **ese valor**:
+
+- `let nivel = "medio"` tiene tipo `string`.
+- `const nivel = "medio"` tiene tipo `"medio"`.
+
+Un `"medio"` se puede usar donde se pida un `string`. Más adelante verás para qué sirve esa precisión.
+
+### ¿Cuándo anotar?
+
+- **No hace falta** si la variable nace con su valor: `const km = 12;`.
+- **Sí** si nace vacía: `let mensaje: string;`.
+- **Sí** en lo que recibe una función, como verás pronto: ahí no hay valor de donde deducir.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué tipo deduce TypeScript para `total`?"
+codigo = '''
+let entradas = 3;
+let precio = 12000;
+let total = entradas * precio;
+'''
+mide = "tipo"
+tipo_de = "total"
+respuesta = "number"
+explica = "Multiplicar dos números entrega un número."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué tipo tiene `cabe`?"
+codigo = '''
+let cupo = 12;
+let grupo = 9;
+let cabe = grupo <= cupo;
+'''
+tipo_de = "cabe"
+opciones = ["`boolean`", "`number`", "`string`", "`true`"]
+correcta = 0
+explica = "Una comparación entrega `true` o `false`: eso es un `boolean`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál de estas variables necesita que le escribas el tipo?"
+opciones = ["`let aviso;`, que se llena después", "`let km = 14;`", "`const guia = \"Teo\";`", "`let listo = km > 10;`"]
+correcta = 0
+explica = "Las demás nacen con un valor, y de ahí sale su tipo."
+
+[lecciones.reto]
+titulo = "Menos es más"
+enunciado = '''
+Este programa funciona, pero tiene anotaciones de sobra: TypeScript ya deduce esos tipos.
+
+Quita las que sobran y deja solo la de `aviso`, que es la única que nace sin valor. El resultado no cambia:
+
+```salida
+Faltan 7 km
+Alcanza la luz
+```
+'''
+inicial = '''
+const total: number = 18;
+const recorrido: number = 11;
+const faltan: number = total - recorrido;
+const oscurece: boolean = faltan > 10;
+let aviso: string;
+
+if (oscurece) {
+  aviso = "Lleven linternas";
+} else {
+  aviso = "Alcanza la luz";
+}
+
+console.log(`Faltan ${faltan} km`);
+console.log(aviso);
+'''
+solucion = '''
+const total = 18;
+const recorrido = 11;
+const faltan = total - recorrido;
+const oscurece = faltan > 10;
+let aviso: string;
+
+if (oscurece) {
+  aviso = "Lleven linternas";
+} else {
+  aviso = "Alcanza la luz";
+}
+
+console.log(`Faltan ${faltan} km`);
+console.log(aviso);
+'''
+pistas = [
+  "Sobra la anotación en todas las que tienen un `=` en la misma línea.",
+  "`const total: number = 18;` queda como `const total = 18;`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Faltan 7 km\nAlcanza la luz"
+
+[[lecciones.reto.revisiones]]
+texto = "Solo `aviso` tiene el tipo escrito"
+codigo = "anotado('aviso') === 'string' && !anotado('total') && !anotado('recorrido') && !anotado('faltan') && !anotado('oscurece')"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "ts-leer-errores"
+titulo = "Leer lo que te dice"
+teoria = '''
+Aquí cada error viene explicado en español. En otros programas lo verás en inglés, casi siempre con la misma forma:
+
+```typescript error
+let camas: number = "ocho";
+```
+```error
+Error de tipos, línea 1: Type 'string' is not assignable to type 'number'.
+```
+
+- `Type 'string'` es lo que **hay**.
+- `is not assignable to` quiere decir «no se puede guardar en».
+- `type 'number'` es lo que **debía haber**.
+
+Primero lo que diste y después lo que se esperaba. Con eso se entiende la mitad de los errores.
+
+### Un nombre que no existe
+
+```typescript error
+const guia = "Marina";
+console.log(gia);
+console.log(guia.lenght);
+```
+```error
+Error de tipos, línea 2: Cannot find name 'gia'. Did you mean 'guia'?
+Error de tipos, línea 3: Property 'lenght' does not exist on type '"Marina"'. Did you mean 'length'?
+```
+
+- `Cannot find name`: no conoce ese nombre.
+- `Property ... does not exist`: el dato existe, pero no tiene eso.
+- `Did you mean ...?`: su propuesta. Suele acertar.
+
+En JavaScript, `guia.lenght` habría dado `undefined`, sin avisar.
+
+### Varios a la vez
+
+Un programa puede tener muchos errores, y un descuido puede causar varios. Empieza por el **primero**: a veces, al arreglarlo, los demás desaparecen.
+
+### El número
+
+Cada clase de error tiene un número, como `TS2322`. Si no entiendes uno, búscalo así en internet: vas a encontrar a mucha gente con el mismo problema.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "El error dice: `Type 'number' is not assignable to type 'string'`. ¿Qué pasó?"
+opciones = ["Había un número donde va un texto", "Había un texto donde va un número", "Falta crear una variable", "Hay dos variables con el mismo nombre"]
+correcta = 0
+explica = "Primero dice lo que hay (`number`) y después lo que se esperaba (`string`)."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿En qué línea está el error?"
+codigo = '''
+const ruta = "Paso del Águila";
+const partes = ruta.split(" ");
+const mayus = ruta.toUpperCase();
+const primera = ruta.charAt(0);
+const cuantas = partes.size;
+'''
+mide = "linea"
+respuesta = "5"
+explica = "El tamaño de una lista se lee con `length`. `size` no existe en las listas."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un programa tiene seis errores. ¿Por dónde conviene empezar?"
+opciones = ["Por el primero", "Por el último", "Por el más largo", "Por cualquiera que no tenga número"]
+correcta = 0
+explica = "Un descuido del principio puede causar los de más abajo."
+
+[lecciones.reto]
+titulo = "Cuatro errores"
+enunciado = '''
+Este programa muestra el parte de una caminata, pero tiene cuatro errores. Lee cada uno y corrígelo.
+
+Debe quedar así:
+
+```salida
+Ruta: LAGUNA ESCONDIDA
+Personas: 9
+Agua: 18 litros
+```
+'''
+inicial = '''
+const ruta = "Laguna Escondida";
+const adultos: number = "6";
+const jovenes = 3;
+const personas = adultos + jovens;
+const agua: string = personas * 2;
+
+console.log(`Ruta: ${ruta.toUppercase()}`);
+console.log(`Personas: ${personas}`);
+console.log(`Agua: ${agua} litros`);
+'''
+solucion = '''
+const ruta = "Laguna Escondida";
+const adultos: number = 6;
+const jovenes = 3;
+const personas = adultos + jovenes;
+const agua: number = personas * 2;
+
+console.log(`Ruta: ${ruta.toUpperCase()}`);
+console.log(`Personas: ${personas}`);
+console.log(`Agua: ${agua} litros`);
+'''
+pistas = [
+  "Hay un número entre comillas, un nombre mal escrito, un tipo que no corresponde y una función con una mayúscula de menos.",
+  "`personas * 2` es un número, así que `agua` no puede ser `string`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Ruta: LAGUNA ESCONDIDA\nPersonas: 9\nAgua: 18 litros"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "ts-listas"
+titulo = "Listas de un solo tipo"
+teoria = '''
+El tipo de una lista es el de sus datos, seguido de `[]`:
+
+```typescript
+const alturas: number[] = [3420, 2890, 4350];
+const cerros: string[] = ["Alto del Viento", "La Cuchilla"];
+
+console.log(alturas.length, cerros[0]);
+```
+```salida
+3 Alto del Viento
+```
+
+`number[]` se lee «lista de números». También lo verás escrito `Array<number>`: es lo mismo.
+
+### Nada extraño adentro
+
+```typescript error
+const alturas = [3420, 2890];
+alturas.push(4350);
+alturas.push("5215");
+```
+```error
+Error de tipos, línea 3: Argument of type 'string' is not assignable to parameter of type 'number'.
+```
+
+La lista nació con números, así que TypeScript dedujo `number[]`.
+
+### Sabe qué hay en cada paso
+
+Al recorrer o transformar una lista, no tienes que anotar nada:
+
+```typescript
+const cerros = ["Alto del Viento", "La Cuchilla", "Loma Verde"];
+
+const largos = cerros.map((c) => c.length);
+const conLa = cerros.filter((c) => c.startsWith("La"));
+
+console.log(largos, conLa);
+```
+```salida
+[15, 11, 10] ['La Cuchilla']
+```
+
+Como `cerros` es `string[]`, cada `c` es un `string`. Y como `c.length` es un número, `largos` es `number[]`.
+
+### Una lista vacía
+
+De una lista vacía no hay de dónde deducir. Dile qué va a guardar:
+
+```typescript
+const visitados: string[] = [];
+visitados.push("Loma Verde");
+console.log(visitados);
+```
+```salida
+['Loma Verde']
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué tipo tiene `dobles`?"
+codigo = '''
+const pasos = [1200, 800, 950];
+const dobles = pasos.map((p) => p * 2);
+'''
+mide = "tipo"
+tipo_de = "dobles"
+respuesta = "number[]"
+explica = "`map` entrega una lista con lo que da la función: aquí, números."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué tipo tiene `textos`?"
+codigo = '''
+const horas = [6, 7, 8];
+const textos = horas.map((h) => `${h}:00`);
+'''
+tipo_de = "textos"
+opciones = ["`string[]`", "`number[]`", "`string`", "`[string]`"]
+correcta = 0
+explica = "La lista original es de números, pero la función entrega un texto por cada uno."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Después de este código, ¿cuál línea **rechaza** TypeScript?"
+codigo = '''
+const aves: string[] = ["colibrí", "cóndor"];
+'''
+uso = "rechaza"
+opciones = ['`aves.push(3);`', '`aves.push("mirla");`', '`aves[0] = "búho";`', '`aves.pop();`']
+correcta = 0
+explica = "En una lista de textos solo entran textos."
+
+[lecciones.reto]
+titulo = "Registro de lluvias"
+enunciado = '''
+La lista `lluvias` tiene los milímetros de cada día. Crea:
+
+- `dias`, una lista **vacía** de textos, con su tipo escrito.
+
+Después recorre `lluvias` y agrega a `dias` un texto por cada día: `Día 1: lluvia` si cayeron más de 5 milímetros, o `Día 1: seco` si no.
+
+```salida
+Día 1: lluvia
+Día 2: seco
+Día 3: seco
+Día 4: lluvia
+```
+'''
+inicial = '''
+const lluvias = [12, 0, 3, 28];
+
+// Crea dias y llénala
+
+for (const dia of dias) console.log(dia);
+'''
+solucion = '''
+const lluvias = [12, 0, 3, 28];
+
+const dias: string[] = [];
+for (let i = 0; i < lluvias.length; i++) {
+  dias.push(`Día ${i + 1}: ${lluvias[i] > 5 ? "lluvia" : "seco"}`);
+}
+
+for (const dia of dias) console.log(dia);
+'''
+pistas = [
+  "La lista vacía se crea así: `const dias: string[] = [];`.",
+  "Necesitas la posición para el número del día. Sirve un `for` con `i`, o `forEach((mm, i) => ...)`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Día 1: lluvia\nDía 2: seco\nDía 3: seco\nDía 4: lluvia"
+
+[[lecciones.reto.pruebas]]
+texto = "En `dias` no entra un número"
+rechaza = "dias.push(5);"
+
+[[lecciones.reto.revisiones]]
+texto = "`dias` tiene su tipo escrito"
+codigo = "['string[]', 'Array<string>'].includes(anotado('dias'))"
+
+[lecciones.extra]
+titulo = "Las tres más altas"
+enunciado = '''
+Escribe un programa que tome `alturas` y muestre las tres mayores, de mayor a menor. No cambies el orden de la lista original.
+
+```salida
+4350, 3980, 3420
+Primera de la lista: 3105
+```
+'''
+inicial = '''
+const alturas = [3105, 3420, 2890, 4350, 1720, 3980];
+
+// Crea mayores
+
+console.log(mayores.join(", "));
+console.log(`Primera de la lista: ${alturas[0]}`);
+'''
+solucion = '''
+const alturas = [3105, 3420, 2890, 4350, 1720, 3980];
+
+const mayores = [...alturas].sort((a, b) => b - a).slice(0, 3);
+
+console.log(mayores.join(", "));
+console.log(`Primera de la lista: ${alturas[0]}`);
+'''
+pistas = [
+  "`sort` cambia la lista. Ordena una copia: `[...alturas]`.",
+  "Para ordenar números de mayor a menor: `sort((a, b) => b - a)`. Después, `slice(0, 3)`.",
+]
+
+[[lecciones.extra.pruebas]]
+salida = "4350, 3980, 3420\nPrimera de la lista: 3105"
+
+[[lecciones.extra.pruebas]]
+texto = "`mayores` es una lista de números"
+despues = "const revisar: number[] = mayores;"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "ts-any"
+titulo = "any, la salida de emergencia"
+teoria = '''
+Hay un tipo que acepta cualquier cosa: `any`. Con él, TypeScript deja de revisar.
+
+```typescript
+let dato: any = 5;
+dato = "cinco";
+dato = [1, 2, 3];
+console.log(dato);
+```
+```salida
+[1, 2, 3]
+```
+
+Parece cómodo, pero apaga la ayuda. Este programa pasa la revisión y falla al ejecutarse:
+
+```typescript error
+let altura: any = 4100;
+console.log(altura.toUpperCase());
+```
+```error
+TypeError, línea 2: altura.toUpperCase is not a function
+```
+
+Fíjate en el error: ya no es de tipos. Es de JavaScript, el que querías evitar.
+
+### Se contagia
+
+Lo que sale de un `any` también es `any`:
+
+```typescript
+const dato: any = "4100";
+const doble = dato + dato;
+const cama: number = dato;
+console.log(doble, typeof cama);
+```
+```salida
+41004100 string
+```
+
+`cama` dice ser un número y guarda un texto. Nadie avisó.
+
+### any sin querer
+
+A veces no lo escribes, pero TypeScript no tiene de dónde deducir. Entonces te pide que lo digas:
+
+```typescript error
+function saludar(nombre) {
+  console.log(`Hola, ${nombre}`);
+}
+```
+```error
+Error de tipos, línea 1: Parameter 'nombre' implicitly has an 'any' type.
+```
+
+`implicitly has an 'any' type` quiere decir: «esto quedaría como `any`, y prefiero que me digas qué es».
+
+### Entonces, ¿cuándo?
+
+Casi nunca. Sirve como último recurso, por ejemplo mientras pasas un programa viejo a TypeScript. Si no sabes qué dato te va a llegar, hay algo mejor, `unknown`, que verás en la tercera parte.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué hace TypeScript con una variable de tipo `any`?"
+opciones = ["Deja de revisarla", "La convierte en texto", "No permite usarla", "Deduce su tipo la primera vez"]
+correcta = 0
+explica = "Con `any` se puede hacer cualquier cosa, incluso lo que va a fallar."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const camas: any = "4";
+const total: number = camas + 1;
+console.log(total);
+'''
+comprobar = true
+opciones = ["41", "5", "4", "NaN"]
+correcta = 0
+explica = "`camas` es un texto, así que `+` los pega. Por el `any`, nadie avisó."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "El error dice: `Parameter 'km' implicitly has an 'any' type`. ¿Qué haces?"
+opciones = ["Escribo su tipo: `km: number`", "Borro `km`", "Cambio `km` por `any`", "Le pongo comillas a `km`"]
+correcta = 0
+explica = "TypeScript no puede deducir qué recibe la función, así que te toca decirlo."
+
+[lecciones.reto]
+titulo = "Quitar la venda"
+enunciado = '''
+Este programa pasa la revisión, pero el resultado está mal: muestra `Peso total: 0128`. Las anotaciones `any` tapan el problema.
+
+Cambia cada `any` por el tipo que corresponde. TypeScript te mostrará dónde está el error; corrígelo para que muestre:
+
+```salida
+Peso total: 20
+Va pesado: true
+```
+'''
+inicial = '''
+const carpa: any = "12";
+const comida: any = 8;
+let total: any = 0;
+
+total = total + carpa;
+total = total + comida;
+const pesado: any = total > 18;
+
+console.log(`Peso total: ${total}`);
+console.log(`Va pesado: ${pesado}`);
+'''
+solucion = '''
+const carpa: number = 12;
+const comida: number = 8;
+let total: number = 0;
+
+total = total + carpa;
+total = total + comida;
+const pesado: boolean = total > 18;
+
+console.log(`Peso total: ${total}`);
+console.log(`Va pesado: ${pesado}`);
+'''
+pistas = [
+  "Los tres primeros son números. `pesado` es el resultado de una comparación.",
+  "Con `carpa: number` queda claro: `\"12\"` es un texto.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Peso total: 20\nVa pesado: true"
+
+[[lecciones.reto.revisiones]]
+texto = "No queda ningún `any`"
+codigo = "!usa('any')"
+
+[[lecciones.reto.revisiones]]
+texto = "`total` es un número y `pesado`, un `boolean`"
+codigo = "tipo('total') === 'number' && tipo('pesado') === 'boolean'"

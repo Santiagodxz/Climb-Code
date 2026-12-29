@@ -1,18 +1,18 @@
 # ClimbCode
 
-Plataforma para aprender Python, JavaScript y SQL paso a paso. Funciona en tu equipo, sin cuentas ni instalaciones: solo necesita Python 3.11 o superior y conexión a internet.
+Plataforma para aprender Python, JavaScript, TypeScript y SQL paso a paso. Funciona en tu equipo, sin cuentas ni instalaciones: solo necesita Python 3.11 o superior y conexión a internet.
 
 ## Abrirla
 
 Haz doble clic en `iniciar.bat`. Se abre en http://127.0.0.1:8420 y funciona mientras la ventana negra siga abierta.
 
-La conexión hace falta porque el navegador descarga de internet el motor de Python, el lector de JavaScript, la base de datos SQLite, el editor y la letra. Tu código no sale de tu equipo.
+La conexión hace falta porque el navegador descarga de internet el motor de Python, el lector de JavaScript, el compilador de TypeScript, la base de datos SQLite, el editor y la letra. Tu código no sale de tu equipo.
 
 ## Los cursos
 
 - **Python**: 132 lecciones en tres partes, **Fundamentos**, **Datos y herramientas** y **Objetos y oficio**.
 - **JavaScript**: 81 lecciones en dos partes. **Fundamentos** va desde la primera línea hasta listas, objetos y funciones que se llaman más tarde. **Páginas web** sigue con HTML, CSS, clics, formularios y datos que llegan de afuera, y cada página se ve funcionando mientras la escribes.
-
+- **TypeScript**: 52 lecciones en tres partes. **Primeros tipos** enseña a decir qué es cada dato, **Dar forma a los datos** sigue con uniones, genéricos y clases, y **Tipos en la vida real** revisa lo que llega de afuera y termina con el diario de una expedición. Los errores se subrayan mientras escribes y se explican en español. Conviene hacer antes los Fundamentos de JavaScript.
 - **SQL**: 61 lecciones en tres partes. **Consultar** enseña a pedirle a una tabla lo que necesitas, **Resumir y unir** calcula y junta varias tablas, y **Construir** guarda datos, crea tablas y termina con la base de datos de una cooperativa.
 
 Se cambia de uno a otro arriba, en **Ruta**. La altura, la racha y el repaso son los mismos para todos.
@@ -25,7 +25,7 @@ Si ya sabes parte de los temas, activa **Abrir todas las lecciones** en esa mism
 
 ## Cambiar o agregar lecciones
 
-Cada capítulo es un archivo de `contenido/python/`, `contenido/javascript/` o `contenido/sql/`. Edítalo, guarda y recarga la página.
+Cada capítulo es un archivo de `contenido/python/`, `contenido/javascript/`, `contenido/typescript/` o `contenido/sql/`. Edítalo, guarda y recarga la página.
 
 Para agregar un capítulo, crea otro archivo con la misma forma y escribe su nombre en la parte que quieras del `curso.toml` de esa carpeta.
 
@@ -35,11 +35,11 @@ Después de cualquier cambio, comprueba que todo siga bien:
 python verificar.py
 ```
 
-Ejecuta cada ejemplo, pregunta y solución, y avisa si algo no coincide. Para las lecciones de JavaScript y de SQL usa Chrome o Edge, sin abrir ninguna ventana.
+Ejecuta cada ejemplo, pregunta y solución, y avisa si algo no coincide. Para las lecciones de JavaScript, TypeScript y SQL usa Chrome o Edge, sin abrir ninguna ventana.
 
 ### Partes de una lección
 
-- `teoria`: texto con párrafos, `### títulos`, listas y bloques de código. Un bloque `python` o `javascript` seguido de uno `salida` muestra un ejemplo con su resultado. Si el ejemplo debe fallar, usa `python error` o `javascript error`. Si lee datos con `input()` o `prompt()`, pon entre los dos un bloque `entrada` con un dato por línea.
+- `teoria`: texto con párrafos, `### títulos`, listas y bloques de código. Un bloque `python`, `javascript` o `typescript` seguido de uno `salida` muestra un ejemplo con su resultado. Si el ejemplo debe fallar, agrega `error`, como en `python error`, y pon después un bloque `error` con el mensaje. Si lee datos con `input()` o `prompt()`, pon entre los dos un bloque `entrada` con un dato por línea.
 - `preguntas`: hay tres tipos.
   - `opcion`: elegir. `correcta` es la posición de la respuesta, contando desde 0. La página las mezcla.
   - `escribe`: escribir lo que muestra un programa.
@@ -83,6 +83,16 @@ Los pasos van uno por línea y se detienen en el primero que falle:
 
 En las pruebas nadie espera de verdad: el tiempo solo avanza con `pasan`. Lo que responde `fetch` llega 400 milisegundos después.
 
+### Lecciones con tipos
+
+Solo en TypeScript. Primero se revisan los tipos; si algo no encaja, el programa no se ejecuta.
+
+- Un bloque `error` lleva una línea por cada error, en el orden en que salen: `Error de tipos, línea 3: Type 'string' is not assignable to type 'number'.`
+- En una pregunta `escribe`, `mide = "linea"` pregunta en qué línea está el error, y `mide = "tipo"`, el tipo del nombre que diga `tipo_de`.
+- En una pregunta `opcion`, `tipo_de = "total"` comprueba que la respuesta sea el tipo de ese nombre. Con `en_linea = 3` se toma el que tiene en esa línea. Con `uso = "acepta"`, las opciones son líneas que van después de `codigo`, y TypeScript solo debe aceptar la correcta; con `uso = "rechaza"`, solo debe rechazar la correcta.
+- Si el `codigo` de una pregunta debe tener un error, agrega `falla = true`. Con `mide = "linea"` no hace falta.
+- Una prueba de un reto puede usar el programa de otra forma. `despues` es código que va al final y que TypeScript debe aceptar; si lleva `salida`, se compara lo que muestra. `rechaza` es código que TypeScript **no** debe aceptar. Las dos necesitan un `texto`, que es su título.
+
 ### Lecciones con tablas
 
 Solo en SQL. Las tablas de todas las lecciones están en `contenido/sql/bases.toml`: cada base tiene un nombre y las instrucciones que la crean. Con `base = "tienda"`, una lección trabaja con ella; sin `base`, empieza vacía. Una pregunta o un reto pueden usar otra. Cada vez que se ejecuta algo, las tablas empiezan como al principio.
@@ -95,7 +105,7 @@ Solo en SQL. Las tablas de todas las lecciones están en `contenido/sql/bases.to
 
 ### Revisar el código
 
-Un reto puede tener `revisiones`: condiciones sobre el código, escritas en el lenguaje del curso. Las de SQL se escriben en JavaScript.
+Un reto puede tener `revisiones`: condiciones sobre el código, escritas en el lenguaje del curso. Las de TypeScript y SQL se escriben en JavaScript.
 
 En **Python**, estas son las que más se usan:
 
@@ -117,6 +127,13 @@ En **JavaScript**:
 - `igual(valor('lista'), [1, 2])`: compara listas y objetos por sus datos.
 - En las páginas web no hay `valor`, pero sí `hay('main h1')`, cuántos elementos del HTML coinciden, y los textos `html` y `css`.
 
+En **TypeScript** sirven las de JavaScript, y además:
+
+- `usa('any')`, `usa('interface')`: también `type`, `enum`, `unknown`, `never`, `void`, `class`, `extends`, `implements`, `private`, `protected`, `abstract`, `static`, `readonly`, `keyof`, `is`, `as`, `as const`, `satisfies`, `async`, `instanceof` e `in`. Con signos: `!`, `|`, `&`, `?` y `?.`. `<T>` es algo genérico, `[]=` una lista con lugares fijos y `typeof tipo`, un `typeof` en el lugar de un tipo.
+- `anotado('total') === 'number'`: el tipo que está **escrito** junto a ese nombre. En una función, el de lo que entrega.
+- `tipo('total') === 'number'`: el tipo que TypeScript sabe de ese nombre, esté escrito o no.
+- `hayTipo('Partial<Ruta>')`: ese tipo aparece escrito en alguna parte.
+
 En **SQL**:
 
 - `usa('GROUP BY')`: el programa tiene esas palabras seguidas, en mayúsculas o en minúsculas.
@@ -129,7 +146,7 @@ No cambies el `id` de una lección que ya hayas hecho: tu progreso está guardad
 - `iniciar.py`: abre la plataforma.
 - `contenido.py`: lee las lecciones.
 - `verificar.py` y `revisores/`: comprueban las lecciones de cada curso.
-- `web/motor/python/`, `web/motor/javascript/` y `web/motor/sql/`: ejecutan y califican el código.
+- `web/motor/python/`, `web/motor/javascript/`, `web/motor/typescript/` y `web/motor/sql/`: ejecutan y califican el código.
 - `web/motor/paginas/`: abre, prueba y califica las páginas web de los ejercicios.
 - `web/js/`, `web/css/` y `web/imagenes/`: la plataforma y sus dibujos.
 

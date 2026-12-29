@@ -1,0 +1,1089 @@
+id = "ts-afuera"
+titulo = "Datos de afuera"
+resumen = "Lo que llega de un archivo, de una persona o de internet no promete nada: revísalo antes."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "ts-unknown"
+titulo = "Todavía no sé qué es"
+teoria = '''
+Los tipos cuidan lo que **tú** escribes. Pero un dato que llega de afuera puede ser cualquier cosa, y TypeScript no lo ve: cuando llega, ya se borraron los tipos.
+
+Para eso está `unknown`, «desconocido». Acepta cualquier dato, como `any`, pero **no deja usarlo** hasta que averigües qué es:
+
+```typescript error
+const dato: unknown = "Loma Verde";
+
+console.log(dato.toUpperCase());
+const texto: string = dato;
+```
+```error
+Error de tipos, línea 3: 'dato' is of type 'unknown'.
+Error de tipos, línea 4: Type 'unknown' is not assignable to type 'string'.
+```
+
+Con `any`, las dos líneas habrían pasado.
+
+### Primero se pregunta
+
+Las preguntas son las que ya conoces:
+
+```typescript
+function describir(dato: unknown): string {
+  if (typeof dato === "string") return `texto de ${dato.length} letras`;
+  if (typeof dato === "number") return `número, y su doble es ${dato * 2}`;
+  if (Array.isArray(dato)) return `lista de ${dato.length}`;
+  if (dato === null) return "nada";
+  return "otra cosa";
+}
+
+console.log(describir("páramo"));
+console.log(describir(21));
+console.log(describir([1, 2, 3]));
+console.log(describir(null));
+console.log(describir({ km: 9 }));
+```
+```salida
+texto de 6 letras
+número, y su doble es 42
+lista de 3
+nada
+otra cosa
+```
+
+### any y unknown
+
+- `any`: «no me revises». Tú cargas con el riesgo.
+- `unknown`: «no sé qué es, así que revísame». TypeScript te obliga a preguntar.
+
+Cuando dudes entre los dos, `unknown`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con esta variable, ¿cuál línea acepta TypeScript?"
+codigo = '''
+declare const dato: unknown;
+'''
+uso = "acepta"
+opciones = ['`if (typeof dato === "number") console.log(dato + 1);`', '`console.log(dato + 1);`', '`console.log(dato.length);`', '`const n: number = dato;`']
+correcta = 0
+explica = "Solo la primera pregunta antes de usarlo. (`declare` dice que la variable existe, sin crearla.)"
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿En qué se diferencia `unknown` de `any`?"
+opciones = ["`unknown` no se puede usar sin averiguar qué es", "`unknown` solo acepta textos", "`any` no acepta objetos", "En nada: son dos nombres para lo mismo"]
+correcta = 0
+explica = "Los dos reciben cualquier dato. La diferencia está en lo que dejan hacer con él."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿En qué línea está el error?"
+codigo = '''
+function sumarUno(dato: unknown): number {
+  if (typeof dato === "string") return Number(dato) + 1;
+  if (dato === null) return 0;
+  return dato + 1;
+}
+'''
+mide = "linea"
+respuesta = "4"
+explica = "Ya se sabe que no es un texto ni `null`, pero todavía puede ser una lista, un objeto o un `boolean`."
+
+[lecciones.reto]
+titulo = "Sumar lo que se pueda"
+enunciado = '''
+Escribe `sumarTodo`, que recibe una lista de datos desconocidos y entrega la suma de:
+
+- los números, menos `NaN`;
+- los textos que se puedan convertir en número, como `"12"`. El texto vacío no cuenta.
+
+Lo demás se ignora.
+
+```salida
+Total: 24.5
+```
+'''
+inicial = '''
+const datos: unknown[] = [7, "12", null, "doce", 5.5, true, "", [100], NaN];
+
+// Escribe aquí la función sumarTodo
+
+console.log(`Total: ${sumarTodo(datos)}`);
+'''
+solucion = '''
+const datos: unknown[] = [7, "12", null, "doce", 5.5, true, "", [100], NaN];
+
+function sumarTodo(lista: unknown[]): number {
+  let suma = 0;
+  for (const dato of lista) {
+    if (typeof dato !== "number" && typeof dato !== "string") continue;
+    const numero = Number(dato);
+    if (!Number.isNaN(numero)) suma += numero;
+  }
+  return suma;
+}
+
+console.log(`Total: ${sumarTodo(datos)}`);
+'''
+pistas = [
+  "Descarta primero lo que no sirve: `if (typeof dato !== \"number\" && typeof dato !== \"string\") continue;`.",
+  "Convierte con `Number(dato)` y suma solo si no es `NaN`. El texto vacío da 0, así que no cambia la suma.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Total: 24.5"
+
+[[lecciones.reto.pruebas]]
+texto = "Con otras listas"
+despues = 'console.log(sumarTodo([]), sumarTodo([{ km: 3 }, "3", undefined]));'
+salida = "0 3"
+
+[[lecciones.reto.revisiones]]
+texto = "Recibe `unknown[]` y no usa `any`"
+codigo = "usa('unknown') && !usa('any') && !usa('as')"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "ts-json"
+titulo = "Un JSON no promete nada"
+teoria = '''
+`JSON.parse` convierte un texto en un dato. ¿De qué tipo? No lo puede saber, así que entrega `any`. Y ahí empieza el problema:
+
+```typescript error
+interface Refugio {
+  nombre: string;
+  camas: number;
+}
+
+const refugio: Refugio = JSON.parse('{ "nombre": "La Niebla" }');
+console.log(refugio.nombre);
+console.log(refugio.camas.toFixed(0));
+```
+```error
+TypeError, línea 8: Cannot read properties of undefined (reading 'toFixed')
+```
+
+La línea 6 **no revisa nada**: `any` cabe en cualquier tipo. La anotación es un deseo, y el error salió después, lejos de su causa.
+
+### Recibirlo como unknown
+
+Al anotar `unknown`, TypeScript te obliga a revisar:
+
+```typescript
+function leerNombre(texto: string): string {
+  const dato: unknown = JSON.parse(texto);
+
+  if (typeof dato !== "object" || dato === null) return "No es un objeto";
+  if (!("nombre" in dato)) return "No tiene nombre";
+  if (typeof dato.nombre !== "string") return "El nombre no es un texto";
+  return dato.nombre;
+}
+
+console.log(leerNombre('{ "nombre": "La Niebla" }'));
+console.log(leerNombre('{ "camas": 8 }'));
+console.log(leerNombre('{ "nombre": 5 }'));
+console.log(leerNombre('null'));
+```
+```salida
+La Niebla
+No tiene nombre
+El nombre no es un texto
+No es un objeto
+```
+
+Paso a paso:
+
+- `typeof null` da `"object"`. Es un error histórico de JavaScript, y por eso se pregunta aparte.
+- `"nombre" in dato` averigua si la propiedad existe.
+- Que exista no dice de qué tipo es. Falta la última pregunta.
+
+### En la puerta
+
+No hay que revisar en todas partes. Se revisa **una vez**, donde entra el dato, y de ahí en adelante el programa confía en los tipos. Es como la puerta de un refugio: ahí se registran, y adentro nadie vuelve a pedir el documento.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué revisa la línea `const r: Ruta = JSON.parse(texto);`?"
+opciones = ["Nada: `JSON.parse` entrega `any`", "Que el texto tenga la forma de `Ruta`", "Que el texto sea un JSON de una `Ruta`, al ejecutar", "Que `Ruta` tenga los mismos nombres que el texto"]
+correcta = 0
+explica = "Los tipos ya no existen cuando corre `JSON.parse`. Hay que preguntar con código."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué se pregunta `dato !== null` además de `typeof dato === \"object\"`?"
+opciones = ["Porque `typeof null` también da `\"object\"`", "Porque `null` es un texto", "Porque `in` convierte los datos en `null`", "Porque TypeScript no conoce `null`"]
+correcta = 0
+explica = "Sin esa pregunta, `\"nombre\" in null` fallaría al ejecutar."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué tipo tiene `x`?"
+codigo = '''
+const dato: unknown = JSON.parse('{ "km": 9 }');
+let x;
+if (typeof dato === "object" && dato !== null && "km" in dato) {
+  x = dato.km;
+  console.log(x);
+}
+'''
+tipo_de = "x"
+en_linea = 5
+opciones = ["`unknown`", "`number`", "`any`", "`string`"]
+correcta = 0
+explica = "Se sabe que `km` existe, pero no qué es. Falta preguntar con `typeof`."
+
+[lecciones.reto]
+titulo = "Leer una ruta con cuidado"
+enunciado = '''
+Escribe `leerKm`, que recibe un texto en JSON y entrega los kilómetros de la ruta. Si el dato no es un objeto, no tiene `km` o `km` no es un número, entrega `null`.
+
+```salida
+9
+null
+null
+null
+```
+'''
+inicial = '''
+// Escribe aquí la función leerKm
+
+console.log(leerKm('{ "nombre": "Pinos", "km": 9 }'));
+console.log(leerKm('{ "nombre": "Pinos" }'));
+console.log(leerKm('{ "km": "nueve" }'));
+console.log(leerKm('null'));
+'''
+solucion = '''
+function leerKm(texto: string): number | null {
+  const dato: unknown = JSON.parse(texto);
+  if (typeof dato !== "object" || dato === null) return null;
+  if (!("km" in dato) || typeof dato.km !== "number") return null;
+  return dato.km;
+}
+
+console.log(leerKm('{ "nombre": "Pinos", "km": 9 }'));
+console.log(leerKm('{ "nombre": "Pinos" }'));
+console.log(leerKm('{ "km": "nueve" }'));
+console.log(leerKm('null'));
+'''
+pistas = [
+  "Empieza con `const dato: unknown = JSON.parse(texto);` y descarta lo que no es un objeto.",
+  "Después: `if (!(\"km\" in dato) || typeof dato.km !== \"number\") return null;`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "9\nnull\nnull\nnull"
+
+[[lecciones.reto.pruebas]]
+texto = "Con otros datos"
+despues = "console.log(leerKm('5'), leerKm('[]'), leerKm('{ \"km\": 0 }'));"
+salida = "null null 0"
+
+[[lecciones.reto.revisiones]]
+texto = "Recibe el dato como `unknown`, sin `any` ni `as`"
+codigo = "usa('unknown') && !usa('any') && !usa('as')"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "ts-is"
+titulo = "Preguntas con nombre propio"
+teoria = '''
+Las preguntas de la lección anterior se repiten. Sería mejor una función `esRefugio(dato)`. Pero si entrega un `boolean`, TypeScript no entiende qué significa ese `true`:
+
+```typescript error
+interface Refugio {
+  nombre: string;
+  camas: number;
+}
+
+function esRefugio(dato: unknown): boolean {
+  return typeof dato === "object" && dato !== null
+    && "nombre" in dato && typeof dato.nombre === "string"
+    && "camas" in dato && typeof dato.camas === "number";
+}
+
+const dato: unknown = JSON.parse('{ "nombre": "La Niebla", "camas": 8 }');
+if (esRefugio(dato)) console.log(dato.nombre);
+```
+```error
+Error de tipos, línea 13: 'dato' is of type 'unknown'.
+```
+
+La solución es cambiar una palabra. En lugar de `boolean`, `dato is Refugio`: «si digo que sí, el dato **es** un `Refugio`».
+
+```typescript
+interface Refugio {
+  nombre: string;
+  camas: number;
+}
+
+function esRefugio(dato: unknown): dato is Refugio {
+  return typeof dato === "object" && dato !== null
+    && "nombre" in dato && typeof dato.nombre === "string"
+    && "camas" in dato && typeof dato.camas === "number";
+}
+
+const dato: unknown = JSON.parse('{ "nombre": "La Niebla", "camas": 8 }');
+if (esRefugio(dato)) console.log(dato.nombre, dato.camas + 1);
+else console.log("Eso no es un refugio");
+```
+```salida
+La Niebla 9
+```
+
+### Con listas
+
+Una pregunta así sirve para revisar una lista completa, con `every`, o para quedarse con lo que sirve, con `filter`:
+
+```typescript
+interface Ruta {
+  nombre: string;
+}
+
+function esRuta(dato: unknown): dato is Ruta {
+  return typeof dato === "object" && dato !== null
+    && "nombre" in dato && typeof dato.nombre === "string";
+}
+
+const llegaron: unknown[] = [{ nombre: "Pinos" }, 5, null, { nombre: "Laguna" }];
+const rutas = llegaron.filter(esRuta);
+console.log(rutas.map((r) => r.nombre));
+```
+```salida
+['Pinos', 'Laguna']
+```
+
+`rutas` es `Ruta[]`: `filter` entiende la promesa.
+
+### Tú respondes por ella
+
+TypeScript **te cree**. Si la función dice `dato is Refugio` y solo revisa el nombre, el error pasará callado. Es uno de los pocos lugares donde puedes engañarlo sin querer, así que revisa todo lo que prometes.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué quiere decir `(dato: unknown): dato is Ave`?"
+opciones = ["Entrega un `boolean`, y si es `true`, el dato es un `Ave`", "Convierte el dato en un `Ave`", "Solo recibe datos de tipo `Ave`", "Entrega un `Ave` o falla"]
+correcta = 0
+explica = "No cambia el dato: le cuenta a TypeScript qué significa que la respuesta sea sí."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué tipo tiene `buenos`?"
+codigo = '''
+function esTexto(dato: unknown): dato is string {
+  return typeof dato === "string";
+}
+const mezcla: unknown[] = ["a", 1, null];
+const buenos = mezcla.filter(esTexto);
+'''
+tipo_de = "buenos"
+opciones = ["`string[]`", "`unknown[]`", "`boolean[]`", "`(string | number | null)[]`"]
+correcta = 0
+explica = "`filter` sabe que todo lo que queda pasó la pregunta."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Esta pregunta está incompleta. ¿Qué muestra el programa?"
+codigo = '''
+interface Ave { especie: string; alas: number }
+function esAve(dato: unknown): dato is Ave {
+  return typeof dato === "object" && dato !== null && "especie" in dato;
+}
+const dato: unknown = JSON.parse('{ "especie": "mirla" }');
+if (esAve(dato)) console.log(dato.alas);
+'''
+respuesta = "undefined"
+explica = "Prometió un `Ave`, pero nunca revisó las `alas`. TypeScript le creyó."
+
+[lecciones.reto]
+titulo = "Lecturas de confianza"
+enunciado = '''
+Una `Lectura` tiene `lugar` (texto) y `grados` (número). Escribe:
+
+- `esLectura`, que recibe un `unknown` y dice si es una `Lectura`;
+- `leer`, que recibe un texto en JSON y entrega una lista con las lecturas buenas. Si el JSON no es una lista, entrega una vacía.
+
+```salida
+Cumbre: -4
+Laguna: 7
+```
+'''
+inicial = '''
+interface Lectura {
+  lugar: string;
+  grados: number;
+}
+
+const texto = '[{"lugar":"Cumbre","grados":-4},{"lugar":"Valle"},7,{"lugar":"Laguna","grados":7}]';
+
+// Escribe aquí las dos funciones
+
+for (const l of leer(texto)) console.log(`${l.lugar}: ${l.grados}`);
+'''
+solucion = '''
+interface Lectura {
+  lugar: string;
+  grados: number;
+}
+
+const texto = '[{"lugar":"Cumbre","grados":-4},{"lugar":"Valle"},7,{"lugar":"Laguna","grados":7}]';
+
+function esLectura(dato: unknown): dato is Lectura {
+  return typeof dato === "object" && dato !== null
+    && "lugar" in dato && typeof dato.lugar === "string"
+    && "grados" in dato && typeof dato.grados === "number";
+}
+
+function leer(json: string): Lectura[] {
+  const datos: unknown = JSON.parse(json);
+  return Array.isArray(datos) ? datos.filter(esLectura) : [];
+}
+
+for (const l of leer(texto)) console.log(`${l.lugar}: ${l.grados}`);
+'''
+pistas = [
+  "`esLectura` entrega `dato is Lectura`, y revisa cuatro cosas: que sea un objeto, que no sea `null`, y las dos propiedades con su tipo.",
+  "En `leer`: `return Array.isArray(datos) ? datos.filter(esLectura) : [];`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Cumbre: -4\nLaguna: 7"
+
+[[lecciones.reto.pruebas]]
+texto = "Cuando no llega una lista"
+despues = "console.log(leer('{\"lugar\":\"Cumbre\",\"grados\":1}').length, leer('null').length);"
+salida = "0 0"
+
+[[lecciones.reto.pruebas]]
+texto = "Revisa el tipo de cada propiedad"
+despues = 'console.log(esLectura({ lugar: 5, grados: 5 }), esLectura({ lugar: "Río", grados: "5" }), esLectura({ lugar: "Río", grados: 5 }));'
+salida = "false false true"
+
+[[lecciones.reto.revisiones]]
+texto = "`esLectura` promete `dato is Lectura`, sin `any` ni `as`"
+codigo = "usa('is') && !usa('any') && !usa('as')"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "ts-fallas"
+titulo = "Fallar con cuidado"
+teoria = '''
+En JavaScript, `throw` puede lanzar **cualquier** dato: un error, un texto, un número. Por eso, lo que llega a `catch` es `unknown`:
+
+```typescript error
+try {
+  JSON.parse("{ mal");
+} catch (error) {
+  console.log(error.message);
+}
+```
+```error
+Error de tipos, línea 4: 'error' is of type 'unknown'.
+```
+
+Se pregunta con `instanceof`, que averigua si un objeto salió de una clase:
+
+```typescript
+try {
+  JSON.parse("{ mal");
+} catch (error) {
+  if (error instanceof SyntaxError) console.log("Eso no es un JSON");
+  else throw error;
+}
+```
+```salida
+Eso no es un JSON
+```
+
+El `else throw error` es importante: si no es el error que esperabas, no lo escondas.
+
+### Errores propios
+
+`Error` es una clase, así que se puede ampliar. Con eso, cada falla lleva sus datos:
+
+```typescript
+class SinCupo extends Error {
+  constructor(readonly faltan: number) {
+    super(`Faltan ${faltan} camas`);
+  }
+}
+
+function reservar(libres: number, personas: number): number {
+  if (personas > libres) throw new SinCupo(personas - libres);
+  return libres - personas;
+}
+
+try {
+  console.log(reservar(8, 5));
+  console.log(reservar(3, 5));
+} catch (error) {
+  if (error instanceof SinCupo) console.log(`${error.message}. Lleven ${error.faltan} carpas.`);
+  else throw error;
+}
+```
+```salida
+3
+Faltan 2 camas. Lleven 2 carpas.
+```
+
+### ¿Lanzar o entregar?
+
+El tipo de `reservar` dice que entrega un número, y **no cuenta** que puede fallar. Quien la usa puede olvidarlo.
+
+Ya conoces la otra forma: entregar un `Resultado`, con `ok: true` o `ok: false`. Ahí TypeScript obliga a preguntar.
+
+- **Resultado**: si fallar es normal, como un texto mal escrito por una persona.
+- **`throw`**: si no debería pasar y no hay cómo seguir.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En `catch (error)`, ¿por qué `error` es `unknown`?"
+opciones = ["Porque con `throw` se puede lanzar cualquier dato", "Porque los errores no tienen tipo", "Porque el `try` lo borra", "Porque falta escribir `catch (error: Error)`"]
+correcta = 0
+explica = "Alguien pudo escribir `throw 5;`. Escribir `error: Error` ni siquiera se puede."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+class Cerrado extends Error {}
+class Lleno extends Error {}
+
+function entrar(personas: number) {
+  if (personas === 0) throw new Cerrado("no hay nadie");
+  if (personas > 10) throw new Lleno("no caben");
+  return "adentro";
+}
+
+try {
+  console.log(entrar(12));
+} catch (e) {
+  if (e instanceof Cerrado) console.log("cerrado");
+  else if (e instanceof Lleno) console.log(e.message);
+}
+'''
+respuesta = "no caben"
+explica = "Con 12 personas lanza un `Lleno`, y su mensaje es `no caben`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una persona escribe su edad en un formulario, y a veces escribe letras. ¿Qué conviene entregar?"
+opciones = ["Un `Resultado` con el motivo", "Un `throw`, para detener el programa", "Un `any`", "`-1`, y que cada quien se acuerde"]
+correcta = 0
+explica = "Que alguien se equivoque es normal, y el tipo obliga a tenerlo en cuenta."
+
+[lecciones.reto]
+titulo = "Una puerta a prueba de todo"
+enunciado = '''
+Escribe `intentar`, una función genérica que recibe otra función, la ejecuta y entrega un `Resultado`:
+
+- si sale bien, `{ ok: true, valor }`;
+- si falla con un `Error`, `{ ok: false, motivo }` con su mensaje;
+- si falla con otra cosa, el motivo es `Error desconocido`.
+
+```salida
+{ok: true, valor: 9}
+{ok: false, motivo: 'Sin señal'}
+{ok: false, motivo: 'Error desconocido'}
+```
+'''
+inicial = '''
+type Resultado<T> =
+  | { ok: true; valor: T }
+  | { ok: false; motivo: string };
+
+// Escribe aquí la función intentar
+
+console.log(intentar(() => 4 + 5));
+console.log(intentar(() => { throw new Error("Sin señal"); }));
+console.log(intentar(() => { throw 404; }));
+'''
+solucion = '''
+type Resultado<T> =
+  | { ok: true; valor: T }
+  | { ok: false; motivo: string };
+
+function intentar<T>(hacer: () => T): Resultado<T> {
+  try {
+    return { ok: true, valor: hacer() };
+  } catch (error) {
+    return { ok: false, motivo: error instanceof Error ? error.message : "Error desconocido" };
+  }
+}
+
+console.log(intentar(() => 4 + 5));
+console.log(intentar(() => { throw new Error("Sin señal"); }));
+console.log(intentar(() => { throw 404; }));
+'''
+pistas = [
+  "La primera línea es `function intentar<T>(hacer: () => T): Resultado<T> {`.",
+  "En el `catch`: `error instanceof Error ? error.message : \"Error desconocido\"`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "{ok: true, valor: 9}\n{ok: false, motivo: 'Sin señal'}\n{ok: false, motivo: 'Error desconocido'}"
+
+[[lecciones.reto.pruebas]]
+texto = "El valor conserva su tipo"
+despues = '''
+const r = intentar(() => "páramo");
+if (r.ok) console.log(r.valor.toUpperCase());
+'''
+salida = "PÁRAMO"
+
+[[lecciones.reto.pruebas]]
+texto = "No se puede leer el valor sin preguntar"
+rechaza = "intentar(() => 5).valor;"
+
+[[lecciones.reto.revisiones]]
+texto = "Pregunta con `instanceof`, sin `any` ni `as`"
+codigo = "usa('instanceof') && !usa('any') && !usa('as')"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "ts-promesas"
+titulo = "Esperar con tipos"
+teoria = '''
+Una función `async` no entrega el dato, sino la **promesa** de un dato. El tipo lo dice: `Promise<number>` es «dentro de un rato, un número».
+
+```typescript
+function esperar(ms: number): Promise<void> {
+  return new Promise((listo) => setTimeout(listo, ms));
+}
+
+async function pedirCamas(refugio: string): Promise<number> {
+  await esperar(300);
+  return refugio.length;
+}
+
+async function mostrar(): Promise<void> {
+  const camas = await pedirCamas("La Niebla");
+  console.log(camas + 1);
+}
+
+mostrar();
+```
+```salida
+10
+```
+
+- `Promise<void>`: solo avisa que terminó, sin ningún dato.
+- `await` saca el dato de la promesa: `camas` es un `number`. Como ya sabes, solo se usa dentro de una función `async`.
+
+### El await olvidado
+
+En JavaScript, olvidar un `await` es un error silencioso. Aquí se nota:
+
+```typescript error
+async function pedirCamas(refugio: string): Promise<number> {
+  return refugio.length;
+}
+
+const camas = pedirCamas("La Niebla");
+console.log(camas + 1);
+const total: number = pedirCamas("El Cóndor");
+```
+```error
+Error de tipos, línea 6: Operator '+' cannot be applied to types 'Promise<number>' and '1'.
+Error de tipos, línea 7: Type 'Promise<number>' is not assignable to type 'number'.
+```
+
+### Varias a la vez
+
+`Promise.all` espera a todas y entrega cada dato en su lugar, con su tipo:
+
+```typescript
+async function pedirClima(): Promise<string> {
+  return "lluvia";
+}
+async function pedirGrados(): Promise<number> {
+  return 6;
+}
+
+async function mostrar(): Promise<void> {
+  const [clima, grados] = await Promise.all([pedirClima(), pedirGrados()]);
+  console.log(clima.toUpperCase(), grados - 1);
+}
+
+mostrar();
+```
+```salida
+LLUVIA 5
+```
+
+### Datos de internet
+
+Lo que trae `fetch` también viene de afuera. `respuesta.json()` entrega `any`, igual que `JSON.parse`, así que lleva el mismo cuidado:
+
+- `const dato: unknown = await respuesta.json();`
+- y después, una pregunta como `esRefugio(dato)`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué tipo tiene `r`?"
+codigo = '''
+async function buscar(nombre: string) {
+  return nombre.split(" ");
+}
+const r = buscar("Loma Verde");
+'''
+tipo_de = "r"
+opciones = ["`Promise<string[]>`", "`string[]`", "`Promise<string>`", "`void`"]
+correcta = 0
+explica = "Sin `await`, lo que hay es la promesa. Con `await buscar(...)` sería `string[]`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué debe decir después del paréntesis?"
+codigo = '''
+async function guardar(dato: string) {
+  await fetch("/guardar", { method: "POST", body: dato });
+}
+'''
+falla = true
+opciones = ["`: Promise<void>`", "`: void`", "`: Promise<string>`", "`: string`"]
+correcta = 0
+explica = "Es `async`, así que entrega una promesa. Y no hay ningún `return` con dato."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿En qué línea está el error?"
+codigo = '''
+async function medir(): Promise<number> {
+  return 12;
+}
+async function mostrar(): Promise<void> {
+  const a = await medir();
+  const b = medir();
+  console.log(a * 2);
+  console.log(b * 2);
+}
+'''
+mide = "linea"
+respuesta = "8"
+explica = "`b` es una promesa, porque en la línea 6 falta el `await`. El error aparece donde se usa como número."
+
+[lecciones.reto]
+titulo = "El más cercano"
+enunciado = '''
+La función `distancia` tarda un poco en responder. Escribe `masCercano`, que recibe una lista de refugios, pide **todas** las distancias a la vez y entrega el nombre del que está más cerca.
+
+```salida
+Más cerca: Los Pinos
+Sin él: La Niebla
+```
+'''
+inicial = '''
+const KM: Record<string, number> = { "El Cóndor": 14, "Los Pinos": 5, "La Niebla": 9 };
+
+function distancia(refugio: string): Promise<number> {
+  return new Promise((listo) => setTimeout(() => listo(KM[refugio]), 20));
+}
+
+// Escribe aquí la función masCercano
+
+async function mostrar(): Promise<void> {
+  console.log(`Más cerca: ${await masCercano(["El Cóndor", "Los Pinos", "La Niebla"])}`);
+  console.log(`Sin él: ${await masCercano(["El Cóndor", "La Niebla"])}`);
+}
+
+mostrar();
+'''
+solucion = '''
+const KM: Record<string, number> = { "El Cóndor": 14, "Los Pinos": 5, "La Niebla": 9 };
+
+function distancia(refugio: string): Promise<number> {
+  return new Promise((listo) => setTimeout(() => listo(KM[refugio]), 20));
+}
+
+async function masCercano(refugios: string[]): Promise<string> {
+  const distancias = await Promise.all(refugios.map((r) => distancia(r)));
+  return refugios[distancias.indexOf(Math.min(...distancias))];
+}
+
+async function mostrar(): Promise<void> {
+  console.log(`Más cerca: ${await masCercano(["El Cóndor", "Los Pinos", "La Niebla"])}`);
+  console.log(`Sin él: ${await masCercano(["El Cóndor", "La Niebla"])}`);
+}
+
+mostrar();
+'''
+pistas = [
+  "`await Promise.all(refugios.map((r) => distancia(r)))` da la lista de distancias, en el mismo orden.",
+  "Busca la posición de la menor con `distancias.indexOf(Math.min(...distancias))`, y entrega el refugio de esa posición.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Más cerca: Los Pinos\nSin él: La Niebla"
+
+[[lecciones.reto.pruebas]]
+texto = "Entrega la promesa de un texto"
+rechaza = 'const cerca: string = masCercano(["La Niebla"]);'
+
+[[lecciones.reto.revisiones]]
+texto = "Dice lo que entrega: `Promise<string>`"
+codigo = "anotado('masCercano') === 'Promise<string>'"
+
+[[lecciones.reto.revisiones]]
+texto = "Pide todas a la vez, con `Promise.all`"
+codigo = "metodo('all') > 0"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "ts-as"
+titulo = "Cuando sabes más que TypeScript"
+teoria = '''
+A veces sabes algo que TypeScript no puede ver. `as` le dice: «trata este dato como si fuera esto otro».
+
+```typescript
+const texto = "norte";
+const mayus = texto.toUpperCase() as "NORTE";
+console.log(mayus);
+```
+```salida
+NORTE
+```
+
+`toUpperCase` entrega `string`. Tú sabes cuál texto será, y lo aseguras.
+
+### No convierte nada
+
+`as` solo cambia lo que TypeScript **cree**. El dato queda igual:
+
+```typescript
+const dato: unknown = "4100";
+const altura = dato as number;
+console.log(altura + 1);
+```
+```salida
+41001
+```
+
+Dijiste que era un número y no lo era. Para convertir se usa `Number(dato)`; `as` no hace nada al ejecutar.
+
+Al menos rechaza lo que es claramente imposible:
+
+```typescript error
+const nombre = "Loma Verde";
+const altura = nombre as number;
+```
+```error
+Error de tipos, línea 2: Conversion of type 'string' to type 'number' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+```
+
+### El signo !
+
+Escrito después de un dato, `!` asegura que **no** es `null` ni `undefined`:
+
+```typescript
+const camas = new Map([["La Niebla", 8]]);
+const cuantas = camas.get("La Niebla")!;
+console.log(cuantas + 1);
+```
+```salida
+9
+```
+
+Si te equivocas, el error sale al ejecutar, como en JavaScript:
+
+```typescript error
+const guias = ["Rosa", "Iván"];
+const largo = guias.find((g) => g.startsWith("T"))!;
+console.log(largo.length);
+```
+```error
+TypeError, línea 3: Cannot read properties of undefined (reading 'length')
+```
+
+### Antes de usarlos
+
+Cada `as` y cada `!` es un lugar donde TypeScript deja de ayudarte. Casi siempre hay algo mejor:
+
+- en lugar de `!`: un `if`, `?.` o `??`;
+- en lugar de `as` sobre un dato de afuera: una pregunta con `is`;
+- en lugar de `as` para que un objeto cumpla: anotarlo, o `satisfies`.
+
+Quedan bien cuando la prueba está a la vista, por ejemplo una línea más arriba. Si no lo está, escribe en un comentario por qué estás tan seguro.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+const dato: unknown = "3";
+const n = dato as number;
+console.log(typeof n);
+'''
+respuesta = "string"
+explica = "`as` no cambia el dato. Sigue siendo el texto `\"3\"`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué dice el `!` en `buscar(7)!`?"
+opciones = ["Que el resultado no es `null` ni `undefined`", "Que el resultado es importante", "Que cambia `true` por `false`", "Que lance un error si no hay nada"]
+correcta = 0
+explica = "Es una promesa tuya. No revisa nada: si te equivocas, el programa falla más adelante."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Llega un JSON de internet y debe ser una `Ruta`. ¿Qué conviene?"
+opciones = ["Revisarlo con una función que entregue `dato is Ruta`", "Escribir `dato as Ruta`", "Escribir `dato!`", "Anotarlo: `const r: Ruta = await respuesta.json()`"]
+correcta = 0
+explica = "Las otras tres creen sin mirar. Si el servidor cambia algo, el error saldría lejos de ahí."
+
+[lecciones.reto]
+titulo = "Sin promesas en el aire"
+enunciado = '''
+Este programa pasa la revisión, pero falla al ejecutarse. Tiene dos `as` y un `!` que tapan los problemas.
+
+Quítalos y resuelve cada uno:
+
+- `camas` puede llegar como texto: conviértelo;
+- si el refugio no está en la lista, el teléfono es `sin teléfono`.
+
+```salida
+Camas: 9
+El Cóndor: 555 0110
+Los Pinos: sin teléfono
+```
+'''
+inicial = '''
+interface Contacto {
+  refugio: string;
+  telefono: string;
+}
+
+const contactos: Contacto[] = [{ refugio: "El Cóndor", telefono: "555 0110" }];
+const recibido: unknown = "8";
+
+function sumarCama(camas: unknown): number {
+  return (camas as number) + 1;
+}
+
+function telefono(refugio: string): string {
+  const contacto = contactos.find((c) => c.refugio === refugio)!;
+  return (contacto as Contacto).telefono;
+}
+
+console.log(`Camas: ${sumarCama(recibido)}`);
+console.log(`El Cóndor: ${telefono("El Cóndor")}`);
+console.log(`Los Pinos: ${telefono("Los Pinos")}`);
+'''
+solucion = '''
+interface Contacto {
+  refugio: string;
+  telefono: string;
+}
+
+const contactos: Contacto[] = [{ refugio: "El Cóndor", telefono: "555 0110" }];
+const recibido: unknown = "8";
+
+function sumarCama(camas: unknown): number {
+  return Number(camas) + 1;
+}
+
+function telefono(refugio: string): string {
+  const contacto = contactos.find((c) => c.refugio === refugio);
+  return contacto?.telefono ?? "sin teléfono";
+}
+
+console.log(`Camas: ${sumarCama(recibido)}`);
+console.log(`El Cóndor: ${telefono("El Cóndor")}`);
+console.log(`Los Pinos: ${telefono("Los Pinos")}`);
+'''
+pistas = [
+  "Para convertir de verdad: `Number(camas) + 1`.",
+  "`find` entrega `Contacto | undefined`. Termina con `contacto?.telefono ?? \"sin teléfono\"`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Camas: 9\nEl Cóndor: 555 0110\nLos Pinos: sin teléfono"
+
+[[lecciones.reto.pruebas]]
+texto = "También cuando las camas ya son un número"
+despues = "console.log(sumarCama(3));"
+salida = "4"
+
+[[lecciones.reto.revisiones]]
+texto = "Sin `as`, sin `!` y sin `any`"
+codigo = "!usa('as') && !usa('!') && !usa('any')"
+
+[lecciones.extra]
+titulo = "Un lector para cualquier forma"
+enunciado = '''
+Escribir una pregunta por cada forma cansa. Crea `lector`, una función genérica que recibe una pregunta (`(dato: unknown) => dato is T`) y entrega **una función** que lee textos en JSON:
+
+- si el texto no es un JSON, o el dato no pasa la pregunta, entrega `null`;
+- si pasa, entrega el dato con su tipo.
+
+```salida
+9
+null
+null
+```
+'''
+inicial = '''
+interface Ruta {
+  km: number;
+}
+
+function esRuta(dato: unknown): dato is Ruta {
+  return typeof dato === "object" && dato !== null && "km" in dato && typeof dato.km === "number";
+}
+
+// Escribe aquí la función lector
+
+const leerRuta = lector(esRuta);
+console.log(leerRuta('{ "km": 9 }')?.km ?? null);
+console.log(leerRuta('{ "km": "9" }'));
+console.log(leerRuta("{ mal"));
+'''
+solucion = '''
+interface Ruta {
+  km: number;
+}
+
+function esRuta(dato: unknown): dato is Ruta {
+  return typeof dato === "object" && dato !== null && "km" in dato && typeof dato.km === "number";
+}
+
+function lector<T>(cumple: (dato: unknown) => dato is T): (texto: string) => T | null {
+  return (texto) => {
+    try {
+      const dato: unknown = JSON.parse(texto);
+      return cumple(dato) ? dato : null;
+    } catch {
+      return null;
+    }
+  };
+}
+
+const leerRuta = lector(esRuta);
+console.log(leerRuta('{ "km": 9 }')?.km ?? null);
+console.log(leerRuta('{ "km": "9" }'));
+console.log(leerRuta("{ mal"));
+'''
+pistas = [
+  "La primera línea es `function lector<T>(cumple: (dato: unknown) => dato is T): (texto: string) => T | null {`.",
+  "Entrega una flecha que recibe el `texto`. Adentro, un `try` con `JSON.parse` y `cumple(dato) ? dato : null`, y un `catch` que entrega `null`.",
+]
+
+[[lecciones.extra.pruebas]]
+salida = "9\nnull\nnull"
+
+[[lecciones.extra.pruebas]]
+texto = "Con otra pregunta"
+despues = '''
+const leerTexto = lector((d: unknown): d is string => typeof d === "string");
+console.log(leerTexto('"páramo"')?.toUpperCase());
+'''
+salida = "PÁRAMO"
+
+[[lecciones.extra.revisiones]]
+texto = "Sin `any` ni `as`"
+codigo = "!usa('any') && !usa('as')"

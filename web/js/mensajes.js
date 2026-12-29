@@ -7,12 +7,25 @@ export function tarjetaError(error, lenguaje) {
     h('div', null,
       h('p.veredicto-titulo', null, error.linea ? `${titulo} en la línea ${error.linea}` : titulo),
       h('p', null, enLinea(error.explicacion)),
-      error.detalle && h('p.original', null, `${lenguaje} dice: `, h('code', { lang: 'en' }, error.detalle))));
+      error.detalle && h('p.original', null, `${error.de ?? lenguaje} dice: `, h('code', { lang: 'en' }, error.detalle), error.codigo && ` (${error.codigo})`)));
+}
+
+const MAX_ERRORES = 3;
+
+/** TypeScript encuentra varios errores a la vez: se muestran los primeros, sin repetir el que sale en varias líneas. */
+export function tarjetasError(error, lenguaje) {
+  const todos = [error, ...(error.otros ?? [])];
+  const distintos = todos.filter((e, i) => todos.findIndex((otro) => otro.explicacion === e.explicacion) === i);
+  const faltan = distintos.length - MAX_ERRORES;
+  return [
+    ...distintos.slice(0, MAX_ERRORES).map((e) => tarjetaError(e, lenguaje)),
+    ...(faltan > 0 ? [h('p.nota', null, `Y ${plural(faltan, 'error más', 'errores más')}.`)] : []),
+  ];
 }
 
 /** Lo que hay que decir después de ejecutar: el error o un descuido que no da error. */
 export const alEjecutar = (r, lenguaje) =>
-  (r.error ? [tarjetaError(r.error, lenguaje)] : r.aviso ? [tarjetaAviso(r.aviso)] : []);
+  (r.error ? tarjetasError(r.error, lenguaje) : r.aviso ? [tarjetaAviso(r.aviso)] : []);
 
 export const tarjetaAviso = (texto) => h('p.consejo', null, enLinea(texto));
 

@@ -22,13 +22,21 @@ export function recorrer(nodo, mirar) {
   }
 }
 
-/** Lee el programa sin ejecutarlo. Falla si está mal escrito. */
-export function analizar(codigo) {
+const igualLinea = (n) => n;
+
+/**
+ * Lee el programa sin ejecutarlo. Falla si está mal escrito. Si se escribió en
+ * otro lenguaje, `lineaReal` dice de qué línea del original viene cada una.
+ */
+export function analizar(codigo, lineaReal = igualLinea) {
   const comentarios = [];
   const arbol = parse(codigo, { ecmaVersion: 'latest', locations: true, onComment: (_, texto) => comentarios.push(texto.trim()) });
   const nodos = [];
-  recorrer(arbol, (n) => nodos.push(n));
-  return { codigo, arbol, nodos, comentarios };
+  recorrer(arbol, (n) => {
+    nodos.push(n);
+    n.loc = { start: { line: lineaReal(n.loc.start.line) }, end: { line: lineaReal(n.loc.end.line) } };
+  });
+  return { codigo, arbol, nodos, comentarios, lineaReal };
 }
 
 const BUCLES = ['WhileStatement', 'DoWhileStatement', 'ForStatement', 'ForOfStatement', 'ForInStatement'];
@@ -51,19 +59,22 @@ export function vigilarBucles({ codigo, nodos }) {
 /**
  * Ejecuta un programa y devuelve lo que mostró, su error (si hubo), `valor`,
  * que lee sus variables, y `dentro`, que hace algo con su consola y su prompt.
- * `entrada` tiene un dato por línea para prompt().
+ * `entrada` tiene un dato por línea para prompt(). `luego` es lo que mostró
+ * después de llamar a __aparte(), si lo hizo.
  */
-export async function ejecutar(codigo, { entrada = '', maxVueltas = MAX_VUELTAS } = {}) {
+export async function ejecutar(codigo, { entrada = '', maxVueltas = MAX_VUELTAS, lineaReal = igualLinea } = {}) {
   let programa;
   try {
-    programa = analizar(codigo);
+    programa = analizar(codigo, lineaReal);
   } catch (e) {
-    return { salida: '', error: describirSintaxis(e, codigo), valor: () => undefined, programa: null };
+    const error = describirSintaxis(e, codigo);
+    return { salida: '', luego: '', error: { ...error, linea: lineaReal(error.linea) }, valor: () => undefined, programa: null };
   }
 
   const pendientes = entrada ? entrada.replace(/\n$/, '').split('\n') : [];
   const reloj = crearReloj();
   let salida = '';
+  let aparte = Infinity;
   let vueltas = 0;
   let evaluar = null;
   let fallo = null; // { e }: el primer error, aunque el programa lo atrape si es de los que lo detienen
@@ -81,6 +92,7 @@ export async function ejecutar(codigo, { entrada = '', maxVueltas = MAX_VUELTAS 
     alert: escribir,
     prompt: () => (pendientes.length ? pendientes.shift() : detener(new SinDatos())),
     ...reloj.funciones,
+    __aparte: () => { aparte = salida.length; },
     __vuelta: (l) => { if (++vueltas > maxVueltas) detener(new BucleSinFin(l)); },
     __variables: (f) => { evaluar = f; },
   };
@@ -101,6 +113,7 @@ export async function ejecutar(codigo, { entrada = '', maxVueltas = MAX_VUELTAS 
 
   return {
     salida,
+    luego: salida.slice(aparte),
     programa,
     error: fallo && describirError(fallo.e, { ...programa, archivo: ARCHIVO }),
     valor(nombre) {
