@@ -1,0 +1,1497 @@
+id = "ideas-poderosas"
+titulo = "Ideas poderosas"
+resumen = "Funciones que se llaman a sí mismas, que recuerdan, que entregan de a poco y que envuelven a otras."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "recursion"
+titulo = "Una función que se llama a sí misma"
+teoria = '''
+Para bajar una escalera de 5 gradas, baja una y después baja una escalera de 4. Esa forma de pensar, donde el problema contiene **el mismo problema más pequeño**, se llama **recursión**:
+
+```python
+def bajar(gradas):
+    if gradas == 0:
+        print("Llegaste")
+        return
+    print("Quedan", gradas)
+    bajar(gradas - 1)
+
+bajar(3)
+```
+```salida
+Quedan 3
+Quedan 2
+Quedan 1
+Llegaste
+```
+
+`bajar(3)` llama a `bajar(2)`, que llama a `bajar(1)`, que llama a `bajar(0)`. Cada llamada tiene su propia variable `gradas`: no se mezclan.
+
+### Las dos partes
+
+Toda función recursiva necesita:
+
+1. **Un caso base**: el más sencillo, que se responde sin volver a llamar.
+2. **Un paso** que se acerque a ese caso.
+
+Si falta alguna, no termina nunca. Python la detiene cuando se acumulan demasiadas llamadas:
+
+```python error
+def bajar(gradas):
+    return bajar(gradas - 1)
+
+bajar(3)
+```
+```error
+RecursionError, línea 2: maximum recursion depth exceeded
+```
+
+### Que devuelva algo
+
+Aquí la respuesta se arma con la respuesta del problema pequeño:
+
+```python
+def suma(numeros):
+    if len(numeros) == 0:
+        return 0
+    return numeros[0] + suma(numeros[1:])
+
+print(suma([5, 3, 8]))
+```
+```salida
+16
+```
+
+Léelo así: «la suma de la lista es el primero más la suma del resto. Y una lista vacía suma 0».
+
+No intentes seguir todas las llamadas en la cabeza. Confía en que la llamada pequeña funciona, y revisa solo dos cosas: que el caso base esté bien y que el paso use bien esa respuesta.
+
+### ¿Cuándo conviene?
+
+Para sumar una lista, un `for` es más simple. La recursión brilla cuando las cosas están **unas dentro de otras**: carpetas con carpetas, comentarios con respuestas, paréntesis con paréntesis. Eso viene en las próximas lecciones.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+def misterio(n):
+    if n == 1:
+        return 1
+    return n * misterio(n - 1)
+
+print(misterio(4))
+'''
+respuesta = "24"
+explica = "4 × 3 × 2 × 1. En matemáticas se llama factorial."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué es el caso base?"
+opciones = [
+  "El caso que se responde sin volver a llamar a la función",
+  "La primera llamada que haces",
+  "El caso más grande que admite",
+  "El mensaje de error cuando no termina",
+]
+correcta = 0
+explica = "Es lo que hace que la cadena de llamadas se detenga."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+def eco(palabra):
+    if palabra == "":
+        return
+    print(palabra)
+    eco(palabra[1:])
+
+eco("sol")
+'''
+comprobar = true
+opciones = ["sol\nol\nl", "sol\nso\ns", "sol", "l\nol\nsol"]
+correcta = 0
+explica = "Cada llamada quita la primera letra, hasta que no queda ninguna."
+
+[lecciones.reto]
+titulo = "Sumar las cifras"
+enunciado = '''
+Suma las cifras de un número. Si el resultado tiene más de una cifra, vuelve a sumarlas, y así hasta que quede una sola. Muestra todos los pasos.
+
+Escribe una función recursiva `pasos(numero)`, que devuelva la lista de números por los que se pasa. Con 98765, el resultado es:
+
+```salida
+98765 > 35 > 8
+```
+'''
+inicial = '''
+# Crea la función aquí
+
+
+numero = int(input())
+print(" > ".join([str(n) for n in pasos(numero)]))
+'''
+solucion = '''
+# Crea la función aquí
+def pasos(numero):
+    if numero < 10:
+        return [numero]
+    suma = sum(int(cifra) for cifra in str(numero))
+    return [numero] + pasos(suma)
+
+
+numero = int(input())
+print(" > ".join([str(n) for n in pasos(numero)]))
+'''
+pistas = [
+  "El caso base es un número de una sola cifra: la lista solo lo tiene a él.",
+  "Para sumar las cifras, recorre el número como texto: `str(numero)`.",
+  "El paso es `[numero] + pasos(suma)`: el número actual y, después, los pasos de su suma.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "98765"
+salida = "98765 > 35 > 8"
+
+[[lecciones.reto.pruebas]]
+entrada = "7"
+salida = "7"
+
+[[lecciones.reto.pruebas]]
+entrada = "19999999999"
+salida = "19999999999 > 91 > 10 > 1"
+
+[[lecciones.reto.revisiones]]
+texto = "`pasos` se llama a sí misma"
+codigo = "callable(var('pasos')) and recursiva()"
+
+[lecciones.extra]
+titulo = "La torre de platos"
+enunciado = '''
+Hay una torre de platos en la mesa A, del más grande abajo al más pequeño arriba. Hay que pasarla a la mesa C, con ayuda de la B. Se mueve **un plato a la vez**, y nunca se puede poner uno grande sobre uno pequeño.
+
+Muestra los movimientos con la menor cantidad posible. Con 2 platos, el resultado es:
+
+```salida
+A -> B
+A -> C
+B -> C
+Movimientos: 3
+```
+'''
+inicial = '''
+platos = int(input())
+
+'''
+solucion = '''
+def mover(platos, desde, hasta, libre):
+    """Muestra los movimientos y devuelve cuántos fueron."""
+    if platos == 0:
+        return 0
+    antes = mover(platos - 1, desde, libre, hasta)
+    print(desde, "->", hasta)
+    despues = mover(platos - 1, libre, hasta, desde)
+    return antes + 1 + despues
+
+
+platos = int(input())
+print("Movimientos:", mover(platos, "A", "C", "B"))
+'''
+pistas = [
+  "Para mover el plato más grande de A a C, todos los demás tienen que estar en B. ¿Cómo llegan ahí? Es el mismo problema con un plato menos.",
+  "Tres pasos: mueve los de arriba a la mesa libre, mueve el grande, y mueve los de arriba encima de él.",
+  "La función recibe cuántos platos, desde dónde, hasta dónde y cuál mesa queda libre. Con 0 platos no hace nada.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "2"
+salida = "A -> B\nA -> C\nB -> C\nMovimientos: 3"
+
+[[lecciones.extra.pruebas]]
+entrada = "1"
+salida = "A -> C\nMovimientos: 1"
+
+[[lecciones.extra.pruebas]]
+entrada = "3"
+salida = "A -> C\nA -> B\nC -> B\nA -> C\nB -> A\nB -> C\nA -> C\nMovimientos: 7"
+
+[[lecciones.extra.pruebas]]
+entrada = "4"
+salida = "A -> B\nA -> C\nB -> C\nA -> B\nC -> A\nC -> B\nA -> B\nA -> C\nB -> C\nB -> A\nC -> A\nB -> C\nA -> B\nA -> C\nB -> C\nMovimientos: 15"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "cajas-dentro-de-cajas"
+titulo = "Cajas dentro de cajas"
+teoria = '''
+En una mudanza hay cajas con cosas, y cajas con más cajas. ¿Cuánto pesa todo? No sabes cuántos niveles hay, así que un `for` dentro de otro no alcanza.
+
+Cada caja es una ficha con su peso, y con una lista de lo que tiene dentro:
+
+```python
+caja = {
+    "nombre": "cocina", "peso": 1, "dentro": [
+        {"nombre": "olla", "peso": 3, "dentro": []},
+        {"nombre": "cubiertos", "peso": 1, "dentro": [
+            {"nombre": "cucharas", "peso": 2, "dentro": []},
+        ]},
+    ],
+}
+
+def peso(cosa):
+    return cosa["peso"] + sum(peso(otra) for otra in cosa["dentro"])
+
+print(peso(caja))
+print(peso(caja["dentro"][1]))
+```
+```salida
+7
+3
+```
+
+El peso de una cosa es el suyo más el de todo lo que tiene dentro. ¿Y el caso base? Está escondido: si `dentro` está vacía, no hay a quién llamar y la suma da 0.
+
+### Saber a qué profundidad vas
+
+Un parámetro que crece en cada llamada lleva la cuenta del nivel. Aquí sirve para dejar espacios a la izquierda:
+
+```python
+def mostrar(cosa, nivel=0):
+    print("  " * nivel + cosa["nombre"])
+    for otra in cosa["dentro"]:
+        mostrar(otra, nivel + 1)
+
+mostrar({"nombre": "cocina", "dentro": [
+    {"nombre": "olla", "dentro": []},
+    {"nombre": "cubiertos", "dentro": [
+        {"nombre": "cucharas", "dentro": []},
+    ]},
+]})
+```
+```salida
+cocina
+  olla
+  cubiertos
+    cucharas
+```
+
+### Está en todas partes
+
+A esta forma se le dice **árbol**: un comienzo del que salen ramas, y de cada rama, más ramas. Así son las carpetas de tu computador, las páginas web por dentro, los menús y un árbol genealógico. Un archivo JSON puede guardar uno completo.
+
+Y con todos se trabaja igual: haz algo con esta cosa y pídele a la función que haga lo mismo con cada una de las que tiene dentro.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+def contar(cosa):
+    return 1 + sum(contar(otra) for otra in cosa)
+
+print(contar([[], [[], []]]))
+'''
+respuesta = "5"
+explica = "Son cinco listas: la de afuera, las dos que tiene dentro y las dos de la segunda."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En `peso`, ¿qué evita que se llame sin parar?"
+opciones = [
+  "Que las cosas sin nada dentro no llaman a nadie más",
+  "Que `sum` se detiene en 1000",
+  "Que Python cuenta los niveles",
+  "Que cada caja pesa más que cero",
+]
+correcta = 0
+explica = "Con la lista vacía, la comprensión no da ninguna vuelta. Ese es el caso base."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál de estos datos tiene forma de árbol?"
+opciones = [
+  "Los comentarios de una publicación, con respuestas y respuestas a las respuestas",
+  "La lista de precios de una tienda",
+  "Las temperaturas de una semana",
+  "Un número de teléfono",
+]
+correcta = 0
+explica = "Cada comentario puede tener otros dentro, sin un límite fijo."
+
+[lecciones.reto]
+titulo = "El peso del camión"
+enunciado = '''
+En `carga.json` está todo lo que lleva un camión, con cajas dentro de cajas. Muestra cada cosa con su **peso total**: el suyo más el de lo que tiene dentro. Deja dos espacios por cada nivel.
+
+El archivo de este reto da este resultado:
+
+```salida
+camión: 25 kg
+  cocina: 14 kg
+    olla: 3 kg
+    vajilla: 9 kg
+      platos: 8 kg
+  libros: 11 kg
+```
+'''
+inicial = '''
+import json
+
+with open("carga.json", encoding="utf-8") as archivo:
+    carga = json.load(archivo)
+
+'''
+solucion = '''
+import json
+
+
+def peso(cosa):
+    return cosa["peso"] + sum(peso(otra) for otra in cosa["dentro"])
+
+
+def mostrar(cosa, nivel=0):
+    print(f"{'  ' * nivel}{cosa['nombre']}: {peso(cosa)} kg")
+    for otra in cosa["dentro"]:
+        mostrar(otra, nivel + 1)
+
+
+with open("carga.json", encoding="utf-8") as archivo:
+    carga = json.load(archivo)
+
+mostrar(carga)
+'''
+pistas = [
+  "Son dos funciones recursivas: una que calcula el peso total y otra que muestra.",
+  "`mostrar` escribe la línea de esta cosa y después se llama por cada una de las que tiene dentro, con `nivel + 1`.",
+  "Los espacios son `\"  \" * nivel`.",
+]
+
+[lecciones.reto.archivos]
+"carga.json" = '''
+{
+  "nombre": "camión", "peso": 0, "dentro": [
+    {"nombre": "cocina", "peso": 2, "dentro": [
+      {"nombre": "olla", "peso": 3, "dentro": []},
+      {"nombre": "vajilla", "peso": 1, "dentro": [
+        {"nombre": "platos", "peso": 8, "dentro": []}
+      ]}
+    ]},
+    {"nombre": "libros", "peso": 11, "dentro": []}
+  ]
+}
+'''
+
+[[lecciones.reto.pruebas]]
+salida = "camión: 25 kg\n  cocina: 14 kg\n    olla: 3 kg\n    vajilla: 9 kg\n      platos: 8 kg\n  libros: 11 kg"
+
+[[lecciones.reto.pruebas]]
+archivos = { "carga.json" = "{\"nombre\": \"maleta\", \"peso\": 4, \"dentro\": []}\n" }
+salida = "maleta: 4 kg"
+
+[[lecciones.reto.pruebas]]
+archivos = { "carga.json" = "{\"nombre\": \"a\", \"peso\": 1, \"dentro\": [{\"nombre\": \"b\", \"peso\": 1, \"dentro\": [{\"nombre\": \"c\", \"peso\": 1, \"dentro\": [{\"nombre\": \"d\", \"peso\": 1, \"dentro\": []}]}]}]}\n" }
+salida = "a: 4 kg\n  b: 3 kg\n    c: 2 kg\n      d: 1 kg"
+
+[[lecciones.reto.revisiones]]
+texto = "Usas una función recursiva"
+codigo = "recursiva()"
+
+[lecciones.extra]
+titulo = "¿En qué caja quedó?"
+enunciado = '''
+Llegó la noche y nadie encuentra la linterna. Con el mismo tipo de archivo, lee el nombre de una cosa y muestra el camino hasta ella, desde afuera. Con `linterna`, el resultado es:
+
+```salida
+camión > cuarto > cajón > linterna
+```
+
+Si no está, muestra `No está`. No hay nombres repetidos.
+'''
+inicial = '''
+import json
+
+with open("carga.json", encoding="utf-8") as archivo:
+    carga = json.load(archivo)
+
+buscada = input()
+
+'''
+solucion = '''
+import json
+
+
+def camino(cosa, buscada):
+    """Los nombres desde esta cosa hasta la buscada, o una lista vacía."""
+    if cosa["nombre"] == buscada:
+        return [buscada]
+    for otra in cosa["dentro"]:
+        resto = camino(otra, buscada)
+        if len(resto) > 0:
+            return [cosa["nombre"]] + resto
+    return []
+
+
+with open("carga.json", encoding="utf-8") as archivo:
+    carga = json.load(archivo)
+
+buscada = input()
+
+encontrado = camino(carga, buscada)
+print(" > ".join(encontrado) if len(encontrado) > 0 else "No está")
+'''
+pistas = [
+  "Haz que la función devuelva una lista de nombres, y que esté vacía si por ese lado no está.",
+  "Si esta cosa es la buscada, el camino es solo su nombre.",
+  "Si no, pregunta a cada una de las que tiene dentro. Cuando una responda con un camino, agrégale el nombre de esta cosa al comienzo.",
+]
+
+[lecciones.extra.archivos]
+"carga.json" = '''
+{
+  "nombre": "camión", "peso": 0, "dentro": [
+    {"nombre": "cocina", "peso": 2, "dentro": [
+      {"nombre": "olla", "peso": 3, "dentro": []}
+    ]},
+    {"nombre": "cuarto", "peso": 5, "dentro": [
+      {"nombre": "ropa", "peso": 6, "dentro": []},
+      {"nombre": "cajón", "peso": 1, "dentro": [
+        {"nombre": "linterna", "peso": 1, "dentro": []}
+      ]}
+    ]}
+  ]
+}
+'''
+
+[[lecciones.extra.pruebas]]
+entrada = "linterna"
+salida = "camión > cuarto > cajón > linterna"
+
+[[lecciones.extra.pruebas]]
+entrada = "olla"
+salida = "camión > cocina > olla"
+
+[[lecciones.extra.pruebas]]
+entrada = "camión"
+salida = "camión"
+
+[[lecciones.extra.pruebas]]
+entrada = "bicicleta"
+salida = "No está"
+
+[[lecciones.extra.revisiones]]
+texto = "Usas una función recursiva"
+codigo = "recursiva()"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "recordar-respuestas"
+titulo = "Recordar para no repetir"
+teoria = '''
+Subes una escalera dando pasos de 1 o de 2 gradas. ¿De cuántas formas puedes llegar a la grada 4?
+
+A la 4 se llega desde la 3 o desde la 2. Así que son las formas de llegar a la 3 **más** las de llegar a la 2. Es recursión pura:
+
+```python
+def formas(grada):
+    if grada <= 1:
+        return 1
+    return formas(grada - 1) + formas(grada - 2)
+
+print(formas(4))
+print(formas(10))
+```
+```salida
+5
+89
+```
+
+### El problema
+
+Con 40 gradas tarda tanto que la página detendrá el programa. Para saber por qué, contemos las llamadas:
+
+```python
+llamadas = 0
+
+def formas(grada):
+    global llamadas
+    llamadas += 1
+    if grada <= 1:
+        return 1
+    return formas(grada - 1) + formas(grada - 2)
+
+formas(20)
+print(llamadas)
+```
+```salida
+21891
+```
+
+¡Casi 22 mil llamadas para 20 gradas! Calcula `formas(3)` miles de veces, y siempre da lo mismo. (`global` permite cambiar desde la función una variable de afuera. Aquí es útil para contar; en general, evítalo.)
+
+### La solución: anotar
+
+Guarda cada respuesta en un diccionario. Antes de calcular, mira si ya la tienes:
+
+```python
+sabidas = {}
+
+def formas(grada):
+    if grada <= 1:
+        return 1
+    if grada not in sabidas:
+        sabidas[grada] = formas(grada - 1) + formas(grada - 2)
+    return sabidas[grada]
+
+print(formas(100))
+```
+```salida
+573147844013817084101
+```
+
+Con 100 gradas responde al instante. Sin el diccionario no terminaría en toda tu vida.
+
+### Python lo trae hecho
+
+Es tan útil que basta con una línea encima de la función:
+
+```python
+from functools import cache
+
+@cache
+def formas(grada):
+    if grada <= 1:
+        return 1
+    return formas(grada - 1) + formas(grada - 2)
+
+print(formas(100))
+```
+```salida
+573147844013817084101
+```
+
+`@cache` recuerda qué respondió la función para cada dato. Sirve si con los mismos datos **siempre** responde lo mismo. Y los datos deben poder ser clave de un diccionario: números, textos o tuplas, pero no listas.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿A cuál de estas funciones **no** le pondrías `@cache`?"
+opciones = [
+  "A una que lanza un dado",
+  "A una que suma las cifras de un número",
+  "A una que cuenta las formas de subir una escalera",
+  "A una que convierte metros en pies",
+]
+correcta = 0
+explica = "Con `@cache`, el dado daría siempre el primer número que salió."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+from functools import cache
+
+@cache
+def cuadrado(n):
+    print("calculo", end=" ")
+    return n * n
+
+print(cuadrado(3) + cuadrado(3))
+'''
+respuesta = "calculo 18"
+explica = "La segunda vez no se ejecuta la función: usa la respuesta guardada."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué la primera versión de `formas` es tan lenta?"
+opciones = [
+  "Porque calcula muchas veces lo mismo",
+  "Porque las sumas grandes son lentas",
+  "Porque la recursión siempre es lenta",
+  "Porque usa mucha memoria",
+]
+correcta = 0
+explica = "Las llamadas casi se duplican con cada grada. Al recordar, cada una se calcula una sola vez."
+
+[lecciones.reto]
+titulo = "La escalera con gradas rotas"
+enunciado = '''
+Subes con pasos de 1 o de 2 gradas, pero hay gradas rotas y no puedes pisarlas. ¿De cuántas formas llegas arriba?
+
+La primera línea dice cuántas gradas hay. La segunda, cuáles están rotas, y puede estar vacía. La última grada nunca está rota. Con 5 y `3`, el resultado es:
+
+```salida
+Formas: 2
+```
+
+Son `1, 2, 4, 5` y `2, 4, 5`. Tu programa debe responder rápido también con 90 gradas.
+'''
+inicial = '''
+gradas = int(input())
+rotas = [int(n) for n in input().split()]
+
+'''
+solucion = '''
+from functools import cache
+
+gradas = int(input())
+rotas = [int(n) for n in input().split()]
+
+
+@cache
+def formas(grada):
+    if grada < 0 or grada in rotas:
+        return 0
+    if grada == 0:
+        return 1
+    return formas(grada - 1) + formas(grada - 2)
+
+
+print("Formas:", formas(gradas))
+'''
+pistas = [
+  "A una grada rota se llega de 0 formas. Con eso, la suma de siempre sigue sirviendo.",
+  "Los casos base son: la grada 0 (ya estás ahí: 1 forma) y las que no existen, por debajo de 0 (0 formas).",
+  "Si tarda demasiado, falta recordar las respuestas. Pon `@cache` encima de la función.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "5\n3"
+salida = "Formas: 2"
+
+[[lecciones.reto.pruebas]]
+entrada = "4\n\n"
+salida = "Formas: 5"
+
+[[lecciones.reto.pruebas]]
+entrada = "6\n2 3"
+salida = "Formas: 0"
+
+[[lecciones.reto.pruebas]]
+entrada = "90\n10 45"
+salida = "Formas: 355972349394848450"
+
+[lecciones.extra]
+titulo = "Devolver el cambio"
+enunciado = '''
+En una feria solo circulan fichas de ciertos valores. Hay que dar un cambio con **la menor cantidad de fichas**. La primera línea trae los valores que existen y la segunda, cuánto hay que dar.
+
+Empezar siempre por la más grande no funciona: con fichas de 1, 3 y 4, para dar 6 usarías 4 + 1 + 1. Lo mejor es 3 + 3:
+
+```salida
+Fichas: 2
+```
+
+Si no se puede dar exacto, muestra `No se puede`. El cambio llega hasta 300.
+'''
+inicial = '''
+valores = [int(n) for n in input().split()]
+cambio = int(input())
+
+'''
+solucion = '''
+from functools import cache
+
+valores = [int(n) for n in input().split()]
+cambio = int(input())
+
+
+@cache
+def fichas(cambio):
+    """La menor cantidad de fichas, o None si no se puede."""
+    if cambio == 0:
+        return 0
+    opciones = [fichas(cambio - valor) for valor in valores if valor <= cambio]
+    posibles = [cantidad for cantidad in opciones if cantidad is not None]
+    if len(posibles) == 0:
+        return None
+    return 1 + min(posibles)
+
+
+respuesta = fichas(cambio)
+print("No se puede" if respuesta is None else f"Fichas: {respuesta}")
+'''
+pistas = [
+  "Prueba con cada valor como primera ficha: queda un cambio más pequeño, que es el mismo problema.",
+  "La respuesta es 1 más la mejor de esas opciones. Para dar 0 hacen falta 0 fichas.",
+  "Algunas opciones no tienen solución. Haz que la función devuelva `None` en ese caso y descártalas antes de usar `min`.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "1 3 4\n6"
+salida = "Fichas: 2"
+
+[[lecciones.extra.pruebas]]
+entrada = "5 10\n7"
+salida = "No se puede"
+
+[[lecciones.extra.pruebas]]
+entrada = "1 20 25\n60"
+salida = "Fichas: 3"
+
+[[lecciones.extra.pruebas]]
+entrada = "3 7\n299"
+salida = "Fichas: 45"
+
+[[lecciones.extra.pruebas]]
+entrada = "2\n0"
+salida = "Fichas: 0"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "generadores"
+titulo = "Un dato a la vez"
+teoria = '''
+Una función con `return` entrega todo de una vez y termina. Una con `yield` entrega un dato, **se queda en pausa** y sigue cuando le pidan otro. Se llama **generador**:
+
+```python
+def paradas():
+    yield "puente"
+    yield "mirador"
+    yield "cumbre"
+
+for lugar in paradas():
+    print(lugar)
+```
+```salida
+puente
+mirador
+cumbre
+```
+
+### Por turnos
+
+Mira el orden en que se ejecuta todo:
+
+```python
+def cocinar(platos):
+    for plato in platos:
+        print("Cocino", plato)
+        yield plato
+
+for plato in cocinar(["sopa", "arroz"]):
+    print("Sirvo", plato)
+```
+```salida
+Cocino sopa
+Sirvo sopa
+Cocino arroz
+Sirvo arroz
+```
+
+No cocina todo y después sirve. Prepara uno, lo entrega y espera. Por eso sirve para trabajar con archivos enormes: en la memoria solo hay un dato.
+
+### Sin final
+
+Como espera, puede tener un bucle que no termina nunca. `next` le pide el siguiente:
+
+```python
+def turnos():
+    numero = 1
+    while True:
+        yield f"T{numero}"
+        numero += 1
+
+fila = turnos()
+print(next(fila))
+print(next(fila))
+print(next(fila))
+```
+```salida
+T1
+T2
+T3
+```
+
+### Se gasta
+
+Un generador se recorre **una sola vez**. Si necesitas los datos de nuevo, guárdalos en una lista:
+
+```python
+def paradas():
+    yield "puente"
+    yield "mirador"
+
+ruta = paradas()
+print(list(ruta))
+print(list(ruta))
+```
+```salida
+['puente', 'mirador']
+[]
+```
+
+Ya usabas algo parecido: en `sum(n * 2 for n in datos)`, lo que va entre los paréntesis es un generador. Suma sin crear la lista.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+def saltos():
+    n = 1
+    while True:
+        yield n
+        n *= 3
+
+g = saltos()
+next(g)
+next(g)
+print(next(g))
+'''
+respuesta = "9"
+explica = "Entrega 1, después 3 y después 9. Cada `next` sigue donde quedó."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué diferencia a `yield` de `return`?"
+opciones = [
+  "`yield` entrega un dato y la función puede continuar después",
+  "`yield` entrega varios datos juntos",
+  "`yield` solo funciona con números",
+  "Ninguna: son dos nombres para lo mismo",
+]
+correcta = 0
+explica = "`return` termina la función. `yield` la deja en pausa, con sus variables intactas."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+def letras():
+    yield "a"
+    yield "b"
+
+g = letras()
+print(list(g), list(g))
+'''
+comprobar = true
+opciones = ["['a', 'b'] []", "['a', 'b'] ['a', 'b']", "['a'] ['b']", "[] []"]
+correcta = 0
+explica = "La primera lista gasta el generador. Para la segunda ya no queda nada."
+
+[lecciones.reto]
+titulo = "Las cabinas del teleférico"
+enunciado = '''
+La gente sube en grupos, en el orden de la fila. Escribe un generador `grupos(personas, tamano)` que entregue una lista por cada cabina. La última puede ir incompleta.
+
+La primera línea trae la fila y la segunda, cuántas personas caben. Con `Ana Leo Paz Teo Luz` y 2, el resultado es:
+
+```salida
+Cabina 1: Ana, Leo
+Cabina 2: Paz, Teo
+Cabina 3: Luz
+```
+'''
+inicial = '''
+# Crea el generador aquí
+
+
+personas = input().split()
+tamano = int(input())
+for numero, cabina in enumerate(grupos(personas, tamano), 1):
+    print(f"Cabina {numero}: {', '.join(cabina)}")
+'''
+solucion = '''
+# Crea el generador aquí
+def grupos(personas, tamano):
+    for i in range(0, len(personas), tamano):
+        yield personas[i:i + tamano]
+
+
+personas = input().split()
+tamano = int(input())
+for numero, cabina in enumerate(grupos(personas, tamano), 1):
+    print(f"Cabina {numero}: {', '.join(cabina)}")
+'''
+pistas = [
+  "Cada cabina empieza en 0, en `tamano`, en `2 * tamano`… Eso es un `range` con salto.",
+  "El grupo es un tramo de la lista: `personas[i:i + tamano]`. Si se pasa del final, no importa.",
+  "En vez de guardar los grupos en una lista, entrega cada uno con `yield`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "Ana Leo Paz Teo Luz\n2"
+salida = "Cabina 1: Ana, Leo\nCabina 2: Paz, Teo\nCabina 3: Luz"
+
+[[lecciones.reto.pruebas]]
+entrada = "Rosa Iván Marta\n3"
+salida = "Cabina 1: Rosa, Iván, Marta"
+
+[[lecciones.reto.pruebas]]
+entrada = "A B C\n1"
+salida = "Cabina 1: A\nCabina 2: B\nCabina 3: C"
+
+[[lecciones.reto.pruebas]]
+entrada = "Teo\n8"
+salida = "Cabina 1: Teo"
+
+[[lecciones.reto.revisiones]]
+texto = "`grupos` es un generador"
+codigo = "usa('yield') and list(var('grupos')([1, 2, 3], 2)) == [[1, 2], [3]]"
+
+[lecciones.extra]
+titulo = "Etiquetas sin fin"
+enunciado = '''
+Para marcar maletas se usan etiquetas: `A1`, `A2`… hasta `A9`, después `B1`, y así. Al terminar `Z9`, vuelve a empezar en `A1`.
+
+Escribe un generador `etiquetas()` que no termine nunca. El programa recibe cuántas maletas llegan en cada bus y reparte etiquetas **sin repetir**: el segundo bus sigue donde quedó el primero. Con `4 7`, el resultado es:
+
+```salida
+A1 A2 A3 A4
+A5 A6 A7 A8 A9 B1 B2
+```
+'''
+inicial = '''
+# Crea el generador aquí
+
+
+fuente = etiquetas()
+for maletas in input().split():
+    print(*[next(fuente) for i in range(int(maletas))])
+'''
+solucion = '''
+# Crea el generador aquí
+def etiquetas():
+    while True:
+        for letra in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":
+            for numero in range(1, 10):
+                yield f"{letra}{numero}"
+
+
+fuente = etiquetas()
+for maletas in input().split():
+    print(*[next(fuente) for i in range(int(maletas))])
+'''
+pistas = [
+  "Piensa primero cómo mostrarías todas las etiquetas una vez: un bucle por las letras y, dentro, otro por los números.",
+  "Cambia el `print` por `yield`, y mete todo en un `while True`.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "4 7"
+salida = "A1 A2 A3 A4\nA5 A6 A7 A8 A9 B1 B2"
+
+[[lecciones.extra.pruebas]]
+entrada = "1 1 1"
+salida = "A1\nA2\nA3"
+
+[[lecciones.extra.pruebas]]
+entrada = "10"
+salida = "A1 A2 A3 A4 A5 A6 A7 A8 A9 B1"
+
+[[lecciones.extra.revisiones]]
+texto = "Después de `Z9` sigue `A1`"
+codigo = "(lambda g: [next(g) for i in range(235)][-2:])(var('etiquetas')()) == ['Z9', 'A1']"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "decoradores"
+titulo = "Envolver una función"
+teoria = '''
+Ya usaste `@property`, `@dataclass` y `@cache`: una línea con `@` que le agrega algo a lo que tiene debajo. Hoy vas a hacer los tuyos.
+
+### Una función que crea funciones
+
+Una función puede crear otra y devolverla. La de adentro **recuerda** las variables que había cuando nació:
+
+```python
+def multiplicador(veces):
+    def multiplicar(n):
+        return n * veces
+    return multiplicar
+
+doble = multiplicador(2)
+triple = multiplicador(3)
+print(doble(10), triple(10))
+```
+```salida
+20 30
+```
+
+`doble` y `triple` son funciones distintas, y cada una se acuerda de su `veces`.
+
+### Envolver
+
+Un **decorador** recibe una función y devuelve otra, que hace lo mismo y algo más:
+
+```python
+def con_aviso(funcion):
+    def nueva(*datos):
+        print("Empieza", funcion.__name__)
+        return funcion(*datos)
+    return nueva
+
+def sumar(a, b):
+    return a + b
+
+sumar = con_aviso(sumar)
+print(sumar(4, 5))
+```
+```salida
+Empieza sumar
+9
+```
+
+- `*datos` recibe lo que sea y se lo pasa igual a la función original. Así sirve para cualquiera.
+- El `return` de adentro es importante: sin él, se perdería el resultado.
+- `__name__` es el nombre de la función.
+
+### Con `@`
+
+`sumar = con_aviso(sumar)` se puede escribir encima de la función. Es exactamente lo mismo:
+
+```python
+def con_aviso(funcion):
+    def nueva(*datos):
+        print("Empieza", funcion.__name__)
+        return funcion(*datos)
+    return nueva
+
+@con_aviso
+def restar(a, b):
+    return a - b
+
+@con_aviso
+def saludar(nombre):
+    return f"Hola, {nombre}"
+
+print(restar(9, 2))
+print(saludar("Rosa"))
+```
+```salida
+Empieza restar
+7
+Empieza saludar
+Hola, Rosa
+```
+
+### Para qué
+
+Para lo que se repite **alrededor** de muchas funciones: medir cuánto tardan, llevar un registro, revisar permisos o reintentar si algo falla. Las herramientas para hacer páginas web en Python están llenas de decoradores.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+def fuerte(funcion):
+    def nueva(texto):
+        return funcion(texto).upper() + "!"
+    return nueva
+
+@fuerte
+def saludar(nombre):
+    return f"hola, {nombre}"
+
+print(saludar("teo"))
+'''
+respuesta = "HOLA, TEO!"
+explica = "Primero se ejecuta la función original, y el decorador cambia su resultado."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué hace `@medir` encima de `def caminar():`?"
+opciones = [
+  "Lo mismo que `caminar = medir(caminar)`",
+  "Ejecuta `caminar` una vez",
+  "Le cambia el nombre a `medir`",
+  "Es solo un comentario",
+]
+correcta = 0
+explica = "El nombre `caminar` queda apuntando a lo que devolvió `medir`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+def sumador(base):
+    def sumar(n):
+        return base + n
+    return sumar
+
+mas_diez = sumador(10)
+mas_cien = sumador(100)
+print(mas_diez(1), mas_cien(1))
+'''
+comprobar = true
+opciones = ["11 101", "101 101", "11 11", "10 100"]
+correcta = 0
+explica = "Cada función recuerda la `base` con la que fue creada."
+
+[lecciones.reto]
+titulo = "El registro de la caja"
+enunciado = '''
+La tienda quiere que quede constancia de cada cuenta. Escribe el decorador `registrar`: la función debe seguir devolviendo lo mismo, y además agregar a la lista `historial` un texto con su nombre, sus datos y su resultado.
+
+El programa ya lo usa en dos funciones. Con `8000 3 10`, el resultado es:
+
+```salida
+A pagar: 21600
+- vender(8000, 3) = 24000
+- descontar(24000, 10) = 21600
+```
+'''
+inicial = '''
+historial = []
+
+# Crea el decorador aquí
+
+
+@registrar
+def vender(precio, unidades):
+    return precio * unidades
+
+
+@registrar
+def descontar(valor, porcentaje):
+    return valor - valor * porcentaje // 100
+
+
+precio, unidades, porcentaje = [int(n) for n in input().split()]
+total = vender(precio, unidades)
+print("A pagar:", descontar(total, porcentaje))
+for linea in historial:
+    print("-", linea)
+'''
+solucion = '''
+historial = []
+
+# Crea el decorador aquí
+def registrar(funcion):
+    def nueva(*datos):
+        resultado = funcion(*datos)
+        textos = ", ".join([str(dato) for dato in datos])
+        historial.append(f"{funcion.__name__}({textos}) = {resultado}")
+        return resultado
+    return nueva
+
+
+@registrar
+def vender(precio, unidades):
+    return precio * unidades
+
+
+@registrar
+def descontar(valor, porcentaje):
+    return valor - valor * porcentaje // 100
+
+
+precio, unidades, porcentaje = [int(n) for n in input().split()]
+total = vender(precio, unidades)
+print("A pagar:", descontar(total, porcentaje))
+for linea in historial:
+    print("-", linea)
+'''
+pistas = [
+  "Copia la forma de `con_aviso`: una función dentro de otra, y al final `return nueva`.",
+  "Dentro de `nueva`: guarda el resultado en una variable, agrega el texto al historial y devuelve el resultado.",
+  "Los datos se unen con `\", \".join(...)`, después de convertir cada uno con `str`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "8000 3 10"
+salida = "A pagar: 21600\n- vender(8000, 3) = 24000\n- descontar(24000, 10) = 21600"
+
+[[lecciones.reto.pruebas]]
+entrada = "500 1 0"
+salida = "A pagar: 500\n- vender(500, 1) = 500\n- descontar(500, 0) = 500"
+
+[[lecciones.reto.revisiones]]
+texto = "Sirve para funciones con otra cantidad de datos"
+codigo = "var('registrar')(lambda a: a * 2)(4) == 8 and var('registrar')(lambda a, b, c: a + b + c)(1, 2, 3) == 6"
+
+[[lecciones.reto.revisiones]]
+texto = "Las dos funciones siguen decoradas"
+codigo = "codigo.count('@registrar') == 2"
+
+[lecciones.extra]
+titulo = "Tres intentos, para cualquier función"
+enunciado = '''
+Escribe el decorador `reintentar`: si la función lanza un `ValueError`, muestra `Otra vez` y vuelve a ejecutarla. A la **tercera** falla ya no reintenta: deja salir el error.
+
+El programa lo usa con una función que lee una edad. Con `mucha`, `veinte` y `20`, el resultado es:
+
+```salida
+Otra vez
+Otra vez
+Edad: 20
+```
+
+Si falla las tres veces, muestra `Otra vez` solo dos veces y el programa termina con `Me rindo`.
+'''
+inicial = '''
+# Crea el decorador aquí
+
+
+@reintentar
+def leer_edad():
+    return int(input())
+
+
+try:
+    print("Edad:", leer_edad())
+except ValueError:
+    print("Me rindo")
+'''
+solucion = '''
+# Crea el decorador aquí
+def reintentar(funcion):
+    def nueva(*datos):
+        for intento in range(2):
+            try:
+                return funcion(*datos)
+            except ValueError:
+                print("Otra vez")
+        return funcion(*datos)
+    return nueva
+
+
+@reintentar
+def leer_edad():
+    return int(input())
+
+
+try:
+    print("Edad:", leer_edad())
+except ValueError:
+    print("Me rindo")
+'''
+pistas = [
+  "Los dos primeros intentos van en un `for`, con `try` y `except`. Si la función responde, `return` termina todo.",
+  "El tercer intento va después del bucle y sin `try`: si falla, el error sale solo.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "mucha\nveinte\n20"
+salida = "Otra vez\nOtra vez\nEdad: 20"
+
+[[lecciones.extra.pruebas]]
+entrada = "35"
+salida = "Edad: 35"
+
+[[lecciones.extra.pruebas]]
+entrada = "a\nb\nc\n40"
+salida = "Otra vez\nOtra vez\nMe rindo"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "proyecto-calculadora"
+titulo = "Proyecto: una calculadora que entiende paréntesis"
+teoria = '''
+`2 + 3 * 4` es 14 y `(2 + 3) * 4` es 20. Tú lo sabes, y Python también. ¿Cómo lo sabe? Hoy vas a escribir un programa que lee un cálculo como texto y lo resuelve.
+
+### Primero, separar las piezas
+
+Cada número, signo y paréntesis es una pieza. Un truco: ponle espacios a cada signo y separa con `split`:
+
+```python
+def separar(texto):
+    for signo in "+-*/()":
+        texto = texto.replace(signo, f" {signo} ")
+    return texto.split()
+
+print(separar("2+3 *(10-4)"))
+```
+```salida
+['2', '+', '3', '*', '(', '10', '-', '4', ')']
+```
+
+### Tres niveles
+
+La clave es describir un cálculo por capas:
+
+- Una **expresión** son *términos* que se suman o se restan.
+- Un **término** son *factores* que se multiplican o se dividen.
+- Un **factor** es un número, o una **expresión** entre paréntesis.
+
+Mira la última línea: un factor puede tener dentro una expresión completa. Son cajas dentro de cajas, y ya sabes con qué se resuelven.
+
+Como la suma pide términos **ya resueltos**, la multiplicación siempre se hace antes. Nadie tuvo que escribir esa regla: sale de la forma.
+
+### Un lector que avanza
+
+Este objeto recuerda en qué pieza va. `ver` mira la siguiente sin gastarla, y `tomar` la saca. Por ahora solo entiende números con `*`:
+
+```python
+class Lector:
+    def __init__(self, piezas):
+        self.piezas = piezas
+
+    def ver(self):
+        return self.piezas[0] if len(self.piezas) > 0 else None
+
+    def tomar(self):
+        return self.piezas.pop(0)
+
+    def factor(self):
+        return int(self.tomar())
+
+    def termino(self):
+        resultado = self.factor()
+        while self.ver() == "*":
+            self.tomar()
+            resultado *= self.factor()
+        return resultado
+
+print(Lector(["2", "*", "3", "*", "5"]).termino())
+```
+```salida
+30
+```
+
+`expresion` tiene la misma forma que `termino`, un nivel más arriba. Y a `factor` le falta un caso: si la pieza es `(`, hay que resolver una expresión y después tomar el `)`.
+
+Con esas tres funciones, que se llaman unas a otras, tienes el corazón de cualquier lenguaje de programación.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En `8 - 2 * 3`, ¿cuáles son los términos de la expresión?"
+opciones = ["`8` y `2 * 3`", "`8 - 2` y `3`", "`8`, `2` y `3`", "Solo hay uno"]
+correcta = 0
+explica = "Los términos se separan con `+` y `-`. El segundo es una multiplicación, que se resuelve antes."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Para qué sirve `ver`, si ya existe `tomar`?"
+opciones = [
+  "Para decidir qué hacer sin gastar la pieza",
+  "Para mostrarla en la pantalla",
+  "Para tomar dos piezas a la vez",
+  "Para volver a la pieza anterior",
+]
+correcta = 0
+explica = "`termino` mira si sigue un `*`. Si no, lo deja ahí, porque le toca a la función que lo llamó."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+piezas = ["(", "7", ")"]
+piezas.pop(0)
+print(piezas[0], len(piezas))
+'''
+respuesta = "7 2"
+explica = "`pop(0)` quita el paréntesis. Ahora la primera pieza es el 7, y quedan dos."
+
+[lecciones.reto]
+titulo = "La calculadora"
+enunciado = '''
+Lee un cálculo por línea, hasta `fin`, y muestra su resultado. Admite números enteros, `+`, `-`, `*`, `/` y paréntesis, con espacios o sin ellos. La división es entera, como `//`.
+
+- Si hay que dividir entre cero, responde `No se puede dividir entre cero`;
+- si está mal escrito, como `2 +`, `(3` o `4 5`, responde `No entiendo`.
+
+No uses `eval`, que es la función de Python que ya hace esto: la gracia es construirla. Con `2 + 3 * 4`, `(2+3)*4`, `20 - 5 - 5`, `7 / (3 - 3)`, `2 +` y `fin`, el resultado es:
+
+```salida
+14
+20
+10
+No se puede dividir entre cero
+No entiendo
+```
+'''
+inicial = '''
+def separar(texto):
+    for signo in "+-*/()":
+        texto = texto.replace(signo, f" {signo} ")
+    return texto.split()
+
+
+class Lector:
+    def __init__(self, piezas):
+        self.piezas = piezas
+
+
+'''
+solucion = '''
+def separar(texto):
+    for signo in "+-*/()":
+        texto = texto.replace(signo, f" {signo} ")
+    return texto.split()
+
+
+class Lector:
+    def __init__(self, piezas):
+        self.piezas = piezas
+
+    def ver(self):
+        return self.piezas[0] if len(self.piezas) > 0 else None
+
+    def tomar(self):
+        if len(self.piezas) == 0:
+            raise ValueError("falta algo")
+        return self.piezas.pop(0)
+
+    def expresion(self):
+        resultado = self.termino()
+        while self.ver() in ["+", "-"]:
+            if self.tomar() == "+":
+                resultado += self.termino()
+            else:
+                resultado -= self.termino()
+        return resultado
+
+    def termino(self):
+        resultado = self.factor()
+        while self.ver() in ["*", "/"]:
+            if self.tomar() == "*":
+                resultado *= self.factor()
+            else:
+                resultado //= self.factor()
+        return resultado
+
+    def factor(self):
+        pieza = self.tomar()
+        if pieza != "(":
+            return int(pieza)
+        resultado = self.expresion()
+        if self.tomar() != ")":
+            raise ValueError("falta cerrar un paréntesis")
+        return resultado
+
+
+def calcular(texto):
+    lector = Lector(separar(texto))
+    resultado = lector.expresion()
+    if lector.ver() is not None:
+        raise ValueError("sobra algo")
+    return resultado
+
+
+while True:
+    texto = input()
+    if texto == "fin":
+        break
+    try:
+        print(calcular(texto))
+    except ZeroDivisionError:
+        print("No se puede dividir entre cero")
+    except ValueError:
+        print("No entiendo")
+'''
+pistas = [
+  "Copia el `Lector` de la teoría y hazlo funcionar solo con `*`. Después agrega `/`, luego `expresion` con `+` y `-`, y al final los paréntesis.",
+  "En `factor`: si la pieza es `(`, el resultado es `self.expresion()`, y después hay que tomar un `)`. Si no aparece, lanza un `ValueError`.",
+  "`int(\"*\")` ya lanza un `ValueError`: muchos cálculos mal escritos se detectan solos. Haz que `tomar` lance uno si no quedan piezas.",
+  "Al terminar, revisa que no sobre nada. En `4 5`, la expresión es 4 y queda un 5 suelto.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "2 + 3 * 4\n(2+3)*4\n20 - 5 - 5\n7 / (3 - 3)\n2 +\nfin"
+salida = "14\n20\n10\nNo se puede dividir entre cero\nNo entiendo"
+
+[[lecciones.reto.pruebas]]
+entrada = "42\n((7))\n2*(3+(4-1)*2)\n100/7/2\n(3\n4 5\n)\nfin"
+salida = "42\n7\n18\n7\nNo entiendo\nNo entiendo\nNo entiendo"
+
+[[lecciones.reto.pruebas]]
+entrada = "1+2*3-4/2\n(1+2)*(3-4)\n5 * * 2\n()\nfin"
+salida = "5\n-3\nNo entiendo\nNo entiendo"
+
+[[lecciones.reto.revisiones]]
+texto = "No usas `eval` ni `exec`"
+codigo = "llamadas('eval') == 0 and llamadas('exec') == 0"

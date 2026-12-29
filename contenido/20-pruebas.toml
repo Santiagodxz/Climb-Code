@@ -1,0 +1,1158 @@
+id = "pruebas"
+titulo = "Código en el que confías"
+resumen = "Programas que se revisan solos, y un método para encontrar lo que falla."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "comprobar-con-assert"
+titulo = "Programas que se revisan solos"
+teoria = '''
+¿Cómo sabes que una función está bien? La llamas con un caso del que ya sabes la respuesta y miras. El problema es que después cambias algo, y hay que mirar todo otra vez.
+
+`assert` mira por ti. Afirma algo que debe ser cierto:
+
+```python
+def con_descuento(precio):
+    return precio * 90 // 100
+
+assert con_descuento(1000) == 900
+assert con_descuento(0) == 0
+print("Todo bien")
+```
+```salida
+Todo bien
+```
+
+Si se cumple, no pasa nada: sigue de largo. Si no se cumple, el programa se detiene y dice en qué línea:
+
+```python error
+def con_descuento(precio):
+    return precio - 10
+
+assert con_descuento(1000) == 900
+```
+```error
+AssertionError, línea 4
+```
+
+### Una función con las pruebas
+
+Lo normal es juntarlas, y llamarlas cada vez que cambies el código:
+
+```python
+def horas(km):
+    return km / 4
+
+def probar():
+    assert horas(8) == 2
+    assert horas(0) == 0
+    assert horas(2) == 0.5, "también con menos de una hora"
+
+probar()
+print("Pruebas superadas")
+```
+```salida
+Pruebas superadas
+```
+
+El texto después de la coma es opcional. Aparece en el error y ayuda a recordar qué se estaba probando.
+
+### Primero las pruebas
+
+Prueba a hacerlo al revés: escribe los `assert` **antes** que la función. Te obligan a decidir qué debe pasar en cada caso, y al terminar ya sabes si quedó bien. Es una forma de trabajar muy usada.
+
+### `assert` no es `raise`
+
+- `assert` busca errores **tuyos**: cosas que nunca deberían pasar si el código está bien.
+- `raise` responde a datos equivocados que vienen **de afuera**: una persona, un archivo.
+
+No uses `assert` para revisar lo que alguien escribe. Python tiene un modo que se los salta todos para ir más rápido.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+def doble(n):
+    return n * 2
+
+assert doble(4) == 8
+print("a")
+assert doble(0) == 0
+print("b")
+'''
+comprobar = true
+opciones = ["a\nb", "True\na\nTrue\nb", "a", "No muestra nada"]
+correcta = 0
+explica = "Las dos afirmaciones se cumplen, así que los `assert` no muestran nada."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Alguien escribe una edad negativa en tu programa. ¿Qué usas?"
+opciones = [
+  "`if` con `raise`: es un dato que viene de afuera",
+  "`assert edad >= 0`",
+  "Nada: el programa se dará cuenta",
+  "Un comentario que lo prohíba",
+]
+correcta = 0
+explica = "`assert` es para tus propios errores. Los datos de otras personas se revisan siempre."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un `assert` falla justo después de que cambiaste una función. ¿Qué significa?"
+opciones = [
+  "Que el cambio dañó algo que antes funcionaba",
+  "Que hay que borrar ese `assert`",
+  "Que Python está mal instalado",
+  "Que la función no tiene `return`",
+]
+correcta = 0
+explica = "Para eso sirven: avisan enseguida. Borrarlo sería como quitarle la pila a la alarma."
+
+[lecciones.reto]
+titulo = "Primero las pruebas"
+enunciado = '''
+Las pruebas ya están escritas. Lee qué esperan y crea la función `abreviar(texto, largo)` que las cumpla todas:
+
+- si el texto cabe en ese largo, lo devuelve igual;
+- si no cabe, lo corta y termina en `...`, y **con los puntos incluidos** mide exactamente el largo pedido.
+
+El largo siempre es 4 o más. Con `Mirador del cóndor` y 10, el resultado es:
+
+```salida
+Mirador...
+```
+'''
+inicial = '''
+# Crea la función aquí
+
+
+def probar():
+    assert abreviar("laguna", 10) == "laguna"
+    assert abreviar("laguna", 6) == "laguna"
+    assert abreviar("cordillera", 8) == "cordi..."
+    assert len(abreviar("cordillera", 9)) == 9
+    assert abreviar("", 5) == ""
+
+
+probar()
+texto = input()
+largo = int(input())
+print(abreviar(texto, largo))
+'''
+solucion = '''
+# Crea la función aquí
+def abreviar(texto, largo):
+    if len(texto) <= largo:
+        return texto
+    return texto[:largo - 3] + "..."
+
+
+def probar():
+    assert abreviar("laguna", 10) == "laguna"
+    assert abreviar("laguna", 6) == "laguna"
+    assert abreviar("cordillera", 8) == "cordi..."
+    assert len(abreviar("cordillera", 9)) == 9
+    assert abreviar("", 5) == ""
+
+
+probar()
+texto = input()
+largo = int(input())
+print(abreviar(texto, largo))
+'''
+pistas = [
+  "Si un `assert` falla, mira su línea: te dice con qué datos no funciona.",
+  "«Cabe» quiere decir que mide **igual o menos** que el largo.",
+  "Los puntos ocupan 3 lugares, así que del texto solo quedan los primeros `largo - 3`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "Mirador del cóndor\n10"
+salida = "Mirador..."
+
+[[lecciones.reto.pruebas]]
+entrada = "Faro\n4"
+salida = "Faro"
+
+[[lecciones.reto.pruebas]]
+entrada = "Cascada\n4"
+salida = "C..."
+
+[[lecciones.reto.revisiones]]
+texto = "Las pruebas siguen ahí y se ejecutan"
+codigo = "cuantos('assert') >= 5 and llamadas('probar') >= 1"
+
+[lecciones.extra]
+titulo = "Una hora como la dice la gente"
+enunciado = '''
+Otra vez las pruebas van primero. Crea `decir_hora(texto)`, que recibe una hora como `14:05` y la devuelve como la diría alguien. Lee los `assert` para saber qué hacer en cada caso.
+
+Con `17:30`, el resultado es:
+
+```salida
+5:30 de la tarde
+```
+'''
+inicial = '''
+# Crea la función aquí
+
+
+def probar():
+    assert decir_hora("14:05") == "2:05 de la tarde"
+    assert decir_hora("08:30") == "8:30 de la mañana"
+    assert decir_hora("12:00") == "12:00 de la tarde"
+    assert decir_hora("18:59") == "6:59 de la tarde"
+    assert decir_hora("19:00") == "7:00 de la noche"
+    assert decir_hora("00:15") == "12:15 de la mañana"
+
+
+probar()
+print(decir_hora(input()))
+'''
+solucion = '''
+# Crea la función aquí
+def decir_hora(texto):
+    horas, minutos = texto.split(":")
+    horas = int(horas)
+    if horas < 12:
+        momento = "mañana"
+    elif horas < 19:
+        momento = "tarde"
+    else:
+        momento = "noche"
+    if horas % 12 == 0:
+        horas = 12
+    else:
+        horas = horas % 12
+    return f"{horas}:{minutos} de la {momento}"
+
+
+def probar():
+    assert decir_hora("14:05") == "2:05 de la tarde"
+    assert decir_hora("08:30") == "8:30 de la mañana"
+    assert decir_hora("12:00") == "12:00 de la tarde"
+    assert decir_hora("18:59") == "6:59 de la tarde"
+    assert decir_hora("19:00") == "7:00 de la noche"
+    assert decir_hora("00:15") == "12:15 de la mañana"
+
+
+probar()
+print(decir_hora(input()))
+'''
+pistas = [
+  "Las pruebas muestran dónde cambia todo: la tarde empieza a las 12 y la noche, a las 19.",
+  "`horas % 12` sirve para casi todas. Las 0 y las 12 dan 0, y deben mostrarse como 12.",
+  "Los minutos se pueden quedar como texto: así conservan el cero de la izquierda.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "17:30"
+salida = "5:30 de la tarde"
+
+[[lecciones.extra.pruebas]]
+entrada = "23:00"
+salida = "11:00 de la noche"
+
+[[lecciones.extra.pruebas]]
+entrada = "11:09"
+salida = "11:09 de la mañana"
+
+[[lecciones.extra.revisiones]]
+texto = "Las pruebas siguen ahí y se ejecutan"
+codigo = "cuantos('assert') >= 6 and llamadas('probar') >= 1"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "casos-dificiles"
+titulo = "Dónde se esconden las fallas"
+teoria = '''
+Esta función tiene un error. La regla es: **desde** 10 personas hay descuento.
+
+```python
+def hay_descuento(personas):
+    return personas > 10
+
+assert hay_descuento(30)
+assert not hay_descuento(2)
+print("Todo bien")
+```
+```salida
+Todo bien
+```
+
+Las dos pruebas pasan, y la función está mal. Con 30 y con 2 cualquiera acierta. El error está justo en 10, y nadie preguntó por él.
+
+### Prueba en el borde
+
+Si una regla cambia en un número, prueba **ese número y el anterior**:
+
+```python
+def hay_descuento(personas):
+    return personas >= 10
+
+assert hay_descuento(10)
+assert not hay_descuento(9)
+print("Todo bien")
+```
+```salida
+Todo bien
+```
+
+### Los sospechosos de siempre
+
+Antes de dar una función por buena, pasa por esta lista:
+
+- **El borde**: justo donde cambia la regla, y uno antes.
+- **Nada**: una lista vacía, un texto vacío, el 0.
+- **Uno solo**: una lista con un dato.
+- **Todos iguales**: empates, repetidos.
+- **Al revés**: números negativos, datos en desorden.
+
+```python
+def mayor(numeros):
+    resultado = 0
+    for n in numeros:
+        if n > resultado:
+            resultado = n
+    return resultado
+
+print(mayor([4, 9, 2]))
+print(mayor([-5, -3]))
+```
+```salida
+9
+0
+```
+
+El 0 ni siquiera estaba en la lista. Con números positivos esa falla no se ve nunca.
+
+### Pruebas que reciben la función
+
+Una función de pruebas también puede recibir **qué** probar. Así las mismas pruebas sirven para varias versiones:
+
+```python
+def probar(funcion):
+    assert funcion([4, 9, 2]) == 9
+    assert funcion([-5, -3]) == -3
+
+probar(max)
+print("max pasa")
+```
+```salida
+max pasa
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "La regla dice «hasta 20 kilos, el equipaje es gratis». ¿Qué par de pruebas es mejor?"
+opciones = ["20 y 21", "5 y 100", "0 y 50", "19 y 20"]
+correcta = 0
+explica = "El último gratis es 20 y el primero que paga es 21. Ahí es donde un `<` por un `<=` se nota."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una función calcula el promedio de una lista. ¿Qué caso es más fácil de olvidar?"
+opciones = [
+  "La lista vacía: habría que dividir entre cero",
+  "Una lista con tres números",
+  "Una lista con números grandes",
+  "Una lista con decimales",
+]
+correcta = 0
+explica = "«Nada» es un caso como los demás, y casi siempre necesita una decisión."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+def contar_palabras(texto):
+    return texto.count(" ") + 1
+
+print(contar_palabras(""))
+'''
+respuesta = "1"
+explica = "No hay espacios, y 0 + 1 es 1. Pero un texto vacío tiene 0 palabras: otra falla que solo se ve con «nada»."
+
+[lecciones.reto]
+titulo = "Descubrir las versiones rotas"
+enunciado = '''
+La tarifa del teleférico depende de la edad: menores de 5 años, 0. De 5 a 17, 5000. De 18 a 64, 10000. Desde 65, 5000.
+
+En `tarifas.py` hay una función buena y cinco **rotas**: cada una se equivoca en algo pequeño. Esta vez no escribes la función, sino las pruebas. Completa `probar(tarifa)` con los `assert` que hagan falta para que la buena pase y todas las rotas queden descubiertas:
+
+```salida
+La buena pasa
+Rota 1: descubierta
+Rota 2: descubierta
+Rota 3: descubierta
+Rota 4: descubierta
+Rota 5: descubierta
+```
+
+Intenta hacerlo sin leer las rotas. En la vida real no sabes cuál es la falla.
+'''
+inicial = '''
+import tarifas
+
+
+def probar(tarifa):
+    assert tarifa(30) == 10000
+
+
+probar(tarifas.buena)
+print("La buena pasa")
+
+for numero, rota in enumerate(tarifas.rotas, 1):
+    try:
+        probar(rota)
+        print(f"Rota {numero}: se escapó")
+    except AssertionError:
+        print(f"Rota {numero}: descubierta")
+'''
+solucion = '''
+import tarifas
+
+
+def probar(tarifa):
+    assert tarifa(30) == 10000
+    assert tarifa(0) == 0
+    assert tarifa(4) == 0
+    assert tarifa(5) == 5000
+    assert tarifa(17) == 5000
+    assert tarifa(18) == 10000
+    assert tarifa(64) == 10000
+    assert tarifa(65) == 5000
+    assert tarifa(90) == 5000
+
+
+probar(tarifas.buena)
+print("La buena pasa")
+
+for numero, rota in enumerate(tarifas.rotas, 1):
+    try:
+        probar(rota)
+        print(f"Rota {numero}: se escapó")
+    except AssertionError:
+        print(f"Rota {numero}: descubierta")
+'''
+pistas = [
+  "La tarifa cambia tres veces: en 5, en 18 y en 65. Prueba cada uno de esos números y el anterior.",
+  "Con los bordes caen casi todas. ¿Qué otra edad de la lista de sospechosos falta?",
+  "Prueba también con 0 años y con alguien muy mayor, como 90.",
+]
+
+[lecciones.reto.archivos]
+"tarifas.py" = '''
+def buena(edad):
+    if edad < 5:
+        return 0
+    if edad < 18 or edad >= 65:
+        return 5000
+    return 10000
+
+def rota_1(edad):
+    if edad <= 5:
+        return 0
+    if edad < 18 or edad >= 65:
+        return 5000
+    return 10000
+
+def rota_2(edad):
+    if edad < 5:
+        return 0
+    if edad <= 18 or edad >= 65:
+        return 5000
+    return 10000
+
+def rota_3(edad):
+    if edad < 5:
+        return 0
+    if edad < 18 or edad > 65:
+        return 5000
+    return 10000
+
+def rota_4(edad):
+    if 0 < edad < 5:
+        return 0
+    if edad < 18 or edad >= 65:
+        return 5000
+    return 10000
+
+def rota_5(edad):
+    if edad < 5:
+        return 0
+    if edad < 18 or 65 <= edad < 80:
+        return 5000
+    return 10000
+
+rotas = [rota_1, rota_2, rota_3, rota_4, rota_5]
+'''
+
+[[lecciones.reto.pruebas]]
+salida = "La buena pasa\nRota 1: descubierta\nRota 2: descubierta\nRota 3: descubierta\nRota 4: descubierta\nRota 5: descubierta"
+
+[[lecciones.reto.revisiones]]
+texto = "Tus pruebas también descubren otras fallas en los bordes"
+codigo = "all(lanza(AssertionError, lambda: var('probar')(mala)) for mala in [lambda e: 0 if e < 4 else 5000 if e < 18 or e >= 65 else 10000, lambda e: 0 if e < 5 else 5000 if e < 17 or e >= 65 else 10000, lambda e: 0 if e < 5 else 5000 if e < 18 or e >= 64 else 10000])"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "encontrar-la-falla"
+titulo = "Encontrar la falla"
+teoria = '''
+El programa no da lo que debería y no sabes por qué. Cambiar cosas al azar hasta que funcione rara vez sale bien. Hay un método:
+
+1. **Repítelo.** Encuentra unos datos con los que falle siempre.
+2. **Achícalo.** Quita datos hasta tener el caso más pequeño que todavía falla.
+3. **Mira por dentro.** Muestra las variables y compáralas con lo que esperabas.
+4. **Cambia una sola cosa** y vuelve a probar.
+
+### Mirar por dentro
+
+Esta función debería contar los tramos largos, de más de 10 km. Con `[12, 5, 20]` tendría que dar 2:
+
+```python
+def largos(tramos):
+    for km in tramos:
+        cuenta = 0
+        if km > 10:
+            cuenta += 1
+    return cuenta
+
+print(largos([12, 5, 20]))
+```
+```salida
+1
+```
+
+Un `=` después del nombre, dentro de las llaves de un texto con `f`, muestra el nombre **y** el valor. Es perfecto para esto:
+
+```python
+def largos(tramos):
+    for km in tramos:
+        cuenta = 0
+        if km > 10:
+            cuenta += 1
+        print(f"{km=} {cuenta=}")
+    return cuenta
+
+largos([12, 5, 20])
+```
+```salida
+km=12 cuenta=1
+km=5 cuenta=0
+km=20 cuenta=1
+```
+
+Ahí está: en la segunda vuelta la cuenta volvió a 0. La línea `cuenta = 0` está dentro del bucle y debía ir antes.
+
+Cuando termines, borra esos `print`. Y convierte el caso que fallaba en un `assert`, para que no vuelva.
+
+### Las fallas más comunes
+
+- El valor inicial está dentro del bucle, o no sirve para todos los casos.
+- El `return` tiene espacios de más y termina en la primera vuelta.
+- Un `<` donde iba `<=`, o un `//` donde iba `/`.
+- Se compara un texto con un número.
+- Se cambia una lista mientras se recorre.
+
+### Explícalo en voz alta
+
+Cuéntale a alguien, línea por línea, qué hace el programa. Puede ser un muñeco. Muchas veces, a mitad de la explicación, te das cuenta. No es un chiste: lo hace gente con años de experiencia.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+camas = 4 * 3
+print(f"{camas=}")
+'''
+respuesta = "camas=12"
+explica = "El `=` dentro de las llaves agrega el nombre de la variable."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Tu programa falla con un archivo de 5000 líneas. ¿Qué conviene hacer primero?"
+opciones = [
+  "Buscar un archivo pequeño con el que también falle",
+  "Leer las 5000 líneas con cuidado",
+  "Cambiar varias cosas y ver si mejora",
+  "Escribir el programa otra vez",
+]
+correcta = 0
+explica = "Con tres líneas puedes seguir cada paso. Con 5000, no."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+def suma(numeros):
+    total = 0
+    for n in numeros:
+        total += n
+        return total
+
+print(suma([5, 6, 7]))
+'''
+comprobar = true
+opciones = ["5", "18", "7", "0"]
+correcta = 0
+explica = "El `return` está dentro del bucle, así que la función termina en la primera vuelta."
+
+[lecciones.reto]
+titulo = "Cuatro fallas"
+enunciado = '''
+Este programa resume las temperaturas de la semana, pero tiene **cuatro fallas**. No hay que escribirlo de nuevo: encuéntralas y corrige solo lo necesario.
+
+Debe mostrar la más alta, el promedio con un decimal y cuántos días estuvieron **bajo** cero. Un día de 0 grados no cuenta. Con `3 -2 0 6`, el resultado correcto es:
+
+```salida
+Máxima: 6
+Promedio: 1.8
+Bajo cero: 1
+```
+'''
+inicial = '''
+def maxima(grados):
+    mayor = 0
+    for g in grados:
+        if g > mayor:
+            mayor = g
+    return mayor
+
+
+def promedio(grados):
+    total = 0
+    for g in grados:
+        total += g
+    return total // len(grados)
+
+
+def bajo_cero(grados):
+    cuenta = 0
+    for g in grados:
+        if g <= 0:
+            cuenta += 1
+        return cuenta
+
+
+grados = [int(texto) for texto in input().split()]
+print("Máxima:", maxima(grados))
+print(f"Promedio: {promedio(grados):.1f}")
+print("Bajo cero:", bajo_cero(grados))
+'''
+solucion = '''
+def maxima(grados):
+    mayor = grados[0]
+    for g in grados:
+        if g > mayor:
+            mayor = g
+    return mayor
+
+
+def promedio(grados):
+    total = 0
+    for g in grados:
+        total += g
+    return total / len(grados)
+
+
+def bajo_cero(grados):
+    cuenta = 0
+    for g in grados:
+        if g < 0:
+            cuenta += 1
+    return cuenta
+
+
+grados = [int(texto) for texto in input().split()]
+print("Máxima:", maxima(grados))
+print(f"Promedio: {promedio(grados):.1f}")
+print("Bajo cero:", bajo_cero(grados))
+'''
+pistas = [
+  "Hay una falla en `maxima`, una en `promedio` y dos en `bajo_cero`.",
+  "`maxima` funciona casi siempre. ¿Qué pasa en una semana en que todos los días estuvieron bajo cero?",
+  "En `bajo_cero`, mira los espacios del `return` y la condición del `if`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "3 -2 0 6"
+salida = "Máxima: 6\nPromedio: 1.8\nBajo cero: 1"
+
+[[lecciones.reto.pruebas]]
+entrada = "-5 -3 -8"
+salida = "Máxima: -3\nPromedio: -5.3\nBajo cero: 3"
+
+[[lecciones.reto.pruebas]]
+entrada = "0 0"
+salida = "Máxima: 0\nPromedio: 0.0\nBajo cero: 0"
+
+[[lecciones.reto.pruebas]]
+entrada = "12"
+salida = "Máxima: 12\nPromedio: 12.0\nBajo cero: 0"
+
+[[lecciones.reto.revisiones]]
+texto = "Siguen las tres funciones"
+codigo = "all(callable(var(f)) for f in ['maxima', 'promedio', 'bajo_cero'])"
+
+[lecciones.extra]
+titulo = "La lista que se salta gente"
+enunciado = '''
+Este programa quita de la lista a quienes cancelaron. Casi siempre funciona, pero a veces deja a alguien que debía salir. Descubre cuándo falla y corrígelo.
+
+La primera línea trae la lista y la segunda, quienes cancelaron. Puede haber nombres repetidos: se quitan todos. Con `Ana Leo Paz Teo` y `Leo Paz`, el resultado correcto es:
+
+```salida
+Ana, Teo
+```
+'''
+inicial = '''
+lista = input().split()
+cancelaron = input().split()
+
+for nombre in lista:
+    if nombre in cancelaron:
+        lista.remove(nombre)
+
+print(", ".join(lista))
+'''
+solucion = '''
+lista = input().split()
+cancelaron = input().split()
+
+lista = [nombre for nombre in lista if nombre not in cancelaron]
+
+print(", ".join(lista))
+'''
+pistas = [
+  "Falla cuando los que cancelan están seguidos. Muestra `nombre` en cada vuelta: ¿pasa por todos?",
+  "Al quitar un dato, los demás se corren una posición y el bucle se salta el siguiente.",
+  "En vez de quitar, crea otra lista con quienes se quedan.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "Ana Leo Paz Teo\nLeo Paz"
+salida = "Ana, Teo"
+
+[[lecciones.extra.pruebas]]
+entrada = "Luz Luz Iván\nLuz"
+salida = "Iván"
+
+[[lecciones.extra.pruebas]]
+entrada = "Rosa Marta\nEva"
+salida = "Rosa, Marta"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "codigo-que-se-entiende"
+titulo = "Código que se entiende"
+teoria = '''
+Un programa se escribe una vez y se lee muchas. Casi siempre quien lo lee eres tú, meses después, sin acordarte de nada.
+
+### Explicar una función
+
+Un texto en la primera línea de la función es su **documentación**. Dice qué hace, no cómo:
+
+```python
+def horas(km, ritmo=4):
+    """Horas que toma caminar esos kilómetros."""
+    return km / ritmo
+
+print(horas(10))
+print(horas.__doc__)
+```
+```salida
+2.5
+Horas que toma caminar esos kilómetros.
+```
+
+A diferencia de un comentario, los editores la muestran cuando alguien usa la función.
+
+### Decir qué tipos espera
+
+Son las mismas marcas que usaste con `@dataclass`. Cada parámetro lleva la suya, y la flecha dice qué devuelve:
+
+```python
+def horas(km: float, ritmo: float = 4) -> float:
+    """Horas que toma caminar esos kilómetros."""
+    return km / ritmo
+
+print(horas(6, ritmo=3))
+```
+```salida
+2.0
+```
+
+Python no las comprueba, pero con ellas muchos editores te avisan de un error antes de ejecutar.
+
+### Cambiar la forma sin cambiar lo que hace
+
+Mejorar un código que ya funciona se llama **refactorizar**. Las señales de que hace falta:
+
+- **Líneas repetidas** con un dato distinto: piden una función.
+- **Números sueltos**, como `* 35000`: piden un nombre en mayúsculas arriba del programa.
+- **Una función que hace tres cosas**: pide tres funciones.
+- **Nombres como `x2` o `datos_final`**: piden uno que diga qué guardan.
+
+Hazlo por pasos cortos y prueba después de cada uno. Aquí es donde los `assert` valen oro: si algo se daña, lo sabes en ese momento.
+
+### Hasta dónde
+
+No se trata de escribir menos ni de lucirse. Si para entender una línea hay que leerla tres veces, sobra ingenio. La mejor pregunta es: ¿lo entendería alguien que llega hoy?
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué documentación es más útil para `def costo(noches, personas):`?"
+opciones = [
+  "`\"\"\"Precio total de una reserva, en pesos.\"\"\"`",
+  "`\"\"\"Función costo.\"\"\"`",
+  "`\"\"\"Multiplica y devuelve.\"\"\"`",
+  "`\"\"\"No tocar.\"\"\"`",
+]
+correcta = 0
+explica = "Dice qué obtienes y en qué unidad. Las otras no agregan nada a lo que ya se ve."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En `def dias(texto: str) -> int:`, ¿qué dice `-> int`?"
+opciones = [
+  "Que la función devuelve un entero",
+  "Que convierte el texto en entero",
+  "Que recibe un entero",
+  "Que Python dará un error si no es un entero",
+]
+correcta = 0
+explica = "Es información para quien la usa. Python no convierte ni revisa."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué es refactorizar?"
+opciones = [
+  "Mejorar cómo está escrito el código sin cambiar lo que hace",
+  "Agregarle funciones nuevas al programa",
+  "Corregir una falla",
+  "Escribirlo en otro lenguaje",
+]
+correcta = 0
+explica = "El resultado debe ser idéntico antes y después. Por eso conviene tener pruebas."
+
+[lecciones.reto]
+titulo = "Ordenar la casa"
+enunciado = '''
+Este programa funciona, pero repite la misma cuenta tres veces: 35000 por persona y por noche, con 10 % de descuento desde 4 noches. El próximo aumento va a ser un dolor de cabeza.
+
+Déjalo ordenado **sin cambiar lo que muestra**:
+
+- una función `costo` que reciba las noches y las personas, con tipos y documentación;
+- el precio escrito una sola vez en todo el programa.
+
+Con `2 3`, `5 1` y `4 2`, el resultado es:
+
+```salida
+Laguna: $210,000
+Bosque: $157,500
+Cumbre: $252,000
+Total: $619,500
+```
+'''
+inicial = '''
+n1, p1 = input().split()
+n2, p2 = input().split()
+n3, p3 = input().split()
+
+x1 = int(n1) * int(p1) * 35000
+if int(n1) >= 4:
+    x1 = x1 * 90 // 100
+print(f"Laguna: ${x1:,}")
+
+x2 = int(n2) * int(p2) * 35000
+if int(n2) >= 4:
+    x2 = x2 * 90 // 100
+print(f"Bosque: ${x2:,}")
+
+x3 = int(n3) * int(p3) * 35000
+if int(n3) >= 4:
+    x3 = x3 * 90 // 100
+print(f"Cumbre: ${x3:,}")
+
+print(f"Total: ${x1 + x2 + x3:,}")
+'''
+solucion = '''
+PRECIO = 35000
+
+
+def costo(noches: int, personas: int) -> int:
+    """Valor de una reserva en pesos, con descuento desde 4 noches."""
+    total = noches * personas * PRECIO
+    if noches >= 4:
+        total = total * 90 // 100
+    return total
+
+
+total = 0
+for cuarto in ["Laguna", "Bosque", "Cumbre"]:
+    noches, personas = input().split()
+    valor = costo(int(noches), int(personas))
+    print(f"{cuarto}: ${valor:,}")
+    total += valor
+print(f"Total: ${total:,}")
+'''
+pistas = [
+  "Empieza por la función: copia una de las tres cuentas y cámbiale los nombres.",
+  "La documentación es un texto entre tres comillas, en la primera línea de la función.",
+  "Lo que queda repetido es leer, calcular, mostrar y sumar. Un bucle por los tres nombres lo resuelve.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "2 3\n5 1\n4 2"
+salida = "Laguna: $210,000\nBosque: $157,500\nCumbre: $252,000\nTotal: $619,500"
+
+[[lecciones.reto.pruebas]]
+entrada = "1 1\n1 1\n3 4"
+salida = "Laguna: $35,000\nBosque: $35,000\nCumbre: $420,000\nTotal: $490,000"
+
+[[lecciones.reto.revisiones]]
+texto = "`costo` tiene documentación y tipos"
+codigo = "var('costo').__doc__ and len(var('costo').__annotations__) == 3"
+
+[[lecciones.reto.revisiones]]
+texto = "`costo(4, 1)` devuelve 126000"
+codigo = "var('costo')(4, 1) == 126000"
+
+[[lecciones.reto.revisiones]]
+texto = "El precio aparece una sola vez"
+codigo = "codigo.replace('_', '').count('35000') == 1"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "proyecto-marcador"
+titulo = "Proyecto: el marcador que no se equivoca"
+teoria = '''
+En la cancha del pueblo se juega voleibol, y siempre hay discusiones sobre cuándo termina un set. Vas a escribir el marcador, **con sus pruebas**.
+
+### La regla, con cuidado
+
+Gana el set quien llegue a **25 puntos o más**, con **al menos 2 de diferencia**.
+
+- 25 a 20: terminó.
+- 25 a 24: sigue.
+- 26 a 24: terminó.
+- 31 a 30: sigue, y puede seguir mucho rato.
+
+Fíjate en que ya tienes los casos para tus pruebas. Una regla con ejemplos se convierte en `assert` casi sin pensar.
+
+### Anotar muchos puntos en una prueba
+
+Escribir 24 llamadas a `punto` no tiene gracia. Un método que anote varios de una vez ayuda tanto al programa como a las pruebas:
+
+```python
+class Marcador:
+    def __init__(self):
+        self.puntos = {"L": 0, "V": 0}
+
+    def punto(self, equipo):
+        self.puntos[equipo] += 1
+
+    def puntos_seguidos(self, equipo, cuantos):
+        for i in range(cuantos):
+            self.punto(equipo)
+
+m = Marcador()
+m.puntos_seguidos("L", 24)
+m.puntos_seguidos("V", 24)
+print(m.puntos)
+```
+```salida
+{'L': 24, 'V': 24}
+```
+
+### Comprobar que algo falla
+
+Cuando el set termina, ya no se anota más: `punto` debe lanzar un error. Eso también se prueba. Si el error **no** ocurre, la prueba falla:
+
+```python
+def dividir(a, b):
+    if b == 0:
+        raise ValueError("entre cero no")
+    return a / b
+
+def probar():
+    try:
+        dividir(5, 0)
+    except ValueError:
+        return
+    assert False, "debía lanzar un error"
+
+probar()
+print("Todo bien")
+```
+```salida
+Todo bien
+```
+
+Para proyectos grandes hay herramientas que hacen todo esto más cómodo. La más usada se llama `pytest`: busca tus funciones de prueba, las ejecuta y te muestra un resumen. Por dentro usa `assert`, así que ya sabes lo principal.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con esta regla, ¿cómo va el set si están 25 a 24?"
+opciones = [
+  "Sigue: falta una diferencia de 2",
+  "Ganó quien tiene 25",
+  "Empate",
+  "Termina en el siguiente punto, sea de quien sea",
+]
+correcta = 0
+explica = "Si anota quien va ganando, termina 26 a 24. Si anota el otro, quedan 25 a 25 y sigue."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué condición dice que el set terminó? `a` y `b` son los puntos."
+opciones = [
+  "`max(a, b) >= 25 and abs(a - b) >= 2`",
+  "`a == 25 or b == 25`",
+  "`a + b >= 25`",
+  "`max(a, b) > 25 and a != b`",
+]
+correcta = 0
+explica = "`abs` quita el signo: da la diferencia sin importar quién va ganando."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué hace `assert False, \"no debía llegar aquí\"`?"
+opciones = [
+  "Falla siempre: sirve para marcar un sitio al que no se debe llegar",
+  "Nunca falla",
+  "Muestra el texto y sigue",
+  "Cambia `False` por `True`",
+]
+correcta = 0
+explica = "`False` nunca es cierto, así que si el programa pasa por ahí, la prueba falla."
+
+[lecciones.reto]
+titulo = "El marcador"
+enunciado = '''
+Crea la clase `Set(local, visitante)`, con los nombres de los equipos y:
+
+- `punto(equipo)`: anota uno. Recibe `"L"` o `"V"`. Si el set ya terminó, lanza un `ValueError`;
+- `ganador`: una propiedad con el nombre del equipo que ganó, o `None` si el set sigue;
+- al mostrarse, dice `Andes 26 - 24 Jardín`.
+
+Escribe también `probar()`, con **al menos cuatro** `assert`, y llámala al comienzo.
+
+Después, el programa lee los dos equipos y los puntos en grupos: `L24 V3` son 24 del local y 3 del visitante. Si sobran puntos después del final, no se cuentan. Con `Andes`, `Jardín` y `L24 V24 L5`, el resultado es:
+
+```salida
+Andes 26 - 24 Jardín
+Gana Andes
+```
+
+Si nadie ha ganado, la segunda línea es `El set sigue`.
+'''
+inicial = '''
+class Set:
+
+
+def probar():
+
+
+probar()
+partido = Set(input(), input())
+
+'''
+solucion = '''
+class Set:
+    def __init__(self, local, visitante):
+        self.nombres = {"L": local, "V": visitante}
+        self.puntos = {"L": 0, "V": 0}
+
+    @property
+    def ganador(self):
+        local, visitante = self.puntos["L"], self.puntos["V"]
+        if max(local, visitante) < 25 or abs(local - visitante) < 2:
+            return None
+        return self.nombres["L"] if local > visitante else self.nombres["V"]
+
+    def punto(self, equipo):
+        if self.ganador is not None:
+            raise ValueError("el set ya terminó")
+        self.puntos[equipo] += 1
+
+    def __str__(self):
+        return f"{self.nombres['L']} {self.puntos['L']} - {self.puntos['V']} {self.nombres['V']}"
+
+
+def jugar(local, visitante):
+    partido = Set("A", "B")
+    for i in range(min(local, visitante)):
+        partido.punto("L")
+        partido.punto("V")
+    for i in range(abs(local - visitante)):
+        partido.punto("L" if local > visitante else "V")
+    return partido
+
+
+def probar():
+    assert jugar(24, 0).ganador is None
+    assert jugar(25, 23).ganador == "A"
+    assert jugar(25, 24).ganador is None
+    assert jugar(24, 26).ganador == "B"
+    assert jugar(31, 30).ganador is None
+    try:
+        jugar(25, 0).punto("V")
+    except ValueError:
+        return
+    assert False, "no se puede anotar después del final"
+
+
+probar()
+partido = Set(input(), input())
+
+for grupo in input().split():
+    equipo, cuantos = grupo[0], int(grupo[1:])
+    for i in range(cuantos):
+        if partido.ganador is None:
+            partido.punto(equipo)
+
+print(partido)
+if partido.ganador is None:
+    print("El set sigue")
+else:
+    print("Gana", partido.ganador)
+'''
+pistas = [
+  "Guarda los puntos en un diccionario con las claves `\"L\"` y `\"V\"`. Así `punto` es una sola línea, más la revisión.",
+  "`ganador` lleva `@property` encima. Terminó si `max(a, b) >= 25` y `abs(a - b) >= 2`.",
+  "Para las pruebas, escribe una función que cree un set y anote cierta cantidad de puntos a cada uno. Ojo: si los anotas todos seguidos, el set puede terminar antes.",
+  "Para leer un grupo como `L24`: el equipo es `grupo[0]` y la cantidad, `int(grupo[1:])`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "Andes\nJardín\nL24 V24 L5"
+salida = "Andes 26 - 24 Jardín\nGana Andes"
+
+[[lecciones.reto.pruebas]]
+entrada = "Norte\nSur\nV25 L3"
+salida = "Norte 0 - 25 Sur\nGana Sur"
+
+[[lecciones.reto.pruebas]]
+entrada = "Río\nMonte\nL24 V24 L1 V1 L1 V1 L1"
+salida = "Río 27 - 26 Monte\nEl set sigue"
+
+[[lecciones.reto.pruebas]]
+entrada = "Oso\nPuma\nL10 V12"
+salida = "Oso 10 - 12 Puma\nEl set sigue"
+
+[[lecciones.reto.revisiones]]
+texto = "`probar` tiene al menos cuatro `assert` y se ejecuta"
+codigo = "cuantos('assert') >= 4 and llamadas('probar') >= 1"
+
+[[lecciones.reto.revisiones]]
+texto = "Después del final, `punto` lanza un `ValueError`"
+codigo = "lanza(ValueError, lambda: (lambda s: [s.punto('L') for i in range(26)])(var('Set')('a', 'b')))"

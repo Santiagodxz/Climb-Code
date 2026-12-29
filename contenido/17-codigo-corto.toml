@@ -1,0 +1,1207 @@
+id = "codigo-corto"
+titulo = "Decir más con menos"
+resumen = "Listas en una línea, funciones que viajan y otras formas de escribir menos sin perder claridad."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "listas-en-una-linea"
+titulo = "Listas en una línea"
+teoria = '''
+Hay un molde que ya escribiste muchas veces: una lista vacía, un bucle y un `append`.
+
+```python
+alturas = [1500, 2300, 3100]
+en_pies = []
+for altura in alturas:
+    en_pies.append(altura * 3.28)
+print(en_pies)
+```
+```salida
+[4920.0, 7544.0, 10168.0]
+```
+
+Es tan común que Python tiene una forma corta, la **comprensión**:
+
+```python
+alturas = [1500, 2300, 3100]
+en_pies = [altura * 3.28 for altura in alturas]
+print(en_pies)
+```
+```salida
+[4920.0, 7544.0, 10168.0]
+```
+
+### Cómo leerla
+
+Empieza por el `for`, que es la parte conocida: «para cada altura de la lista…». Lo que está **antes** del `for` es lo que se guarda en cada vuelta.
+
+### Donde más se usa
+
+Para convertir de una vez todo lo que se lee en una línea:
+
+```python
+numeros = [int(texto) for texto in input().split()]
+print(sum(numeros))
+```
+```entrada
+4 10 6
+```
+```salida
+4 10 6
+20
+```
+
+Y para el camino contrario, porque `join` solo une textos:
+
+```python
+numeros = [4, 10, 6]
+print(" + ".join([str(n) for n in numeros]))
+```
+```salida
+4 + 10 + 6
+```
+
+### Cuándo no
+
+Una comprensión sirve para **crear una lista**. Si en cada vuelta vas a mostrar algo, a decidir varias cosas o a cambiar otra variable, el bucle de siempre se entiende mejor. Corto no es lo mismo que claro.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+print([n * n for n in [1, 5, 9]])
+'''
+respuesta = "[1, 25, 81]"
+explica = "Por cada `n` se guarda `n * n`. El resultado es una lista, así que lleva corchetes y comas."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué línea crea una lista con los nombres en mayúsculas?"
+opciones = [
+  "`[nombre.upper() for nombre in nombres]`",
+  "`[for nombre in nombres: nombre.upper()]`",
+  "`[nombre in nombres for nombre.upper()]`",
+  "`nombres.upper()`",
+]
+correcta = 0
+explica = "Primero lo que se guarda y después el `for`, sin dos puntos."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+palabras = ["sol", "nube", "río"]
+largos = [len(p) for p in palabras]
+print(max(largos), palabras)
+'''
+comprobar = true
+opciones = [
+  "4 ['sol', 'nube', 'río']",
+  "4 [3, 4, 3]",
+  "nube ['sol', 'nube', 'río']",
+  "3 ['sol', 'nube', 'río']",
+]
+correcta = 0
+explica = "La comprensión crea una lista nueva. La original queda igual."
+
+[lecciones.reto]
+titulo = "El altímetro descuadrado"
+enunciado = '''
+Un altímetro marca siempre unos metros de más. La primera línea dice cuántos, y la segunda trae las alturas que marcó en el recorrido.
+
+Muestra las alturas corregidas, separadas por coma y espacio, y su promedio con un decimal. Con `30` y `1530 1830 2130`, el resultado es:
+
+```salida
+Corregidas: 1500, 1800, 2100
+Promedio: 1800.0
+```
+'''
+inicial = '''
+sobra = int(input())
+marcadas = input().split()
+
+'''
+solucion = '''
+sobra = int(input())
+marcadas = input().split()
+
+corregidas = [int(altura) - sobra for altura in marcadas]
+
+print("Corregidas:", ", ".join([str(altura) for altura in corregidas]))
+print(f"Promedio: {sum(corregidas) / len(corregidas):.1f}")
+'''
+pistas = [
+  "En la misma comprensión puedes convertir y restar: `int(altura) - sobra`.",
+  "`join` solo une textos. Usa otra comprensión con `str(...)`.",
+  "El promedio es `sum(corregidas) / len(corregidas)`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "30\n1530 1830 2130"
+salida = "Corregidas: 1500, 1800, 2100\nPromedio: 1800.0"
+
+[[lecciones.reto.pruebas]]
+entrada = "0\n2600"
+salida = "Corregidas: 2600\nPromedio: 2600.0"
+
+[[lecciones.reto.pruebas]]
+entrada = "15\n15 1020 1025 3000"
+salida = "Corregidas: 0, 1005, 1010, 2985\nPromedio: 1250.0"
+
+[[lecciones.reto.revisiones]]
+texto = "Creas alguna lista con una comprensión"
+codigo = "usa('[for]')"
+
+[lecciones.extra]
+titulo = "Siglas"
+enunciado = '''
+Lee el nombre completo de un lugar. Muestra sus siglas, en mayúsculas, y cuántas letras tiene cada palabra. Con `Parque nacional natural Tamá`, el resultado es:
+
+```salida
+PNNT
+6-8-7-4
+```
+'''
+inicial = '''
+palabras = input().split()
+
+'''
+solucion = '''
+palabras = input().split()
+
+print("".join([palabra[0].upper() for palabra in palabras]))
+print("-".join([str(len(palabra)) for palabra in palabras]))
+'''
+pistas = [
+  "La primera letra de cada palabra es `palabra[0]`, y `.upper()` la pasa a mayúscula.",
+  "Para pegar letras sin nada en medio: `\"\".join(...)`.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "Parque nacional natural Tamá"
+salida = "PNNT\n6-8-7-4"
+
+[[lecciones.extra.pruebas]]
+entrada = "refugio"
+salida = "R\n7"
+
+[[lecciones.extra.pruebas]]
+entrada = "Escuela rural El Encanto"
+salida = "EREE\n7-5-2-7"
+
+[[lecciones.extra.revisiones]]
+texto = "Usas dos comprensiones"
+codigo = "cuantos('[for]') >= 2"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "filtrar-en-una-linea"
+titulo = "Escoger mientras recorres"
+teoria = '''
+Una comprensión también puede dejar datos por fuera. El `if` va **al final**:
+
+```python
+alturas = [1200, 3400, 2800, 4100]
+print([a for a in alturas if a >= 2800])
+```
+```salida
+[3400, 2800, 4100]
+```
+
+Se lee: «guarda `a`, para cada `a` de las alturas, si es 2800 o más». Lo que no cumple no entra, y la lista queda más corta.
+
+### Escoger y transformar
+
+Las dos cosas caben en la misma línea:
+
+```python
+rutas = ["laguna:8", "nevado:21", "cascada:5"]
+largas = [ruta.split(":")[0].upper() for ruta in rutas if int(ruta.split(":")[1]) > 6]
+print(largas)
+```
+```salida
+['LAGUNA', 'NEVADO']
+```
+
+Ese ejemplo funciona, pero ya cuesta leerlo. Es mejor partirlo en dos pasos:
+
+```python
+rutas = ["laguna:8", "nevado:21", "cascada:5"]
+parejas = [ruta.split(":") for ruta in rutas]
+print([nombre.upper() for nombre, km in parejas if int(km) > 6])
+```
+```salida
+['LAGUNA', 'NEVADO']
+```
+
+Fíjate en `for nombre, km in parejas`: reparte cada pareja, igual que en un bucle.
+
+### Un `if` que da un valor
+
+A veces no quieres sacar datos, sino guardar una cosa **u otra**. Para eso hay un `if` que cabe en una línea y da un resultado:
+
+```python
+km = 14
+tipo = "larga" if km > 10 else "corta"
+print(tipo)
+```
+```salida
+larga
+```
+
+Se llama **expresión condicional** y siempre lleva `else`. En una comprensión va al principio, porque decide **qué** se guarda:
+
+```python
+print(["larga" if km > 10 else "corta" for km in [8, 21, 5]])
+```
+```salida
+['corta', 'larga', 'corta']
+```
+
+### Para no confundirlos
+
+- `if` al final, sin `else`: decide **si entra**. La lista puede quedar más corta.
+- `if` al principio, con `else`: decide **qué entra**. La lista queda del mismo largo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+print([n * 10 for n in [1, 2, 3, 4] if n % 2 == 0])
+'''
+respuesta = "[20, 40]"
+explica = "Solo entran el 2 y el 4. Después se multiplica cada uno."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuántos datos tiene esta lista?"
+codigo = '''
+notas = [2.5, 4.0, 3.8, 1.9]
+print(len(["pasa" if n >= 3 else "repite" for n in notas]))
+'''
+comprobar = true
+opciones = ["4", "2", "1", "0"]
+correcta = 0
+explica = "El `if` con `else` al principio escoge entre dos valores. No deja a nadie por fuera."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres los nombres que empiezan por `L`. ¿Qué línea funciona?"
+opciones = [
+  "`[n for n in nombres if n.startswith(\"L\")]`",
+  "`[n if n.startswith(\"L\") for n in nombres]`",
+  "`[if n.startswith(\"L\") n for n in nombres]`",
+  "`[n for n in nombres].startswith(\"L\")`",
+]
+correcta = 0
+explica = "Para dejar datos por fuera, el `if` va al final. Al principio Python exigiría un `else`."
+
+[lecciones.reto]
+titulo = "La inspección de las cuerdas"
+enunciado = '''
+Antes de una escalada se revisan las cuerdas. Cada una llega como `código:años`, todas en una línea. Con más de 5 años, una cuerda ya no se usa.
+
+Muestra las que sirven y las que hay que retirar, en el orden en que llegaron. Si en un grupo no hay ninguna, escribe `ninguna`. Con `C1:2 C2:7 C3:5 C4:9`, el resultado es:
+
+```salida
+Sirven: C1, C3
+Retirar: C2, C4
+```
+'''
+inicial = '''
+cuerdas = [cuerda.split(":") for cuerda in input().split()]
+
+'''
+solucion = '''
+cuerdas = [cuerda.split(":") for cuerda in input().split()]
+
+sirven = [codigo for codigo, edad in cuerdas if int(edad) <= 5]
+retirar = [codigo for codigo, edad in cuerdas if int(edad) > 5]
+
+print("Sirven:", ", ".join(sirven) if len(sirven) > 0 else "ninguna")
+print("Retirar:", ", ".join(retirar) if len(retirar) > 0 else "ninguna")
+'''
+pistas = [
+  "`cuerdas` ya es una lista de parejas. Recórrela con `for codigo, edad in cuerdas`.",
+  "Haz una comprensión para cada grupo, con su `if` al final. La edad es un texto: conviértela.",
+  "Para el caso vacío sirve `... if len(sirven) > 0 else \"ninguna\"`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "C1:2 C2:7 C3:5 C4:9"
+salida = "Sirven: C1, C3\nRetirar: C2, C4"
+
+[[lecciones.reto.pruebas]]
+entrada = "A7:0 B2:1"
+salida = "Sirven: A7, B2\nRetirar: ninguna"
+
+[[lecciones.reto.pruebas]]
+entrada = "X1:10"
+salida = "Sirven: ninguna\nRetirar: X1"
+
+[[lecciones.reto.revisiones]]
+texto = "Filtras con comprensiones, sin `append`"
+codigo = "cuantos('[for]') >= 3 and metodo('append') == 0"
+
+[lecciones.extra]
+titulo = "Ocultar los números"
+enunciado = '''
+Antes de publicar un mensaje, el refugio tapa los números para que nadie copie teléfonos ni precios. Cambia cada cifra por `*` y muestra cuántas tapaste. Con `Llama al 311 a las 9`, el resultado es:
+
+```salida
+Llama al *** a las *
+Cifras tapadas: 4
+```
+'''
+inicial = '''
+mensaje = input()
+
+'''
+solucion = '''
+mensaje = input()
+
+print("".join(["*" if letra.isdigit() else letra for letra in mensaje]))
+print("Cifras tapadas:", len([letra for letra in mensaje if letra.isdigit()]))
+'''
+pistas = [
+  "Un texto se recorre letra por letra, también en una comprensión.",
+  "Aquí van los dos `if`: el que escoge entre `*` y la letra, y el que solo deja las cifras para contarlas.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "Llama al 311 a las 9"
+salida = "Llama al *** a las *\nCifras tapadas: 4"
+
+[[lecciones.extra.pruebas]]
+entrada = "Nos vemos en la laguna"
+salida = "Nos vemos en la laguna\nCifras tapadas: 0"
+
+[[lecciones.extra.pruebas]]
+entrada = "2026"
+salida = "****\nCifras tapadas: 4"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "mas-comprensiones"
+titulo = "También con diccionarios"
+teoria = '''
+La misma idea sirve para crear diccionarios. Va entre llaves, con la clave, dos puntos y el valor:
+
+```python
+nombres = ["Rosa", "Iván", "Marcela"]
+print({nombre: len(nombre) for nombre in nombres})
+```
+```salida
+{'Rosa': 4, 'Iván': 4, 'Marcela': 7}
+```
+
+### Un diccionario a partir de otro
+
+`items()` entrega cada pareja. Puedes cambiar los valores, filtrar o hasta dar vuelta a todo:
+
+```python
+precios = {"pan": 800, "miel": 9000, "queso": 7000}
+
+print({producto: precio // 2 for producto, precio in precios.items()})
+print({producto: precio for producto, precio in precios.items() if precio > 5000})
+print({precio: producto for producto, precio in precios.items()})
+```
+```salida
+{'pan': 400, 'miel': 4500, 'queso': 3500}
+{'miel': 9000, 'queso': 7000}
+{800: 'pan', 9000: 'miel', 7000: 'queso'}
+```
+
+El último solo sirve si los valores no se repiten: dos claves iguales no caben, y gana la última.
+
+### Conjuntos
+
+Entre llaves y sin los dos puntos, sale un conjunto:
+
+```python
+visitas = ["Jardín", "jericó", "JARDÍN"]
+print(len({pueblo.lower() for pueblo in visitas}))
+```
+```salida
+2
+```
+
+### Sin corchetes, dentro de una función
+
+Si solo quieres sumar o buscar el mayor, no hace falta guardar la lista:
+
+```python
+rutas = [{"nombre": "Laguna", "km": 8}, {"nombre": "Nevado", "km": 21}]
+print(sum(ruta["km"] for ruta in rutas))
+print(max(ruta["km"] for ruta in rutas))
+```
+```salida
+29
+21
+```
+
+Dos funciones se llevan muy bien con esta forma: `any` responde si **alguno** cumple y `all`, si cumplen **todos**.
+
+```python
+edades = [34, 12, 27]
+print(any(edad < 18 for edad in edades))
+print(all(edad >= 18 for edad in edades))
+```
+```salida
+True
+False
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+km = {"laguna": 8, "nevado": 21, "cascada": 5}
+print({ruta: n for ruta, n in km.items() if n < 10})
+'''
+comprobar = true
+opciones = [
+  "{'laguna': 8, 'cascada': 5}",
+  "{'nevado': 21}",
+  "['laguna', 'cascada']",
+  "{8: 'laguna', 5: 'cascada'}",
+]
+correcta = 0
+explica = "Guarda la pareja completa, solo si el número es menor que 10."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+camas = [2, 0, 4]
+print(all(n > 0 for n in camas))
+'''
+respuesta = "False"
+explica = "Hay un 0, así que no todos son mayores que cero. Con `any` sería `True`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué crea `{palabra[0] for palabra in palabras}`?"
+opciones = [
+  "Un conjunto con las primeras letras",
+  "Un diccionario con las primeras letras",
+  "Una lista con las primeras letras",
+  "Un error: faltan los dos puntos",
+]
+correcta = 0
+explica = "Con llaves y sin dos puntos es un conjunto. Con `clave: valor` sería un diccionario."
+
+[lecciones.reto]
+titulo = "Suben los precios"
+enunciado = '''
+La tienda sube todos sus precios un mismo porcentaje. La primera línea dice cuánto, y la segunda trae los productos como `pan:800 miel:9000`.
+
+Crea un diccionario con los precios nuevos, sin decimales: usa `//` para dividir entre 100. Muéstralos, y di también cuál es el más alto y si todos quedaron por debajo de 10000. Con `10` y esos dos productos, el resultado es:
+
+```salida
+pan: 880
+miel: 9900
+El más alto: 9900
+Todos bajo 10000: sí
+```
+'''
+inicial = '''
+sube = int(input())
+parejas = [producto.split(":") for producto in input().split()]
+
+'''
+solucion = '''
+sube = int(input())
+parejas = [producto.split(":") for producto in input().split()]
+
+nuevos = {nombre: int(precio) * (100 + sube) // 100 for nombre, precio in parejas}
+
+for nombre, precio in nuevos.items():
+    print(f"{nombre}: {precio}")
+print("El más alto:", max(nuevos.values()))
+print("Todos bajo 10000:", "sí" if all(precio < 10000 for precio in nuevos.values()) else "no")
+'''
+pistas = [
+  "El precio nuevo es `int(precio) * (100 + sube) // 100`.",
+  "Dentro de las llaves: `nombre: cálculo for nombre, precio in parejas`.",
+  "Para la última línea, `all(... for precio in nuevos.values())` da `True` o `False`. Conviértelo en `sí` o `no`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "10\npan:800 miel:9000"
+salida = "pan: 880\nmiel: 9900\nEl más alto: 9900\nTodos bajo 10000: sí"
+
+[[lecciones.reto.pruebas]]
+entrada = "25\ncafé:8000 sal:999"
+salida = "café: 10000\nsal: 1248\nEl más alto: 10000\nTodos bajo 10000: no"
+
+[[lecciones.reto.pruebas]]
+entrada = "0\narroz:3200"
+salida = "arroz: 3200\nEl más alto: 3200\nTodos bajo 10000: sí"
+
+[[lecciones.reto.revisiones]]
+texto = "Creas el diccionario con una comprensión"
+codigo = "any(type(n).__name__ == 'DictComp' for n in nodos)"
+
+[lecciones.extra]
+titulo = "¿De quién es este número?"
+enunciado = '''
+La primera línea trae el directorio, como `Ana:312 Leo:305`. La segunda, los números que llamaron hoy. Dale la vuelta al directorio para buscar por número, y di quién llamó. Si no está, escribe `desconocido`.
+
+Con `Ana:312 Leo:305 Paz:320` y `305 999 312`, el resultado es:
+
+```salida
+305: Leo
+999: desconocido
+312: Ana
+```
+'''
+inicial = '''
+parejas = [persona.split(":") for persona in input().split()]
+llamadas = input().split()
+
+'''
+solucion = '''
+parejas = [persona.split(":") for persona in input().split()]
+llamadas = input().split()
+
+por_numero = {numero: nombre for nombre, numero in parejas}
+
+for numero in llamadas:
+    print(f"{numero}: {por_numero.get(numero, 'desconocido')}")
+'''
+pistas = [
+  "En el diccionario nuevo, la clave es el número y el valor, el nombre.",
+  "`get` recibe un segundo dato: lo que responde si la clave no está.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "Ana:312 Leo:305 Paz:320\n305 999 312"
+salida = "305: Leo\n999: desconocido\n312: Ana"
+
+[[lecciones.extra.pruebas]]
+entrada = "Teo:100\n100 100"
+salida = "100: Teo\n100: Teo"
+
+[[lecciones.extra.pruebas]]
+entrada = "Rosa:7 Luz:8\n9"
+salida = "9: desconocido"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "funciones-como-datos"
+titulo = "Funciones que viajan"
+teoria = '''
+En `sorted(palabras, key=len)` le prestaste una función a otra. Eso se puede hacer porque, para Python, una función es **un dato más**. Se guarda en una variable, en una lista o en un diccionario:
+
+```python
+def saludar(nombre):
+    return f"Hola, {nombre}"
+
+accion = saludar
+print(accion("Rosa"))
+```
+```salida
+Hola, Rosa
+```
+
+Sin paréntesis, el nombre se refiere a la función. Con paréntesis, la ejecuta.
+
+### Un diccionario en vez de muchos `elif`
+
+Si cada orden tiene su función, el diccionario hace el trabajo de escoger:
+
+```python
+resumenes = {"suma": sum, "mayor": max, "menor": min}
+datos = [8, 21, 5]
+
+for orden in ["mayor", "suma"]:
+    print(orden, resumenes[orden](datos))
+```
+```salida
+mayor 21
+suma 34
+```
+
+`resumenes[orden]` saca la función del diccionario, y `(datos)` la ejecuta. Para agregar otra orden basta con otra pareja.
+
+### Funciones sin nombre
+
+Para ordenar unas fichas tuviste que escribir una función `por_km` de dos líneas que solo se usaba una vez. `lambda` crea una función pequeña ahí mismo:
+
+```python
+rutas = [{"nombre": "Nevado", "km": 21}, {"nombre": "Laguna", "km": 8}]
+rutas.sort(key=lambda ruta: ruta["km"])
+print([ruta["nombre"] for ruta in rutas])
+```
+```salida
+['Laguna', 'Nevado']
+```
+
+Antes de los dos puntos van los parámetros, y después, lo que devuelve. No lleva `return` ni paréntesis.
+
+### Cuál usar
+
+Una `lambda` solo admite **una expresión**: nada de `if` en bloque, bucles ni varias líneas. Úsala para prestársela a `sorted`, `min` o `max`. Si necesita más de una línea, o la vas a usar dos veces, `def` le da un nombre que explica qué hace.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+doble = lambda n: n * 2
+print(doble(doble(3)))
+'''
+respuesta = "12"
+explica = "Primero `doble(3)` da 6 y después `doble(6)` da 12."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+personas = [("Ana", 31), ("Leo", 25), ("Paz", 40)]
+print(max(personas, key=lambda p: p[1])[0])
+'''
+comprobar = true
+opciones = ["Paz", "40", "Leo", "('Paz', 40)"]
+correcta = 0
+explica = "Se comparan por la edad, que está en la posición 1. De la pareja ganadora se toma el nombre."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En `acciones = {\"guardar\": guardar}`, ¿por qué `guardar` va sin paréntesis?"
+opciones = [
+  "Porque se guarda la función, sin ejecutarla todavía",
+  "Porque los diccionarios no aceptan paréntesis",
+  "Porque `guardar` es un texto",
+  "Da igual: con paréntesis haría lo mismo",
+]
+correcta = 0
+explica = "Con paréntesis se ejecutaría en ese momento, y en el diccionario quedaría su resultado."
+
+[lecciones.reto]
+titulo = "El tablero de resúmenes"
+enunciado = '''
+La primera línea trae las lluvias del mes, en milímetros. Después llega una orden por línea, hasta `fin`. Las órdenes son `total`, `mayor`, `menor`, `días` (cuántos datos hay) y `rango` (el mayor menos el menor).
+
+Si la orden no existe, responde `No conozco esa orden`. Con `12 0 30 6` y las órdenes `total`, `rango`, `viento` y `fin`, el resultado es:
+
+```salida
+total: 48
+rango: 30
+No conozco esa orden
+```
+
+Guarda las funciones en un diccionario, en vez de escribir un `elif` por cada orden.
+'''
+inicial = '''
+lluvias = [int(n) for n in input().split()]
+
+ordenes = {
+
+}
+
+'''
+solucion = '''
+lluvias = [int(n) for n in input().split()]
+
+ordenes = {
+    "total": sum,
+    "mayor": max,
+    "menor": min,
+    "días": len,
+    "rango": lambda datos: max(datos) - min(datos),
+}
+
+while True:
+    orden = input()
+    if orden == "fin":
+        break
+    if orden in ordenes:
+        print(f"{orden}: {ordenes[orden](lluvias)}")
+    else:
+        print("No conozco esa orden")
+'''
+pistas = [
+  "Cuatro de las órdenes son funciones que ya existen: `sum`, `max`, `min` y `len`.",
+  "Para `rango` escribe una `lambda` que reciba los datos y reste el menor del mayor.",
+  "En el bucle, comprueba con `in` que la orden exista y ejecútala: `ordenes[orden](lluvias)`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "12 0 30 6\ntotal\nrango\nviento\nfin"
+salida = "total: 48\nrango: 30\nNo conozco esa orden"
+
+[[lecciones.reto.pruebas]]
+entrada = "5\nmayor\nmenor\ndías\nrango\ntotal\nfin"
+salida = "mayor: 5\nmenor: 5\ndías: 1\nrango: 0\ntotal: 5"
+
+[[lecciones.reto.pruebas]]
+entrada = "3 9 27\nTotal\nmayor\nfin"
+salida = "No conozco esa orden\nmayor: 27"
+
+[[lecciones.reto.revisiones]]
+texto = "Las funciones están en el diccionario `ordenes`"
+codigo = "all(callable(var('ordenes')[o]) for o in ['total', 'mayor', 'menor', 'días', 'rango'])"
+
+[[lecciones.reto.revisiones]]
+texto = "No usas `elif`"
+codigo = "'elif' not in codigo"
+
+[lecciones.extra]
+titulo = "Ordenar la carta"
+enunciado = '''
+La primera línea trae los platos, como `trucha:28000 arepa:6000`. La segunda dice cómo ordenarlos: `precio` (del más barato al más caro), `nombre` (alfabético) o `largo` (del nombre más corto al más largo).
+
+Con `trucha:28000 arepa:6000 sopa:9000` y `precio`, el resultado es:
+
+```salida
+arepa 6000
+sopa 9000
+trucha 28000
+```
+'''
+inicial = '''
+platos = [plato.split(":") for plato in input().split()]
+orden = input()
+
+'''
+solucion = '''
+platos = [plato.split(":") for plato in input().split()]
+orden = input()
+
+reglas = {
+    "precio": lambda plato: int(plato[1]),
+    "nombre": lambda plato: plato[0],
+    "largo": lambda plato: len(plato[0]),
+}
+
+for nombre, precio in sorted(platos, key=reglas[orden]):
+    print(nombre, precio)
+'''
+pistas = [
+  "Haz un diccionario con tres `lambda`. Cada una recibe un plato, que es una lista con el nombre y el precio.",
+  "El precio es un texto: para ordenarlo bien, conviértelo con `int`.",
+  "Después solo hay que ordenar una vez: `sorted(platos, key=reglas[orden])`.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "trucha:28000 arepa:6000 sopa:9000\nprecio"
+salida = "arepa 6000\nsopa 9000\ntrucha 28000"
+
+[[lecciones.extra.pruebas]]
+entrada = "trucha:5000 arepa:6000 sopa:3000\nnombre"
+salida = "arepa 6000\nsopa 3000\ntrucha 5000"
+
+[[lecciones.extra.pruebas]]
+entrada = "tamal:12000 jugo:4000 empanada:2500\nlargo"
+salida = "jugo 4000\ntamal 12000\nempanada 2500"
+
+[[lecciones.extra.pruebas]]
+entrada = "yuca:900 ajiaco:21000\nprecio"
+salida = "yuca 900\najiaco 21000"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "cuantos-datos-sean"
+titulo = "Los datos que hagan falta"
+teoria = '''
+`print` acepta un dato, tres o ninguno. Tus funciones también pueden: con un asterisco, el parámetro recoge todo lo que llegue en una tupla.
+
+```python
+def promedio(*notas):
+    return sum(notas) / len(notas)
+
+print(promedio(4, 5))
+print(promedio(3, 4, 5, 4))
+```
+```salida
+4.5
+4.0
+```
+
+Puede ir después de otros parámetros. Lo que sobra es lo que recoge:
+
+```python
+def equipo(guia, *personas):
+    print(guia, "guía a", len(personas))
+
+equipo("Rosa", "Teo", "Luz", "Iván")
+equipo("Ana")
+```
+```salida
+Rosa guía a 3
+Ana guía a 0
+```
+
+### Al revés: repartir una lista
+
+En la **llamada**, el asterisco hace lo contrario: saca los datos de una lista y los pasa uno por uno.
+
+```python
+tramos = [5, 3, 8]
+print(tramos)
+print(*tramos)
+print(*tramos, sep=" + ")
+```
+```salida
+[5, 3, 8]
+5 3 8
+5 + 3 + 8
+```
+
+Es una forma cómoda de mostrar una lista sin corchetes, y no hay que convertir los números en texto.
+
+### Con nombre
+
+Dos asteriscos recogen los datos que llegan **con nombre**, en un diccionario:
+
+```python
+def ficha(lugar, **detalles):
+    print(lugar)
+    for nombre, valor in detalles.items():
+        print(f"- {nombre}: {valor}")
+
+ficha("Laguna Verde", altura=3800, clima="frío")
+```
+```salida
+Laguna Verde
+- altura: 3800
+- clima: frío
+```
+
+### Repartir en variables
+
+El asterisco también sirve a la izquierda del `=`, para quedarse con «el resto»:
+
+```python
+primero, *otros = ["Rosa", "Teo", "Luz"]
+print(primero)
+print(otros)
+```
+```salida
+Rosa
+['Teo', 'Luz']
+```
+
+Verás los nombres `*args` y `**kwargs` en muchos programas. Son solo una costumbre: lo que cuenta son los asteriscos.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En `def sumar(*numeros):`, ¿qué es `numeros` al llamar `sumar(4, 9)`?"
+opciones = ["La tupla `(4, 9)`", "El número 4", "El número 13", "La lista `[4, 9]`"]
+correcta = 0
+explica = "El asterisco recoge todos los datos en una tupla, sin importar cuántos sean."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+dias = ["lun", "mar", "mié"]
+print(*dias, sep="/")
+'''
+respuesta = "lun/mar/mié"
+explica = "Es como escribir `print(\"lun\", \"mar\", \"mié\", sep=\"/\")`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+primero, *resto = [10, 20, 30, 40]
+print(len(resto), resto[0])
+'''
+comprobar = true
+opciones = ["3 20", "4 10", "3 10", "1 20"]
+correcta = 0
+explica = "`primero` se queda con el 10. En `resto` van los otros tres, y el primero de ellos es 20."
+
+[lecciones.reto]
+titulo = "La cuenta con extras"
+enunciado = '''
+Crea la función `cuenta(cliente, *precios, **extras)`. Muestra el nombre, cuántos productos lleva y cada extra con su nombre y su valor. Al final, la suma de todo.
+
+El programa ya la llama dos veces: una sin extras y otra con dos. Con `Luz` y `8000 5000`, el resultado es:
+
+```salida
+Luz: 2 productos
+Total: 13000
+Luz: 2 productos
++ envío: 4000
++ propina: 1000
+Total: 18000
+```
+'''
+inicial = '''
+# Crea la función aquí
+
+
+cliente = input()
+precios = [int(p) for p in input().split()]
+
+cuenta(cliente, *precios)
+cuenta(cliente, *precios, envío=4000, propina=1000)
+'''
+solucion = '''
+# Crea la función aquí
+def cuenta(cliente, *precios, **extras):
+    print(f"{cliente}: {len(precios)} productos")
+    for nombre, valor in extras.items():
+        print(f"+ {nombre}: {valor}")
+    print("Total:", sum(precios) + sum(extras.values()))
+
+
+cliente = input()
+precios = [int(p) for p in input().split()]
+
+cuenta(cliente, *precios)
+cuenta(cliente, *precios, envío=4000, propina=1000)
+'''
+pistas = [
+  "`precios` es una tupla: sirve con `len` y `sum`.",
+  "`extras` es un diccionario. Recórrelo con `items()`; si no llegó ninguno, el bucle no hace nada.",
+  "El total es `sum(precios) + sum(extras.values())`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "Luz\n8000 5000"
+salida = "Luz: 2 productos\nTotal: 13000\nLuz: 2 productos\n+ envío: 4000\n+ propina: 1000\nTotal: 18000"
+
+[[lecciones.reto.pruebas]]
+entrada = "Iván\n100 200 300 400"
+salida = "Iván: 4 productos\nTotal: 1000\nIván: 4 productos\n+ envío: 4000\n+ propina: 1000\nTotal: 6000"
+
+[[lecciones.reto.pruebas]]
+entrada = "Paz\n\n"
+salida = "Paz: 0 productos\nTotal: 0\nPaz: 0 productos\n+ envío: 4000\n+ propina: 1000\nTotal: 5000"
+
+[[lecciones.reto.revisiones]]
+texto = "La función usa `*precios` y `**extras`"
+codigo = "re.search(r'def cuenta\\(\\s*cliente\\s*,\\s*\\*precios\\s*,\\s*\\*\\*extras\\s*\\)', codigo)"
+
+[lecciones.extra]
+titulo = "El podio"
+enunciado = '''
+Llegan los nombres de una carrera en el orden en que cruzaron la meta. Siempre hay al menos tres. Muestra el podio y a los demás. Con `Teo Ana Luz Leo Paz`, el resultado es:
+
+```salida
+Oro: Teo
+Plata: Ana
+Bronce: Luz
+También llegaron: Leo, Paz
+```
+
+Si no hay nadie más, no muestres la última línea.
+'''
+inicial = '''
+llegadas = input().split()
+
+'''
+solucion = '''
+llegadas = input().split()
+
+oro, plata, bronce, *demas = llegadas
+
+print("Oro:", oro)
+print("Plata:", plata)
+print("Bronce:", bronce)
+if len(demas) > 0:
+    print("También llegaron:", ", ".join(demas))
+'''
+pistas = [
+  "Reparte la lista en cuatro variables, y ponle un asterisco a la última.",
+  "Si solo hay tres nombres, esa última variable queda como una lista vacía.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "Teo Ana Luz Leo Paz"
+salida = "Oro: Teo\nPlata: Ana\nBronce: Luz\nTambién llegaron: Leo, Paz"
+
+[[lecciones.extra.pruebas]]
+entrada = "Rosa Iván Marta"
+salida = "Oro: Rosa\nPlata: Iván\nBronce: Marta"
+
+[[lecciones.extra.pruebas]]
+entrada = "A B C D"
+salida = "Oro: A\nPlata: B\nBronce: C\nTambién llegaron: D"
+
+[[lecciones.extra.revisiones]]
+texto = "Repartes la lista con un asterisco"
+codigo = "any(type(n).__name__ == 'Starred' for n in nodos)"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "proyecto-mercado"
+titulo = "Proyecto: el informe del mercado"
+teoria = '''
+Cada domingo, el mercado del pueblo anota sus ventas en una tabla. Vas a escribir el informe de la semana, casi todo con lo que viste en este capítulo.
+
+### De texto a datos, una sola vez
+
+Lo primero es dejar la tabla lista para usar. Si conviertes los números al leer, el resto del programa no tiene que pensar en eso:
+
+```archivo ventas.csv
+producto,puesto,precio,unidades
+miel,Rosa,9000,3
+pan,Teo,800,20
+```
+```python
+import csv
+
+with open("ventas.csv", encoding="utf-8") as archivo:
+    ventas = [
+        {"producto": v["producto"], "puesto": v["puesto"], "valor": int(v["precio"]) * int(v["unidades"])}
+        for v in csv.DictReader(archivo)
+    ]
+for venta in ventas:
+    print(venta["producto"], venta["valor"])
+```
+```salida
+miel 27000
+pan 16000
+```
+
+Una comprensión larga se puede repartir en varias líneas. Mientras los corchetes estén abiertos, Python sigue leyendo.
+
+### Cada pregunta, una línea
+
+Con los datos listos, las preguntas salen casi como se dicen:
+
+- **¿Cuánto se vendió?** `sum(v["valor"] for v in ventas)`
+- **¿Qué puestos hay?** `{v["puesto"] for v in ventas}`
+- **¿Cuál fue la mejor venta?** `max(ventas, key=lambda v: v["valor"])`
+
+### Una comprensión dentro de otra
+
+Para el total de cada puesto hay que recorrer los puestos y, para cada uno, sumar sus ventas:
+
+```python
+ventas = [("Rosa", 27000), ("Teo", 16000), ("Rosa", 5000)]
+puestos = {puesto for puesto, valor in ventas}
+totales = {p: sum(valor for puesto, valor in ventas if puesto == p) for p in puestos}
+print(totales["Rosa"], totales["Teo"])
+```
+```salida
+32000 16000
+```
+
+Funciona y es corto. Pero si te cuesta leerlo mañana, el molde de `totales.get(puesto, 0)` que ya conoces es igual de bueno.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+ventas = [("miel", 27000), ("pan", 16000), ("queso", 27000)]
+print(max(ventas, key=lambda v: v[1]))
+'''
+comprobar = true
+opciones = ["('miel', 27000)", "('queso', 27000)", "27000", "miel"]
+correcta = 0
+explica = "`max` entrega el dato completo. Si hay empate, se queda con el primero que encontró."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué convertir los números al leer el archivo y no cada vez que se usan?"
+opciones = [
+  "Porque se hace en un solo lugar y el resto del programa ya recibe números",
+  "Porque `csv` obliga a hacerlo así",
+  "Porque un texto no cabe en un diccionario",
+  "Porque así el archivo queda convertido",
+]
+correcta = 0
+explica = "Lo que se repite en varios sitios se olvida en alguno. Aquí basta con acordarse una vez."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+ventas = [("Rosa", 5), ("Teo", 2), ("Rosa", 1)]
+print(sum(n for puesto, n in ventas if puesto == "Rosa"))
+'''
+respuesta = "6"
+explica = "Solo suma las ventas de Rosa: 5 + 1."
+
+[lecciones.reto]
+titulo = "El informe"
+enunciado = '''
+En `ventas.csv` están las ventas del domingo, con las columnas `producto`, `puesto`, `precio` y `unidades`. Muestra:
+
+- el total vendido, con comas en los miles;
+- el total de cada puesto, del mayor al menor. Si empatan, en orden alfabético;
+- la mejor venta: el producto y su valor. Si hay empate, la primera de la tabla;
+- los productos que nadie compró (0 unidades), en orden alfabético y separados por coma, o `ninguno`.
+
+Con el archivo de este reto, el resultado es:
+
+```salida
+Total: $68,000
+Rosa: $32,000
+Luz: $20,000
+Teo: $16,000
+Mejor venta: miel ($27,000)
+Sin vender: panela, yuca
+```
+'''
+inicial = '''
+import csv
+
+with open("ventas.csv", encoding="utf-8") as archivo:
+    ventas = list(csv.DictReader(archivo))
+
+'''
+solucion = '''
+import csv
+
+with open("ventas.csv", encoding="utf-8") as archivo:
+    ventas = [
+        {"producto": v["producto"], "puesto": v["puesto"], "valor": int(v["precio"]) * int(v["unidades"])}
+        for v in csv.DictReader(archivo)
+    ]
+
+puestos = {v["puesto"] for v in ventas}
+totales = {p: sum(v["valor"] for v in ventas if v["puesto"] == p) for p in puestos}
+mejor = max(ventas, key=lambda v: v["valor"])
+quietos = sorted(v["producto"] for v in ventas if v["valor"] == 0)
+
+print(f"Total: ${sum(totales.values()):,}")
+for puesto, total in sorted(totales.items(), key=lambda pareja: (-pareja[1], pareja[0])):
+    print(f"{puesto}: ${total:,}")
+print(f"Mejor venta: {mejor['producto']} (${mejor['valor']:,})")
+print("Sin vender:", ", ".join(quietos) if len(quietos) > 0 else "ninguno")
+'''
+pistas = [
+  "Empieza por agregarle a cada venta su valor: precio por unidades. Con eso, las demás preguntas son cortas.",
+  "Para el orden de los puestos, la `lambda` devuelve una tupla: el total en negativo y el nombre.",
+  "La mejor venta es `max(ventas, key=lambda v: v[\"valor\"])`, que ya se queda con la primera si hay empate.",
+  "Los productos sin vender se filtran con un `if` al final. Revisa el caso en que no hay ninguno.",
+]
+
+[lecciones.reto.archivos]
+"ventas.csv" = '''
+producto,puesto,precio,unidades
+miel,Rosa,9000,3
+pan,Teo,800,20
+yuca,Teo,2500,0
+queso,Luz,10000,2
+mora,Rosa,5000,1
+panela,Luz,3000,0
+'''
+
+[[lecciones.reto.pruebas]]
+salida = "Total: $68,000\nRosa: $32,000\nLuz: $20,000\nTeo: $16,000\nMejor venta: miel ($27,000)\nSin vender: panela, yuca"
+
+[[lecciones.reto.pruebas]]
+archivos = { "ventas.csv" = "producto,puesto,precio,unidades\ncafé,Teo,6000,2\nflores,Ana,4000,3\n" }
+salida = "Total: $24,000\nAna: $12,000\nTeo: $12,000\nMejor venta: café ($12,000)\nSin vender: ninguno"
+
+[[lecciones.reto.pruebas]]
+archivos = { "ventas.csv" = "producto,puesto,precio,unidades\nsal,Iván,900,0\najo,Iván,500,1\n" }
+salida = "Total: $500\nIván: $500\nMejor venta: ajo ($500)\nSin vender: sal"
+
+[[lecciones.reto.revisiones]]
+texto = "Usas al menos tres comprensiones"
+codigo = "cuantos('[for]') >= 3"

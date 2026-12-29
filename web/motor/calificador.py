@@ -204,6 +204,10 @@ def _explicar(e, detalle, variables):
             return "`return` solo funciona dentro de una función. Revisa los espacios al comienzo de la línea."
         if "outside loop" in detalle or "not properly in loop" in detalle:
             return "`break` y `continue` solo funcionan dentro de un bucle. Revisa los espacios al comienzo de la línea."
+        if "positional argument follows keyword" in detalle:
+            return "Al llamar a una función, los datos con nombre van después de los demás."
+        if "'else' after 'if' expression" in detalle:
+            return "Un `if` antes del `for` necesita su `else`. Para dejar datos por fuera, ponlo al final, después de la lista."
         if "without a default" in detalle:
             return "Los parámetros con valor por defecto van al final, después de los demás."
         if "f-string" in detalle:
@@ -240,11 +244,16 @@ def _explicar(e, detalle, variables):
         conocidos = [n for n in list(variables) + dir(builtins) if not n.startswith("_")]
         parecido = _parecido(nombre, conocidos)
         texto = f"Python no conoce el nombre `{nombre}`."
+        if nombre in getattr(_objeto_actual(e), "__dict__", {}):
+            return f"{texto} Es un dato del objeto: escribe `self.{nombre}`."
         if parecido:
             return f"{texto} ¿Querías escribir `{parecido}`?"
         return f"{texto} Si es una variable, créala antes de usarla. Si es un texto, ponlo entre comillas."
 
     if isinstance(e, TypeError):
+        sobre_clases = _explicar_clases(detalle, variables)
+        if sobre_clases:
+            return sobre_clases
         if "concatenate str" in detalle or (
             "unsupported operand" in detalle and "'str'" in detalle
         ):
@@ -282,8 +291,24 @@ def _explicar(e, detalle, variables):
                 "Esa variable guarda `None`. Suele pasar al guardar el resultado de `sort()` o "
                 "`append()`: cambian la lista, pero no devuelven nada."
             )
+        sin_cambio = re.search(r"property '(\w+)' of", detalle)
+        if sin_cambio:
+            return (
+                f"`{sin_cambio[1]}` se calcula solo, así que no se le puede dar un valor. "
+                "Cambia los datos de los que depende."
+            )
+        if "cannot assign to field" in detalle:
+            return "Los objetos de esta clase no se pueden cambiar, porque se creó con `frozen=True`."
         nombre = e.name or ""
         parecido = _parecido(nombre, [n for n in dir(e.obj) if not n.startswith("_")])
+        clase = type(e.obj).__name__
+        if clase in _clases(variables):
+            texto = f"Los objetos `{clase}` no tienen nada llamado `{nombre}`."
+            if parecido:
+                return f"{texto} ¿Querías escribir `{parecido}`?"
+            if "__init__" in vars(type(e.obj)) and any(b.__name__ in _clases(variables) for b in type(e.obj).__bases__):
+                return f"{texto} Si lo guarda la clase de la que hereda, falta `super().__init__(...)` en su `__init__`."
+            return f"{texto} Si es un dato, guárdalo en `__init__` con `self.{nombre} = ...`."
         modulo = re.search(r"module '([\w.]+)' has no", detalle)
         texto = f"{f'El módulo `{modulo[1]}`' if modulo else 'Este tipo de dato'} no tiene nada llamado `{nombre}`."
         return f"{texto} ¿Querías escribir `{parecido}`?" if parecido else texto
@@ -300,6 +325,10 @@ def _explicar(e, detalle, variables):
             return "La lista está vacía: no hay nada que sacar."
         return "Esa posición no existe. Se cuenta desde 0, así que la última es una menos que el largo."
 
+    if isinstance(e, AssertionError):
+        return "No se cumple lo que afirma este `assert`: la función no responde lo que se esperaba de ella."
+    if isinstance(e, StopIteration):
+        return "Ya no quedan datos por entregar, y `next(...)` pidió uno más."
     if isinstance(e, ZeroDivisionError):
         return "No se puede dividir entre cero."
     if isinstance(e, EOFError):
@@ -322,6 +351,8 @@ def _explicar(e, detalle, variables):
         return "Ese texto no tiene formato JSON. ¿Está vacío, o le falta una comilla o una llave?"
 
     if isinstance(e, ValueError):
+        if "mutable default" in detalle:
+            return "Una lista o un diccionario por defecto se escribe `field(default_factory=list)`, para que cada objeto tenga el suyo."
         if "closed file" in detalle:
             return "El archivo ya está cerrado. Trabaja con él dentro del bloque `with`."
         if "isoformat" in detalle:
@@ -346,8 +377,69 @@ def _explicar(e, detalle, variables):
             return "La lista está vacía, así que no tiene mayor ni menor."
         return "El dato tiene el tipo correcto, pero su contenido no sirve para esta operación."
     if isinstance(e, RecursionError):
-        return "Una función se llama a sí misma sin parar."
+        return "Una función se llama a sí misma sin parar. Revisa cuándo debe detenerse y que cada llamada se acerque a ese caso."
     return "El programa se detuvo en esta línea."
+
+
+def _objeto_actual(e):
+    """El `self` del método donde ocurrió el error, si ocurrió en uno."""
+    actual, tb = None, e.__traceback__
+    while tb:
+        if tb.tb_frame.f_code.co_filename == ARCHIVO:
+            actual = tb.tb_frame.f_locals.get("self")
+        tb = tb.tb_next
+    return actual
+
+
+def _clases(variables):
+    """Las clases que creó el programa, por nombre."""
+    return {n: v for n, v in variables.items() if isinstance(v, type) and v.__module__ == "__main__"}
+
+
+def _explicar_clases(detalle, variables):
+    """Un TypeError que tiene que ver con las clases del programa, o None."""
+    clases = _clases(variables)
+
+    sin_datos = re.match(r"(\w+)\(\) takes no arguments", detalle)
+    if sin_datos:
+        return (
+            f"La clase `{sin_datos[1]}` no recibe datos. Falta `__init__`, o está mal escrito: "
+            "lleva dos guiones bajos a cada lado."
+        )
+    if "argument: 'self'" in detalle:
+        return "Llamaste al método desde la clase, no desde un objeto. Créalo antes, con paréntesis y sus datos."
+    de_mas = re.match(r"(\w+)\.(\w+)\(\) takes \d+ positional argument", detalle)
+    if de_mas and de_mas[1] in clases:
+        funcion = vars(clases[de_mas[1]]).get(de_mas[2])
+        codigo = getattr(funcion, "__code__", None)
+        if codigo and codigo.co_varnames[: codigo.co_argcount][:1] != ("self",):
+            return f"Al método `{de_mas[2]}` le falta `self` como primer parámetro."
+        return f"Le pasas a `{de_mas[2]}` más datos de los que recibe. `self` no se cuenta: lo pone Python."
+    if re.search(r"__(str|repr)__ returned non-string", detalle):
+        return "`__str__` debe devolver un texto con `return`. No lo muestra: de eso se encarga `print`."
+    if "non-default argument" in detalle:
+        return "En una clase con `@dataclass`, los campos con valor por defecto van al final."
+    if re.search(r"'(method|function|builtin_function_or_method)'", detalle):
+        return "Faltan los paréntesis después del nombre de una función o de un método: sin ellos no se ejecuta."
+    if "'NoneType' object is not callable" in detalle:
+        return "Eso vale `None` y no se puede llamar. ¿A la función que lo creó le falta el `return`?"
+
+    propia = next((n for n in re.findall(r"'(\w+)'", detalle) if n in clases), None)
+    if not propia:
+        return None
+    if "not supported between" in detalle:
+        return f"Python no sabe cuál objeto `{propia}` va primero. Escribe `__lt__` en la clase, u ordena con `key`."
+    if "unsupported operand" in detalle:
+        return f"Python no sabe hacer esa operación con un objeto `{propia}`. Para `+`, la clase necesita `__add__`."
+    if "has no len" in detalle:
+        return f"Para usar `len` con un objeto `{propia}`, la clase necesita el método `__len__`."
+    if "not iterable" in detalle:
+        return f"Un objeto `{propia}` no se puede recorrer. Recorre la lista que tiene dentro, o escribe `__iter__` en la clase."
+    if "subscriptable" in detalle:
+        return f"Los datos de un objeto `{propia}` se leen con punto, no con corchetes."
+    if "not callable" in detalle:
+        return f"Hay paréntesis después de un objeto `{propia}`, que no es una función. ¿Falta un punto y el nombre de un método?"
+    return None
 
 
 # Partes del mensaje de un TypeError y lo que significan.
@@ -358,7 +450,8 @@ _ERRORES_DE_TIPO = [
     ("positional argument", "Le pasas a la función más datos de los que recibe."),
     ("unexpected keyword argument", "La función no tiene ningún parámetro con ese nombre."),
     ("'module' object is not callable", "Un módulo no se puede llamar. Usa una de las funciones que trae, como `random.randint(...)`."),
-    ("not callable", "Hay paréntesis después de algo que no es una función. ¿Falta un operador, o le pusiste a una variable el nombre de una función?"),
+    ("not callable", "Hay paréntesis después de algo que no es una función. ¿Falta un operador, sobran los paréntesis, o le pusiste a una variable el nombre de una función?"),
+    ("has no len", "`len` cuenta los datos de una lista, un texto o un diccionario, y este dato no es nada de eso."),
     ("unpack non-iterable", "A la izquierda del `=` hay varias variables y a la derecha, un solo dato."),
     ("not iterable", "Solo se puede recorrer algo que tenga varios datos: una lista, un texto, un diccionario o un `range(...)`."),
     ("interpreted as an integer", "Aquí hace falta un número entero. Si viene de `input()`, conviértelo con `int(...)`."),
@@ -444,8 +537,14 @@ _PALABRAS = {
     "try": ast.Try,
     "raise": ast.Raise,
     "with": ast.With,
+    "class": ast.ClassDef,
+    "lambda": ast.Lambda,
+    "assert": ast.Assert,
+    "yield": (ast.Yield, ast.YieldFrom),
     "f": ast.JoinedStr,  # un texto con f, como f"Hola, {nombre}"
     "[:]": ast.Slice,  # un tramo, como lista[1:4]
+    "[for]": (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp),  # una comprensión
+    "x if y else z": ast.IfExp,
 }
 
 
@@ -466,9 +565,12 @@ def _ayudantes(codigo, resultado):
             for n in nodos
         )
 
+    def cuantos(simbolo):
+        return sum(isinstance(n, _PALABRAS[simbolo]) for n in nodos)
+
     def usa(simbolo):
         if simbolo in _PALABRAS:
-            return any(isinstance(n, _PALABRAS[simbolo]) for n in nodos)
+            return cuantos(simbolo) > 0
         if simbolo.endswith("=") and simbolo not in _OPERADORES:
             clase = _OPERADORES[simbolo[:-1]]
             return any(isinstance(n, ast.AugAssign) and isinstance(n.op, clase) for n in nodos)
@@ -478,6 +580,31 @@ def _ayudantes(codigo, resultado):
                 return True
             if isinstance(n, ast.Compare) and any(isinstance(op, clase) for op in n.ops):
                 return True
+        return False
+
+    def decora(nombre):
+        """¿Hay una función o una clase con @nombre encima? Con o sin paréntesis."""
+        return any(
+            re.match(rf"@{re.escape(nombre)}\b", "@" + ast.unparse(d))
+            for n in nodos
+            for d in getattr(n, "decorator_list", [])
+        )
+
+    def recursiva():
+        """¿Alguna función o método se llama a sí mismo?"""
+        for f in nodos:
+            if isinstance(f, ast.FunctionDef):
+                for n in ast.walk(f):
+                    if isinstance(n, ast.Call) and f.name in (getattr(n.func, "id", ""), getattr(n.func, "attr", "")):
+                        return True
+        return False
+
+    def lanza(error, accion):
+        """¿Al ejecutar `accion` ocurre ese error, y no otro?"""
+        try:
+            accion()
+        except Exception as e:
+            return isinstance(e, error)
         return False
 
     def lee(nombre):
@@ -501,10 +628,15 @@ def _ayudantes(codigo, resultado):
     variables = resultado["variables"]
     return {
         "codigo": codigo,
+        "nodos": nodos,  # el programa ya analizado, para lo que no cubren los demás
         "comentarios": comentarios,
         "llamadas": llamadas,
         "metodo": metodo,
         "importa": importa,
+        "decora": decora,
+        "lanza": lanza,
+        "recursiva": recursiva,
+        "cuantos": cuantos,
         "usa": usa,
         "lee": lee,
         "var": variables.get,

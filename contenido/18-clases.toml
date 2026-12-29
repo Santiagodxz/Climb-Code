@@ -1,0 +1,1560 @@
+id = "clases"
+titulo = "Clases y objetos"
+resumen = "Crea tus propios tipos de datos: con su información, sus acciones y sus reglas."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "crear-clases"
+titulo = "Tus propios tipos de datos"
+teoria = '''
+Hasta ahora, para describir una ruta usabas un diccionario:
+
+```python
+ruta = {"nombre": "Laguna", "km": 8}
+print(ruta["km"])
+```
+```salida
+8
+```
+
+Funciona, pero nada te asegura que todas las rutas tengan los mismos datos, ni que siempre escribas `km` y no `kms`. Una **clase** es un molde: describe qué datos tiene cada ruta.
+
+```python
+class Ruta:
+    def __init__(self, nombre, km):
+        self.nombre = nombre
+        self.km = km
+
+laguna = Ruta("Laguna", 8)
+nevado = Ruta("Nevado", 21)
+print(laguna.nombre, laguna.km)
+print(nevado.nombre, nevado.km)
+```
+```salida
+Laguna 8
+Nevado 21
+```
+
+`Ruta` es la clase. `laguna` y `nevado` son **objetos** hechos con ese molde. Los datos de cada uno se llaman **atributos** y se leen con un punto.
+
+### Qué hace `__init__`
+
+Es la función que prepara cada objeto nuevo. Python la llama solo, cuando escribes `Ruta("Laguna", 8)`. Lleva dos guiones bajos a cada lado.
+
+`self` es **el objeto que se está creando**. No se lo pasas tú: lo pone Python. `self.km = km` significa «guarda en este objeto, con el nombre `km`, el dato que recibí».
+
+El nombre de una clase va con mayúscula inicial y sin guiones: `Ruta`, `CuartoDoble`.
+
+### Cada objeto es aparte
+
+Un atributo se puede cambiar, y los demás objetos no se enteran:
+
+```python
+class Ruta:
+    def __init__(self, nombre, km):
+        self.nombre = nombre
+        self.km = km
+
+laguna = Ruta("Laguna", 8)
+nevado = Ruta("Nevado", 21)
+laguna.km = 9
+print(laguna.km, nevado.km)
+```
+```salida
+9 21
+```
+
+### Los errores avisan antes
+
+Si falta un dato, Python lo dice al crear el objeto y no tres pantallas después:
+
+```python error
+class Ruta:
+    def __init__(self, nombre, km):
+        self.nombre = nombre
+        self.km = km
+
+laguna = Ruta("Laguna")
+```
+```error
+TypeError, línea 6: Ruta.__init__() missing 1 required positional argument: 'km'
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con la clase `Ruta` de la teoría, ¿cómo creas una ruta de 5 km?"
+opciones = [
+  "`cascada = Ruta(\"Cascada\", 5)`",
+  "`cascada = Ruta.__init__(\"Cascada\", 5)`",
+  "`cascada = Ruta(self, \"Cascada\", 5)`",
+  "`class cascada(\"Cascada\", 5)`",
+]
+correcta = 0
+explica = "Se usa el nombre de la clase como si fuera una función. `self` lo pone Python."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+class Perro:
+    def __init__(self, nombre, edad):
+        self.nombre = nombre
+        self.edad = edad
+
+a = Perro("Luna", 3)
+b = Perro("Coco", 7)
+a.edad = a.edad + 1
+print(a.edad + b.edad)
+'''
+respuesta = "11"
+explica = "Luna pasa de 3 a 4 y Coco sigue en 7."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué hace `self.km = km` dentro de `__init__`?"
+opciones = [
+  "Guarda en el objeto el dato que llegó en el parámetro",
+  "Compara dos variables llamadas `km`",
+  "Crea una variable que comparten todos los objetos",
+  "Nada: es una repetición",
+]
+correcta = 0
+explica = "`km` es el parámetro, y desaparece al terminar la función. `self.km` queda guardado en el objeto."
+
+[lecciones.reto]
+titulo = "Las mulas de la recua"
+enunciado = '''
+Crea la clase `Mula`, con los atributos `nombre` y `carga`, los kilos que puede llevar.
+
+El programa ya lee los datos y crea dos mulas. Complétalo para que muestre cada una y diga cuál es la más fuerte. Con `Canela`, 80, `Estrella` y 95, el resultado es:
+
+```salida
+Canela: 80 kg
+Estrella: 95 kg
+La más fuerte: Estrella
+```
+
+Si pueden con lo mismo, la última línea es `Igual de fuertes`.
+'''
+inicial = '''
+# Crea la clase aquí
+
+
+una = Mula(input(), int(input()))
+otra = Mula(input(), int(input()))
+
+'''
+solucion = '''
+# Crea la clase aquí
+class Mula:
+    def __init__(self, nombre, carga):
+        self.nombre = nombre
+        self.carga = carga
+
+
+una = Mula(input(), int(input()))
+otra = Mula(input(), int(input()))
+
+print(f"{una.nombre}: {una.carga} kg")
+print(f"{otra.nombre}: {otra.carga} kg")
+if una.carga == otra.carga:
+    print("Igual de fuertes")
+elif una.carga > otra.carga:
+    print("La más fuerte:", una.nombre)
+else:
+    print("La más fuerte:", otra.nombre)
+'''
+pistas = [
+  "La clase tiene una sola función: `def __init__(self, nombre, carga):`, con cuatro espacios.",
+  "Dentro, guarda cada dato: `self.nombre = nombre`, y lo mismo con la carga.",
+  "Afuera, los datos se leen con punto: `una.nombre`, `una.carga`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "Canela\n80\nEstrella\n95"
+salida = "Canela: 80 kg\nEstrella: 95 kg\nLa más fuerte: Estrella"
+
+[[lecciones.reto.pruebas]]
+entrada = "Paloma\n110\nTormenta\n60"
+salida = "Paloma: 110 kg\nTormenta: 60 kg\nLa más fuerte: Paloma"
+
+[[lecciones.reto.pruebas]]
+entrada = "Mora\n70\nNiebla\n70"
+salida = "Mora: 70 kg\nNiebla: 70 kg\nIgual de fuertes"
+
+[[lecciones.reto.revisiones]]
+texto = "`Mula` es una clase con `nombre` y `carga`"
+codigo = "usa('class') and (var('Mula')('x', 3).nombre, var('Mula')('x', 3).carga) == ('x', 3)"
+
+[lecciones.extra]
+titulo = "Un dato que no se pide"
+enunciado = '''
+No todos los atributos tienen que llegar como parámetro. Crea la clase `Libro(titulo, paginas)`, que además empieza con el atributo `leidas` en 0.
+
+El programa lee el título, las páginas y, en una línea, cuántas se leyeron cada día. Súmalas a `leidas` sin pasarte del total, y muestra el avance de cada día. Con `María`, 200 y `50 70 100`, el resultado es:
+
+```salida
+María: 50 de 200
+María: 120 de 200
+María: 200 de 200
+Terminado
+```
+
+`Terminado` solo aparece si llegó al final.
+'''
+inicial = '''
+# Crea la clase aquí
+
+
+libro = Libro(input(), int(input()))
+dias = [int(n) for n in input().split()]
+
+'''
+solucion = '''
+# Crea la clase aquí
+class Libro:
+    def __init__(self, titulo, paginas):
+        self.titulo = titulo
+        self.paginas = paginas
+        self.leidas = 0
+
+
+libro = Libro(input(), int(input()))
+dias = [int(n) for n in input().split()]
+
+for paginas in dias:
+    libro.leidas = min(libro.leidas + paginas, libro.paginas)
+    print(f"{libro.titulo}: {libro.leidas} de {libro.paginas}")
+if libro.leidas == libro.paginas:
+    print("Terminado")
+'''
+pistas = [
+  "En `__init__` escribe `self.leidas = 0`. No hace falta un parámetro para eso.",
+  "Para no pasarte: `min(libro.leidas + paginas, libro.paginas)`.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "María\n200\n50 70 100"
+salida = "María: 50 de 200\nMaría: 120 de 200\nMaría: 200 de 200\nTerminado"
+
+[[lecciones.extra.pruebas]]
+entrada = "La vorágine\n300\n10 0 25"
+salida = "La vorágine: 10 de 300\nLa vorágine: 10 de 300\nLa vorágine: 35 de 300"
+
+[[lecciones.extra.pruebas]]
+entrada = "Cuentos\n40\n40"
+salida = "Cuentos: 40 de 40\nTerminado"
+
+[[lecciones.extra.revisiones]]
+texto = "Todo libro nuevo empieza con `leidas` en 0"
+codigo = "var('Libro')('x', 10).leidas == 0"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "metodos"
+titulo = "Objetos que saben hacer cosas"
+teoria = '''
+Un objeto no solo guarda datos: también puede traer sus propias funciones. Dentro de una clase se llaman **métodos**.
+
+```python
+class Ruta:
+    def __init__(self, nombre, km):
+        self.nombre = nombre
+        self.km = km
+
+    def horas(self):
+        return self.km / 4
+
+laguna = Ruta("Laguna", 8)
+print(laguna.horas())
+```
+```salida
+2.0
+```
+
+Ya usabas métodos sin saberlo: `lista.append(5)` y `texto.upper()` son exactamente esto.
+
+### El primer parámetro es `self`
+
+Al escribir `laguna.horas()`, Python pasa `laguna` en `self`. Por eso el método sabe de **cuál** ruta le hablan. Si se te olvida ponerlo, el error confunde:
+
+```python error
+class Ruta:
+    def saludar():
+        print("Hola")
+
+Ruta().saludar()
+```
+```error
+TypeError, línea 5: Ruta.saludar() takes 0 positional arguments but 1 was given
+```
+
+Escribiste los paréntesis vacíos, pero Python siempre envía el objeto. Ese es el «1» del mensaje.
+
+### Métodos que reciben datos y métodos que cambian
+
+Después de `self` van los parámetros que quieras. Y un método puede cambiar los atributos de su objeto:
+
+```python
+class Fogata:
+    def __init__(self):
+        self.troncos = 0
+
+    def agregar(self, cantidad):
+        self.troncos += cantidad
+
+    def minutos(self):
+        return self.troncos * 20
+
+    def alcanza(self, minutos):
+        return self.minutos() >= minutos
+
+fogata = Fogata()
+fogata.agregar(3)
+fogata.agregar(2)
+print(fogata.minutos())
+print(fogata.alcanza(120))
+```
+```salida
+100
+False
+```
+
+Fíjate en `alcanza`: para usar otro método del mismo objeto se escribe `self.minutos()`.
+
+### Por qué juntarlos
+
+Todo lo que tiene que ver con una fogata queda en un solo sitio. Quien la usa escribe `fogata.agregar(3)`, sin tener que saber que por dentro hay un número.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+class Contador:
+    def __init__(self):
+        self.valor = 0
+
+    def subir(self, cuanto):
+        self.valor += cuanto
+
+c = Contador()
+c.subir(4)
+c.subir(5)
+print(c.valor)
+'''
+respuesta = "9"
+explica = "Cada llamada a `subir` cambia el mismo objeto: 0 + 4 + 5."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Dentro de un método, ¿cómo usas otro método del mismo objeto llamado `total`?"
+opciones = ["`self.total()`", "`total()`", "`total(self)`", "`self.total`"]
+correcta = 0
+explica = "El método pertenece al objeto, así que se busca en `self`. Sin los paréntesis no se ejecuta."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Este método está en una clase: `def pintar(self, color):`. ¿Cómo se llama?"
+opciones = [
+  "`casa.pintar(\"azul\")`",
+  "`casa.pintar(self, \"azul\")`",
+  "`pintar(casa, \"azul\")`",
+  "`casa.pintar()`",
+]
+correcta = 0
+explica = "`self` no se escribe: es el objeto que va antes del punto."
+
+[lecciones.reto]
+titulo = "La cantimplora"
+enunciado = '''
+Crea la clase `Cantimplora(capacidad)`, en mililitros. Empieza **vacía**, con el atributo `agua` en 0, y tiene estos métodos:
+
+- `llenar()`: la deja llena;
+- `beber(cantidad)`: saca esa cantidad y devuelve cuánto se pudo beber. Si no alcanza, saca lo que quede;
+- `porcentaje()`: devuelve qué tan llena está, como número entero. Usa `//`.
+
+Lo demás ya está escrito. Con 1000 y `300 500 400`, el resultado es:
+
+```salida
+Bebes 300 ml. Queda 70 %
+Bebes 500 ml. Queda 20 %
+Bebes 200 ml. Queda 0 %
+Llena otra vez: 100 %
+```
+'''
+inicial = '''
+# Crea la clase aquí
+
+
+cantimplora = Cantimplora(int(input()))
+cantimplora.llenar()
+for sorbo in input().split():
+    bebido = cantimplora.beber(int(sorbo))
+    print(f"Bebes {bebido} ml. Queda {cantimplora.porcentaje()} %")
+cantimplora.llenar()
+print(f"Llena otra vez: {cantimplora.porcentaje()} %")
+'''
+solucion = '''
+# Crea la clase aquí
+class Cantimplora:
+    def __init__(self, capacidad):
+        self.capacidad = capacidad
+        self.agua = 0
+
+    def llenar(self):
+        self.agua = self.capacidad
+
+    def beber(self, cantidad):
+        bebido = min(cantidad, self.agua)
+        self.agua -= bebido
+        return bebido
+
+    def porcentaje(self):
+        return self.agua * 100 // self.capacidad
+
+
+cantimplora = Cantimplora(int(input()))
+cantimplora.llenar()
+for sorbo in input().split():
+    bebido = cantimplora.beber(int(sorbo))
+    print(f"Bebes {bebido} ml. Queda {cantimplora.porcentaje()} %")
+cantimplora.llenar()
+print(f"Llena otra vez: {cantimplora.porcentaje()} %")
+'''
+pistas = [
+  "Son cuatro funciones dentro de la clase, y las cuatro reciben `self` de primero.",
+  "En `beber`, lo que se puede sacar es `min(cantidad, self.agua)`. Réstalo y devuélvelo.",
+  "El porcentaje es `self.agua * 100 // self.capacidad`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "1000\n300 500 400"
+salida = "Bebes 300 ml. Queda 70 %\nBebes 500 ml. Queda 20 %\nBebes 200 ml. Queda 0 %\nLlena otra vez: 100 %"
+
+[[lecciones.reto.pruebas]]
+entrada = "750\n250"
+salida = "Bebes 250 ml. Queda 66 %\nLlena otra vez: 100 %"
+
+[[lecciones.reto.pruebas]]
+entrada = "500\n500 100"
+salida = "Bebes 500 ml. Queda 0 %\nBebes 0 ml. Queda 0 %\nLlena otra vez: 100 %"
+
+[[lecciones.reto.revisiones]]
+texto = "Una cantimplora nueva está vacía"
+codigo = "var('Cantimplora')(800).agua == 0"
+
+[lecciones.extra]
+titulo = "La entrada del parque"
+enunciado = '''
+En la entrada hay un torniquete que cuenta. Crea la clase `Torniquete`, que no recibe datos, con:
+
+- `entrar(personas)` y `salir(personas)`. No pueden salir más personas de las que hay dentro: en ese caso, el torniquete queda en 0;
+- los atributos `dentro`, con cuántas hay ahora, y `maximo`, con lo más lleno que estuvo.
+
+El programa lee movimientos como `+5` o `-2`, en una línea, y ya sabe qué hacer con ellos. Con `+5 +8 -10 +3`, el resultado es:
+
+```salida
+Dentro: 6
+Máximo: 13
+```
+'''
+inicial = '''
+# Crea la clase aquí
+
+
+torniquete = Torniquete()
+for movimiento in input().split():
+    personas = int(movimiento[1:])
+    if movimiento[0] == "+":
+        torniquete.entrar(personas)
+    else:
+        torniquete.salir(personas)
+print("Dentro:", torniquete.dentro)
+print("Máximo:", torniquete.maximo)
+'''
+solucion = '''
+# Crea la clase aquí
+class Torniquete:
+    def __init__(self):
+        self.dentro = 0
+        self.maximo = 0
+
+    def entrar(self, personas):
+        self.dentro += personas
+        self.maximo = max(self.maximo, self.dentro)
+
+    def salir(self, personas):
+        self.dentro = max(0, self.dentro - personas)
+
+
+torniquete = Torniquete()
+for movimiento in input().split():
+    personas = int(movimiento[1:])
+    if movimiento[0] == "+":
+        torniquete.entrar(personas)
+    else:
+        torniquete.salir(personas)
+print("Dentro:", torniquete.dentro)
+print("Máximo:", torniquete.maximo)
+'''
+pistas = [
+  "Si la clase no recibe datos, es `def __init__(self):`. Ahí empiezan los dos atributos en 0.",
+  "El máximo solo puede cambiar cuando alguien entra.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "+5 +8 -10 +3"
+salida = "Dentro: 6\nMáximo: 13"
+
+[[lecciones.extra.pruebas]]
+entrada = "+2 -5 +4"
+salida = "Dentro: 4\nMáximo: 4"
+
+[[lecciones.extra.pruebas]]
+entrada = "-1"
+salida = "Dentro: 0\nMáximo: 0"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "objetos-con-reglas"
+titulo = "Reglas que nadie se salta"
+teoria = '''
+Un cuarto con -3 camas no existe. Una clase puede negarse a crear objetos absurdos, con el `raise` que ya conoces:
+
+```python
+class Cuarto:
+    def __init__(self, nombre, camas):
+        if camas < 1:
+            raise ValueError("un cuarto tiene al menos una cama")
+        self.nombre = nombre
+        self.camas = camas
+
+for camas in [4, -3]:
+    try:
+        cuarto = Cuarto("Laguna", camas)
+        print("Creado con", cuarto.camas)
+    except ValueError as error:
+        print("No se puede:", error)
+```
+```salida
+Creado con 4
+No se puede: un cuarto tiene al menos una cama
+```
+
+Desde ese momento, el resto del programa puede confiar: si tienes un `Cuarto`, está bien hecho.
+
+### Las reglas también cuidan los cambios
+
+Si los cambios pasan por un método, el método revisa:
+
+```python
+class Cuarto:
+    def __init__(self, camas):
+        self.camas = camas
+        self._ocupadas = 0
+
+    def libres(self):
+        return self.camas - self._ocupadas
+
+    def recibir(self, personas):
+        if personas > self.libres():
+            raise ValueError(f"solo quedan {self.libres()} camas")
+        self._ocupadas += personas
+
+cuarto = Cuarto(6)
+cuarto.recibir(4)
+try:
+    cuarto.recibir(3)
+except ValueError as error:
+    print(error)
+print(cuarto.libres())
+```
+```salida
+solo quedan 2 camas
+2
+```
+
+La revisión va **antes** de cambiar algo. Así, si no se puede, el objeto queda como estaba.
+
+### El guion bajo
+
+`_ocupadas` empieza con un guion bajo. Es una señal entre programadores: «esto es asunto de la clase, no lo toques desde afuera». Python no lo impide, pero todo el mundo lo respeta. Quien quiera cambiarlo usa `recibir`, que sí revisa.
+
+### ¿Devolver o lanzar?
+
+- Si es algo normal, devuelve un resultado: `beber` devolvía cuánto alcanzó.
+- Si es algo que **no debería pasar**, lanza un error. Así nadie puede ignorarlo por descuido.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué la revisión va antes de `self._ocupadas += personas`?"
+opciones = [
+  "Para que el objeto no cambie si algo está mal",
+  "Porque `raise` solo funciona en la primera línea",
+  "Para que el programa sea más rápido",
+  "Da igual el orden",
+]
+correcta = 0
+explica = "Si primero sumas y luego lanzas el error, el cuarto queda con más personas que camas."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué quiere decir el guion bajo de `self._saldo`?"
+opciones = [
+  "Que es de uso interno de la clase",
+  "Que Python prohíbe leerlo desde afuera",
+  "Que no puede cambiar",
+  "Que lo comparten todos los objetos",
+]
+correcta = 0
+explica = "Es una costumbre, no un candado. Avisa que se debe usar un método en vez de tocarlo."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+class Nota:
+    def __init__(self, valor):
+        if valor > 5:
+            raise ValueError("máximo 5")
+        self.valor = valor
+
+try:
+    print(Nota(3).valor + Nota(8).valor)
+except ValueError as error:
+    print(error)
+'''
+respuesta = "máximo 5"
+explica = "La segunda nota no se puede crear, así que la suma nunca ocurre."
+
+[lecciones.reto]
+titulo = "La cuenta de la tienda"
+enunciado = '''
+En la tienda, cada persona tiene una cuenta con saldo. Crea la clase `Cuenta(titular)`, que empieza en 0, con estos métodos:
+
+- `abonar(valor)`: suma al saldo;
+- `cobrar(valor)`: resta del saldo;
+- `saldo()`: devuelve cuánto hay.
+
+En los dos primeros, si el valor no es mayor que cero, lanza un `ValueError` con el mensaje `el valor debe ser mayor que cero`. Si el saldo no alcanza, `cobrar` lanza uno con `solo hay 2000`, con el saldo que haya.
+
+El programa ya atiende las órdenes. Con `Rosa`, `abonar 5000`, `cobrar 3000`, `cobrar 9000`, `abonar -1` y `fin`, el resultado es:
+
+```salida
+Saldo de Rosa: 5000
+Saldo de Rosa: 2000
+No se pudo: solo hay 2000
+No se pudo: el valor debe ser mayor que cero
+```
+'''
+inicial = '''
+# Crea la clase aquí
+
+
+cuenta = Cuenta(input())
+while True:
+    partes = input().split()
+    if partes[0] == "fin":
+        break
+    try:
+        if partes[0] == "abonar":
+            cuenta.abonar(int(partes[1]))
+        else:
+            cuenta.cobrar(int(partes[1]))
+        print(f"Saldo de {cuenta.titular}: {cuenta.saldo()}")
+    except ValueError as error:
+        print("No se pudo:", error)
+'''
+solucion = '''
+# Crea la clase aquí
+class Cuenta:
+    def __init__(self, titular):
+        self.titular = titular
+        self._saldo = 0
+
+    def saldo(self):
+        return self._saldo
+
+    def _revisar(self, valor):
+        if valor <= 0:
+            raise ValueError("el valor debe ser mayor que cero")
+
+    def abonar(self, valor):
+        self._revisar(valor)
+        self._saldo += valor
+
+    def cobrar(self, valor):
+        self._revisar(valor)
+        if valor > self._saldo:
+            raise ValueError(f"solo hay {self._saldo}")
+        self._saldo -= valor
+
+
+cuenta = Cuenta(input())
+while True:
+    partes = input().split()
+    if partes[0] == "fin":
+        break
+    try:
+        if partes[0] == "abonar":
+            cuenta.abonar(int(partes[1]))
+        else:
+            cuenta.cobrar(int(partes[1]))
+        print(f"Saldo de {cuenta.titular}: {cuenta.saldo()}")
+    except ValueError as error:
+        print("No se pudo:", error)
+'''
+pistas = [
+  "El método se llama `saldo`, así que el atributo necesita otro nombre: `_saldo`.",
+  "En cada método, primero las revisiones con `raise` y al final el cambio.",
+  "La revisión del valor es la misma en los dos métodos. Puede ir en uno aparte, como `_revisar(self, valor)`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "Rosa\nabonar 5000\ncobrar 3000\ncobrar 9000\nabonar -1\nfin"
+salida = "Saldo de Rosa: 5000\nSaldo de Rosa: 2000\nNo se pudo: solo hay 2000\nNo se pudo: el valor debe ser mayor que cero"
+
+[[lecciones.reto.pruebas]]
+entrada = "Teo\ncobrar 100\nabonar 100\ncobrar 100\nabonar 0\ncobrar -50\nfin"
+salida = "No se pudo: solo hay 0\nSaldo de Teo: 100\nSaldo de Teo: 0\nNo se pudo: el valor debe ser mayor que cero\nNo se pudo: el valor debe ser mayor que cero"
+
+[[lecciones.reto.revisiones]]
+texto = "Los errores los lanza la clase, con `raise`"
+codigo = "lanza(ValueError, lambda: var('Cuenta')('x').cobrar(1)) and lanza(ValueError, lambda: var('Cuenta')('x').abonar(0))"
+
+[lecciones.extra]
+titulo = "El candado de la bodega"
+enunciado = '''
+Crea la clase `Candado(clave)`. Su método `abrir(intento)` devuelve `True` si el intento es correcto y `False` si no. Con **tres fallos seguidos**, el candado se bloquea: desde ahí, `abrir` lanza un `ValueError` con el mensaje `candado bloqueado`, aunque la clave sea la correcta.
+
+Un acierto vuelve a poner la cuenta de fallos en cero. Con la clave `512` y los intentos `100 200 512 300`, el resultado es:
+
+```salida
+100: no
+200: no
+512: sí
+300: no
+```
+'''
+inicial = '''
+# Crea la clase aquí
+
+
+candado = Candado(input())
+for intento in input().split():
+    try:
+        print(f"{intento}: {'sí' if candado.abrir(intento) else 'no'}")
+    except ValueError as error:
+        print(f"{intento}: {error}")
+'''
+solucion = '''
+# Crea la clase aquí
+class Candado:
+    def __init__(self, clave):
+        self._clave = clave
+        self._fallos = 0
+
+    def abrir(self, intento):
+        if self._fallos == 3:
+            raise ValueError("candado bloqueado")
+        if intento == self._clave:
+            self._fallos = 0
+            return True
+        self._fallos += 1
+        return False
+
+
+candado = Candado(input())
+for intento in input().split():
+    try:
+        print(f"{intento}: {'sí' if candado.abrir(intento) else 'no'}")
+    except ValueError as error:
+        print(f"{intento}: {error}")
+'''
+pistas = [
+  "El objeto debe recordar dos cosas: la clave y cuántos fallos seguidos lleva.",
+  "Lo primero en `abrir` es revisar si ya está bloqueado.",
+  "El tercer fallo todavía responde `False`. El error empieza en el intento siguiente.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "512\n100 200 512 300"
+salida = "100: no\n200: no\n512: sí\n300: no"
+
+[[lecciones.extra.pruebas]]
+entrada = "7\n1 2 3 7 7"
+salida = "1: no\n2: no\n3: no\n7: candado bloqueado\n7: candado bloqueado"
+
+[[lecciones.extra.pruebas]]
+entrada = "40\n1 2 40 3 4 40"
+salida = "1: no\n2: no\n40: sí\n3: no\n4: no\n40: sí"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "mostrar-objetos"
+titulo = "Que se muestren bien"
+teoria = '''
+Si haces `print` de un objeto tuyo, sale algo como `<__main__.Ruta object at 0x7f3a…>`. Python sabe de qué clase es y dónde está en la memoria, pero no cómo contarlo. Eso se lo enseñas con `__str__`:
+
+```python
+class Ruta:
+    def __init__(self, nombre, km):
+        self.nombre = nombre
+        self.km = km
+
+    def __str__(self):
+        return f"{self.nombre} ({self.km} km)"
+
+laguna = Ruta("Laguna", 8)
+print(laguna)
+print(f"Hoy vamos a {laguna}.")
+```
+```salida
+Laguna (8 km)
+Hoy vamos a Laguna (8 km).
+```
+
+No lo llamas tú. `print`, `str` y los textos con `f` lo buscan solos.
+
+### Devuelve, no muestra
+
+`__str__` debe terminar en `return` con un texto. Si pones un `print` adentro, el método no devuelve nada y Python se queja:
+
+```python error
+class Ruta:
+    def __str__(self):
+        print("una ruta")
+
+print(Ruta())
+```
+```salida
+una ruta
+```
+```error
+TypeError, línea 5: __str__ returned non-string (type NoneType)
+```
+
+### Dentro de una lista
+
+Al mostrar una lista, Python no usa `__str__` sino `__repr__`, que es la versión para quien programa. Suele parecerse al código que crea el objeto:
+
+```python
+class Ruta:
+    def __init__(self, nombre, km):
+        self.nombre = nombre
+        self.km = km
+
+    def __str__(self):
+        return f"{self.nombre} ({self.km} km)"
+
+    def __repr__(self):
+        return f"Ruta({self.nombre!r}, {self.km})"
+
+rutas = [Ruta("Laguna", 8), Ruta("Nevado", 21)]
+print(rutas)
+print(rutas[0])
+```
+```salida
+[Ruta('Laguna', 8), Ruta('Nevado', 21)]
+Laguna (8 km)
+```
+
+El `!r` pone las comillas del texto, para que se note que es un texto.
+
+### ¿Los dos?
+
+Si solo vas a escribir uno, que sea `__repr__`: cuando falta `__str__`, Python usa ese en todas partes. Y al buscar errores vas a agradecerlo.
+
+Estos métodos con guiones a los lados se llaman **métodos especiales**. No se inventan: Python tiene una lista y los busca por su nombre.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+class Vaca:
+    def __init__(self, nombre):
+        self.nombre = nombre
+
+    def __str__(self):
+        return self.nombre.upper()
+
+print(Vaca("Lola"))
+'''
+comprobar = true
+opciones = ["LOLA", "Lola", "Vaca('Lola')", "None"]
+correcta = 0
+explica = "`print` busca `__str__` y muestra lo que devuelve."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Tu clase solo tiene `__repr__`. ¿Qué usa `print(objeto)`?"
+opciones = [
+  "`__repr__`, porque falta `__str__`",
+  "Nada: da un error",
+  "La dirección en la memoria",
+  "Los atributos, en orden",
+]
+correcta = 0
+explica = "`__repr__` sirve de reemplazo. Al contrario no funciona: una lista nunca usa `__str__`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+class Hora:
+    def __init__(self, h, m):
+        self.h = h
+        self.m = m
+
+    def __str__(self):
+        return f"{self.h}:{self.m:02}"
+
+print(Hora(6, 5))
+'''
+respuesta = "6:05"
+explica = "`:02` completa con ceros hasta dos cifras."
+
+[lecciones.reto]
+titulo = "Tiempos de camino"
+enunciado = '''
+Crea la clase `Duracion(minutos)`, que se muestra en horas y minutos. Con menos de una hora solo dice los minutos: `45 min`. Desde una hora, los minutos llevan dos cifras: `1 h 05 min`.
+
+El programa ya lee los minutos de cada tramo y muestra también el total. Con `65 45 130`, el resultado es:
+
+```salida
+Tramo 1: 1 h 05 min
+Tramo 2: 45 min
+Tramo 3: 2 h 10 min
+Total: 4 h 00 min
+```
+'''
+inicial = '''
+# Crea la clase aquí
+
+
+tramos = [Duracion(int(n)) for n in input().split()]
+for numero, tramo in enumerate(tramos, 1):
+    print(f"Tramo {numero}: {tramo}")
+print("Total:", Duracion(sum(tramo.minutos for tramo in tramos)))
+'''
+solucion = '''
+# Crea la clase aquí
+class Duracion:
+    def __init__(self, minutos):
+        self.minutos = minutos
+
+    def __str__(self):
+        horas = self.minutos // 60
+        resto = self.minutos % 60
+        if horas == 0:
+            return f"{resto} min"
+        return f"{horas} h {resto:02} min"
+
+
+tramos = [Duracion(int(n)) for n in input().split()]
+for numero, tramo in enumerate(tramos, 1):
+    print(f"Tramo {numero}: {tramo}")
+print("Total:", Duracion(sum(tramo.minutos for tramo in tramos)))
+'''
+pistas = [
+  "Las horas son `self.minutos // 60` y lo que sobra, `self.minutos % 60`.",
+  "`__str__` puede tener un `if` con dos `return`: uno para menos de una hora y otro para lo demás.",
+  "Para las dos cifras usa `:02` dentro de la llave, como en `{resto:02}`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "65 45 130"
+salida = "Tramo 1: 1 h 05 min\nTramo 2: 45 min\nTramo 3: 2 h 10 min\nTotal: 4 h 00 min"
+
+[[lecciones.reto.pruebas]]
+entrada = "60"
+salida = "Tramo 1: 1 h 00 min\nTotal: 1 h 00 min"
+
+[[lecciones.reto.pruebas]]
+entrada = "5 0 54"
+salida = "Tramo 1: 5 min\nTramo 2: 0 min\nTramo 3: 54 min\nTotal: 59 min"
+
+[[lecciones.reto.revisiones]]
+texto = "`Duracion` tiene `__str__`"
+codigo = "'__str__' in vars(var('Duracion'))"
+
+[lecciones.extra]
+titulo = "Cartas en la mano"
+enunciado = '''
+En la baraja española, el 1 es el as, el 10 la sota, el 11 el caballo y el 12 el rey. Crea la clase `Carta(numero, palo)` con dos formas de mostrarse:
+
+- `__str__`: el nombre completo, como `rey de copas` o `7 de oros`;
+- `__repr__`: la forma corta, con el número y la primera letra del palo en mayúscula, como `12C` o `7O`.
+
+El programa ya hace lo demás. Con `12-copas 7-oros 1-bastos`, el resultado es:
+
+```salida
+[12C, 7O, 1B]
+rey de copas
+7 de oros
+as de bastos
+```
+'''
+inicial = '''
+# Crea la clase aquí
+
+
+mano = []
+for texto in input().split():
+    numero, palo = texto.split("-")
+    mano.append(Carta(int(numero), palo))
+
+print(mano)
+for carta in mano:
+    print(carta)
+'''
+solucion = '''
+# Crea la clase aquí
+FIGURAS = {1: "as", 10: "sota", 11: "caballo", 12: "rey"}
+
+
+class Carta:
+    def __init__(self, numero, palo):
+        self.numero = numero
+        self.palo = palo
+
+    def __str__(self):
+        return f"{FIGURAS.get(self.numero, self.numero)} de {self.palo}"
+
+    def __repr__(self):
+        return f"{self.numero}{self.palo[0].upper()}"
+
+
+mano = []
+for texto in input().split():
+    numero, palo = texto.split("-")
+    mano.append(Carta(int(numero), palo))
+
+print(mano)
+for carta in mano:
+    print(carta)
+'''
+pistas = [
+  "Un diccionario con las cuatro figuras evita una cadena de `elif`.",
+  "`FIGURAS.get(self.numero, self.numero)` da el nombre de la figura o, si no es una, el número.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "12-copas 7-oros 1-bastos"
+salida = "[12C, 7O, 1B]\nrey de copas\n7 de oros\nas de bastos"
+
+[[lecciones.extra.pruebas]]
+entrada = "10-espadas 11-oros"
+salida = "[10E, 11O]\nsota de espadas\ncaballo de oros"
+
+[[lecciones.extra.pruebas]]
+entrada = "2-copas"
+salida = "[2C]\n2 de copas"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "objetos-juntos"
+titulo = "Objetos que guardan objetos"
+teoria = '''
+Un objeto es un dato como cualquier otro: cabe en una lista, en un diccionario y también **dentro de otro objeto**.
+
+```python
+class Parada:
+    def __init__(self, lugar, minutos):
+        self.lugar = lugar
+        self.minutos = minutos
+
+class Caminata:
+    def __init__(self, nombre):
+        self.nombre = nombre
+        self.paradas = []
+
+    def agregar(self, parada):
+        self.paradas.append(parada)
+
+    def descanso(self):
+        return sum(parada.minutos for parada in self.paradas)
+
+paseo = Caminata("La cascada")
+paseo.agregar(Parada("puente", 10))
+paseo.agregar(Parada("mirador", 25))
+print(paseo.descanso())
+print(paseo.paradas[1].lugar)
+```
+```salida
+35
+mirador
+```
+
+`paseo.paradas[1].lugar` se lee por partes: la caminata, su lista de paradas, la segunda, su lugar.
+
+### Cada clase con su trabajo
+
+`Parada` no sabe que existen las caminatas. `Caminata` sabe qué hacer con **varias** paradas. Repartir así el trabajo es lo que hace que un programa grande se pueda entender por partes.
+
+### Buscar y ordenar
+
+Todo lo que sabes de listas sigue sirviendo. Solo cambia que ahora se mira un atributo:
+
+```python
+class Parada:
+    def __init__(self, lugar, minutos):
+        self.lugar = lugar
+        self.minutos = minutos
+
+paradas = [Parada("puente", 10), Parada("mirador", 25), Parada("cueva", 15)]
+larga = max(paradas, key=lambda p: p.minutos)
+print(larga.lugar)
+print([p.lugar for p in paradas if p.minutos >= 15])
+```
+```salida
+mirador
+['mirador', 'cueva']
+```
+
+### La trampa de la lista compartida
+
+Crea siempre la lista **dentro** de `__init__`. Si la pones como valor por defecto, Python crea una sola y la comparten todos:
+
+```python
+class Morral:
+    def __init__(self, cosas=[]):
+        self.cosas = cosas
+
+ana = Morral()
+leo = Morral()
+ana.cosas.append("linterna")
+print(leo.cosas)
+```
+```salida
+['linterna']
+```
+
+Leo no empacó nada y tiene una linterna. Con `self.cosas = []` dentro de `__init__`, cada morral estrena su propia lista.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+class Caja:
+    def __init__(self, kilos):
+        self.kilos = kilos
+
+class Camion:
+    def __init__(self):
+        self.cajas = []
+
+c = Camion()
+c.cajas.append(Caja(30))
+c.cajas.append(Caja(12))
+print(c.cajas[1].kilos)
+'''
+respuesta = "12"
+explica = "La posición 1 es la segunda caja, y `.kilos` lee su dato."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Dónde se crea la lista vacía de cada objeto?"
+opciones = [
+  "Dentro de `__init__`, con `self.cosas = []`",
+  "Como valor por defecto: `cosas=[]`",
+  "Fuera de la clase, una sola vez",
+  "En el método que agrega cosas",
+]
+correcta = 0
+explica = "`__init__` se ejecuta por cada objeto, así que cada uno recibe una lista nueva."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "`perros` es una lista de objetos con el atributo `edad`. ¿Cómo obtienes el mayor?"
+opciones = [
+  "`max(perros, key=lambda p: p.edad)`",
+  "`max(perros.edad)`",
+  "`max(perros)`",
+  "`perros.max(edad)`",
+]
+correcta = 0
+explica = "Python no sabe comparar dos perros. `key` le dice qué dato mirar."
+
+[lecciones.reto]
+titulo = "La lista de canciones"
+enunciado = '''
+Para el camino hay que llevar música. Crea dos clases:
+
+- `Cancion(titulo, segundos)`;
+- `Lista(nombre)`, que empieza vacía, con los métodos `agregar(cancion)`, `duracion()`, que devuelve el total en segundos, y `mas_larga()`, que devuelve **la canción**, no su título. Si hay empate, la primera que se agregó.
+
+El programa ya las usa. La primera línea es el nombre de la lista, la segunda dice cuántas canciones hay, y cada una llega como `Título/segundos`. Con `Subida`, 3, `Río arriba/200`, `La niebla/245` y `Café/180`, el resultado es:
+
+```salida
+Subida: 3 canciones, 10:25
+La más larga: La niebla
+```
+'''
+inicial = '''
+# Crea las dos clases aquí
+
+
+lista = Lista(input())
+for i in range(int(input())):
+    titulo, segundos = input().split("/")
+    lista.agregar(Cancion(titulo, int(segundos)))
+
+total = lista.duracion()
+print(f"{lista.nombre}: {len(lista.canciones)} canciones, {total // 60}:{total % 60:02}")
+print("La más larga:", lista.mas_larga().titulo)
+'''
+solucion = '''
+# Crea las dos clases aquí
+class Cancion:
+    def __init__(self, titulo, segundos):
+        self.titulo = titulo
+        self.segundos = segundos
+
+
+class Lista:
+    def __init__(self, nombre):
+        self.nombre = nombre
+        self.canciones = []
+
+    def agregar(self, cancion):
+        self.canciones.append(cancion)
+
+    def duracion(self):
+        return sum(cancion.segundos for cancion in self.canciones)
+
+    def mas_larga(self):
+        return max(self.canciones, key=lambda cancion: cancion.segundos)
+
+
+lista = Lista(input())
+for i in range(int(input())):
+    titulo, segundos = input().split("/")
+    lista.agregar(Cancion(titulo, int(segundos)))
+
+total = lista.duracion()
+print(f"{lista.nombre}: {len(lista.canciones)} canciones, {total // 60}:{total % 60:02}")
+print("La más larga:", lista.mas_larga().titulo)
+'''
+pistas = [
+  "Mira cómo usa el programa la lista: necesita los atributos `nombre` y `canciones`.",
+  "`duracion` suma `cancion.segundos` de cada canción guardada.",
+  "`max(self.canciones, key=lambda cancion: cancion.segundos)` devuelve la canción completa.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "Subida\n3\nRío arriba/200\nLa niebla/245\nCafé/180"
+salida = "Subida: 3 canciones, 10:25\nLa más larga: La niebla"
+
+[[lecciones.reto.pruebas]]
+entrada = "Fogata\n2\nBrasas/61\nHumo/4"
+salida = "Fogata: 2 canciones, 1:05\nLa más larga: Brasas"
+
+[[lecciones.reto.pruebas]]
+entrada = "Regreso\n2\nPuente/120\nLuna/120"
+salida = "Regreso: 2 canciones, 4:00\nLa más larga: Puente"
+
+[[lecciones.reto.revisiones]]
+texto = "Cada `Lista` tiene su propia lista de canciones"
+codigo = "var('Lista')('a').canciones is not var('Lista')('b').canciones"
+
+[lecciones.extra]
+titulo = "El bus de la vereda"
+enunciado = '''
+Crea la clase `Pasajero(nombre, destino)` y la clase `Bus(asientos)`, con estos métodos:
+
+- `subir(pasajero)`: si hay asiento, lo sube y devuelve `True`. Si no, devuelve `False`;
+- `parar(lugar)`: baja a quienes van para ese lugar y devuelve sus nombres en una lista.
+
+El programa ya atiende las órdenes. Con 2 asientos, `sube Ana Jardín`, `sube Leo Andes`, `sube Paz Andes`, `para Jardín`, `sube Paz Andes`, `para Andes` y `fin`, el resultado es:
+
+```salida
+Ana sube
+Leo sube
+Paz no cabe
+Jardín: Ana
+Paz sube
+Andes: Leo, Paz
+```
+'''
+inicial = '''
+# Crea las dos clases aquí
+
+
+bus = Bus(int(input()))
+while True:
+    partes = input().split()
+    if partes[0] == "fin":
+        break
+    if partes[0] == "sube":
+        cupo = bus.subir(Pasajero(partes[1], partes[2]))
+        print(partes[1], "sube" if cupo else "no cabe")
+    else:
+        bajan = bus.parar(partes[1])
+        print(f"{partes[1]}: {', '.join(bajan) if len(bajan) > 0 else 'nadie'}")
+'''
+solucion = '''
+# Crea las dos clases aquí
+class Pasajero:
+    def __init__(self, nombre, destino):
+        self.nombre = nombre
+        self.destino = destino
+
+
+class Bus:
+    def __init__(self, asientos):
+        self.asientos = asientos
+        self.pasajeros = []
+
+    def subir(self, pasajero):
+        if len(self.pasajeros) == self.asientos:
+            return False
+        self.pasajeros.append(pasajero)
+        return True
+
+    def parar(self, lugar):
+        bajan = [p.nombre for p in self.pasajeros if p.destino == lugar]
+        self.pasajeros = [p for p in self.pasajeros if p.destino != lugar]
+        return bajan
+
+
+bus = Bus(int(input()))
+while True:
+    partes = input().split()
+    if partes[0] == "fin":
+        break
+    if partes[0] == "sube":
+        cupo = bus.subir(Pasajero(partes[1], partes[2]))
+        print(partes[1], "sube" if cupo else "no cabe")
+    else:
+        bajan = bus.parar(partes[1])
+        print(f"{partes[1]}: {', '.join(bajan) if len(bajan) > 0 else 'nadie'}")
+'''
+pistas = [
+  "En `parar`, haz dos listas con comprensiones: los nombres de quienes bajan y los pasajeros que siguen.",
+  "No quites pasajeros mientras recorres la lista. Reemplázala por la de quienes siguen.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "2\nsube Ana Jardín\nsube Leo Andes\nsube Paz Andes\npara Jardín\nsube Paz Andes\npara Andes\nfin"
+salida = "Ana sube\nLeo sube\nPaz no cabe\nJardín: Ana\nPaz sube\nAndes: Leo, Paz"
+
+[[lecciones.extra.pruebas]]
+entrada = "3\npara Andes\nsube Teo Andes\nsube Luz Andes\nsube Iván Andes\npara Jardín\npara Andes\npara Andes\nfin"
+salida = "Andes: nadie\nTeo sube\nLuz sube\nIván sube\nJardín: nadie\nAndes: Teo, Luz, Iván\nAndes: nadie"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "proyecto-biblioteca"
+titulo = "Proyecto: la biblioteca de la vereda"
+teoria = '''
+La escuela presta libros y los anota en un cuaderno que nadie encuentra. Vas a escribir el programa, ahora con clases.
+
+### Primero, los sustantivos
+
+Un truco para empezar: lee el problema y subraya los nombres de las cosas. «La **biblioteca** presta **libros** a las **personas**». Los que tienen datos propios y hacen algo suelen ser clases. Aquí, `Libro` y `Biblioteca`. De una persona solo interesa el nombre: basta con un texto.
+
+### Después, los verbos
+
+- Un libro **se presta** y **se devuelve**.
+- La biblioteca **agrega**, **busca** y **muestra**.
+
+Cada verbo es un método, y va en la clase que tiene los datos que necesita.
+
+### Un dato que puede faltar
+
+¿Quién tiene el libro? A veces, nadie. Para eso existe `None`:
+
+```python
+class Libro:
+    def __init__(self, titulo):
+        self.titulo = titulo
+        self.lector = None
+
+    def __str__(self):
+        if self.lector is None:
+            return f"{self.titulo}: en el estante"
+        return f"{self.titulo}: lo tiene {self.lector}"
+
+libro = Libro("María")
+print(libro)
+libro.lector = "Rosa"
+print(libro)
+```
+```salida
+María: en el estante
+María: lo tiene Rosa
+```
+
+Para preguntar por `None` se escribe `is None`, no `== None`.
+
+### Que cada cual revise lo suyo
+
+¿Quién decide si un libro se puede prestar? El libro: él sabe si alguien lo tiene. ¿Y si el título no existe? Eso solo lo sabe la biblioteca. Con cada regla en su lugar, el programa principal solo pide cosas y atrapa errores.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En una app de recetas, ¿qué sería mejor como clase?"
+opciones = [
+  "`Receta`: tiene ingredientes y pasos, y puede calcular porciones",
+  "`Cocinar`: es lo que hace el programa",
+  "`Rápido`: describe algunas recetas",
+  "`Total`: es un número",
+]
+correcta = 0
+explica = "Una clase suele ser una cosa con datos y acciones. Los verbos son métodos."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo preguntas si un libro no tiene lector?"
+opciones = [
+  "`if libro.lector is None:`",
+  "`if libro.lector = None:`",
+  "`if libro.lector == \"None\":`",
+  "`if None(libro.lector):`",
+]
+correcta = 0
+explica = "`None` no es un texto, y un solo `=` guarda en vez de comparar."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué clase debe rechazar el préstamo de un libro que ya está prestado?"
+opciones = [
+  "`Libro`, porque sabe si alguien lo tiene",
+  "La persona que lo pide",
+  "Ninguna: lo revisa quien usa el programa",
+  "Una clase nueva para los errores",
+]
+correcta = 0
+explica = "La regla va donde está el dato que necesita. Así no se puede olvidar en otra parte."
+
+[lecciones.reto]
+titulo = "La biblioteca"
+enunciado = '''
+Atiende estas órdenes. Los datos van separados por `;`, porque los títulos llevan espacios:
+
+- `agregar;La vorágine`: responde `Agregado: La vorágine`
+- `prestar;La vorágine;Rosa`: responde `Rosa se lleva La vorágine`
+- `devolver;La vorágine`: responde `Devuelto: La vorágine`
+- `lista`: muestra los libros en orden alfabético, cada uno con su estado
+- `fin`: termina
+
+Cuando algo no se puede, el programa responde `No se pudo:` y el motivo. Los motivos son `ya está` (al agregar uno repetido), `no existe`, `lo tiene Rosa` (al prestar uno prestado) y `nadie lo tiene` (al devolver uno que está en el estante).
+
+Usa las clases `Libro` y `Biblioteca`. Con `agregar;María`, `agregar;La vorágine`, `prestar;María;Rosa`, `prestar;María;Teo`, `prestar;Cuentos;Teo`, `lista`, `devolver;María`, `devolver;María` y `fin`, el resultado es:
+
+```salida
+Agregado: María
+Agregado: La vorágine
+Rosa se lleva María
+No se pudo: lo tiene Rosa
+No se pudo: no existe
+La vorágine: en el estante
+María: lo tiene Rosa
+Devuelto: María
+No se pudo: nadie lo tiene
+```
+'''
+inicial = '''
+class Libro:
+    def __init__(self, titulo):
+        self.titulo = titulo
+        self.lector = None
+
+
+class Biblioteca:
+    def __init__(self):
+        self.libros = {}
+
+
+'''
+solucion = '''
+class Libro:
+    def __init__(self, titulo):
+        self.titulo = titulo
+        self.lector = None
+
+    def __str__(self):
+        if self.lector is None:
+            return f"{self.titulo}: en el estante"
+        return f"{self.titulo}: lo tiene {self.lector}"
+
+    def prestar(self, persona):
+        if self.lector is not None:
+            raise ValueError(f"lo tiene {self.lector}")
+        self.lector = persona
+
+    def devolver(self):
+        if self.lector is None:
+            raise ValueError("nadie lo tiene")
+        self.lector = None
+
+
+class Biblioteca:
+    def __init__(self):
+        self.libros = {}
+
+    def agregar(self, titulo):
+        if titulo in self.libros:
+            raise ValueError("ya está")
+        self.libros[titulo] = Libro(titulo)
+
+    def buscar(self, titulo):
+        if titulo not in self.libros:
+            raise ValueError("no existe")
+        return self.libros[titulo]
+
+    def mostrar(self):
+        for titulo in sorted(self.libros):
+            print(self.libros[titulo])
+
+
+biblioteca = Biblioteca()
+while True:
+    orden, *datos = input().split(";")
+    if orden == "fin":
+        break
+    try:
+        if orden == "agregar":
+            biblioteca.agregar(datos[0])
+            print("Agregado:", datos[0])
+        elif orden == "prestar":
+            titulo, persona = datos
+            biblioteca.buscar(titulo).prestar(persona)
+            print(persona, "se lleva", titulo)
+        elif orden == "devolver":
+            biblioteca.buscar(datos[0]).devolver()
+            print("Devuelto:", datos[0])
+        elif orden == "lista":
+            biblioteca.mostrar()
+    except ValueError as error:
+        print("No se pudo:", error)
+'''
+pistas = [
+  "Termina primero `Libro`: `__str__`, `prestar(persona)` y `devolver()`. Los dos últimos lanzan un `ValueError` si no se puede.",
+  "En `Biblioteca`, un método `buscar(titulo)` que devuelva el libro o lance `no existe` sirve para prestar y para devolver.",
+  "El bucle principal reparte la orden con `orden, *datos = input().split(\";\")` y lleva un solo `try`.",
+  "Muestra el mensaje de éxito después de la acción. Si hubo un error, esa línea ya no se ejecuta.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "agregar;María\nagregar;La vorágine\nprestar;María;Rosa\nprestar;María;Teo\nprestar;Cuentos;Teo\nlista\ndevolver;María\ndevolver;María\nfin"
+salida = "Agregado: María\nAgregado: La vorágine\nRosa se lleva María\nNo se pudo: lo tiene Rosa\nNo se pudo: no existe\nLa vorágine: en el estante\nMaría: lo tiene Rosa\nDevuelto: María\nNo se pudo: nadie lo tiene"
+
+[[lecciones.reto.pruebas]]
+entrada = "agregar;Atlas\nagregar;Atlas\ndevolver;Mapas\nprestar;Atlas;Luz Elena\nagregar;Atlas\nlista\nfin"
+salida = "Agregado: Atlas\nNo se pudo: ya está\nNo se pudo: no existe\nLuz Elena se lleva Atlas\nNo se pudo: ya está\nAtlas: lo tiene Luz Elena"
+
+[[lecciones.reto.pruebas]]
+entrada = "lista\nagregar;Aves\nprestar;Aves;Iván\ndevolver;Aves\nprestar;Aves;Paz\nlista\nfin"
+salida = "Agregado: Aves\nIván se lleva Aves\nDevuelto: Aves\nPaz se lleva Aves\nAves: lo tiene Paz"
+
+[[lecciones.reto.revisiones]]
+texto = "Usas las clases `Libro` y `Biblioteca`"
+codigo = "isinstance(var('Libro'), type) and isinstance(var('Biblioteca'), type) and llamadas('Libro') >= 1"

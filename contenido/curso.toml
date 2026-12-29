@@ -33,3 +33,16 @@ capitulos = [
   "15-archivos",
   "16-la-travesia",
 ]
+
+[[partes]]
+id = "objetos"
+titulo = "Objetos y oficio"
+resumen = "Crea tus propias clases, prueba lo que escribes y arma programas grandes sin perderte."
+capitulos = [
+  "17-codigo-corto",
+  "18-clases",
+  "19-objetos-a-fondo",
+  "20-pruebas",
+  "21-ideas-poderosas",
+  "22-la-cordillera",
+]

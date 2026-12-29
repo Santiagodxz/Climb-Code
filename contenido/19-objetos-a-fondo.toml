@@ -1,0 +1,1979 @@
+id = "objetos-a-fondo"
+titulo = "Objetos a fondo"
+resumen = "Objetos que se comparan, se suman y se recorren, y clases que nacen de otras."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "propiedades"
+titulo = "Datos que se calculan solos"
+teoria = '''
+Un lote tiene ancho, largo y área. ¿Guardas los tres? Si después cambia el ancho, el área se queda vieja:
+
+```python
+class Lote:
+    def __init__(self, ancho, largo):
+        self.ancho = ancho
+        self.largo = largo
+        self.area = ancho * largo
+
+lote = Lote(10, 20)
+lote.ancho = 15
+print(lote.area)
+```
+```salida
+200
+```
+
+Debería decir 300. La regla es: **no guardes lo que puedes calcular**.
+
+### `@property`
+
+Un método lo calcularía bien, pero habría que escribir `lote.area()`. Con `@property` encima, el método se lee como un dato:
+
+```python
+class Lote:
+    def __init__(self, ancho, largo):
+        self.ancho = ancho
+        self.largo = largo
+
+    @property
+    def area(self):
+        return self.ancho * self.largo
+
+lote = Lote(10, 20)
+print(lote.area)
+lote.ancho = 15
+print(lote.area)
+```
+```salida
+200
+300
+```
+
+Se calcula cada vez que lo lees, así que nunca queda viejo. A la línea con `@` se le dice **decorador**: cambia el comportamiento de lo que tiene debajo.
+
+### No se le puede dar un valor
+
+```python error
+class Lote:
+    def __init__(self, lado):
+        self.lado = lado
+
+    @property
+    def area(self):
+        return self.lado ** 2
+
+lote = Lote(10)
+lote.area = 50
+```
+```error
+AttributeError, línea 10: property 'area' of 'Lote' object has no setter
+```
+
+Tiene sentido: ¿qué lado tendría que poner? El error te protege de dejar el lote contradiciéndose.
+
+### Revisar cuando cambia
+
+Si sí quieres permitir el cambio, pero con una regla, escribe un segundo método con el mismo nombre y `.setter`:
+
+```python
+class Horno:
+    def __init__(self):
+        self._grados = 20
+
+    @property
+    def grados(self):
+        return self._grados
+
+    @grados.setter
+    def grados(self, valor):
+        self._grados = min(valor, 250)
+
+horno = Horno()
+horno.grados = 900
+print(horno.grados)
+```
+```salida
+250
+```
+
+Desde afuera parece un dato común. Por dentro, cada cambio pasa por la revisión. El dato verdadero está en `_grados`, con guion bajo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+class Viaje:
+    def __init__(self, km, horas):
+        self.km = km
+        self.horas = horas
+
+    @property
+    def ritmo(self):
+        return self.km / self.horas
+
+v = Viaje(12, 4)
+v.horas = 3
+print(v.ritmo)
+'''
+respuesta = "4.0"
+explica = "Se calcula al leerlo, con las horas nuevas: 12 / 3."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "`area` tiene `@property`. ¿Cómo se lee?"
+opciones = ["`lote.area`", "`lote.area()`", "`lote.@area`", "`Lote.area`"]
+correcta = 0
+explica = "Sin paréntesis, como un atributo. Con ellos estarías intentando llamar al número."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una clase guarda `nacimiento`, el año en que nació la persona. ¿Qué haces con `edad`?"
+opciones = [
+  "Una propiedad que la calcule",
+  "Otro atributo, guardado en `__init__`",
+  "Una variable fuera de la clase",
+  "Nada: la edad no cambia",
+]
+correcta = 0
+explica = "La edad depende del nacimiento y de la fecha de hoy. Guardada, estaría mal el próximo año."
+
+[lecciones.reto]
+titulo = "El lote que crece"
+enunciado = '''
+Crea la clase `Lote(ancho, largo)`, en metros, con dos propiedades:
+
+- `area`: ancho por largo;
+- `cerca`: cuántos metros de cerca hacen falta para rodearlo.
+
+El programa va cambiando las medidas y vuelve a mostrar todo. Con `10 20` y los cambios `ancho 15` y `fin`, el resultado es:
+
+```salida
+200 m², 60 m de cerca
+300 m², 70 m de cerca
+```
+'''
+inicial = '''
+# Crea la clase aquí
+
+
+def mostrar(lote):
+    print(f"{lote.area} m², {lote.cerca} m de cerca")
+
+
+ancho, largo = input().split()
+lote = Lote(int(ancho), int(largo))
+mostrar(lote)
+while True:
+    partes = input().split()
+    if partes[0] == "fin":
+        break
+    if partes[0] == "ancho":
+        lote.ancho = int(partes[1])
+    else:
+        lote.largo = int(partes[1])
+    mostrar(lote)
+'''
+solucion = '''
+# Crea la clase aquí
+class Lote:
+    def __init__(self, ancho, largo):
+        self.ancho = ancho
+        self.largo = largo
+
+    @property
+    def area(self):
+        return self.ancho * self.largo
+
+    @property
+    def cerca(self):
+        return 2 * (self.ancho + self.largo)
+
+
+def mostrar(lote):
+    print(f"{lote.area} m², {lote.cerca} m de cerca")
+
+
+ancho, largo = input().split()
+lote = Lote(int(ancho), int(largo))
+mostrar(lote)
+while True:
+    partes = input().split()
+    if partes[0] == "fin":
+        break
+    if partes[0] == "ancho":
+        lote.ancho = int(partes[1])
+    else:
+        lote.largo = int(partes[1])
+    mostrar(lote)
+'''
+pistas = [
+  "En `__init__` guarda solo el ancho y el largo.",
+  "Cada propiedad es un método con `@property` en la línea de arriba, que solo recibe `self`.",
+  "La cerca rodea los cuatro lados: `2 * (self.ancho + self.largo)`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "10 20\nancho 15\nfin"
+salida = "200 m², 60 m de cerca\n300 m², 70 m de cerca"
+
+[[lecciones.reto.pruebas]]
+entrada = "5 5\nlargo 8\nancho 1\nfin"
+salida = "25 m², 20 m de cerca\n40 m², 26 m de cerca\n8 m², 18 m de cerca"
+
+[[lecciones.reto.pruebas]]
+entrada = "7 3\nfin"
+salida = "21 m², 20 m de cerca"
+
+[[lecciones.reto.revisiones]]
+texto = "`area` y `cerca` son propiedades"
+codigo = "isinstance(vars(var('Lote'))['area'], property) and isinstance(vars(var('Lote'))['cerca'], property)"
+
+[lecciones.extra]
+titulo = "El termostato"
+enunciado = '''
+El termostato del refugio trabaja entre 10 y 25 grados. Crea la clase `Termostato`, que empieza en 18, con la propiedad `grados`, que se puede cambiar. Si el valor nuevo está fuera de ese rango, lanza un `ValueError` con el mensaje `entre 10 y 25`, y los grados quedan como estaban.
+
+El programa lee los cambios en una línea. Con `20 40 25`, el resultado es:
+
+```salida
+20 grados
+entre 10 y 25
+25 grados
+Al final: 25
+```
+'''
+inicial = '''
+# Crea la clase aquí
+
+
+termostato = Termostato()
+for texto in input().split():
+    try:
+        termostato.grados = int(texto)
+        print(termostato.grados, "grados")
+    except ValueError as error:
+        print(error)
+print("Al final:", termostato.grados)
+'''
+solucion = '''
+# Crea la clase aquí
+class Termostato:
+    def __init__(self):
+        self._grados = 18
+
+    @property
+    def grados(self):
+        return self._grados
+
+    @grados.setter
+    def grados(self, valor):
+        if not 10 <= valor <= 25:
+            raise ValueError("entre 10 y 25")
+        self._grados = valor
+
+
+termostato = Termostato()
+for texto in input().split():
+    try:
+        termostato.grados = int(texto)
+        print(termostato.grados, "grados")
+    except ValueError as error:
+        print(error)
+print("Al final:", termostato.grados)
+'''
+pistas = [
+  "Hacen falta dos métodos llamados `grados`: uno con `@property` y otro con `@grados.setter`.",
+  "El valor verdadero va en `self._grados`. Si dentro del segundo método escribes `self.grados = valor`, se llama a sí mismo sin parar.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "20 40 25"
+salida = "20 grados\nentre 10 y 25\n25 grados\nAl final: 25"
+
+[[lecciones.extra.pruebas]]
+entrada = "9 26"
+salida = "entre 10 y 25\nentre 10 y 25\nAl final: 18"
+
+[[lecciones.extra.pruebas]]
+entrada = "10"
+salida = "10 grados\nAl final: 10"
+
+[[lecciones.extra.revisiones]]
+texto = "`grados` es una propiedad"
+codigo = "isinstance(vars(var('Termostato'))['grados'], property)"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "comparar-objetos"
+titulo = "Comparar y sumar objetos"
+teoria = '''
+Dos monedas de 500 valen lo mismo. Pero para Python, dos objetos solo son iguales si son **el mismo objeto**:
+
+```python
+class Moneda:
+    def __init__(self, valor):
+        self.valor = valor
+
+print(Moneda(500) == Moneda(500))
+```
+```salida
+False
+```
+
+### Cuándo son iguales
+
+Eso lo decides tú, con el método especial `__eq__`. Recibe el otro objeto y responde `True` o `False`:
+
+```python
+class Moneda:
+    def __init__(self, valor):
+        self.valor = valor
+
+    def __eq__(self, otra):
+        return self.valor == otra.valor
+
+print(Moneda(500) == Moneda(500))
+print(Moneda(200) in [Moneda(500), Moneda(200)])
+```
+```salida
+True
+True
+```
+
+`in` compara con `==`, así que también mejora.
+
+### Cuál va primero
+
+`sorted` y `min` usan `<`. Ese es `__lt__`, de *less than*, «menor que»:
+
+```python
+class Carga:
+    def __init__(self, kilos):
+        self.kilos = kilos
+
+    def __lt__(self, otra):
+        return self.kilos < otra.kilos
+
+    def __repr__(self):
+        return f"{self.kilos} kg"
+
+cargas = [Carga(40), Carga(12), Carga(25)]
+print(sorted(cargas))
+print(Carga(12) < Carga(40))
+```
+```salida
+[12 kg, 25 kg, 40 kg]
+True
+```
+
+Con `key` también se ordena. Escribe `__lt__` cuando haya un solo orden natural, uno que nadie discutiría.
+
+### Sumar
+
+El `+` busca `__add__`. Lo normal es que devuelva un objeto **nuevo**, sin cambiar ninguno de los dos:
+
+```python
+class Dinero:
+    def __init__(self, pesos):
+        self.pesos = pesos
+
+    def __add__(self, otro):
+        return Dinero(self.pesos + otro.pesos)
+
+    def __str__(self):
+        return f"${self.pesos:,}"
+
+print(Dinero(8000) + Dinero(4500))
+```
+```salida
+$12,500
+```
+
+Hay uno para cada operación: `__sub__` es `-`, `__mul__` es `*`. Ya viste que `date` permite restar fechas: por dentro hace justo esto.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+class Punto:
+    def __init__(self, x):
+        self.x = x
+
+a = Punto(3)
+b = Punto(3)
+c = a
+print(a == b, a == c)
+'''
+comprobar = true
+opciones = ["False True", "True True", "False False", "True False"]
+correcta = 0
+explica = "Sin `__eq__`, solo es igual a sí mismo. `c` es otro nombre para el mismo objeto."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué método busca Python al hacer `sorted(cajas)`?"
+opciones = ["`__lt__`", "`__eq__`", "`__sort__`", "`__str__`"]
+correcta = 0
+explica = "Para ordenar solo necesita saber si uno es menor que otro."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+class Punto:
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+    def __add__(self, otro):
+        return Punto(self.x + otro.x, self.y + otro.y)
+
+p = Punto(1, 2) + Punto(10, 20)
+print(p.x, p.y)
+'''
+respuesta = "11 22"
+explica = "`__add__` crea un punto nuevo con la suma de cada coordenada."
+
+[lecciones.reto]
+titulo = "¿Cuál es la versión más nueva?"
+enunciado = '''
+Como texto, `"1.10"` va antes que `"1.9"`. Pero en las versiones de un programa es al contrario: la 1.10 salió después.
+
+Crea la clase `Version(texto)`, que se muestra igual que el texto y se puede comparar con `==` y con `<`. Cada parte cuenta como número, de izquierda a derecha.
+
+El programa muestra las versiones en orden y dice si hay repetidas. Con `1.9 1.10 1.2 2.0`, el resultado es:
+
+```salida
+1.2 < 1.9 < 1.10 < 2.0
+La más nueva: 2.0
+Repetidas: no
+```
+
+`2.0` y `2.00` son la misma versión.
+'''
+inicial = '''
+# Crea la clase aquí
+
+
+versiones = sorted([Version(texto) for texto in input().split()])
+print(" < ".join([str(v) for v in versiones]))
+print("La más nueva:", versiones[-1])
+
+repetidas = False
+for i in range(1, len(versiones)):
+    if versiones[i] == versiones[i - 1]:
+        repetidas = True
+print("Repetidas:", "sí" if repetidas else "no")
+'''
+solucion = '''
+# Crea la clase aquí
+class Version:
+    def __init__(self, texto):
+        self.texto = texto
+        self.partes = [int(parte) for parte in texto.split(".")]
+
+    def __str__(self):
+        return self.texto
+
+    def __eq__(self, otra):
+        return self.partes == otra.partes
+
+    def __lt__(self, otra):
+        return self.partes < otra.partes
+
+
+versiones = sorted([Version(texto) for texto in input().split()])
+print(" < ".join([str(v) for v in versiones]))
+print("La más nueva:", versiones[-1])
+
+repetidas = False
+for i in range(1, len(versiones)):
+    if versiones[i] == versiones[i - 1]:
+        repetidas = True
+print("Repetidas:", "sí" if repetidas else "no")
+'''
+pistas = [
+  "En `__init__`, guarda el texto y también una lista de números: `[int(parte) for parte in texto.split(\".\")]`.",
+  "Las listas ya se comparan dato por dato, de izquierda a derecha. Aprovéchalo.",
+  "`__eq__` y `__lt__` son de una línea: comparan `self.partes` con `otra.partes`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "1.9 1.10 1.2 2.0"
+salida = "1.2 < 1.9 < 1.10 < 2.0\nLa más nueva: 2.0\nRepetidas: no"
+
+[[lecciones.reto.pruebas]]
+entrada = "3.12.1 3.2.10 3.12"
+salida = "3.2.10 < 3.12 < 3.12.1\nLa más nueva: 3.12.1\nRepetidas: no"
+
+[[lecciones.reto.pruebas]]
+entrada = "2.0 1.5 2.00"
+salida = "1.5 < 2.0 < 2.00\nLa más nueva: 2.00\nRepetidas: sí"
+
+[[lecciones.reto.pruebas]]
+entrada = "10"
+salida = "10\nLa más nueva: 10\nRepetidas: no"
+
+[[lecciones.reto.revisiones]]
+texto = "`Version` tiene `__eq__` y `__lt__`"
+codigo = "{'__eq__', '__lt__'} <= set(vars(var('Version')))"
+
+[lecciones.extra]
+titulo = "Sumar tiempos"
+enunciado = '''
+Crea la clase `Tiempo(minutos, segundos)`. Dos tiempos se pueden sumar con `+`, y el resultado nunca tiene más de 59 segundos: lo que sobra pasa a los minutos. Se muestra como `5:07`.
+
+El programa suma las vueltas de una carrera. Con `1:50 2:05 1:12`, el resultado es:
+
+```salida
+Total: 5:07
+```
+'''
+inicial = '''
+# Crea la clase aquí
+
+
+total = Tiempo(0, 0)
+for texto in input().split():
+    minutos, segundos = texto.split(":")
+    total = total + Tiempo(int(minutos), int(segundos))
+print("Total:", total)
+'''
+solucion = '''
+# Crea la clase aquí
+class Tiempo:
+    def __init__(self, minutos, segundos):
+        self.minutos = minutos
+        self.segundos = segundos
+
+    def __add__(self, otro):
+        segundos = self.segundos + otro.segundos
+        minutos = self.minutos + otro.minutos + segundos // 60
+        return Tiempo(minutos, segundos % 60)
+
+    def __str__(self):
+        return f"{self.minutos}:{self.segundos:02}"
+
+
+total = Tiempo(0, 0)
+for texto in input().split():
+    minutos, segundos = texto.split(":")
+    total = total + Tiempo(int(minutos), int(segundos))
+print("Total:", total)
+'''
+pistas = [
+  "En `__add__`, suma primero los segundos. Los minutos de más son `segundos // 60`.",
+  "Devuelve un `Tiempo` nuevo. No cambies `self` ni `otro`.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "1:50 2:05 1:12"
+salida = "Total: 5:07"
+
+[[lecciones.extra.pruebas]]
+entrada = "0:30 0:30"
+salida = "Total: 1:00"
+
+[[lecciones.extra.pruebas]]
+entrada = "12:59 0:59 0:59"
+salida = "Total: 14:57"
+
+[[lecciones.extra.revisiones]]
+texto = "Al sumar, los dos tiempos quedan como estaban"
+codigo = "(lambda a, b: (a + b, (a.minutos, a.segundos, b.minutos, b.segundos))[1])(var('Tiempo')(1, 50), var('Tiempo')(0, 40)) == (1, 50, 0, 40)"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "dataclasses"
+titulo = "Clases con menos trabajo"
+teoria = '''
+Muchas clases empiezan igual: un `__init__` que solo copia parámetros, un `__repr__` y un `__eq__`. Python puede escribirlos por ti con `@dataclass`:
+
+```python
+from dataclasses import dataclass
+
+@dataclass
+class Ruta:
+    nombre: str
+    km: float
+
+laguna = Ruta("Laguna", 8)
+print(laguna)
+print(laguna.km)
+print(laguna == Ruta("Laguna", 8))
+```
+```salida
+Ruta(nombre='Laguna', km=8)
+8
+True
+```
+
+Solo dices qué campos tiene y de qué tipo es cada uno. Lo demás aparece solo.
+
+### Los tipos son una promesa, no un control
+
+`km: float` le cuenta a quien lee qué se espera. Python no lo revisa: `Ruta("Laguna", "ocho")` se crea sin protestar. Si necesitas una regla, sigue haciendo falta un `raise`.
+
+### Valores por defecto y métodos
+
+Los campos con valor por defecto van al final. Y es una clase normal: puedes agregarle métodos.
+
+```python
+from dataclasses import dataclass
+
+@dataclass
+class Producto:
+    nombre: str
+    precio: int
+    unidades: int = 0
+
+    def valor(self):
+        return self.precio * self.unidades
+
+miel = Producto("miel", 9000)
+miel.unidades += 3
+print(miel.valor())
+```
+```salida
+27000
+```
+
+### Si el campo es una lista
+
+Ya conoces la trampa de la lista compartida. `@dataclass` no te deja caer en ella: hay que pedir una lista nueva para cada objeto, con `field`.
+
+```python
+from dataclasses import dataclass, field
+
+@dataclass
+class Morral:
+    persona: str
+    cosas: list = field(default_factory=list)
+
+ana = Morral("Ana")
+ana.cosas.append("linterna")
+print(ana.cosas, Morral("Leo").cosas)
+```
+```salida
+['linterna'] []
+```
+
+### Ordenar gratis
+
+Con `@dataclass(order=True)` los objetos se comparan campo por campo, en el orden en que los escribiste. Pon primero el que manda:
+
+```python
+from dataclasses import dataclass
+
+@dataclass(order=True)
+class Llegada:
+    minutos: int
+    nombre: str
+
+print(min(Llegada(95, "Teo"), Llegada(88, "Luz")))
+```
+```salida
+Llegada(minutos=88, nombre='Luz')
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+from dataclasses import dataclass
+
+@dataclass
+class Punto:
+    x: int
+    y: int = 0
+
+print(Punto(5))
+'''
+comprobar = true
+opciones = ["Punto(x=5, y=0)", "Punto(5)", "(5, 0)", "Un error: faltan datos"]
+correcta = 0
+explica = "`y` tiene valor por defecto. El texto lo arma el `__repr__` que creó `@dataclass`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un campo dice `edad: int`. ¿Qué pasa si le das el texto `\"diez\"`?"
+opciones = [
+  "Se guarda el texto, sin ningún aviso",
+  "Python lo convierte en número",
+  "Ocurre un `TypeError`",
+  "Se guarda 0",
+]
+correcta = 0
+explica = "El tipo es información para quien lee. Python no lo comprueba al ejecutar."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+from dataclasses import dataclass
+
+@dataclass(order=True)
+class Nota:
+    valor: float
+    nombre: str
+
+print(max(Nota(4.5, "Leo"), Nota(4.5, "Ana")).nombre)
+'''
+respuesta = "Leo"
+explica = "Empatan en `valor`, así que decide el nombre. `Leo` va después de `Ana`, y `max` busca el último."
+
+[lecciones.reto]
+titulo = "La bodega en pocas líneas"
+enunciado = '''
+Crea con `@dataclass` la clase `Producto`, con los campos `nombre`, `precio` y `unidades`, que por defecto es 1. Agrégale el método `valor()`: precio por unidades.
+
+El programa lee cuántos productos hay y los datos de cada uno. A veces faltan las unidades. Con 2, `miel 9000 3` y `pan 800`, el resultado es:
+
+```salida
+Producto(nombre='miel', precio=9000, unidades=3)
+Producto(nombre='pan', precio=800, unidades=1)
+Valor total: 27800
+```
+'''
+inicial = '''
+# Crea la clase aquí
+
+
+productos = []
+for i in range(int(input())):
+    nombre, *numeros = input().split()
+    productos.append(Producto(nombre, *[int(n) for n in numeros]))
+
+for producto in productos:
+    print(producto)
+print("Valor total:", sum(producto.valor() for producto in productos))
+'''
+solucion = '''
+# Crea la clase aquí
+from dataclasses import dataclass
+
+
+@dataclass
+class Producto:
+    nombre: str
+    precio: int
+    unidades: int = 1
+
+    def valor(self):
+        return self.precio * self.unidades
+
+
+productos = []
+for i in range(int(input())):
+    nombre, *numeros = input().split()
+    productos.append(Producto(nombre, *[int(n) for n in numeros]))
+
+for producto in productos:
+    print(producto)
+print("Valor total:", sum(producto.valor() for producto in productos))
+'''
+pistas = [
+  "Hace falta `from dataclasses import dataclass`, y `@dataclass` en la línea de encima de la clase.",
+  "Cada campo es una línea, como `nombre: str`. El que tiene valor por defecto va de último.",
+  "No escribas `__init__` ni `__repr__`: ya vienen incluidos.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "2\nmiel 9000 3\npan 800"
+salida = "Producto(nombre='miel', precio=9000, unidades=3)\nProducto(nombre='pan', precio=800, unidades=1)\nValor total: 27800"
+
+[[lecciones.reto.pruebas]]
+entrada = "1\nsal 1200 0"
+salida = "Producto(nombre='sal', precio=1200, unidades=0)\nValor total: 0"
+
+[[lecciones.reto.pruebas]]
+entrada = "3\ncafé 14000\nyuca 2500 10\nmora 5000 2"
+salida = "Producto(nombre='café', precio=14000, unidades=1)\nProducto(nombre='yuca', precio=2500, unidades=10)\nProducto(nombre='mora', precio=5000, unidades=2)\nValor total: 49000"
+
+[[lecciones.reto.revisiones]]
+texto = "Usas `@dataclass`, sin escribir `__init__`"
+codigo = "decora('dataclass') and 'def __init__' not in codigo"
+
+[lecciones.extra]
+titulo = "La tabla de llegada"
+enunciado = '''
+Cada persona llega con su tiempo, como `Teo:95`, en minutos. Crea con `@dataclass(order=True)` la clase `Llegada`, y usa `sorted` **sin** `key` para mostrar la tabla. Si dos empatan en minutos, van en orden alfabético.
+
+Con `Teo:95 Luz:88 Ana:95`, el resultado es:
+
+```salida
+1. Luz (88 min)
+2. Ana (95 min)
+3. Teo (95 min)
+```
+'''
+inicial = '''
+textos = input().split()
+
+'''
+solucion = '''
+from dataclasses import dataclass
+
+
+@dataclass(order=True)
+class Llegada:
+    minutos: int
+    nombre: str
+
+
+textos = input().split()
+
+llegadas = []
+for texto in textos:
+    nombre, minutos = texto.split(":")
+    llegadas.append(Llegada(int(minutos), nombre))
+
+for puesto, llegada in enumerate(sorted(llegadas), 1):
+    print(f"{puesto}. {llegada.nombre} ({llegada.minutos} min)")
+'''
+pistas = [
+  "Se compara campo por campo, en orden. ¿Cuál debe ir primero: el nombre o los minutos?",
+  "Convierte los minutos en número antes de crear cada `Llegada`. Como texto, `\"100\"` va antes que `\"95\"`.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "Teo:95 Luz:88 Ana:95"
+salida = "1. Luz (88 min)\n2. Ana (95 min)\n3. Teo (95 min)"
+
+[[lecciones.extra.pruebas]]
+entrada = "Paz:100 Iván:95 Rosa:9"
+salida = "1. Rosa (9 min)\n2. Iván (95 min)\n3. Paz (100 min)"
+
+[[lecciones.extra.pruebas]]
+entrada = "Leo:40"
+salida = "1. Leo (40 min)"
+
+[[lecciones.extra.revisiones]]
+texto = "Ordenas sin `key`, gracias a `@dataclass(order=True)`"
+codigo = "decora('dataclass') and 'key' not in codigo and var('Llegada').__lt__ is not object.__lt__"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "objetos-que-se-recorren"
+titulo = "Objetos que parecen listas"
+teoria = '''
+`len`, `in`, los corchetes y el `for` funcionan con listas, textos y diccionarios. También pueden funcionar con tus objetos. Cada uno busca un método especial:
+
+- `len(ruta)` busca `__len__`;
+- `"puente" in ruta` busca `__contains__`;
+- `ruta[0]` busca `__getitem__`;
+- `for lugar in ruta` busca `__iter__`.
+
+```python
+class Ruta:
+    def __init__(self, *lugares):
+        self._lugares = list(lugares)
+
+    def __len__(self):
+        return len(self._lugares)
+
+    def __contains__(self, lugar):
+        return lugar in self._lugares
+
+ruta = Ruta("pueblo", "puente", "mirador")
+print(len(ruta))
+print("puente" in ruta)
+```
+```salida
+3
+True
+```
+
+Casi siempre basta con pasarle la pregunta a la lista o al diccionario que está dentro.
+
+### Recorrer
+
+`__iter__` debe devolver algo que se pueda recorrer. `iter(...)` lo consigue a partir de una lista. Aquí la ruta se recorre siempre en orden alfabético, aunque por dentro esté como sea:
+
+```python
+class Ruta:
+    def __init__(self, *lugares):
+        self._lugares = list(lugares)
+
+    def __iter__(self):
+        return iter(sorted(self._lugares))
+
+ruta = Ruta("pueblo", "mirador", "cueva")
+for lugar in ruta:
+    print(lugar)
+print(list(ruta))
+```
+```salida
+cueva
+mirador
+pueblo
+['cueva', 'mirador', 'pueblo']
+```
+
+Con ese método, tu objeto también sirve en `list`, `sorted`, `join` y las comprensiones.
+
+### Corchetes
+
+`__getitem__` recibe lo que va entre los corchetes. Puede ser una posición, un nombre o lo que tú decidas:
+
+```python
+class Lluvia:
+    def __init__(self):
+        self._dias = {}
+
+    def anotar(self, dia, mm):
+        self._dias[dia] = mm
+
+    def __getitem__(self, dia):
+        return self._dias.get(dia, 0)
+
+lluvia = Lluvia()
+lluvia.anotar(3, 18)
+print(lluvia[3], lluvia[4])
+```
+```salida
+18 0
+```
+
+### ¿Vale la pena?
+
+Sí, cuando tu objeto **es** una colección: una agenda, una baraja, una ruta. Quien lo use no tiene que aprender nada nuevo. Si no es una colección, un método con un buen nombre se entiende mejor.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+class Equipo:
+    def __init__(self, personas):
+        self.personas = personas
+
+    def __len__(self):
+        return len(self.personas) + 1
+
+print(len(Equipo(["Ana", "Leo", "Paz"])))
+'''
+respuesta = "4"
+explica = "`len` devuelve lo que diga `__len__`. Este equipo cuenta también a quien guía."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué método necesita tu clase para escribir `for x in objeto`?"
+opciones = ["`__iter__`", "`__for__`", "`__len__`", "`__contains__`"]
+correcta = 0
+explica = "`for` le pide a `__iter__` algo que se pueda recorrer."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+class Doble:
+    def __getitem__(self, n):
+        return n * 2
+
+d = Doble()
+print(d[21])
+'''
+comprobar = true
+opciones = ["42", "21", "2121", "Un error: no hay posición 21"]
+correcta = 0
+explica = "Los corchetes solo llaman a `__getitem__` con el 21. Lo que responda depende de tu método."
+
+[lecciones.reto]
+titulo = "La agenda"
+enunciado = '''
+Crea la clase `Agenda`, que guarda teléfonos y se usa como una colección:
+
+- `agregar(nombre, numero)` guarda un contacto;
+- `len(agenda)` dice cuántos hay;
+- `"Rosa" in agenda` dice si está esa persona;
+- `agenda["Rosa"]` da su número;
+- recorrerla con `for` entrega los **nombres**, en orden alfabético.
+
+El programa ya hace todo eso. Con `Rosa:312 Ana:305` y la búsqueda `Rosa Teo`, el resultado es:
+
+```salida
+Contactos: 2
+Ana 305
+Rosa 312
+Rosa: 312
+Teo: no está
+```
+'''
+inicial = '''
+# Crea la clase aquí
+
+
+agenda = Agenda()
+for texto in input().split():
+    nombre, numero = texto.split(":")
+    agenda.agregar(nombre, numero)
+
+print("Contactos:", len(agenda))
+for nombre in agenda:
+    print(nombre, agenda[nombre])
+for nombre in input().split():
+    print(f"{nombre}: {agenda[nombre] if nombre in agenda else 'no está'}")
+'''
+solucion = '''
+# Crea la clase aquí
+class Agenda:
+    def __init__(self):
+        self._numeros = {}
+
+    def agregar(self, nombre, numero):
+        self._numeros[nombre] = numero
+
+    def __len__(self):
+        return len(self._numeros)
+
+    def __contains__(self, nombre):
+        return nombre in self._numeros
+
+    def __getitem__(self, nombre):
+        return self._numeros[nombre]
+
+    def __iter__(self):
+        return iter(sorted(self._numeros))
+
+
+agenda = Agenda()
+for texto in input().split():
+    nombre, numero = texto.split(":")
+    agenda.agregar(nombre, numero)
+
+print("Contactos:", len(agenda))
+for nombre in agenda:
+    print(nombre, agenda[nombre])
+for nombre in input().split():
+    print(f"{nombre}: {agenda[nombre] if nombre in agenda else 'no está'}")
+'''
+pistas = [
+  "Por dentro usa un diccionario: el nombre es la clave y el número, el valor.",
+  "Son cuatro métodos especiales de una línea: `__len__`, `__contains__`, `__getitem__` e `__iter__`.",
+  "`__iter__` devuelve `iter(sorted(...))` con las claves del diccionario.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "Rosa:312 Ana:305\nRosa Teo"
+salida = "Contactos: 2\nAna 305\nRosa 312\nRosa: 312\nTeo: no está"
+
+[[lecciones.reto.pruebas]]
+entrada = "Paz:1 Leo:2 Paz:3\nPaz"
+salida = "Contactos: 2\nLeo 2\nPaz 3\nPaz: 3"
+
+[[lecciones.reto.pruebas]]
+entrada = "Iván:44\nAna Luz"
+salida = "Contactos: 1\nIván 44\nAna: no está\nLuz: no está"
+
+[[lecciones.reto.revisiones]]
+texto = "Una agenda nueva está vacía"
+codigo = "len(var('Agenda')()) == 0 and list(var('Agenda')()) == []"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "herencia"
+titulo = "Una clase a partir de otra"
+teoria = '''
+Un parque cobra 20000 por entrada. Las de niños valen la mitad, y todo lo demás es igual. En vez de copiar la clase, puedes partir de ella:
+
+```python
+class Entrada:
+    def __init__(self, nombre):
+        self.nombre = nombre
+
+    def precio(self):
+        return 20000
+
+    def __str__(self):
+        return f"{self.nombre}: ${self.precio():,}"
+
+class EntradaInfantil(Entrada):
+    def precio(self):
+        return 10000
+
+print(Entrada("Rosa"))
+print(EntradaInfantil("Leo"))
+```
+```salida
+Rosa: $20,000
+Leo: $10,000
+```
+
+`class EntradaInfantil(Entrada):` se lee «una entrada infantil **es** una entrada». La clase nueva **hereda** todo: el `__init__`, el `__str__` y los demás métodos. Solo escribes lo que cambia.
+
+### Quién responde
+
+Al pedir `leo.precio()`, Python busca primero en `EntradaInfantil`. Si no está ahí, sigue con `Entrada`. Por eso gana la versión más específica.
+
+Mira otra vez `__str__`: está escrito una sola vez y muestra el precio correcto en los dos casos, porque pregunta `self.precio()` y cada objeto responde a su manera.
+
+### Tratarlos a todos igual
+
+Esa es la gran ventaja. Este bucle no pregunta de qué tipo es cada entrada:
+
+```python
+class Entrada:
+    def precio(self):
+        return 20000
+
+class EntradaInfantil(Entrada):
+    def precio(self):
+        return 10000
+
+class EntradaVecino(Entrada):
+    def precio(self):
+        return 0
+
+grupo = [Entrada(), EntradaInfantil(), EntradaVecino(), Entrada()]
+print(sum(entrada.precio() for entrada in grupo))
+```
+```salida
+50000
+```
+
+Si mañana inventan otra tarifa, agregas una clase y el bucle no se toca.
+
+### ¿De qué clase es?
+
+`isinstance` lo dice, y tiene en cuenta la herencia:
+
+```python
+class Entrada:
+    pass
+
+class EntradaInfantil(Entrada):
+    pass
+
+leo = EntradaInfantil()
+print(isinstance(leo, EntradaInfantil), isinstance(leo, Entrada))
+print(isinstance(Entrada(), EntradaInfantil))
+```
+```salida
+True True
+False
+```
+
+`pass` significa «nada»: sirve para dejar un bloque vacío.
+
+### Cuándo usarla
+
+Haz la prueba de la frase: «un perro **es un** animal» suena bien. «Un morral es una lista» no: un morral **tiene** una lista. En ese caso, guarda la lista en un atributo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+class Ave:
+    def sonido(self):
+        return "pío"
+
+    def cantar(self):
+        return self.sonido() * 2
+
+class Gallo(Ave):
+    def sonido(self):
+        return "kikirikí"
+
+print(Gallo().cantar())
+'''
+respuesta = "kikirikíkikirikí"
+explica = "`cantar` se hereda, pero `self.sonido()` usa la versión del gallo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿En cuál de estos casos tiene sentido heredar?"
+opciones = [
+  "`Mula` a partir de `Animal`",
+  "`Camion` a partir de `Rueda`",
+  "`Agenda` a partir de `Contacto`",
+  "`Cocina` a partir de `Casa`",
+]
+correcta = 0
+explica = "Una mula es un animal. En los demás casos, una cosa tiene a la otra o es parte de ella."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "`B` hereda de `A` y no tiene el método `saludar`. ¿Qué pasa con `B().saludar()`?"
+opciones = [
+  "Usa el `saludar` de `A`",
+  "Da un error",
+  "Devuelve `None`",
+  "Crea un método vacío",
+]
+correcta = 0
+explica = "Python busca primero en `B` y después en `A`."
+
+[lecciones.reto]
+titulo = "La taquilla del parque"
+enunciado = '''
+Ya está la clase `Entrada`. Crea dos clases que hereden de ella y cambien **solo** el precio:
+
+- `EntradaInfantil`: la mitad del precio de una entrada normal;
+- `EntradaGrupo`: 15000.
+
+Después, completa el diccionario `TIPOS` para que el programa sepa cuál usar. Los datos llegan como `Rosa:normal Leo:infantil`. Con `Rosa:normal Leo:infantil Teo:grupo`, el resultado es:
+
+```salida
+Rosa: $20,000
+Leo: $10,000
+Teo: $15,000
+Total: $45,000
+```
+'''
+inicial = '''
+class Entrada:
+    def __init__(self, nombre):
+        self.nombre = nombre
+
+    def precio(self):
+        return 20000
+
+    def __str__(self):
+        return f"{self.nombre}: ${self.precio():,}"
+
+
+# Crea las otras dos clases aquí
+
+
+TIPOS = {"normal": Entrada}
+
+entradas = []
+for texto in input().split():
+    nombre, tipo = texto.split(":")
+    entradas.append(TIPOS[tipo](nombre))
+
+for entrada in entradas:
+    print(entrada)
+print(f"Total: ${sum(entrada.precio() for entrada in entradas):,}")
+'''
+solucion = '''
+class Entrada:
+    def __init__(self, nombre):
+        self.nombre = nombre
+
+    def precio(self):
+        return 20000
+
+    def __str__(self):
+        return f"{self.nombre}: ${self.precio():,}"
+
+
+# Crea las otras dos clases aquí
+class EntradaInfantil(Entrada):
+    def precio(self):
+        return 10000
+
+
+class EntradaGrupo(Entrada):
+    def precio(self):
+        return 15000
+
+
+TIPOS = {"normal": Entrada, "infantil": EntradaInfantil, "grupo": EntradaGrupo}
+
+entradas = []
+for texto in input().split():
+    nombre, tipo = texto.split(":")
+    entradas.append(TIPOS[tipo](nombre))
+
+for entrada in entradas:
+    print(entrada)
+print(f"Total: ${sum(entrada.precio() for entrada in entradas):,}")
+'''
+pistas = [
+  "Una clase que hereda se escribe `class EntradaInfantil(Entrada):`.",
+  "Cada una tiene un solo método: `precio`. Lo demás ya viene de `Entrada`.",
+  "Una clase también es un dato: en el diccionario va `\"infantil\": EntradaInfantil`, sin paréntesis.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "Rosa:normal Leo:infantil Teo:grupo"
+salida = "Rosa: $20,000\nLeo: $10,000\nTeo: $15,000\nTotal: $45,000"
+
+[[lecciones.reto.pruebas]]
+entrada = "Ana:infantil Paz:infantil"
+salida = "Ana: $10,000\nPaz: $10,000\nTotal: $20,000"
+
+[[lecciones.reto.pruebas]]
+entrada = "Luz:grupo Iván:grupo Marta:normal"
+salida = "Luz: $15,000\nIván: $15,000\nMarta: $20,000\nTotal: $50,000"
+
+[[lecciones.reto.revisiones]]
+texto = "Las dos clases heredan de `Entrada` y solo cambian `precio`"
+codigo = "all(issubclass(c, var('Entrada')) and 'precio' in vars(c) and not {'__init__', '__str__'} & set(vars(c)) for c in [var('EntradaInfantil'), var('EntradaGrupo')])"
+
+[lecciones.extra]
+titulo = "Figuras para sembrar"
+enunciado = '''
+Un jardín tiene canteros de varias formas. Escribe la clase `Cantero`, con un método `matas()` que dice cuántas caben: 4 por metro cuadrado, **redondeando hacia abajo**. Para eso usa `self.area()`, que cada forma calcula a su manera:
+
+- `Rectangulo(ancho, largo)`;
+- `Circulo(radio)`;
+- `Triangulo(base, altura)`: base por altura, dividido entre 2.
+
+Cada línea trae una forma y sus medidas, hasta `fin`. Con `rectangulo 2 3.5`, `circulo 1`, `triangulo 3 1.5` y `fin`, el resultado es:
+
+```salida
+rectangulo: 28
+circulo: 12
+triangulo: 9
+Total: 49
+```
+'''
+inicial = '''
+import math
+
+
+class Cantero:
+    def matas(self):
+        return math.floor(self.area() * 4)
+
+
+'''
+solucion = '''
+import math
+
+
+class Cantero:
+    def matas(self):
+        return math.floor(self.area() * 4)
+
+
+class Rectangulo(Cantero):
+    def __init__(self, ancho, largo):
+        self.ancho = ancho
+        self.largo = largo
+
+    def area(self):
+        return self.ancho * self.largo
+
+
+class Circulo(Cantero):
+    def __init__(self, radio):
+        self.radio = radio
+
+    def area(self):
+        return math.pi * self.radio ** 2
+
+
+class Triangulo(Cantero):
+    def __init__(self, base, altura):
+        self.base = base
+        self.altura = altura
+
+    def area(self):
+        return self.base * self.altura / 2
+
+
+FORMAS = {"rectangulo": Rectangulo, "circulo": Circulo, "triangulo": Triangulo}
+
+total = 0
+while True:
+    forma, *medidas = input().split()
+    if forma == "fin":
+        break
+    cantero = FORMAS[forma](*[float(m) for m in medidas])
+    print(f"{forma}: {cantero.matas()}")
+    total += cantero.matas()
+print("Total:", total)
+'''
+pistas = [
+  "`matas` ya está en `Cantero`. A cada forma le faltan su `__init__` y su `area`.",
+  "Con `forma, *medidas = input().split()` no importa si llega una medida o dos.",
+  "Guarda las clases en un diccionario y crea el objeto con `FORMAS[forma](*numeros)`.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "rectangulo 2 3.5\ncirculo 1\ntriangulo 3 1.5\nfin"
+salida = "rectangulo: 28\ncirculo: 12\ntriangulo: 9\nTotal: 49"
+
+[[lecciones.extra.pruebas]]
+entrada = "circulo 2.5\ncirculo 0.2\nfin"
+salida = "circulo: 78\ncirculo: 0\nTotal: 78"
+
+[[lecciones.extra.pruebas]]
+entrada = "triangulo 1 1\nrectangulo 1 0.6\nfin"
+salida = "triangulo: 2\nrectangulo: 2\nTotal: 4"
+
+[[lecciones.extra.revisiones]]
+texto = "Las tres formas heredan `matas` de `Cantero`"
+codigo = "all(issubclass(var(c), var('Cantero')) and 'matas' not in vars(var(c)) for c in ['Rectangulo', 'Circulo', 'Triangulo'])"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "ampliar-lo-heredado"
+titulo = "Ampliar lo que se hereda"
+teoria = '''
+A veces no quieres reemplazar un método heredado, sino hacer lo mismo **y algo más**. `super()` se refiere a la clase de la que heredas:
+
+```python
+class Reserva:
+    def __init__(self, nombre, noches):
+        self.nombre = nombre
+        self.noches = noches
+
+    def costo(self):
+        return self.noches * 30000
+
+class ReservaConComida(Reserva):
+    def __init__(self, nombre, noches, platos):
+        super().__init__(nombre, noches)
+        self.platos = platos
+
+    def costo(self):
+        return super().costo() + self.platos * 12000
+
+rosa = ReservaConComida("Rosa", 2, 4)
+print(rosa.nombre, rosa.costo())
+```
+```salida
+Rosa 108000
+```
+
+`super().__init__(nombre, noches)` guarda el nombre y las noches como siempre. Después, la clase nueva agrega lo suyo. Y si algún día sube el precio de la noche, se cambia en un solo sitio.
+
+### Si se te olvida
+
+Si la clase nueva tiene su propio `__init__` y no llama al de antes, faltan datos:
+
+```python error
+class Reserva:
+    def __init__(self, nombre):
+        self.nombre = nombre
+
+class ReservaGrupo(Reserva):
+    def __init__(self, nombre, personas):
+        self.personas = personas
+
+print(ReservaGrupo("Teo", 5).nombre)
+```
+```error
+AttributeError, línea 9: 'ReservaGrupo' object has no attribute 'nombre'
+```
+
+### Errores con nombre propio
+
+Los errores de Python también son clases. Hereda de `Exception` y tendrás los tuyos:
+
+```python
+class SinCupo(Exception):
+    pass
+
+def reservar(personas, camas):
+    if personas > camas:
+        raise SinCupo(f"faltan {personas - camas} camas")
+    return "Listo"
+
+try:
+    print(reservar(5, 3))
+except SinCupo as error:
+    print("No hay cupo:", error)
+```
+```salida
+No hay cupo: faltan 2 camas
+```
+
+La ventaja es que se atrapan por separado. Un `except ValueError` puede tapar cualquier otro problema, como un número mal escrito. `except SinCupo` solo atrapa lo que tú anunciaste.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+class Saludo:
+    def texto(self):
+        return "Hola"
+
+class SaludoLargo(Saludo):
+    def texto(self):
+        return super().texto() + ", ¿cómo vas?"
+
+print(SaludoLargo().texto())
+'''
+respuesta = "Hola, ¿cómo vas?"
+explica = "`super().texto()` da `Hola`, y la clase nueva le agrega el resto."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Para qué sirve `super().__init__(nombre)`?"
+opciones = [
+  "Para que la clase de la que heredas prepare su parte del objeto",
+  "Para crear un segundo objeto",
+  "Para borrar los datos anteriores",
+  "Para que la clase sea más rápida",
+]
+correcta = 0
+explica = "Sin esa llamada, los atributos que crea la primera clase no existirían."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+class Averia(Exception):
+    pass
+
+try:
+    raise Averia("sin luz")
+except ValueError:
+    print("valor")
+except Averia as error:
+    print(error)
+'''
+comprobar = true
+opciones = ["sin luz", "valor", "Averia", "No muestra nada"]
+correcta = 0
+explica = "`Averia` hereda de `Exception`, no de `ValueError`, así que el primer `except` la deja pasar."
+
+[lecciones.reto]
+titulo = "Reservas de grupo"
+enunciado = '''
+Una reserva normal cuesta 30000 por noche. Crea `ReservaGrupo(nombre, noches, personas)`, que hereda de `Reserva`:
+
+- su costo es el de una reserva normal **por cada persona**, y desde 10 personas hay 20 % de descuento;
+- al mostrarla, agrega cuántas personas son al texto de siempre.
+
+Usa `super()` en los tres métodos: así, si cambia la reserva normal, la de grupo cambia con ella. El programa recibe reservas como `Rosa 2` o `Escuela 1 12`, hasta `fin`. Con esas dos, el resultado es:
+
+```salida
+Rosa, noches: 2 -> $60,000
+Escuela, noches: 1, personas: 12 -> $288,000
+```
+'''
+inicial = '''
+class Reserva:
+    def __init__(self, nombre, noches):
+        self.nombre = nombre
+        self.noches = noches
+
+    def costo(self):
+        return self.noches * 30000
+
+    def __str__(self):
+        return f"{self.nombre}, noches: {self.noches}"
+
+
+# Crea la clase ReservaGrupo aquí
+
+
+while True:
+    nombre, *numeros = input().split()
+    if nombre == "fin":
+        break
+    numeros = [int(n) for n in numeros]
+    if len(numeros) == 1:
+        reserva = Reserva(nombre, *numeros)
+    else:
+        reserva = ReservaGrupo(nombre, *numeros)
+    print(f"{reserva} -> ${reserva.costo():,}")
+'''
+solucion = '''
+class Reserva:
+    def __init__(self, nombre, noches):
+        self.nombre = nombre
+        self.noches = noches
+
+    def costo(self):
+        return self.noches * 30000
+
+    def __str__(self):
+        return f"{self.nombre}, noches: {self.noches}"
+
+
+# Crea la clase ReservaGrupo aquí
+class ReservaGrupo(Reserva):
+    def __init__(self, nombre, noches, personas):
+        super().__init__(nombre, noches)
+        self.personas = personas
+
+    def costo(self):
+        total = super().costo() * self.personas
+        if self.personas >= 10:
+            total = total * 80 // 100
+        return total
+
+    def __str__(self):
+        return f"{super().__str__()}, personas: {self.personas}"
+
+
+while True:
+    nombre, *numeros = input().split()
+    if nombre == "fin":
+        break
+    numeros = [int(n) for n in numeros]
+    if len(numeros) == 1:
+        reserva = Reserva(nombre, *numeros)
+    else:
+        reserva = ReservaGrupo(nombre, *numeros)
+    print(f"{reserva} -> ${reserva.costo():,}")
+'''
+pistas = [
+  "En `__init__`, llama a `super().__init__(nombre, noches)` y guarda las personas.",
+  "El costo empieza con `super().costo() * self.personas`. El descuento deja el 80 %.",
+  "El texto es `super().__str__()` más `, personas: ...`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "Rosa 2\nEscuela 1 12\nfin"
+salida = "Rosa, noches: 2 -> $60,000\nEscuela, noches: 1, personas: 12 -> $288,000"
+
+[[lecciones.reto.pruebas]]
+entrada = "Coro 2 9\nBanda 2 10\nfin"
+salida = "Coro, noches: 2, personas: 9 -> $540,000\nBanda, noches: 2, personas: 10 -> $480,000"
+
+[[lecciones.reto.pruebas]]
+entrada = "Teo 1\nfin"
+salida = "Teo, noches: 1 -> $30,000"
+
+[[lecciones.reto.revisiones]]
+texto = "`ReservaGrupo` hereda de `Reserva` y usa `super()`"
+codigo = "issubclass(var('ReservaGrupo'), var('Reserva')) and llamadas('super') >= 3"
+
+[lecciones.extra]
+titulo = "Errores del taller"
+enunciado = '''
+Al taller de cerámica caben 3 personas. Crea dos errores propios, `CupoLleno` y `YaInscrita`, y la clase `Taller`, con el método `inscribir(nombre)`. Si la persona ya está, lanza `YaInscrita`. Si no hay cupo, lanza `CupoLleno`. Se revisa **primero** si ya está.
+
+El programa atrapa cada error por separado. Con `Ana Leo Ana Paz Teo`, el resultado es:
+
+```salida
+Ana: inscrita
+Leo: inscrita
+Ana: ya estaba
+Paz: inscrita
+Teo: queda en espera
+```
+'''
+inicial = '''
+# Crea los dos errores y la clase aquí
+
+
+taller = Taller()
+for nombre in input().split():
+    try:
+        taller.inscribir(nombre)
+        print(f"{nombre}: inscrita")
+    except YaInscrita:
+        print(f"{nombre}: ya estaba")
+    except CupoLleno:
+        print(f"{nombre}: queda en espera")
+'''
+solucion = '''
+# Crea los dos errores y la clase aquí
+class CupoLleno(Exception):
+    pass
+
+
+class YaInscrita(Exception):
+    pass
+
+
+class Taller:
+    def __init__(self):
+        self.personas = []
+
+    def inscribir(self, nombre):
+        if nombre in self.personas:
+            raise YaInscrita(nombre)
+        if len(self.personas) == 3:
+            raise CupoLleno
+        self.personas.append(nombre)
+
+
+taller = Taller()
+for nombre in input().split():
+    try:
+        taller.inscribir(nombre)
+        print(f"{nombre}: inscrita")
+    except YaInscrita:
+        print(f"{nombre}: ya estaba")
+    except CupoLleno:
+        print(f"{nombre}: queda en espera")
+'''
+pistas = [
+  "Cada error son dos líneas: `class CupoLleno(Exception):` y `pass`.",
+  "En `inscribir`, primero las dos revisiones con `raise` y al final el `append`.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "Ana Leo Ana Paz Teo"
+salida = "Ana: inscrita\nLeo: inscrita\nAna: ya estaba\nPaz: inscrita\nTeo: queda en espera"
+
+[[lecciones.extra.pruebas]]
+entrada = "Luz Rosa Eva Luz Mar Mar"
+salida = "Luz: inscrita\nRosa: inscrita\nEva: inscrita\nLuz: ya estaba\nMar: queda en espera\nMar: queda en espera"
+
+[[lecciones.extra.revisiones]]
+texto = "Los dos errores heredan de `Exception`"
+codigo = "issubclass(var('CupoLleno'), Exception) and issubclass(var('YaInscrita'), Exception)"
+
+# ------------------------------------------------------------------ Lección 7
+[[lecciones]]
+id = "proyecto-aventura"
+titulo = "Proyecto: una aventura de texto"
+teoria = '''
+Antes de los gráficos, los juegos se contaban con palabras: «Estás en una cueva. Hay una puerta al norte». Vas a escribir uno.
+
+### Las piezas
+
+- Un `Lugar` tiene nombre, salidas y cosas en el suelo.
+- Un `Jugador` está **en** un lugar y lleva cosas.
+
+Las salidas son un diccionario: la dirección es la clave y el valor es **otro lugar**. No su nombre: el objeto.
+
+```python
+class Lugar:
+    def __init__(self, nombre):
+        self.nombre = nombre
+        self.salidas = {}
+
+    def conectar(self, direccion, otro, vuelta):
+        self.salidas[direccion] = otro
+        otro.salidas[vuelta] = self
+
+bosque = Lugar("Bosque")
+cueva = Lugar("Cueva")
+bosque.conectar("norte", cueva, "sur")
+
+aqui = bosque
+aqui = aqui.salidas["norte"]
+print(aqui.nombre)
+print(aqui.salidas["sur"].nombre)
+```
+```salida
+Cueva
+Bosque
+```
+
+`conectar` abre el camino en los dos sentidos. Así no se puede quedar uno a medias. Y moverse es solo cambiar a qué lugar apunta una variable.
+
+### Una puerta con llave
+
+Un lugar especial hereda de `Lugar` y cambia una cosa: quién puede entrar.
+
+```python
+class Lugar:
+    def __init__(self, nombre):
+        self.nombre = nombre
+
+    def deja_entrar(self, cosas):
+        return True
+
+class LugarCerrado(Lugar):
+    def __init__(self, nombre, llave):
+        super().__init__(nombre)
+        self.llave = llave
+
+    def deja_entrar(self, cosas):
+        return self.llave in cosas
+
+refugio = LugarCerrado("Refugio", "llave")
+print(refugio.deja_entrar(["mapa"]))
+print(refugio.deja_entrar(["mapa", "llave"]))
+```
+```salida
+False
+True
+```
+
+El jugador pregunta `lugar.deja_entrar(self.cosas)` siempre igual. No tiene que saber qué lugares están cerrados.
+
+### Construir el mundo
+
+El mapa se arma al comienzo, con objetos ya creados. Si después quieres un mundo más grande, agregas lugares y conexiones. Las clases no cambian.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué guarda `bosque.salidas[\"norte\"]`?"
+opciones = [
+  "El objeto del lugar que queda al norte",
+  "El nombre del lugar, como texto",
+  "La palabra `sur`",
+  "Un número con la distancia",
+]
+correcta = 0
+explica = "Al guardar el objeto puedes seguir caminando desde él: `aqui.salidas[\"norte\"].salidas[...]`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué `Lugar` también tiene `deja_entrar`, si siempre responde `True`?"
+opciones = [
+  "Para poder preguntarle a cualquier lugar sin saber de qué tipo es",
+  "Porque Python lo exige al heredar",
+  "Para que el programa sea más corto",
+  "No hace falta: se podría quitar",
+]
+correcta = 0
+explica = "Si faltara en los lugares normales, habría que preguntar de qué clase es cada uno antes de moverse."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+class Lugar:
+    def __init__(self, nombre):
+        self.nombre = nombre
+        self.salidas = {}
+
+a = Lugar("A")
+b = Lugar("B")
+c = Lugar("C")
+a.salidas["este"] = b
+b.salidas["este"] = c
+print(a.salidas["este"].salidas["este"].nombre)
+'''
+respuesta = "C"
+explica = "Desde A hacia el este está B, y desde B hacia el este está C."
+
+[lecciones.reto]
+titulo = "La aventura del refugio"
+enunciado = '''
+El mapa ya está armado al final del código. Escribe las clases `Lugar`, `LugarCerrado` y `Jugador` para que funcione con estas órdenes:
+
+- `ir norte`: cambia de lugar y muestra su nombre. Responde `No hay camino` si no hay salida, o `Está cerrado` si falta la llave
+- `mirar`: muestra lo que hay en el suelo, separado por comas y en el orden en que está, o `No hay nada`
+- `tomar mapa`: responde `Tomas: mapa`, o `Aquí no hay eso`
+- `fin`: termina
+
+Al llegar al `Refugio`, el juego muestra `¡Llegaste!` y termina. Con `ir norte`, `ir sur`, `ir este`, `mirar`, `tomar llave`, `mirar`, `ir oeste`, `ir norte`, el resultado es:
+
+```salida
+Está cerrado
+No hay camino
+Cueva
+llave, linterna
+Tomas: llave
+linterna
+Bosque
+Refugio
+¡Llegaste!
+```
+
+El juego empieza en el bosque.
+'''
+inicial = '''
+class Lugar:
+    def __init__(self, nombre, cosas):
+        self.nombre = nombre
+        self.cosas = cosas
+        self.salidas = {}
+
+
+class LugarCerrado(Lugar):
+
+
+class Jugador:
+
+
+# El mapa. Puedes ampliarlo cuando todo funcione.
+bosque = Lugar("Bosque", [])
+cueva = Lugar("Cueva", ["llave", "linterna"])
+refugio = LugarCerrado("Refugio", [], "llave")
+bosque.conectar("este", cueva, "oeste")
+bosque.conectar("norte", refugio, "sur")
+
+jugador = Jugador(bosque)
+
+'''
+solucion = '''
+class Lugar:
+    def __init__(self, nombre, cosas):
+        self.nombre = nombre
+        self.cosas = cosas
+        self.salidas = {}
+
+    def conectar(self, direccion, otro, vuelta):
+        self.salidas[direccion] = otro
+        otro.salidas[vuelta] = self
+
+    def deja_entrar(self, cosas):
+        return True
+
+
+class LugarCerrado(Lugar):
+    def __init__(self, nombre, cosas, llave):
+        super().__init__(nombre, cosas)
+        self.llave = llave
+
+    def deja_entrar(self, cosas):
+        return self.llave in cosas
+
+
+class Jugador:
+    def __init__(self, lugar):
+        self.lugar = lugar
+        self.cosas = []
+
+    def ir(self, direccion):
+        destino = self.lugar.salidas.get(direccion)
+        if destino is None:
+            return "No hay camino"
+        if not destino.deja_entrar(self.cosas):
+            return "Está cerrado"
+        self.lugar = destino
+        return destino.nombre
+
+    def mirar(self):
+        if len(self.lugar.cosas) == 0:
+            return "No hay nada"
+        return ", ".join(self.lugar.cosas)
+
+    def tomar(self, cosa):
+        if cosa not in self.lugar.cosas:
+            return "Aquí no hay eso"
+        self.lugar.cosas.remove(cosa)
+        self.cosas.append(cosa)
+        return f"Tomas: {cosa}"
+
+
+# El mapa. Puedes ampliarlo cuando todo funcione.
+bosque = Lugar("Bosque", [])
+cueva = Lugar("Cueva", ["llave", "linterna"])
+refugio = LugarCerrado("Refugio", [], "llave")
+bosque.conectar("este", cueva, "oeste")
+bosque.conectar("norte", refugio, "sur")
+
+jugador = Jugador(bosque)
+
+while jugador.lugar is not refugio:
+    orden, *datos = input().split()
+    if orden == "fin":
+        break
+    if orden == "ir":
+        print(jugador.ir(datos[0]))
+    elif orden == "mirar":
+        print(jugador.mirar())
+    elif orden == "tomar":
+        print(jugador.tomar(datos[0]))
+
+if jugador.lugar is refugio:
+    print("¡Llegaste!")
+'''
+pistas = [
+  "Empieza por `Lugar`: le faltan `conectar` y `deja_entrar`, que están en la teoría. Después, `LugarCerrado`.",
+  "`Jugador` guarda el lugar donde está y una lista con sus cosas. Cada orden es un método que devuelve el texto de la respuesta.",
+  "En `ir`, `self.lugar.salidas.get(direccion)` da el destino o `None` si no hay salida. Revisa las dos razones para no moverse antes de cambiar de lugar.",
+  "El bucle sigue mientras `jugador.lugar is not refugio`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "ir norte\nir sur\nir este\nmirar\ntomar llave\nmirar\nir oeste\nir norte"
+salida = "Está cerrado\nNo hay camino\nCueva\nllave, linterna\nTomas: llave\nlinterna\nBosque\nRefugio\n¡Llegaste!"
+
+[[lecciones.reto.pruebas]]
+entrada = "mirar\ntomar mapa\nir este\ntomar linterna\ntomar llave\nmirar\nfin"
+salida = "No hay nada\nAquí no hay eso\nCueva\nTomas: linterna\nTomas: llave\nNo hay nada"
+
+[[lecciones.reto.pruebas]]
+entrada = "ir este\ntomar linterna\ntomar linterna\nir oeste\nir norte\nfin"
+salida = "Cueva\nTomas: linterna\nAquí no hay eso\nBosque\nEstá cerrado"
+
+[[lecciones.reto.revisiones]]
+texto = "`LugarCerrado` hereda de `Lugar`"
+codigo = "issubclass(var('LugarCerrado'), var('Lugar'))"

@@ -1,0 +1,940 @@
+id = "cordillera"
+titulo = "La cordillera"
+resumen = "Los últimos cuatro desafíos. Cada uno junta varias de las cosas que aprendiste."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "el-fuego-avanza"
+titulo = "Simular lo que va a pasar"
+teoria = '''
+¿Hasta dónde llega un incendio? ¿Cuánto se demora en cruzar un bosque? Nadie lo prueba de verdad: se **simula**. Se describe el mundo como una cuadrícula, se escriben sus reglas y se deja correr el tiempo.
+
+### El mundo en una cuadrícula
+
+Una lista de textos sirve: cada letra es una celda. `A` es un árbol, `F` es fuego y `.` es terreno vacío.
+
+```python
+bosque = [
+    "AAA.",
+    "AFA.",
+    ".AAA",
+]
+print(bosque[1][1])
+print(sum(fila.count("A") for fila in bosque))
+```
+```salida
+F
+8
+```
+
+Primero va la fila y después la columna.
+
+### Mirar a los vecinos
+
+Una lista con los cuatro desplazamientos evita escribir cuatro veces lo mismo. Hay que cuidar los bordes: una posición `-1` no da error, sino que mira **el otro extremo**.
+
+```python
+bosque = ["AAA.", "AFA.", ".AAA"]
+
+def vecinos(f, c):
+    """Lo que hay arriba, abajo, a la izquierda y a la derecha."""
+    for df, dc in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
+        if 0 <= f + df < len(bosque) and 0 <= c + dc < len(bosque[0]):
+            yield bosque[f + df][c + dc]
+
+print(list(vecinos(0, 0)))
+print("F" in vecinos(0, 1))
+```
+```salida
+['A', 'A']
+True
+```
+
+### Todos a la vez
+
+Aquí está la trampa. En cada turno, todas las celdas cambian **al mismo tiempo**, según cómo estaba el mundo antes. Si cambias la cuadrícula mientras la recorres, un árbol que acaba de prenderse prende al siguiente en el mismo turno, y el fuego cruza el bosque de un salto.
+
+La solución es construir una cuadrícula **nueva** mirando solo la vieja, y al final reemplazarla:
+
+```python
+fila = "FAAA"
+
+def turno(fila):
+    nueva = ""
+    for i, celda in enumerate(fila):
+        if celda == "A" and i > 0 and fila[i - 1] == "F":
+            nueva += "F"
+        else:
+            nueva += celda
+    return nueva
+
+fila = turno(fila)
+print(fila)
+fila = turno(fila)
+print(fila)
+```
+```salida
+FFAA
+FFFA
+```
+
+Así se simulan incendios, epidemias, el tráfico y el clima. Cambian las reglas; la forma del programa es esta.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué se construye una cuadrícula nueva en cada turno?"
+opciones = [
+  "Para que todas las celdas se decidan mirando el mismo momento",
+  "Porque los textos ocupan mucha memoria",
+  "Para poder mostrar las dos",
+  "Porque las listas no se pueden cambiar",
+]
+correcta = 0
+explica = "Si mezclas celdas viejas y nuevas, algunas reaccionan a cosas que todavía no deberían haber pasado."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+mapa = ["abc", "def"]
+f, c = 0, 2
+print(mapa[f + 1][c - 1])
+'''
+respuesta = "e"
+explica = "Una fila más abajo y una columna a la izquierda: fila 1, columna 1."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Estás en la fila 0 y miras `bosque[f - 1][c]`. ¿Qué pasa?"
+opciones = [
+  "Mira la última fila, sin dar ningún error",
+  "Ocurre un `IndexError`",
+  "Devuelve `None`",
+  "Mira la misma fila",
+]
+correcta = 0
+explica = "La posición -1 es la última. Por eso hay que revisar los bordes antes."
+
+[lecciones.reto]
+titulo = "El fuego avanza"
+enunciado = '''
+En cada turno, y a la vez en todo el bosque:
+
+- un árbol (`A`) con fuego arriba, abajo o a un lado se prende (`F`);
+- un fuego se apaga y deja ceniza (`x`);
+- la ceniza y el terreno vacío (`.`) quedan igual.
+
+El programa recibe cuántas filas hay y el mapa. Simula **hasta que no quede fuego**. Muestra cómo terminó, cuántos turnos pasaron y cuántos árboles se salvaron. Con 3 filas, `AAA.A`, `AF..A` y `.A.AA`, el resultado es:
+
+```salida
+xxx.A
+xx..A
+.x.AA
+Turnos: 3
+Árboles: 4
+```
+'''
+inicial = '''
+filas = int(input())
+bosque = [input() for i in range(filas)]
+
+'''
+solucion = '''
+filas = int(input())
+bosque = [input() for i in range(filas)]
+
+
+def vecinos(bosque, f, c):
+    for df, dc in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
+        if 0 <= f + df < len(bosque) and 0 <= c + dc < len(bosque[0]):
+            yield bosque[f + df][c + dc]
+
+
+def siguiente(bosque, f, c):
+    """En qué se convierte esa celda en el próximo turno."""
+    celda = bosque[f][c]
+    if celda == "F":
+        return "x"
+    if celda == "A" and "F" in vecinos(bosque, f, c):
+        return "F"
+    return celda
+
+
+def turno(bosque):
+    return [
+        "".join([siguiente(bosque, f, c) for c in range(len(bosque[f]))])
+        for f in range(len(bosque))
+    ]
+
+
+turnos = 0
+while any("F" in fila for fila in bosque):
+    bosque = turno(bosque)
+    turnos += 1
+
+for fila in bosque:
+    print(fila)
+print("Turnos:", turnos)
+print("Árboles:", sum(fila.count("A") for fila in bosque))
+'''
+pistas = [
+  "Divide el trabajo: una función con los vecinos de una celda, otra que diga en qué se convierte, y otra que arme el bosque nuevo.",
+  "Una celda solo tiene tres casos: es fuego y pasa a ceniza, es un árbol con fuego al lado y se prende, o queda igual.",
+  "El bucle sigue mientras `any(\"F\" in fila for fila in bosque)`. Cuenta los turnos ahí.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "3\nAAA.A\nAF..A\n.A.AA"
+salida = "xxx.A\nxx..A\n.x.AA\nTurnos: 3\nÁrboles: 4"
+
+[[lecciones.reto.pruebas]]
+entrada = "1\nFAAAA"
+salida = "xxxxx\nTurnos: 5\nÁrboles: 0"
+
+[[lecciones.reto.pruebas]]
+entrada = "2\nAA\nAA"
+salida = "AA\nAA\nTurnos: 0\nÁrboles: 4"
+
+[[lecciones.reto.pruebas]]
+entrada = "4\nA.A\n.A.\nAFA\n..A"
+salida = "A.A\n.x.\nxxx\n..x\nTurnos: 3\nÁrboles: 2"
+
+[lecciones.extra]
+titulo = "Las colonias de hongos"
+enunciado = '''
+En una bandeja crecen hongos (`o`) y hay espacios vacíos (`.`). Cada día, según las **ocho** celdas de alrededor, contando las diagonales:
+
+- un hongo con 2 o 3 vecinos sigue vivo. Con menos muere solo, y con más, por falta de espacio;
+- en un espacio vacío con exactamente 3 vecinos nace un hongo.
+
+El programa recibe cuántos días pasan, cuántas filas hay y la bandeja. Muestra cómo queda. Con 1 día y `.....`, `.ooo.`, `.....`, el resultado es:
+
+```salida
+..o..
+..o..
+..o..
+```
+
+Estas reglas se conocen como el Juego de la vida. Las inventó el matemático John Conway en 1970.
+'''
+inicial = '''
+dias = int(input())
+filas = int(input())
+bandeja = [input() for i in range(filas)]
+
+'''
+solucion = '''
+dias = int(input())
+filas = int(input())
+bandeja = [input() for i in range(filas)]
+
+
+def vecinos(bandeja, f, c):
+    cuenta = 0
+    for df in [-1, 0, 1]:
+        for dc in [-1, 0, 1]:
+            dentro = 0 <= f + df < len(bandeja) and 0 <= c + dc < len(bandeja[0])
+            if (df, dc) != (0, 0) and dentro and bandeja[f + df][c + dc] == "o":
+                cuenta += 1
+    return cuenta
+
+
+def siguiente(bandeja, f, c):
+    cuenta = vecinos(bandeja, f, c)
+    if cuenta == 3 or (cuenta == 2 and bandeja[f][c] == "o"):
+        return "o"
+    return "."
+
+
+for dia in range(dias):
+    bandeja = [
+        "".join([siguiente(bandeja, f, c) for c in range(len(bandeja[f]))])
+        for f in range(len(bandeja))
+    ]
+
+for fila in bandeja:
+    print(fila)
+'''
+pistas = [
+  "Los ocho vecinos salen de dos bucles sobre `[-1, 0, 1]`, saltando el caso `(0, 0)`, que es la misma celda.",
+  "Las reglas se resumen en una: hay hongo si tiene 3 vecinos, o si tiene 2 y ya había uno.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "1\n3\n.....\n.ooo.\n....."
+salida = "..o..\n..o..\n..o.."
+
+[[lecciones.extra.pruebas]]
+entrada = "2\n3\n.....\n.ooo.\n....."
+salida = ".....\n.ooo.\n....."
+
+[[lecciones.extra.pruebas]]
+entrada = "4\n5\n.o...\n..o..\nooo..\n.....\n....."
+salida = ".....\n..o..\n...o.\n.ooo.\n....."
+
+[[lecciones.extra.pruebas]]
+entrada = "0\n1\noo.o"
+salida = "oo.o"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "menos-kilometros"
+titulo = "La ruta con menos kilómetros"
+teoria = '''
+En *El camino más corto* contaste tramos: ganaba la ruta con menos. Pero tres tramos de 2 km son mejores que uno de 15. Cuando cada tramo tiene su propia distancia, hay que cambiar la estrategia.
+
+### Siempre el más cercano
+
+Antes avanzabas por oleadas. Ahora, en cada paso, sigue desde **el lugar pendiente que está a menos kilómetros del comienzo**. Cuando le llega el turno a un lugar, ya se sabe su mejor distancia: cualquier otra ruta tendría que pasar por un sitio más lejano.
+
+La idea es de Edsger Dijkstra, de 1959, y algo muy parecido usan hoy los mapas del teléfono.
+
+### Una fila que se ordena sola
+
+Hace falta sacar siempre el más pequeño de una lista a la que se le agregan cosas todo el tiempo. Ordenarla cada vez sería lento. El módulo `heapq` lo hace muy rápido:
+
+```python
+from heapq import heappush, heappop
+
+pendientes = []
+heappush(pendientes, (9, "Nevado"))
+heappush(pendientes, (2, "Puente"))
+heappush(pendientes, (5, "Cueva"))
+
+print(heappop(pendientes))
+print(heappop(pendientes))
+```
+```salida
+(2, 'Puente')
+(5, 'Cueva')
+```
+
+`heappush` agrega y `heappop` saca el menor. Las tuplas se comparan por su primer dato, así que van con los kilómetros adelante.
+
+### El molde
+
+```python
+from heapq import heappush, heappop
+
+vecinos = {
+    "Pueblo": [("Puente", 2), ("Mirador", 15)],
+    "Puente": [("Pueblo", 2), ("Cueva", 3)],
+    "Cueva": [("Puente", 3), ("Mirador", 4)],
+    "Mirador": [("Pueblo", 15), ("Cueva", 4)],
+}
+
+listos = {}
+pendientes = [(0, "Pueblo")]
+while len(pendientes) > 0:
+    km, lugar = heappop(pendientes)
+    if lugar in listos:
+        continue
+    listos[lugar] = km
+    for vecino, tramo in vecinos[lugar]:
+        heappush(pendientes, (km + tramo, vecino))
+
+print(listos)
+```
+```salida
+{'Pueblo': 0, 'Puente': 2, 'Cueva': 5, 'Mirador': 9}
+```
+
+Un lugar puede estar varias veces en la fila, con distancias distintas. La primera que sale es la mejor. Las demás se ignoran con el `continue`.
+
+Al mirador se llega en 9 km por la cueva, aunque hubiera un tramo directo de 15.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+from heapq import heappush, heappop
+fila = []
+for n in [8, 3, 6]:
+    heappush(fila, n)
+heappop(fila)
+print(heappop(fila))
+'''
+respuesta = "6"
+explica = "Primero sale el 3 y después el 6."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué en la fila van tuplas como `(9, \"Nevado\")` y no `(\"Nevado\", 9)`?"
+opciones = [
+  "Porque se comparan por el primer dato, y debe ser la distancia",
+  "Porque `heapq` solo acepta números al comienzo",
+  "Porque el nombre no puede ir primero en una tupla",
+  "Da igual el orden",
+]
+correcta = 0
+explica = "Al revés, saldrían en orden alfabético."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un lugar sale de la fila por segunda vez. ¿Qué se hace?"
+opciones = [
+  "Ignorarlo: la primera vez salió con la mejor distancia",
+  "Reemplazar la distancia anterior",
+  "Sumar las dos distancias",
+  "Terminar el programa",
+]
+correcta = 0
+explica = "La fila entrega de menor a mayor, así que lo que llega después nunca mejora."
+
+[lecciones.reto]
+titulo = "La ruta más corta de verdad"
+enunciado = '''
+En `senderos.txt`, cada línea tiene dos lugares y los kilómetros entre ellos. Se puede caminar en los dos sentidos. El programa lee desde dónde y hasta dónde, y muestra la ruta con menos kilómetros. Con `Pueblo` y `Nevado`, el resultado es:
+
+```salida
+Pueblo > Puente > Cueva > Mirador > Nevado
+Total: 15 km
+```
+
+Si no hay cómo llegar, muestra `No hay camino`. Los dos lugares están en el mapa, y siempre hay una sola ruta mejor.
+'''
+inicial = '''
+desde = input()
+hasta = input()
+
+'''
+solucion = '''
+from heapq import heappush, heappop
+
+
+def leer_mapa():
+    vecinos = {}
+    with open("senderos.txt", encoding="utf-8") as archivo:
+        for linea in archivo:
+            a, b, km = linea.split()
+            vecinos.setdefault(a, []).append((b, int(km)))
+            vecinos.setdefault(b, []).append((a, int(km)))
+    return vecinos
+
+
+def mejor_ruta(vecinos, desde, hasta):
+    """Los kilómetros y los lugares de la mejor ruta, o None."""
+    listos = set()
+    pendientes = [(0, [desde])]
+    while len(pendientes) > 0:
+        km, ruta = heappop(pendientes)
+        lugar = ruta[-1]
+        if lugar == hasta:
+            return km, ruta
+        if lugar in listos:
+            continue
+        listos.add(lugar)
+        for vecino, tramo in vecinos[lugar]:
+            heappush(pendientes, (km + tramo, ruta + [vecino]))
+    return None
+
+
+desde = input()
+hasta = input()
+
+respuesta = mejor_ruta(leer_mapa(), desde, hasta)
+if respuesta is None:
+    print("No hay camino")
+else:
+    km, ruta = respuesta
+    print(" > ".join(ruta))
+    print("Total:", km, "km")
+'''
+pistas = [
+  "Arma un diccionario donde cada lugar tenga una lista de tuplas: el vecino y los kilómetros. Recuerda agregar los dos sentidos.",
+  "Para recordar la ruta, guarda en la fila la lista de lugares recorridos: `(km, ruta)`. El lugar actual es `ruta[-1]`.",
+  "Al agregar un vecino, crea una lista nueva con `ruta + [vecino]`. Con `append` cambiarías la de los demás.",
+  "Si la fila se vacía sin llegar, no hay camino.",
+]
+
+[lecciones.reto.archivos]
+"senderos.txt" = '''
+Pueblo Puente 2
+Pueblo Mirador 15
+Puente Cueva 3
+Cueva Mirador 4
+Mirador Nevado 6
+Cueva Nevado 12
+Isla Faro 1
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "Pueblo\nNevado"
+salida = "Pueblo > Puente > Cueva > Mirador > Nevado\nTotal: 15 km"
+
+[[lecciones.reto.pruebas]]
+entrada = "Mirador\nPuente"
+salida = "Mirador > Cueva > Puente\nTotal: 7 km"
+
+[[lecciones.reto.pruebas]]
+entrada = "Pueblo\nFaro"
+salida = "No hay camino"
+
+[[lecciones.reto.pruebas]]
+entrada = "Cueva\nCueva"
+salida = "Cueva\nTotal: 0 km"
+
+[[lecciones.reto.pruebas]]
+entrada = "A\nD"
+archivos = { "senderos.txt" = "A B 1\nB C 1\nC D 1\nA D 4\nA C 9\n" }
+salida = "A > B > C > D\nTotal: 3 km"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "volver-atras"
+titulo = "Probar y volver atrás"
+teoria = '''
+En un laberinto no sabes cuál es el camino. Tomas uno; si no tiene salida, **te devuelves** hasta la última esquina y pruebas otro. Un programa puede hacer lo mismo con cualquier problema de «ensayar opciones». Se llama **vuelta atrás**.
+
+### Un ejemplo completo
+
+Hay que elegir bultos que pesen **exactamente** 10 kg. Para cada bulto hay dos opciones, llevarlo o no:
+
+```python
+def elegir(pesos, falta):
+    """Los pesos que suman justo lo que falta, o None."""
+    if falta == 0:
+        return []
+    if falta < 0 or len(pesos) == 0:
+        return None
+
+    primero, *resto = pesos
+    con = elegir(resto, falta - primero)
+    if con is not None:
+        return [primero] + con
+    return elegir(resto, falta)
+
+print(elegir([7, 4, 5, 6], 10))
+print(elegir([7, 4, 5, 6], 8))
+```
+```salida
+[4, 6]
+None
+```
+
+Primero prueba **con** el bulto de 7. Quedan 3 kg por llenar y nada sirve, así que esa llamada responde `None`. Entonces vuelve atrás y prueba **sin** él.
+
+### El molde
+
+Casi todos estos programas tienen la misma forma:
+
+1. Si ya está resuelto, responde.
+2. Busca la próxima decisión.
+3. Por cada opción que **no rompa las reglas**: tómala e intenta resolver el resto.
+4. Si el resto se pudo, listo. Si no, **deshaz** la opción y prueba la siguiente.
+5. Si ninguna sirvió, responde que por aquí no se puede.
+
+### Deshacer
+
+Si las decisiones se anotan en una lista o una cuadrícula que todos comparten, hay que borrarlas al volver. Si se te olvida, el siguiente intento empieza con basura del anterior.
+
+### Descartar pronto
+
+Revisar las reglas **antes** de seguir evita recorrer millones de caminos que ya están perdidos. En el reto vas a llenar 16 casillas con 4 números. Hay más de 4000 millones de combinaciones; descartando a tiempo, el ejemplo del reto se resuelve poniendo unos 15 números.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En `elegir`, ¿qué significa que `con` valga `None`?"
+opciones = [
+  "Que llevando ese bulto no hay solución",
+  "Que ese bulto no pesa nada",
+  "Que el problema completo no tiene solución",
+  "Que ya se encontró la respuesta",
+]
+correcta = 0
+explica = "Solo descarta ese camino. Todavía falta probar sin el bulto."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué hay que borrar un número de la cuadrícula al volver atrás?"
+opciones = [
+  "Porque si se queda, estorba en los siguientes intentos",
+  "Para ahorrar memoria",
+  "Porque Python no deja escribir dos veces en el mismo sitio",
+  "No hace falta: se reemplaza solo",
+]
+correcta = 0
+explica = "La cuadrícula es una sola y todas las llamadas la comparten. Debe quedar como estaba."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+def subir(altura, saltos):
+    if altura == 0:
+        return True
+    if altura < 0:
+        return False
+    return any(subir(altura - s, saltos) for s in saltos)
+
+print(subir(7, [3, 5]))
+'''
+respuesta = "False"
+explica = "Con saltos de 3 y 5 se llega a 3, 5, 6 u 8, pero nunca justo a 7."
+
+[lecciones.reto]
+titulo = "El sudoku pequeño"
+enunciado = '''
+Un sudoku de 4 × 4 se llena con los números del 1 al 4. No se puede repetir ninguno en la misma fila, en la misma columna ni en el mismo cuadro de 2 × 2.
+
+El programa recibe cuatro líneas, con `.` en las casillas vacías. Muestra el sudoku resuelto, o `No tiene solución`. Con `1...`, `..3.`, `.4..` y `...2`, el resultado es:
+
+```salida
+1324
+4231
+2413
+3142
+```
+
+Cuando hay solución, es una sola.
+'''
+inicial = '''
+tabla = [list(input()) for i in range(4)]
+
+'''
+solucion = '''
+tabla = [list(input()) for i in range(4)]
+
+
+def cabe(tabla, f, c, numero):
+    """¿Se puede poner ese número ahí sin repetirlo?"""
+    if numero in tabla[f]:
+        return False
+    if numero in [fila[c] for fila in tabla]:
+        return False
+    f0, c0 = f // 2 * 2, c // 2 * 2
+    cuadro = [tabla[f0][c0], tabla[f0][c0 + 1], tabla[f0 + 1][c0], tabla[f0 + 1][c0 + 1]]
+    return numero not in cuadro
+
+
+def resolver(tabla):
+    """Llena la tabla y devuelve True, o la deja como estaba y devuelve False."""
+    for f in range(4):
+        for c in range(4):
+            if tabla[f][c] == ".":
+                for numero in "1234":
+                    if cabe(tabla, f, c, numero):
+                        tabla[f][c] = numero
+                        if resolver(tabla):
+                            return True
+                        tabla[f][c] = "."
+                return False
+    return True
+
+
+if resolver(tabla):
+    for fila in tabla:
+        print("".join(fila))
+else:
+    print("No tiene solución")
+'''
+pistas = [
+  "Escribe primero `cabe(tabla, f, c, numero)`: revisa la fila, la columna y el cuadro. Pruébala sola antes de seguir.",
+  "La esquina del cuadro está en la fila `f // 2 * 2` y la columna `c // 2 * 2`.",
+  "`resolver(tabla)` busca la primera casilla vacía. Si no hay ninguna, terminó: `True`.",
+  "En esa casilla prueba cada número que quepa: ponlo, llama a `resolver` y, si no se pudo, vuelve a dejar el punto. Si ninguno sirve, devuelve `False`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "1...\n..3.\n.4..\n...2"
+salida = "1324\n4231\n2413\n3142"
+
+[[lecciones.reto.pruebas]]
+entrada = "12..\n..3.\n...2\n4..."
+salida = "No tiene solución"
+
+[[lecciones.reto.pruebas]]
+entrada = "1234\n3412\n2143\n4321"
+salida = "1234\n3412\n2143\n4321"
+
+[[lecciones.reto.pruebas]]
+entrada = "..3.\n4...\n...1\n.2.."
+salida = "2134\n4312\n3421\n1243"
+
+[[lecciones.reto.revisiones]]
+texto = "Resuelves con una función recursiva"
+codigo = "recursiva()"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "proyecto-hoja"
+titulo = "Última cumbre: una hoja de cálculo"
+teoria = '''
+Llegaste al último reto del curso, y es de los que se cuentan. Vas a escribir por dentro algo que usan millones de personas: una hoja de cálculo.
+
+En la celda `A1` escribes 5000 y en la `B1`, `A1 + 200`. Si después cambias `A1`, `B1` cambia sola. ¿Cómo lo hace?
+
+### Guardar la fórmula, no el resultado
+
+Es la idea de `@property`: no guardes lo que puedes calcular. Un diccionario tiene lo que se escribió, tal cual. El valor se calcula en el momento de mostrarlo:
+
+```python
+celdas = {"A1": "5000", "B1": "A1 + 200", "C1": "B1 + B1"}
+
+def valor(nombre):
+    total = 0
+    for pieza in celdas[nombre].split():
+        if pieza.isdigit():
+            total += int(pieza)
+        elif pieza != "+":
+            total += valor(pieza)
+    return total
+
+print(valor("C1"))
+celdas["A1"] = "1000"
+print(valor("C1"))
+```
+```salida
+10400
+2400
+```
+
+Para saber cuánto vale `C1` hay que saber cuánto vale `B1`, y para eso, `A1`. Recursión, otra vez.
+
+### Los círculos
+
+¿Y si `A1` dice `B1 + 1` y `B1` dice `A1 + 1`? Cada una espera a la otra, y no termina nunca. Para darse cuenta, lleva la cuenta de las celdas que estás calculando **en este momento**. Si una vuelve a aparecer, hay un círculo:
+
+```python
+class Circulo(Exception):
+    pass
+
+celdas = {"A1": "B1", "B1": "A1", "C1": "D1", "D1": "8"}
+
+def valor(nombre, en_camino=()):
+    if nombre in en_camino:
+        raise Circulo(nombre)
+    if celdas[nombre].isdigit():
+        return int(celdas[nombre])
+    return valor(celdas[nombre], en_camino + (nombre,))
+
+print(valor("C1"))
+try:
+    valor("A1")
+except Circulo:
+    print("círculo")
+```
+```salida
+8
+círculo
+```
+
+Se usa una tupla porque `en_camino + (nombre,)` crea una nueva para cada llamada. Así, un lado del cálculo no se mezcla con el otro: que `A1` se use dos veces en una suma no es un círculo.
+
+### Lo que sigue
+
+Con esto ya puedes escribir programas de verdad en tu equipo. Estos son buenos próximos pasos:
+
+- **Instala Python y un editor** como Visual Studio Code. Lo que hiciste aquí funciona igual allá.
+- **`pip`** instala módulos de otras personas: `requests` para leer páginas, `flask` para hacerlas, `pandas` para tablas grandes, `pygame` para juegos.
+- **`venv`** crea un ambiente separado para cada proyecto, para que sus módulos no se estorben.
+- **Git** guarda la historia de tu código y te deja volver atrás.
+
+Y lo más importante: escoge un problema **tuyo**, pequeño, y resuélvelo. Se aprende más con un programa propio, aunque sea feo, que con diez cursos.
+
+Fue una subida larga. Mira hacia abajo un momento antes de seguir.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué se guarda la fórmula y no el resultado?"
+opciones = [
+  "Para que el valor se actualice solo cuando cambian las otras celdas",
+  "Porque un diccionario no puede guardar números",
+  "Porque ocupa menos espacio",
+  "Para que nadie vea el resultado",
+]
+correcta = 0
+explica = "Un resultado guardado se queda viejo en cuanto cambia una celda de la que depende."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "`A1` dice `B1 + B1` y `B1` dice `4`. ¿Hay un círculo?"
+opciones = [
+  "No: `B1` se usa dos veces, pero no depende de `A1`",
+  "Sí: `B1` aparece repetida",
+  "Sí: toda celda que use otra hace un círculo",
+  "Solo si `B1` cambia",
+]
+correcta = 0
+explica = "Un círculo es cuando una celda termina dependiendo de sí misma."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Escribe exactamente lo que muestra este programa."
+codigo = '''
+celdas = {"A1": "3", "B1": "A1", "C1": "B1"}
+nombre = "C1"
+pasos = 0
+while not celdas[nombre].isdigit():
+    nombre = celdas[nombre]
+    pasos += 1
+print(nombre, pasos)
+'''
+respuesta = "A1 2"
+explica = "De C1 pasa a B1 y de B1 a A1, que ya tiene un número."
+
+[lecciones.reto]
+titulo = "La hoja de cálculo"
+enunciado = '''
+Una celda tiene un nombre como `A1`: una letra mayúscula y un número. Su contenido son números y celdas, unidos con `+` y `-`, siempre con espacios. Atiende estas órdenes:
+
+- `B1 = A1 - 200`: guarda la fórmula. Si está mal escrita, responde `No entiendo` y no cambia nada
+- `ver B1`: muestra `B1: 4800`. Una celda en la que no se ha escrito vale 0
+- `lista`: muestra todas las celdas escritas, en orden alfabético y con su valor
+- `fin`: termina
+
+Si una celda depende de sí misma, directa o indirectamente, su valor es `círculo`.
+
+La hoja se guarda en `hoja.json` después de cada cambio, y se carga al comenzar si ya existe. Con las órdenes `A1 = 5000`, `B1 = A1 - 200`, `C1 = A1 + B1`, `ver C1`, `A1 = 1000`, `lista`, `A1 = C1`, `ver B1`, `D1 = 5 +` y `fin`, el resultado es:
+
+```salida
+C1: 9800
+A1: 1000
+B1: 800
+C1: 1800
+B1: círculo
+No entiendo
+```
+
+Y el archivo queda así:
+
+```queda hoja.json
+{"A1": "C1", "B1": "A1 - 200", "C1": "A1 + B1"}
+```
+'''
+inicial = '''
+import json
+
+
+class Circulo(Exception):
+    pass
+
+
+class Hoja:
+    def __init__(self, ruta):
+        self.ruta = ruta
+
+
+hoja = Hoja("hoja.json")
+
+'''
+solucion = '''
+import json
+
+
+class Circulo(Exception):
+    pass
+
+
+def es_celda(texto):
+    """¿Es una letra mayúscula seguida de un número?"""
+    return texto[0].isalpha() and texto[0].isupper() and texto[1:].isdigit()
+
+
+def revisar(formula):
+    """Lanza un ValueError si la fórmula está mal escrita."""
+    piezas = formula.split()
+    if len(piezas) % 2 == 0:
+        raise ValueError("sobra o falta algo")
+    for i, pieza in enumerate(piezas):
+        if i % 2 == 1:
+            bien = pieza in ["+", "-"]
+        else:
+            bien = pieza.isdigit() or es_celda(pieza)
+        if not bien:
+            raise ValueError(pieza)
+
+
+class Hoja:
+    def __init__(self, ruta):
+        self.ruta = ruta
+        try:
+            with open(ruta, encoding="utf-8") as archivo:
+                self.celdas = json.load(archivo)
+        except FileNotFoundError:
+            self.celdas = {}
+
+    def __iter__(self):
+        return iter(sorted(self.celdas))
+
+    def escribir(self, nombre, formula):
+        revisar(formula)
+        self.celdas[nombre] = formula
+        with open(self.ruta, "w", encoding="utf-8") as archivo:
+            json.dump(self.celdas, archivo, ensure_ascii=False)
+
+    def valor(self, nombre, en_camino=()):
+        if nombre in en_camino:
+            raise Circulo(nombre)
+        total = 0
+        signo = 1
+        for pieza in self.celdas.get(nombre, "0").split():
+            if pieza == "+":
+                signo = 1
+            elif pieza == "-":
+                signo = -1
+            elif pieza.isdigit():
+                total += signo * int(pieza)
+            else:
+                total += signo * self.valor(pieza, en_camino + (nombre,))
+        return total
+
+    def mostrar(self, nombre):
+        try:
+            print(f"{nombre}: {self.valor(nombre)}")
+        except Circulo:
+            print(f"{nombre}: círculo")
+
+
+hoja = Hoja("hoja.json")
+
+while True:
+    orden = input()
+    if orden == "fin":
+        break
+    if orden == "lista":
+        for nombre in hoja:
+            hoja.mostrar(nombre)
+    elif orden.startswith("ver "):
+        hoja.mostrar(orden.split()[1])
+    else:
+        try:
+            nombre, formula = orden.split(" = ")
+            hoja.escribir(nombre, formula)
+        except ValueError:
+            print("No entiendo")
+'''
+pistas = [
+  "Hazlo por etapas y prueba cada una: primero guardar números y `ver`, luego las sumas, después las restas, los círculos, el archivo y, al final, revisar que la fórmula esté bien escrita.",
+  "Para restar, lleva una variable `signo` que valga 1 o -1. Cada `+` o `-` la cambia, y se multiplica por lo que venga.",
+  "`valor` lanza `Circulo` y quien muestra la celda lo atrapa. Así, una celda que depende de un círculo también muestra `círculo`.",
+  "Una fórmula bien escrita tiene una cantidad impar de piezas: en las posiciones 0, 2, 4… hay números o celdas y, entre ellas, un signo.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "A1 = 5000\nB1 = A1 - 200\nC1 = A1 + B1\nver C1\nA1 = 1000\nlista\nA1 = C1\nver B1\nD1 = 5 +\nfin"
+salida = "C1: 9800\nA1: 1000\nB1: 800\nC1: 1800\nB1: círculo\nNo entiendo"
+quedan = { "hoja.json" = "{\"A1\": \"C1\", \"B1\": \"A1 - 200\", \"C1\": \"A1 + B1\"}" }
+
+[[lecciones.reto.pruebas]]
+entrada = "ver B2\nB1 = B2 + B2\nlista\nfin"
+archivos = { "hoja.json" = "{\"B2\": \"40 - 15 - 5\"}\n" }
+salida = "B2: 20\nB1: 40\nB2: 20"
+quedan = { "hoja.json" = "{\"B2\": \"40 - 15 - 5\", \"B1\": \"B2 + B2\"}" }
+
+[[lecciones.reto.pruebas]]
+entrada = "ver Z9\nA1 = Z9 - 3\nver A1\nA1 = A1\nver A1\nA1 = hola\nA2 = 4 5\nA2 = + 4\nlista\nfin"
+salida = "Z9: 0\nA1: -3\nA1: círculo\nNo entiendo\nNo entiendo\nNo entiendo\nA1: círculo"
+quedan = { "hoja.json" = "{\"A1\": \"A1\"}" }
+
+[[lecciones.reto.pruebas]]
+entrada = "A1 = B1 + C1\nB1 = D1\nC1 = D1\nD1 = 7\nver A1\nlista\nfin"
+salida = "A1: 14\nA1: 14\nB1: 7\nC1: 7\nD1: 7"
+
+[[lecciones.reto.revisiones]]
+texto = "Usas la clase `Hoja` y el error `Circulo`"
+codigo = "isinstance(var('Hoja'), type) and issubclass(var('Circulo'), Exception) and usa('raise')"

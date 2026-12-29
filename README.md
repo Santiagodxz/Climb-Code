@@ -18,7 +18,7 @@ Si ya sabes parte de los temas, activa **Abrir todas las lecciones** en esa mism
 
 Cada capítulo es un archivo de `contenido/`. Edítalo, guarda y recarga la página.
 
-El curso tiene dos partes: **Fundamentos** y **Datos y herramientas**. Para agregar un capítulo, crea otro archivo con la misma forma y escribe su nombre en la parte que quieras de `contenido/curso.toml`.
+El curso tiene tres partes: **Fundamentos**, **Datos y herramientas** y **Objetos y oficio**. Para agregar un capítulo, crea otro archivo con la misma forma y escribe su nombre en la parte que quieras de `contenido/curso.toml`.
 
 Después de cualquier cambio, comprueba que todo siga bien:
 
@@ -51,10 +51,14 @@ Cada programa se ejecuta en una carpeta temporal propia, que se borra al termina
 
 Un reto puede tener `revisiones`: condiciones sobre el código, escritas en Python. Estas son las que más se usan:
 
-- `usa('+')`, `usa('for')`, `usa('f')`: hay ese operador, esa palabra o un texto con `f`. También `try`, `raise` y `with`.
+- `usa('+')`, `usa('for')`, `usa('f')`: hay ese operador, esa palabra o un texto con `f`. También `try`, `raise`, `with`, `class`, `lambda`, `assert` y `yield`. Con `usa('[for]')` pides una lista escrita en una línea.
 - `importa('math')`: el programa importa ese módulo.
 - `llamadas('print') == 2`: cuántas veces se llama a una función. Para lo que va después de un punto, como `lista.append(...)`, es `metodo('append')`.
 - `var('total') == 14`: cuánto vale una variable al terminar la primera prueba. También sirve con funciones: `var('doble')(4) == 8`.
+- `cuantos('for') == 1`: cuántas veces aparece una de esas palabras. No sirve con signos como `+`.
+- `lanza(ValueError, lambda: var('Caja')(-1))`: esa llamada falla con ese error.
+- `decora('property')`: hay algo decorado con ese nombre.
+- `recursiva()`: alguna función se llama a sí misma.
 
 No cambies el `id` de una lección que ya hayas hecho: tu progreso está guardado con ese nombre.
 

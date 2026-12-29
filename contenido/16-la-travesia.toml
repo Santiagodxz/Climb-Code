@@ -655,7 +655,7 @@ salida = "Bosque > Pueblo > Puente"
 id = "proyecto-reservas"
 titulo = "Último tramo: las reservas del refugio"
 teoria = '''
-Este es el programa más completo del curso. Tiene órdenes, fechas, errores, un archivo que recuerda y una regla que no se puede romper: nunca aceptar más personas que camas.
+Este es el programa más completo que has hecho. Tiene órdenes, fechas, errores, un archivo que recuerda y una regla que no se puede romper: nunca aceptar más personas que camas.
 
 ### Cómo guardar una reserva
 
@@ -703,7 +703,7 @@ Una reserva de 3 noches puede caber en la primera y no en la segunda. Hay que re
 
 ### Lo que viene
 
-Después de esto ya no necesitas un curso para empezar tus propios proyectos. Cuando quieras más, busca estos temas: **clases**, para crear tus propios tipos de datos; **comprensiones**, para armar listas en una línea; y **pip**, para instalar módulos hechos por otras personas.
+Después de esto ya puedes empezar tus propios proyectos. Si quieres seguir subiendo, en la tercera parte, **Objetos y oficio**, vas a crear tus propios tipos de datos, a escribir programas que se revisan solos y a resolver problemas más grandes con menos código.
 
 Y vuelve a los retos que te costaron. Vas a notar cuánto subiste.
 '''
