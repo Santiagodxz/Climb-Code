@@ -1,0 +1,817 @@
+id = "git-cuidar"
+titulo = "Un proyecto cuidado"
+resumen = "README, claves, versiones, acuerdos y tareas automáticas."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "git-readme"
+titulo = "La puerta de entrada"
+antes = '''
+En GitHub: crea el repositorio alex-ejemplo/senderos con un README
+git clone https://github.com/alex-ejemplo/senderos.git
+cd senderos
+echo "print('Senderos')" > senderos.py
+git add .
+git commit -m "Agrega el programa"
+git push
+'''
+teoria = '''
+Lo primero que ve quien llega a tu repositorio es el archivo `README.md`: GitHub lo muestra en la página principal. En un minuto debe quedar claro qué es el proyecto y cómo se usa.
+
+### Markdown
+
+La terminación `.md` es de **Markdown**, una manera de dar formato con signos sencillos:
+
+- `#` es un título; `##`, un subtítulo.
+- `-` al comienzo de un renglón hace una lista.
+- `**palabra**` es negrita y `` `código` `` se ve como código.
+- `[texto](dirección)` es un enlace.
+
+```edita README.md
+# Senderos
+
+Una guía de caminos de montaña que funciona **sin internet**.
+
+## Cómo usarla
+
+- Instala Python 3.
+- Descarga este repositorio.
+- Ejecuta `python senderos.py`.
+
+## Ayudar
+
+Las ideas y los errores van en los [issues](https://github.com/alex-ejemplo/senderos/issues).
+```
+
+```terminal
+$ git commit -am "Escribe el README"
+[main c215759] Escribe el README
+ 1 file changed, 13 insertions(+), 1 deletion(-)
+$ git push
+To https://github.com/alex-ejemplo/senderos.git
+   5a03081..c215759  main -> main
+```
+
+Así se ve en GitHub:
+
+```sitio
+código
+```
+
+### Qué contar
+
+1. **Qué es**, en una o dos frases.
+2. **Cómo se instala y se usa**, con pasos que se puedan copiar.
+3. **Cómo ayudar** o a quién preguntarle.
+
+Una buena prueba: dáselo a alguien que no conozca el proyecto y mira dónde se detiene. Ahí falta algo.
+
+Los issues, los comentarios y las pull requests también usan Markdown.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo se escribe un subtítulo en Markdown?"
+opciones = ["`## Cómo usarla`", "`**Cómo usarla**`", "`- Cómo usarla`", "`<Cómo usarla>`"]
+correcta = 0
+explica = "Con un `#` es el título principal, con `##` un subtítulo y con `###` uno más pequeño. Los asteriscos hacen negrita."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué es lo primero que debe decir un README?"
+opciones = [
+  "Qué es el proyecto y para qué sirve",
+  "La lista de todos los commits",
+  "Los errores que faltan por corregir",
+  "El nombre de cada archivo",
+]
+correcta = 0
+explica = "Quien llega decide en segundos si le sirve. Los detalles van después."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál es un enlace bien escrito en Markdown?"
+opciones = [
+  "`[Mapa](https://example.com/mapa)`",
+  "`(Mapa)[https://example.com/mapa]`",
+  "`<Mapa: https://example.com/mapa>`",
+  "`**Mapa** https://example.com/mapa`",
+]
+correcta = 0
+explica = "El texto va entre corchetes y la dirección, entre paréntesis."
+
+[lecciones.reto]
+titulo = "Presentar el recetario"
+antes = '''
+En GitHub: crea el repositorio alex-ejemplo/recetario con un README
+git clone https://github.com/alex-ejemplo/recetario.git
+cd recetario
+echo "print('Ajiaco')" > recetas.py
+git add .
+git commit -m "Agrega el programa"
+git push
+'''
+enunciado = '''
+El recetario tiene un `README.md` que solo dice el nombre. Escríbele uno de verdad, que tenga:
+
+- El título `# Recetario`.
+- Una frase que diga qué es, con alguna palabra en **negrita**.
+- Un subtítulo `## Cómo usarlo`.
+- Debajo, una lista que mencione la orden `python recetas.py`.
+
+Guárdalo con el mensaje `Escribe el README`, súbelo y mira en la pestaña **GitHub** cómo quedó.
+'''
+solucion = '''
+edita README.md <<FIN
+# Recetario
+
+Recetas de la vereda, **probadas** por quienes las cocinan.
+
+## Cómo usarlo
+
+- Instala Python 3.
+- Ejecuta `python recetas.py`.
+FIN
+git commit -am "Escribe el README"
+git push
+'''
+pistas = [
+  "Edita `README.md` en la pestaña **Archivos**. Deja un renglón vacío entre el título, los párrafos y la lista.",
+  "La negrita lleva dos asteriscos a cada lado. La lista empieza cada renglón con un guion y un espacio.",
+]
+pruebas = [
+  { texto = "Tiene el título y el subtítulo", si = '''
+README.md contiene "# Recetario"
+README.md contiene "## Cómo usarlo"
+''' },
+  { texto = "Tiene algo en negrita", si = 'README.md contiene "**"' },
+  { texto = "Tiene una lista que menciona `python recetas.py`", si = '''
+README.md contiene "\n- "
+README.md contiene "python recetas.py"
+''' },
+  { texto = "Está en GitHub, con el mensaje pedido", si = '''
+en GitHub: el último commit en main dice "Escribe el README"
+main está al día
+''' },
+]
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "git-secretos"
+titulo = "Las claves, afuera"
+antes = '''
+mkdir clima
+cd clima
+git init
+echo "clave = 'colibri-2291'" > clima.py
+echo "# Clima" > README.md
+'''
+teoria = '''
+Muchos programas necesitan una clave: para leer el clima, mandar un correo o entrar a una base de datos. Si la escribes en el código y lo subes a GitHub, cualquiera puede usarla. Hay programas que buscan claves en GitHub todo el día y las encuentran en minutos.
+
+```terminal
+$ cat clima.py
+clave = 'colibri-2291'
+```
+
+### Separarla del código
+
+La clave va en un archivo aparte, que Git ignora. La costumbre es llamarlo `.env`:
+
+```edita .env
+CLAVE_CLIMA=colibri-2291
+```
+
+```edita .gitignore
+.env
+```
+
+Y el programa la lee de ahí:
+
+```edita clima.py
+import os
+clave = os.environ["CLAVE_CLIMA"]
+```
+
+### Una muestra para los demás
+
+Quien descargue el proyecto necesita saber qué claves hacen falta. Se deja un ejemplo con el nombre y **sin** el valor:
+
+```edita .env.ejemplo
+CLAVE_CLIMA=pon-aqui-tu-clave
+```
+
+```terminal
+$ git status -s
+?? .env.ejemplo
+?? .gitignore
+?? README.md
+?? clima.py
+$ git add .
+$ git commit -m "Agrega el programa del clima"
+[main (root-commit) 545a5fb] Agrega el programa del clima
+ 4 files changed, 5 insertions(+)
+ create mode 100644 .env.ejemplo
+ create mode 100644 .gitignore
+ create mode 100644 README.md
+ create mode 100644 clima.py
+```
+
+`.env` no aparece por ningún lado.
+
+### Si ya la subiste
+
+1. **Cámbiala** en el servicio que la dio. Es lo primero y lo único que de verdad la protege.
+2. Sácala del código y ponla en `.env`.
+3. Si quieres, límpiala de la historia. Pero cuenta con que alguien ya la vio.
+
+Borrarla con un commit nuevo no sirve: sigue en los anteriores.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Subiste una clave a un repositorio público hace diez minutos. ¿Qué haces **primero**?"
+opciones = [
+  "Cambiar la clave en el servicio que la dio",
+  "Hacer un commit que la borre y subirlo rápido",
+  "Volver privado el repositorio",
+  "Agregar el archivo a `.gitignore`",
+]
+correcta = 0
+explica = "Una clave publicada se da por robada. Las otras medidas ayudan después, pero no deshacen que alguien la haya copiado."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Para qué sirve un archivo `.env.ejemplo`?"
+opciones = [
+  "Para mostrar qué claves hacen falta, sin decir su valor",
+  "Para guardar una copia de las claves por si se pierden",
+  "Para que GitHub conozca las claves del proyecto",
+  "Para que Git ignore el archivo `.env`",
+]
+correcta = 0
+explica = "Quien llega lo copia como `.env` y escribe sus propias claves."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál de estos archivos **sí** debe ir al repositorio?"
+opciones = [
+  "`.gitignore`",
+  "`.env`",
+  "`claves-del-servidor.txt`",
+  "`usuarios-reales.csv`",
+]
+correcta = 0
+explica = "También los datos personales de otras personas se quedan afuera."
+
+[lecciones.reto]
+titulo = "Antes de publicar"
+antes = '''
+mkdir avisos
+cd avisos
+git init
+edita enviar.py <<FIN
+import os
+correo = "refugio@example.com"
+clave = "niebla-7741"
+enviar(correo, clave)
+FIN
+echo "# Avisos del refugio" > README.md
+'''
+enunciado = '''
+Este programa manda los avisos del refugio y tiene la clave escrita en el código. Todavía no hay ningún commit: es el momento de arreglarlo.
+
+1. Pasa la clave a un archivo `.env`, en un renglón `CLAVE_CORREO=niebla-7741`.
+2. En `enviar.py`, cambia el renglón de la clave por `clave = os.environ["CLAVE_CORREO"]`.
+3. Haz que Git ignore `.env`.
+4. Guarda lo demás en un commit que diga `Agrega el envío de avisos`.
+'''
+solucion = '''
+echo "CLAVE_CORREO=niebla-7741" > .env
+edita enviar.py <<FIN
+import os
+correo = "refugio@example.com"
+clave = os.environ["CLAVE_CORREO"]
+enviar(correo, clave)
+FIN
+echo ".env" > .gitignore
+git add .
+git commit -m "Agrega el envío de avisos"
+'''
+pistas = [
+  "Antes del commit, mira con `git status` que `.env` no aparezca en la lista.",
+  "Si la clave ya quedó en un commit, usa **Empezar de nuevo**: borrarla con otro no la quita de la historia.",
+]
+pruebas = [
+  { texto = "La clave está en `.env` y Git lo ignora", si = '''
+.env contiene "CLAVE_CORREO=niebla-7741"
+.env está ignorado
+''' },
+  { texto = "`enviar.py` lee la clave de afuera", si = '''
+enviar.py contiene "os.environ["
+enviar.py no contiene "niebla-7741"
+''' },
+  { texto = "Hay un solo commit, y la clave no está en él", si = '''
+los commits son "Agrega el envío de avisos"
+en main, enviar.py no contiene "niebla-7741"
+en main, .env no existe
+''' },
+  { texto = "No queda nada por guardar", si = "todo está guardado" },
+]
+
+[lecciones.extra]
+titulo = "Se alcanzó a colar"
+antes = '''
+mkdir correo
+cd correo
+git init
+echo "# Correo del refugio" > README.md
+git add .
+git commit -m "Empieza el proyecto"
+echo "CLAVE_CORREO=niebla-7741" > .env
+echo "enviar()" > enviar.py
+git add .
+git commit -m "Agrega el programa"
+echo "Ejecuta python enviar.py" >> README.md
+git commit -am "Explica cómo usarlo"
+'''
+enunciado = '''
+Hace dos commits entró `.env`, con una clave adentro. Por suerte **nadie ha subido nada** a GitHub, así que todavía puedes arreglar la historia.
+
+Al final, ningún commit debe tener `.env`, pero el archivo debe seguir en la carpeta, ignorado. No pierdas el programa ni la explicación del README.
+'''
+solucion = '''
+git reset --soft HEAD~2
+git restore --staged .env
+echo ".env" > .gitignore
+git add .gitignore
+git commit -m "Agrega el programa y cómo usarlo"
+'''
+pistas = [
+  "`git reset --soft HEAD~2` deshace los dos últimos commits y deja todo preparado.",
+  "Saca `.env` de la preparación con `git restore --staged .env`, agrégalo a `.gitignore` y haz un commit nuevo.",
+]
+pruebas = [
+  { texto = "Ningún commit tiene `.env`", si = "ningún commit tiene .env" },
+  { texto = "`.env` sigue en la carpeta, y Git lo ignora", si = '''
+.env contiene "niebla-7741"
+.env está ignorado
+''' },
+  { texto = "El programa y la explicación están guardados", si = '''
+en main, enviar.py existe
+en main, README.md contiene "Ejecuta python enviar.py"
+todo está guardado
+''' },
+]
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "git-publicar-version"
+titulo = "Publicar una versión"
+antes = '''
+En GitHub: crea el repositorio alex-ejemplo/senderos con un README
+git clone https://github.com/alex-ejemplo/senderos.git
+cd senderos
+echo "print('Laguna')" > senderos.py
+git add .
+git commit -m "Agrega la laguna"
+echo "print('Mirador')" >> senderos.py
+git commit -am "Agrega el mirador"
+git push
+'''
+teoria = '''
+Ya sabes marcar una versión con una etiqueta. Falta compartirla, y tiene una sorpresa: **`git push` no sube las etiquetas**.
+
+```terminal
+$ git tag -a v1.0.0 -m "Primera versión: laguna y mirador"
+$ git push
+Everything up-to-date
+```
+
+Dice que todo está al día. La etiqueta se quedó en tu equipo.
+
+### Subirla
+
+```terminal
+$ git push origin v1.0.0
+To https://github.com/alex-ejemplo/senderos.git
+ * [new tag]         v1.0.0 -> v1.0.0
+```
+
+Para subir todas las que falten, `git push --tags`.
+
+### Una *release*
+
+En GitHub, desde una etiqueta puedes crear una **release**: una página con la versión, qué trae de nuevo y los archivos para descargar. Es lo que la gente usa para bajar programas sin saber de Git.
+
+Lo importante son las notas. Escríbelas para quien **usa** el proyecto:
+
+- Qué hay de nuevo.
+- Qué se arregló.
+- Qué cambió de manera que haya que hacer algo distinto.
+
+La historia te ayuda a escribirlas. Esto muestra lo que pasó desde la versión anterior:
+
+```terminal
+$ echo "print('Bosque')" >> senderos.py
+$ git commit -am "Agrega el sendero del bosque"
+[main 93d84ef] Agrega el sendero del bosque
+ 1 file changed, 1 insertion(+)
+$ git log --oneline v1.0.0..HEAD
+93d84ef (HEAD -> main) Agrega el sendero del bosque
+```
+
+Si los mensajes de los commits son buenos, las notas están casi listas.
+
+### Las versiones no se cambian
+
+Una vez publicada, `v1.0.0` ya no se mueve. Si tenía un error, se publica `v1.0.1`. Alguien puede estar usando la anterior.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Creaste la etiqueta `v2.1.0` y ejecutaste `git push`, pero no aparece en GitHub. ¿Por qué?"
+opciones = [
+  "Porque las etiquetas se suben aparte",
+  "Porque falta aprobarla en una pull request",
+  "Porque las etiquetas no se pueden compartir",
+  "Porque hay que esperar unos minutos",
+]
+correcta = 0
+explica = "`git push origin v2.1.0` sube esa, y `git push --tags`, todas las que falten."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Sube a GitHub la etiqueta `v1.2.0`, que ya existe en tu equipo."
+mide = "orden"
+antes = '''
+En GitHub: crea el repositorio alex-ejemplo/mapa con un README
+git clone https://github.com/alex-ejemplo/mapa.git
+cd mapa
+git tag -a v1.2.0 -m "Agrega la escala"
+'''
+logra = "en GitHub: existe la etiqueta v1.2.0"
+respuesta = "git push origin v1.2.0"
+explica = "`git push --tags` también sirve: sube todas."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Publicaste `v3.0.0` y descubres un error. ¿Qué haces?"
+opciones = [
+  "Lo corriges y publicas `v3.0.1`",
+  "Mueves `v3.0.0` al commit corregido",
+  "Borras `v3.0.0` y la publicas otra vez",
+  "Vuelves a `v2.9.0` y empiezas de nuevo",
+]
+correcta = 0
+explica = "Si `v3.0.0` cambiara, dos personas con «la misma versión» tendrían cosas distintas."
+
+[lecciones.reto]
+titulo = "Sale la primera versión"
+antes = '''
+En GitHub: crea el repositorio alex-ejemplo/horarios con un README
+git clone https://github.com/alex-ejemplo/horarios.git
+cd horarios
+echo "Lunes 6:00" > horario.txt
+git add .
+git commit -m "Agrega el lunes"
+echo "Viernes 15:00" >> horario.txt
+git commit -am "Agrega el viernes"
+'''
+enunciado = '''
+El horario del bus está listo para la primera versión.
+
+1. Marca el último commit con la etiqueta `v1.0.0` y un mensaje.
+2. Sube los commits que faltan **y** la etiqueta a GitHub.
+'''
+solucion = '''
+git tag -a v1.0.0 -m "Primera versión, con lunes y viernes"
+git push
+git push origin v1.0.0
+'''
+pistas = [
+  "La etiqueta se crea con `git tag -a v1.0.0 -m \"...\"`.",
+  "Son dos subidas: `git push` para los commits y `git push origin v1.0.0` para la etiqueta.",
+]
+pruebas = [
+  { texto = "Los commits están en GitHub", si = '''
+main está al día
+en GitHub: el último commit en main dice "Agrega el viernes"
+''' },
+  { texto = "La etiqueta `v1.0.0` está en GitHub, en el último commit", si = 'en GitHub: la etiqueta v1.0.0 está en el commit "Agrega el viernes"' },
+  { texto = "La etiqueta tiene un mensaje", si = "la etiqueta v1.0.0 tiene mensaje" },
+]
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "git-acuerdos"
+titulo = "Los acuerdos del equipo"
+antes = '''
+En GitHub, Rosa: crea el repositorio club-ejemplo/guia con un README
+git clone https://github.com/club-ejemplo/guia.git
+cd guia
+'''
+teoria = '''
+Git permite trabajar de muchas maneras. Un equipo funciona mejor cuando elige **una** y la escribe.
+
+### El flujo más común
+
+1. `main` siempre está sana: se puede publicar en cualquier momento.
+2. Cada cambio va en una rama corta que sale de `main`.
+3. Se propone con una pull request y otra persona la revisa.
+4. Se une y se borra la rama.
+
+En GitHub se puede **proteger** `main`, en *Settings*, para que nadie suba cambios directo ni una sin aprobación. Evita accidentes, incluso los tuyos.
+
+### Nombres que ayudan
+
+Muchos equipos empiezan la rama con el tipo de cambio: `arreglo/hora-del-bus`, `nuevo/mapa`. Otros hacen lo mismo con los commits:
+
+- `feat: agrega el mapa`
+- `fix: corrige la hora del viernes`
+- `docs: explica cómo instalar`
+
+Esta última costumbre se llama *Conventional Commits*. No es obligatoria: si el proyecto la usa, síguela; si no, no la impongas.
+
+### Archivos con nombre propio
+
+GitHub reconoce algunos y los muestra en su lugar:
+
+- `CONTRIBUTING.md` explica cómo ayudar: qué ramas usar y cómo probar.
+- `LICENSE` dice qué pueden hacer los demás con tu proyecto. Sin licencia, legalmente nadie puede usarlo, aunque esté a la vista. La MIT es corta y permite casi todo.
+
+```edita CONTRIBUTING.md
+# Cómo ayudar
+
+1. Busca un issue o abre uno.
+2. Crea una rama desde `main`.
+3. Abre una pull request que mencione el issue.
+```
+
+```terminal
+$ git switch -c como-ayudar
+Switched to a new branch 'como-ayudar'
+$ git add CONTRIBUTING.md
+$ git commit -m "Explica cómo ayudar"
+[como-ayudar 3a40891] Explica cómo ayudar
+ 1 file changed, 5 insertions(+)
+ create mode 100644 CONTRIBUTING.md
+$ git push -u origin como-ayudar
+To https://github.com/club-ejemplo/guia.git
+ * [new branch]      como-ayudar -> como-ayudar
+branch 'como-ayudar' set up to track 'origin/como-ayudar'.
+```
+
+Los acuerdos también se proponen con una pull request: así todo el equipo los lee.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Para qué se protege la rama `main` en GitHub?"
+opciones = [
+  "Para que los cambios lleguen solo con una pull request revisada",
+  "Para que nadie de afuera pueda ver el código",
+  "Para que no se puedan crear otras ramas",
+  "Para que GitHub guarde una copia de seguridad cada noche",
+]
+correcta = 0
+explica = "Quién puede ver el repositorio se decide aparte: público o privado."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Encuentras en GitHub un proyecto público que no tiene licencia. ¿Puedes usar su código en el tuyo?"
+opciones = [
+  "No sin permiso: que esté a la vista no significa que se pueda usar",
+  "Sí, porque todo lo que está en GitHub es libre",
+  "Sí, si mencionas en tu README de dónde salió y quién lo escribió",
+  "Sí, pero solo durante un año",
+]
+correcta = 0
+explica = "Sin licencia, quien lo escribió conserva todos los derechos. Puedes abrir un issue y preguntar."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Llegas a un equipo que escribe los commits así: `fix: corrige el enlace del mapa`. ¿Qué haces con los tuyos?"
+opciones = [
+  "Escribirlos de la misma manera",
+  "Seguir con tu costumbre, para que se note quién los hizo",
+  "Corregir los de los demás con `git rebase`",
+  "Dejar los mensajes vacíos hasta preguntar",
+]
+correcta = 0
+explica = "Una historia pareja se lee mejor. Y nunca reescribas commits que ya comparte el equipo."
+
+[lecciones.reto]
+titulo = "Siguiendo las reglas"
+antes = '''
+En GitHub, Rosa: crea el repositorio club-ejemplo/refugio con un README
+soy Rosa
+git clone https://github.com/club-ejemplo/refugio.git
+cd refugio
+edita CONTRIBUTING.md <<FIN
+# Cómo ayudar
+
+- Nadie sube cambios directo a main.
+- El nombre de la rama empieza por arreglo/ o por nuevo/
+- El título del commit empieza por fix: si arregla algo, o por feat: si agrega algo.
+- La pull request menciona el issue que cierra.
+FIN
+echo "Telefono: 300 555 0162" > contacto.txt
+git add .
+git commit -m "docs: explica cómo ayudar"
+git push
+En GitHub, Rosa: abre un issue con el título "El teléfono del refugio cambió" y el texto "El nuevo es 300 555 0199."
+soy Alex
+git clone https://github.com/club-ejemplo/refugio.git
+cd refugio
+'''
+enunciado = '''
+El refugio tiene un issue abierto y un archivo `CONTRIBUTING.md` con las reglas del equipo. Lee los dos.
+
+Resuelve el issue **siguiendo las reglas**: rama, commit y pull request a `main`. No hace falta unirla.
+'''
+solucion = '''
+cat CONTRIBUTING.md
+git switch -c arreglo/telefono
+echo "Telefono: 300 555 0199" > contacto.txt
+git commit -am "fix: actualiza el teléfono del refugio"
+git push -u origin arreglo/telefono
+En GitHub: abre una pull request de arreglo/telefono a main con el título "Actualiza el teléfono" y el texto "Closes #1"
+'''
+pistas = [
+  "Cambiar un teléfono viejo es un arreglo: eso decide cómo empiezan la rama y el commit.",
+  "En la explicación de la pull request, escribe `Closes #1`.",
+]
+pruebas = [
+  { texto = "La rama empieza por `arreglo/`", si = "la pull request 2 sale de una rama que empieza por arreglo/" },
+  { texto = "El commit empieza por `fix:` y corrige el teléfono", si = '''
+contacto.txt contiene "300 555 0199"
+el último commit empieza por "fix: "
+''' },
+  { texto = "La pull request está abierta y va a cerrar el issue", si = '''
+la pull request 2 está abierta
+la pull request 2 menciona "#1"
+''' },
+  { texto = "Nadie subió cambios directo a `main`", si = "en GitHub: hay 2 commits en main" },
+]
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "git-actions"
+titulo = "Que GitHub trabaje por ti"
+antes = '''
+En GitHub: crea el repositorio alex-ejemplo/senderos con un README
+git clone https://github.com/alex-ejemplo/senderos.git
+cd senderos
+echo "print('Laguna')" > senderos.py
+git add .
+git commit -m "Agrega el programa"
+git push
+'''
+teoria = '''
+GitHub no solo guarda: también puede ejecutar tareas cada vez que subes algo. Se llama **GitHub Actions**. Lo más común es correr las pruebas del proyecto en cada pull request.
+
+### Un archivo que da las instrucciones
+
+Va en la carpeta `.github/workflows` y se escribe en YAML, donde los espacios del comienzo dicen qué va dentro de qué:
+
+```edita .github/workflows/pruebas.yml
+name: Pruebas
+on: [push, pull_request]
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python senderos.py
+```
+
+Se lee así:
+
+- `on` dice **cuándo**: en cada `push` y en cada pull request.
+- `runs-on` dice **dónde**: un equipo prestado, con Linux, que se crea para esto y luego desaparece.
+- `steps` son los **pasos**. El primero descarga tu repositorio y el segundo ejecuta el programa.
+
+```terminal
+$ git add .
+$ git commit -m "Ejecuta el programa en cada cambio"
+On branch main
+Your branch is up to date with 'origin/main'.
+
+nothing to commit, working tree clean
+$ git push
+Everything up-to-date
+```
+
+En la pull request aparece un visto verde si todo salió bien, o una equis roja con el detalle del error. Con `main` protegida, puedes exigir el visto para unir.
+
+### Publicar una página
+
+**GitHub Pages** publica gratis un sitio desde tu repositorio. Si hay un `index.html`, se activa en *Settings → Pages* y queda en una dirección como `alex-ejemplo.github.io/senderos`. Cada `git push` lo actualiza.
+
+Si hiciste el curso de HTML y CSS, ya tienes qué publicar.
+
+La terminal de práctica guarda estos archivos, pero no los ejecuta: eso pasa en GitHub de verdad.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Dónde busca GitHub las instrucciones de Actions?"
+opciones = [
+  "En la carpeta `.github/workflows`",
+  "En el archivo `README.md`",
+  "En la carpeta `.git`",
+  "En el archivo `actions.yml` de la raíz",
+]
+correcta = 0
+explica = "Puede haber varios archivos `.yml`, uno por cada tarea."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Según este archivo, ¿cuándo se ejecuta la tarea?"
+codigo = '''
+name: Revisar enlaces
+on:
+  pull_request:
+    branches: [main]
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python enlaces.py
+'''
+opciones = [
+  "Cuando hay una pull request hacia `main`",
+  "Cada vez que alguien hace un commit en su equipo",
+  "Todos los días a la misma hora",
+  "Solo cuando se une una pull request",
+]
+correcta = 0
+explica = "Lo dice `on`. Un commit que no se ha subido no llega a GitHub, así que no puede activar nada."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Tu pull request tiene una equis roja de Actions. ¿Qué haces?"
+opciones = [
+  "Leer el detalle, corregir en la rama y subir otro commit",
+  "Unirla de todas maneras: las tareas son solo una sugerencia",
+  "Borrar el archivo de `.github/workflows`",
+  "Cerrarla y abrir otra igual",
+]
+correcta = 0
+explica = "Con cada `git push` a la rama las tareas se ejecutan otra vez."
+
+[lecciones.reto]
+titulo = "Una prueba en cada cambio"
+antes = '''
+En GitHub: crea el repositorio alex-ejemplo/cuentas con un README
+git clone https://github.com/alex-ejemplo/cuentas.git
+cd cuentas
+echo "def total(noches): return noches * 35000" > cuentas.py
+echo "from cuentas import total" > pruebas.py
+echo "assert total(2) == 70000" >> pruebas.py
+git add .
+git commit -m "Agrega las cuentas y sus pruebas"
+git push
+'''
+enunciado = '''
+El proyecto tiene un archivo `pruebas.py`, pero nadie se acuerda de ejecutarlo. Que lo haga GitHub.
+
+1. En una rama `automatizar`, crea `.github/workflows/pruebas.yml`. Usa como modelo el de la lección: debe ejecutarse en cada `push` y en cada pull request, y su último paso debe ser `python pruebas.py`.
+2. Haz el commit, sube la rama y abre una pull request a `main`.
+'''
+solucion = '''
+git switch -c automatizar
+edita .github/workflows/pruebas.yml <<FIN
+name: Pruebas
+on: [push, pull_request]
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python pruebas.py
+FIN
+git add .
+git commit -m "Ejecuta las pruebas en cada cambio"
+git push -u origin automatizar
+En GitHub: abre una pull request de automatizar a main con el título "Ejecuta las pruebas en cada cambio"
+'''
+pistas = [
+  "En **Archivos**, crea uno nuevo con el nombre completo: `.github/workflows/pruebas.yml`. Las carpetas se crean solas.",
+  "Cuida los espacios del comienzo de cada renglón: en YAML importan.",
+]
+pruebas = [
+  { texto = "El archivo está en su lugar, en la rama `automatizar`", si = "en GitHub: en automatizar, .github/workflows/pruebas.yml existe" },
+  { texto = "Se ejecuta con cada `push` y cada pull request", si = '''
+.github/workflows/pruebas.yml contiene "on:"
+.github/workflows/pruebas.yml contiene "push"
+.github/workflows/pruebas.yml contiene "pull_request"
+''' },
+  { texto = "Descarga el repositorio y corre las pruebas", si = '''
+.github/workflows/pruebas.yml contiene "uses: actions/checkout@"
+.github/workflows/pruebas.yml contiene "run: python pruebas.py"
+''' },
+  { texto = "Hay una pull request de `automatizar` a `main`", si = "la pull request 1 va de automatizar a main" },
+]

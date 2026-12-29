@@ -7,8 +7,10 @@ Ejecuta cada ejemplo, cada pregunta y cada solución, y confirma que:
 - cada solución pasa todas sus pruebas;
 - el código inicial de cada reto todavía NO las pasa.
 
-Las lecciones de HTML, JavaScript, TypeScript y SQL las revisan los programas de la
-carpeta revisores/ en Chrome o Edge, sin abrir ninguna ventana.
+Las lecciones de HTML, JavaScript, TypeScript, SQL y Git las revisan los programas de la
+carpeta revisores/ en Chrome o Edge, sin abrir ninguna ventana. Además, todo lo que las
+lecciones de Git escriben en la terminal se repite en el Git de verdad, en carpetas
+temporales, y debe dar lo mismo.
 """
 
 import json
@@ -25,11 +27,12 @@ from itertools import permutations
 from pathlib import Path
 
 RAIZ = Path(__file__).parent
-sys.path.insert(0, str(RAIZ / "web" / "motor" / "python"))
+sys.path[:0] = [str(RAIZ / "web" / "motor" / "python"), str(RAIZ / "revisores")]
 sys.stdout.reconfigure(encoding="utf-8")
 
 from calificador import ARCHIVO, calificar, ejecutar, misma_salida, mismo_archivo  # noqa: E402
 from contenido import cargar_cursos  # noqa: E402
+from git_real import buscar_git, comparar_todos  # noqa: E402
 from iniciar import Manejador, Servidor  # noqa: E402
 
 BLOQUE = re.compile(r"^```(\w+)(?: ([\w.-]+))?\n(.*?)^```$", re.M | re.S)
@@ -185,16 +188,16 @@ def buscar_navegador():
 
 
 # Cada parte va en su propio navegador, y varias a la vez: así se termina mucho antes.
-PARTES = ["paginas", "hilos", "html-0-3", "html-1-3", "html-2-3"]
+PARTES = ["git", "paginas", "hilos", "html-0-3", "html-1-3", "html-2-3"]
 # Sin ventana, el navegador cree que nadie mira la página y la haría trabajar más despacio.
 SIN_PAUSAS = ["--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", "--disable-background-timer-throttling"]
 
 
 def revisar_en_navegador(parte, contenido, espera=90):
-    """Abre los revisores en un navegador sin ventana y espera el informe de su parte."""
+    """Abre los revisores en un navegador sin ventana y espera el informe de su parte: fallos, cuenta y guiones de Git."""
     navegador = buscar_navegador()
     if not navegador:
-        return [f"Las lecciones web y de SQL ({parte}): sin revisar. Hace falta Chrome o Edge."], Counter()
+        return [f"La parte «{parte}» quedó sin revisar. Hace falta Chrome o Edge."], Counter(), []
     informe = {}
     llego = threading.Event()
 
@@ -225,12 +228,17 @@ def revisar_en_navegador(parte, contenido, espera=90):
         )
         try:
             if not llego.wait(espera):
-                return [f"Las lecciones web y de SQL ({parte}): el navegador no respondió en {espera} segundos."], Counter()
+                return [f"La parte «{parte}» quedó sin revisar: el navegador no respondió en {espera} segundos."], Counter(), []
         finally:
             proceso.terminate()
             proceso.wait()
             servidor.shutdown()
-    return informe["fallos"], Counter(informe["cuenta"])
+    return informe["fallos"], Counter(informe["cuenta"]), informe["guiones"]
+
+
+def revisar_parte(parte, contenido):
+    fallos, cuenta, guiones = revisar_en_navegador(parte, contenido)
+    return fallos + (comparar_todos(guiones) or []), cuenta
 
 
 def main():
@@ -243,7 +251,7 @@ def main():
     a_la_vez = max(1, min(3, (os.cpu_count() or 1) // 4))  # con más, el equipo se satura y tarda lo mismo
     with ProcessPoolExecutor(max_workers=4) as procesos, ThreadPoolExecutor(max_workers=a_la_vez) as navegadores:
         de_python = procesos.map(revisar_capitulo, cursos["python"])
-        for suyos, cantidades in [*navegadores.map(lambda parte: revisar_en_navegador(parte, contenido), PARTES), *de_python]:
+        for suyos, cantidades in [*navegadores.map(lambda parte: revisar_parte(parte, contenido), PARTES), *de_python]:
             problemas += suyos
             total += cantidades
 
@@ -255,7 +263,7 @@ def main():
         print(f"\n{len(problemas)} problemas:\n")
         print("\n\n".join(problemas))
         sys.exit(1)
-    print("Todo está bien.")
+    print("Todo está bien." if buscar_git() else "Todo está bien, pero las terminales no se compararon con el Git de verdad: no está instalado.")
 
 
 if __name__ == "__main__":

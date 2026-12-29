@@ -1,0 +1,1174 @@
+id = "git-ordenar"
+titulo = "Ordenar la historia"
+resumen = "Apartar trabajo, llevar commits a otra rama, rebase y versiones."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "git-stash"
+titulo = "Dejar algo a un lado"
+antes = '''
+mkdir tienda
+cd tienda
+git init
+echo "Panela 4500" > precios.txt
+echo "Rosa 300 555 0162" > contacto.txt
+git add .
+git commit -m "Agrega precios y contacto"
+git switch -c navidad
+echo "Panela 4500, con moño 5500" > precios.txt
+git commit -am "Empieza los precios de navidad"
+echo "Natilla 7000" >> precios.txt
+'''
+teoria = '''
+Estás a la mitad de algo y te piden corregir otra cosa ya mismo, en otra rama. No quieres hacer un commit a medias ni perder lo que llevas.
+
+```terminal
+$ git status -s
+ M precios.txt
+$ git switch main
+error: Your local changes to the following files would be overwritten by checkout:
+	precios.txt
+Please commit your changes or stash them before you switch branches.
+Aborting
+```
+
+### `git stash`
+
+*Stash* es «guardar aparte». Quita tus cambios de la carpeta y los deja en un cajón:
+
+```terminal
+$ git stash
+Saved working directory and index state WIP on navidad: d09152e Empieza los precios de navidad
+$ git status -s
+$ git switch main
+Switched to branch 'main'
+```
+
+Con la carpeta limpia puedes ir a donde quieras. Haces el arreglo:
+
+```terminal
+$ echo "Rosa 300 555 0199" > contacto.txt
+$ git commit -am "Corrige el teléfono"
+[main 3dd0d75] Corrige el teléfono
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+```
+
+### Volver a sacarlo
+
+Regresa a tu rama y saca lo que dejaste:
+
+```terminal
+$ git switch navidad
+Switched to branch 'navidad'
+$ git stash pop
+On branch navidad
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   precios.txt
+
+no changes added to commit (use "git add" and/or "git commit -a")
+Dropped refs/stash@{0} (75ff53ec013e15e19b276fd2f96a6c1507170ebf)
+$ cat precios.txt
+Panela 4500, con moño 5500
+Natilla 7000
+```
+
+### Detalles útiles
+
+- `git stash list` muestra lo que hay en el cajón. Puede haber varias cosas; `pop` saca la última.
+- Los archivos nuevos no entran, a menos que agregues `-u`: `git stash -u`.
+- `git stash -m "natilla"` le pone un nombre, para acordarte.
+
+El cajón es para un rato. Si algo va a esperar días, mejor un commit en su propia rama.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué queda en tu carpeta después de `git stash`?"
+opciones = [
+  "Los archivos como en el último commit",
+  "Los archivos con tus cambios, ya preparados",
+  "La carpeta vacía",
+  "Los archivos como en la rama `main`",
+]
+correcta = 0
+explica = "Tus cambios pasan al cajón y la carpeta queda limpia, lista para cambiar de rama."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Dejaste cambios en el cajón y ya puedes seguir con ellos. Sácalos, de manera que el cajón quede vacío."
+mide = "orden"
+antes = '''
+git init
+echo "1" > a.txt
+git add .
+git commit -m "Empieza"
+echo "2" > a.txt
+git stash
+'''
+logra = '''
+hay 0 cambios en el stash
+a.txt dice "2"
+'''
+respuesta = "git stash pop"
+explica = "`git stash apply` también trae los cambios, pero los deja además en el cajón."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Cambiaste `ruta.txt`, que Git ya sigue, y creaste `mapa.txt`. Ejecutas `git stash`. ¿Qué pasa con `mapa.txt`?"
+opciones = [
+  "Se queda en la carpeta, porque es nuevo",
+  "Va al cajón con `ruta.txt`",
+  "Se borra",
+  "Queda preparado para el próximo commit",
+]
+correcta = 0
+explica = "Para que entre un archivo nuevo hace falta `git stash -u`."
+
+[lecciones.reto]
+titulo = "Una urgencia en el refugio"
+antes = '''
+mkdir refugio
+cd refugio
+git init
+echo "Abierto todo el año" > aviso.txt
+echo "Lunes: sancocho" > menu.txt
+git add .
+git commit -m "Agrega aviso y menú"
+git switch -c menu-nuevo
+echo "Martes: ajiaco" >> menu.txt
+git commit -am "Agrega el martes"
+echo "Miércoles:" >> menu.txt
+'''
+enunciado = '''
+Vas por la mitad del menú del miércoles, en la rama `menu-nuevo`, y Rosa avisa que el refugio cierra en febrero. El aviso hay que corregirlo **ya**, en `main`.
+
+1. Deja a un lado lo que llevas del menú, sin hacer un commit.
+2. En `main`, cambia `aviso.txt` para que diga `Cerrado en febrero`. Guárdalo con el mensaje `Avisa del cierre de febrero`.
+3. Vuelve a `menu-nuevo` y recupera lo que dejaste a medias.
+'''
+solucion = '''
+git stash
+git switch main
+echo "Cerrado en febrero" > aviso.txt
+git commit -am "Avisa del cierre de febrero"
+git switch menu-nuevo
+git stash pop
+'''
+pistas = [
+  "Se empieza con `git stash` y se termina con `git stash pop`.",
+  "Saca los cambios del cajón cuando ya estés de vuelta en `menu-nuevo`.",
+]
+pruebas = [
+  { texto = "El aviso está corregido en `main`", si = '''
+el último commit en main dice "Avisa del cierre de febrero"
+en main, aviso.txt dice "Cerrado en febrero"
+''' },
+  { texto = "Volviste a `menu-nuevo`, con el menú a medias", si = '''
+estás en la rama menu-nuevo
+menu.txt contiene "Miércoles:"
+menu.txt está sin preparar
+''' },
+  { texto = "El cajón quedó vacío", si = "hay 0 cambios en el stash" },
+  { texto = "No hay un commit a medias en `menu-nuevo`", si = 'el último commit en menu-nuevo dice "Agrega el martes"' },
+]
+
+[lecciones.extra]
+titulo = "El cajón olvidado"
+antes = '''
+mkdir panaderia
+cd panaderia
+git init
+echo "Almojábana 2500" > panes.txt
+echo "Café 3000" > bebidas.txt
+git add .
+git commit -m "Agrega los precios"
+echo "Pandebono 2800" >> panes.txt
+git stash -m "pandebono"
+echo "Aguapanela 2000" >> bebidas.txt
+git stash -m "aguapanela"
+'''
+enunciado = '''
+Rosa guardó dos cosas en el *stash* y se le olvidaron. El pandebono ya se vende; la aguapanela, todavía no.
+
+1. Mira qué hay en el cajón.
+2. Saca **solo** lo del pandebono y guárdalo en un commit que diga `Agrega el pandebono`.
+
+Lo de la aguapanela debe seguir en el cajón.
+'''
+solucion = '''
+git stash list
+git stash pop stash@{1}
+git commit -am "Agrega el pandebono"
+'''
+pistas = [
+  "`git stash list` pone un nombre a cada cosa: `stash@{0}` es la última que entró.",
+  "`git stash pop` acepta ese nombre: `git stash pop stash@{1}`.",
+]
+pruebas = [
+  { texto = "El pandebono está guardado", si = '''
+el último commit dice "Agrega el pandebono"
+el último commit cambia solo panes.txt
+en main, panes.txt contiene "Pandebono 2800"
+''' },
+  { texto = "La aguapanela sigue en el cajón", si = '''
+hay 1 cambios en el stash
+bebidas.txt no contiene "Aguapanela"
+''' },
+]
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "git-cherry-pick"
+titulo = "Un solo commit de otra rama"
+antes = '''
+mkdir laguna
+cd laguna
+git init
+echo "Sendero a la laguna" > ruta.txt
+echo "Rosa 300 555 0162" > contacto.txt
+git add .
+git commit -m "Agrega ruta y contacto"
+git switch -c atajo
+echo "Atajo por el bosque" >> ruta.txt
+git commit -am "Prueba el atajo"
+echo "Rosa 300 555 0199" > contacto.txt
+git commit -am "Corrige el teléfono"
+echo "Falta medirlo" >> ruta.txt
+git commit -am "Anota lo que falta del atajo"
+git switch main
+'''
+teoria = '''
+En la rama `atajo`, que todavía está en pruebas, alguien corrigió un teléfono. Ese arreglo hace falta en `main` hoy, pero el atajo no está listo para unirse.
+
+```terminal
+$ git log --oneline main..atajo
+0017246 (atajo) Anota lo que falta del atajo
+e97b936 Corrige el teléfono
+7adc003 Prueba el atajo
+```
+
+`git cherry-pick` toma **un commit** de cualquier parte y lo repite en la rama donde estás:
+
+```terminal
+$ git cherry-pick e97b936
+[main a3dde95] Corrige el teléfono
+ Date: Sat Mar 7 09:00:00 2026 -0500
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+$ cat contacto.txt
+Rosa 300 555 0199
+```
+
+```mapa
+```
+
+### Es una copia
+
+El commit nuevo tiene el mismo cambio y el mismo mensaje, pero otro código, porque su padre es otro. El original sigue en `atajo`.
+
+Cuando más adelante unas `atajo` a `main`, Git verá que los dos lados hicieron el mismo cambio y no habrá conflicto por eso.
+
+### ¿Cuándo usarlo?
+
+- Para llevar un arreglo urgente de una rama a otra.
+- Para rescatar algo útil de una rama que vas a borrar.
+- Para mover un commit que hiciste en la rama equivocada.
+
+Si te ves copiando muchos commits de una rama, lo que necesitas es `git merge`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Hiciste `git cherry-pick` de un commit de `pruebas` a `main`. ¿Qué pasó en `pruebas`?"
+opciones = [
+  "Nada: el commit original sigue ahí",
+  "Perdió ese commit, que ahora está en `main`",
+  "Quedó unida a `main`",
+  "Quedó con el commit repetido",
+]
+correcta = 0
+explica = "Se copia, no se mueve. Solo cambia la rama donde estás."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "El último commit de la rama `ideas` te sirve. Cópialo a `main`, donde estás, sin traer los demás."
+mide = "orden"
+antes = '''
+git init
+echo "1" > a.txt
+git add .
+git commit -m "Empieza"
+git switch -c ideas
+echo "x" > borrador.txt
+git add .
+git commit -m "Guarda un borrador"
+echo "2" > mapa.txt
+git add .
+git commit -m "Agrega el mapa"
+git switch main
+'''
+logra = '''
+los commits en main son "Empieza", "Agrega el mapa"
+estás en la rama main
+'''
+respuesta = "git cherry-pick ideas"
+explica = "El nombre de una rama señala su último commit. También sirve el código del commit."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres en `main` **todo** lo que tiene la rama `fotos`, que son 12 commits. ¿Qué usas?"
+opciones = [
+  "`git merge fotos`",
+  "`git cherry-pick`, 12 veces",
+  "`git stash`",
+  "`git branch -m fotos main`",
+]
+correcta = 0
+explica = "`git cherry-pick` es para commits sueltos. Para una rama completa está `git merge`."
+
+[lecciones.reto]
+titulo = "El commit que cayó en otro lado"
+antes = '''
+mkdir vivero
+cd vivero
+git init
+echo "Frailejones: 40" > semillas.txt
+git add .
+git commit -m "Agrega las semillas"
+git branch taller
+echo "Lunes: Teo" > riego.txt
+git add .
+git commit -m "Agrega el riego"
+echo "Sábados a las 9" > taller.txt
+git add .
+git commit -m "Agrega el horario del taller"
+'''
+enunciado = '''
+Teo hizo el commit `Agrega el horario del taller` en `main`, pero iba en la rama `taller`. Todavía no lo ha compartido con nadie.
+
+1. Copia ese commit a la rama `taller`.
+2. Quítalo de `main`, que debe terminar en `Agrega el riego`.
+'''
+solucion = '''
+git switch taller
+git cherry-pick main
+git switch main
+git reset --hard HEAD~1
+'''
+pistas = [
+  "Primero ve a la rama que recibe: `git switch taller`. El commit que buscas es el último de `main`.",
+  "Ya copiado, vuelve a `main` y mueve la rama un commit atrás con `git reset --hard HEAD~1`.",
+]
+pruebas = [
+  { texto = "`taller` tiene el horario del taller, y no el riego", si = 'los commits en taller son "Agrega las semillas", "Agrega el horario del taller"' },
+  { texto = "`main` termina en `Agrega el riego`", si = 'los commits en main son "Agrega las semillas", "Agrega el riego"' },
+  { texto = "No queda nada a medias", si = '''
+no hay nada en curso
+todo está guardado
+''' },
+]
+
+[lecciones.extra]
+titulo = "Rescatar antes de borrar"
+antes = '''
+mkdir sendero
+cd sendero
+git init
+echo "Km 3: puente" > ruta.txt
+echo "Refugio 300 555 0199" > contacto.txt
+git add .
+git commit -m "Empieza el sendero"
+git switch -c tirolesa
+echo "Tirolesa: 80 metros" > tirolesa.txt
+git add .
+git commit -m "Prueba una tirolesa"
+echo "Ambulancia 300 555 0133" >> contacto.txt
+git commit -am "Agrega la ambulancia"
+echo "Tirolesa: 120 metros" > tirolesa.txt
+git commit -am "Alarga la tirolesa"
+echo "Km 4: puente" > ruta.txt
+git commit -am "Corrige el kilómetro del puente"
+git switch main
+'''
+enunciado = '''
+La tirolesa no se va a construir, así que la rama `tirolesa` sobra. Pero entre sus commits hay **dos** que sí sirven para el sendero.
+
+1. Encuéntralos y cópialos a `main`, en el mismo orden.
+2. Borra la rama.
+'''
+solucion = '''
+git log --oneline main..tirolesa
+git cherry-pick 15d8cbb
+git cherry-pick e4af3a3
+git branch -D tirolesa
+'''
+pistas = [
+  "`git log --oneline main..tirolesa` muestra los cuatro. ¿Cuáles no hablan de la tirolesa?",
+  "Copia primero el más viejo, que sale más abajo en la lista.",
+  "La rama no está unida, así que se borra con `-D`.",
+]
+pruebas = [
+  { texto = "`main` tiene los dos commits útiles, en orden", si = 'los commits en main son "Empieza el sendero", "Agrega la ambulancia", "Corrige el kilómetro del puente"' },
+  { texto = "De la tirolesa no quedó nada en `main`", si = "en main, tirolesa.txt no existe" },
+  { texto = "La rama `tirolesa` ya no está", si = "no existe la rama tirolesa" },
+]
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "git-rebase"
+titulo = "Poner tu rama al día"
+antes = '''
+mkdir laguna
+cd laguna
+git init
+echo "Sendero a la laguna" > ruta.txt
+echo "Agua, gorra" > equipo.txt
+git add .
+git commit -m "Agrega la ruta y el equipo"
+git switch -c atajo
+echo "Atajo por el bosque" >> ruta.txt
+git commit -am "Agrega el atajo"
+echo "Ahorra una hora" >> ruta.txt
+git commit -am "Anota cuánto ahorra"
+git switch main
+echo "Impermeable" >> equipo.txt
+git commit -am "Agrega el impermeable"
+git switch atajo
+'''
+teoria = '''
+Tu rama se quedó atrás: `main` tiene un commit que tú no tienes.
+
+```mapa
+```
+
+Ya sabes una manera de ponerla al día: `git merge main`, que deja un commit de unión. La otra es `git rebase`: **vuelve a hacer tus commits encima de lo último de `main`**, como si hubieras empezado hoy.
+
+```terminal
+$ git rebase main
+Successfully rebased and updated refs/heads/atajo.
+$ git log --oneline --graph --all
+* 800d2b5 (HEAD -> atajo) Anota cuánto ahorra
+* 670da01 Agrega el atajo
+* 2363140 (main) Agrega el impermeable
+* 803f6e6 Agrega la ruta y el equipo
+```
+
+```mapa
+```
+
+La historia quedó en una sola línea. Cuando la unas a `main`, será un avance rápido.
+
+### Son commits nuevos
+
+Compara los códigos con los de antes: cambiaron. Git copió cada commit, uno por uno, en su nuevo lugar.
+
+De ahí sale la regla más importante de `rebase`: **úsalo solo con commits que nadie más tiene**. Si ya compartiste la rama y otra persona trabaja en ella, prefiere `merge`.
+
+### ¿Merge o rebase?
+
+- `merge` cuenta lo que pasó, con sus uniones. Nunca cambia commits.
+- `rebase` cuenta una historia más limpia, a cambio de reescribirla.
+
+Los dos llevan al mismo contenido. Cada equipo elige su costumbre; en el tuyo, pregunta cuál es.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Estás en `mapas` y ejecutas `git rebase main`. ¿Qué rama cambia?"
+opciones = [
+  "`mapas`: sus commits quedan encima de `main`",
+  "`main`: recibe los commits de `mapas`",
+  "Las dos: quedan en el mismo commit",
+  "Ninguna: solo se muestra una comparación",
+]
+correcta = 0
+explica = "`rebase` mueve la rama donde estás. Para que `main` reciba los cambios falta un `git merge mapas` desde `main`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuándo es mala idea hacer un `rebase`?"
+opciones = [
+  "Cuando otra persona también trabaja sobre esos commits",
+  "Cuando la rama tiene más de un commit",
+  "Cuando `main` tiene commits que tu rama todavía no tiene",
+  "Cuando la rama todavía no se ha unido",
+]
+correcta = 0
+explica = "Reescribir commits compartidos obliga a las demás personas a arreglar su historia."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Estás en `menu` y `main` avanzó. Ordena los pasos para poner tu rama al día y después unirla con un avance rápido, sin commit de unión."
+antes = '''
+git init
+echo "1" > a.txt
+git add .
+git commit -m "Empieza"
+git switch -c menu
+echo "Trucha" > menu.txt
+git add .
+git commit -m "Agrega el menú"
+git switch main
+echo "2" > b.txt
+git add .
+git commit -m "Agrega el contacto"
+git switch menu
+'''
+lineas = ["git rebase main", "git switch main", "git merge menu"]
+logra = '''
+los commits en main son "Empieza", "Agrega el contacto", "Agrega el menú"
+la historia es recta en main
+estás en la rama main
+'''
+explica = "Primero la rama se pone al día y después `main` avanza hasta ella."
+
+[lecciones.reto]
+titulo = "Al día y en línea recta"
+antes = '''
+mkdir cocina
+cd cocina
+git init
+echo "Lunes: sancocho" > menu.txt
+echo "6 ollas" > ollas.txt
+git add .
+git commit -m "Agrega menú y ollas"
+git switch -c postres
+echo "Cuajada con melao" > postres.txt
+git add .
+git commit -m "Agrega la cuajada"
+echo "Brevas con arequipe" >> postres.txt
+git commit -am "Agrega las brevas"
+git switch main
+echo "8 ollas" > ollas.txt
+git commit -am "Cuenta las ollas nuevas"
+echo "Martes: fríjoles" >> menu.txt
+git commit -am "Agrega el martes"
+git switch postres
+'''
+enunciado = '''
+La rama `postres` está lista, pero `main` avanzó dos commits mientras tanto. En este proyecto la historia se lleva en línea recta, sin commits de unión.
+
+1. Pon `postres` al día con `git rebase`.
+2. Une `postres` a `main`. Debe ser un avance rápido.
+'''
+solucion = '''
+git rebase main
+git switch main
+git merge postres
+'''
+pistas = [
+  "Ya estás en `postres`: el primer paso es `git rebase main`.",
+  "Para unir, primero te pasas a la rama que recibe.",
+]
+pruebas = [
+  { texto = "`main` tiene los postres", si = "en main, postres.txt existe" },
+  { texto = "Los commits están en línea recta y en orden", si = '''
+los commits en main son "Agrega menú y ollas", "Cuenta las ollas nuevas", "Agrega el martes", "Agrega la cuajada", "Agrega las brevas"
+la historia es recta en main
+''' },
+  { texto = "`main` y `postres` están en el mismo commit", si = "main y postres están en el mismo commit" },
+]
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "git-rebase-conflicto"
+titulo = "Un rebase con conflictos"
+antes = '''
+mkdir tienda
+cd tienda
+git init
+edita precios.txt <<FIN
+Panela 4500
+Queso 9000
+FIN
+git add .
+git commit -m "Agrega los precios"
+git switch -c ofertas
+edita precios.txt <<FIN
+Panela 4000
+Queso 9000
+FIN
+git commit -am "Baja la panela"
+echo "Miel 18000" >> precios.txt
+git commit -am "Agrega la miel"
+git switch main
+edita precios.txt <<FIN
+Panela 4800
+Queso 9000
+FIN
+git commit -am "Sube la panela"
+git switch ofertas
+'''
+teoria = '''
+`rebase` repite tus commits uno por uno. Si uno choca con lo nuevo, se detiene **en ese** y espera:
+
+```terminal
+$ git rebase main
+Auto-merging precios.txt
+CONFLICT (content): Merge conflict in precios.txt
+error: could not apply ba60384... Baja la panela
+hint: Resolve all conflicts manually, mark them as resolved with
+hint: "git add/rm <conflicted_files>", then run "git rebase --continue".
+hint: You can instead skip this commit: run "git rebase --skip".
+hint: To abort and get back to the state before "git rebase", run "git rebase --abort".
+hint: Disable this message with "git config set advice.mergeConflict false"
+Could not apply ba60384... # Baja la panela
+$ git status
+interactive rebase in progress; onto 16e55e8
+Last command done (1 command done):
+   pick ba60384 # Baja la panela
+Next command to do (1 remaining command):
+   pick 5d3e533 # Agrega la miel
+  (use "git rebase --edit-todo" to view and edit)
+You are currently rebasing branch 'ofertas' on '16e55e8'.
+  (fix conflicts and then run "git rebase --continue")
+  (use "git rebase --skip" to skip this patch)
+  (use "git rebase --abort" to check out the original branch)
+
+Unmerged paths:
+  (use "git restore --staged <file>..." to unstage)
+  (use "git add <file>..." to mark resolution)
+	both modified:   precios.txt
+
+no changes added to commit (use "git add" and/or "git commit -a")
+```
+
+`Rebasing (1/2)` dice que va en el primero de dos. El archivo tiene las marcas de siempre:
+
+```terminal
+$ cat precios.txt
+<<<<<<< HEAD
+Panela 4800
+=======
+Panela 4000
+>>>>>>> ba60384 (Baja la panela)
+Queso 9000
+```
+
+### Mira bien los lados
+
+Aquí cambian de lugar respecto a `merge`. Como Git está parado en `main` repitiendo tus commits, `HEAD` es **lo de `main`**, y abajo está **tu** commit.
+
+### Resolver y seguir
+
+Decides, preparas y, en vez de `git commit`, continúas:
+
+```edita precios.txt
+Panela 4300
+Queso 9000
+```
+
+```terminal
+$ git add precios.txt
+$ git rebase --continue
+[detached HEAD 535c986] Baja la panela
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+Successfully rebased and updated refs/heads/ofertas.
+$ git log --oneline
+2bbede0 (HEAD -> ofertas) Agrega la miel
+535c986 Baja la panela
+16e55e8 (main) Sube la panela
+8573c5d Agrega los precios
+```
+
+El segundo commit no chocó y se repitió solo. Si chocan varios, se repite el proceso con cada uno.
+
+### Salidas
+
+- `git rebase --abort` cancela todo y te deja como antes de empezar.
+- `git rebase --skip` se salta ese commit: su cambio se pierde.
+
+En tu equipo, `--continue` puede abrir el editor con el mensaje del commit. Guarda y cierra.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Resolviste el conflicto de un `rebase` y ya hiciste `git add`. ¿Cómo sigues?"
+opciones = [
+  "`git rebase --continue`",
+  "`git merge --continue`",
+  "`git rebase main`, otra vez",
+  "`git switch main`",
+]
+correcta = 0
+explica = "Git termina de repetir ese commit y pasa al siguiente."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Un `rebase` se complicó demasiado. Déjalo todo como estaba antes de empezar."
+mide = "orden"
+antes = '''
+git init
+echo "1" > a.txt
+git add .
+git commit -m "Empieza"
+git switch -c otra
+echo "2" > a.txt
+git commit -am "Dos"
+git switch main
+echo "3" > a.txt
+git commit -am "Tres"
+git switch otra
+git rebase main
+'''
+logra = '''
+no hay nada en curso
+estás en la rama otra
+los commits en otra son "Empieza", "Dos"
+'''
+respuesta = "git rebase --abort"
+explica = "Tu rama vuelve a ser la de antes, sin perder ningún commit."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Durante un `git rebase main` ves un conflicto. ¿Qué hay entre `<<<<<<< HEAD` y `=======`?"
+opciones = [
+  "Lo que tiene `main`",
+  "Lo que tiene tu commit",
+  "Lo que había antes de las dos versiones",
+  "El mensaje del commit",
+]
+correcta = 0
+explica = "En un `rebase`, `HEAD` va sobre `main`. Tu commit es el que llega, y por eso está abajo."
+
+[lecciones.reto]
+titulo = "Las cobijas del refugio"
+antes = '''
+mkdir refugio
+cd refugio
+git init
+edita inventario.txt <<FIN
+Camas: 8
+Cobijas: 10
+FIN
+git add .
+git commit -m "Agrega el inventario"
+git switch -c conteo
+edita inventario.txt <<FIN
+Camas: 8
+Cobijas: 14
+FIN
+git commit -am "Cuenta las cobijas del cuarto"
+echo "Linternas: 6" > linternas.txt
+git add .
+git commit -m "Cuenta las linternas"
+git switch main
+edita inventario.txt <<FIN
+Camas: 8
+Cobijas: 12
+FIN
+git commit -am "Suma dos cobijas donadas"
+git switch conteo
+'''
+enunciado = '''
+Rosa contó 14 cobijas en la rama `conteo`, sin saber que en `main` ya habían sumado dos donadas. El número correcto es **16**.
+
+Pon `conteo` al día con `git rebase main`. En el conflicto, deja `Cobijas: 16`, y termina el rebase.
+'''
+solucion = '''
+git rebase main
+edita inventario.txt <<FIN
+Camas: 8
+Cobijas: 16
+FIN
+git add inventario.txt
+git rebase --continue
+'''
+pistas = [
+  "Cuando el rebase se detenga, corrige `inventario.txt` y quita las marcas.",
+  "Después de `git add inventario.txt`, no hagas un commit: `git rebase --continue`.",
+]
+pruebas = [
+  { texto = "El rebase terminó y estás en `conteo`", si = '''
+no hay nada en curso
+estás en la rama conteo
+''' },
+  { texto = "Hay 16 cobijas y no quedan marcas", si = 'en conteo, inventario.txt dice "Camas: 8\nCobijas: 16"' },
+  { texto = "`conteo` está encima de `main`, con sus dos commits", si = 'los commits en conteo son "Agrega el inventario", "Suma dos cobijas donadas", "Cuenta las cobijas del cuarto", "Cuenta las linternas"' },
+]
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "git-squash"
+titulo = "Una rama en un solo commit"
+antes = '''
+mkdir laguna
+cd laguna
+git init
+echo "Sendero a la laguna" > ruta.txt
+git add .
+git commit -m "Agrega la ruta"
+git switch -c mapa
+echo "refugio - puente" > mapa.txt
+git add .
+git commit -m "mapa"
+echo "puente - laguna" >> mapa.txt
+git commit -am "sigue el mapa"
+echo "Escala 1:5000" >> mapa.txt
+git commit -am "ahora sí el mapa"
+git switch main
+'''
+teoria = '''
+Mientras trabajas haces commits pequeños: «mapa», «sigue el mapa», «ahora sí». A ti te sirven, pero a la historia de `main` le basta uno: que existe el mapa.
+
+```terminal
+$ git log --oneline main..mapa
+0cb6ff3 (mapa) ahora sí el mapa
+5d5cfd6 sigue el mapa
+5af80ce mapa
+```
+
+### `merge --squash`
+
+*Squash* es «aplastar». Trae todos los cambios de la rama, preparados, como si los hubieras hecho de una vez:
+
+```terminal
+$ git merge --squash mapa
+Updating 8eefc28..0cb6ff3
+Fast-forward
+Squash commit -- not updating HEAD
+ mapa.txt | 3 +++
+ 1 file changed, 3 insertions(+)
+ create mode 100644 mapa.txt
+$ git status -s
+A  mapa.txt
+```
+
+El commit lo haces tú, con un buen mensaje:
+
+```terminal
+$ git commit -m "Agrega el mapa del sendero"
+[main 0d1046a] Agrega el mapa del sendero
+ 1 file changed, 3 insertions(+)
+ create mode 100644 mapa.txt
+```
+
+```mapa
+```
+
+`main` tiene un solo commit limpio y no hay línea de unión. Los tres commits pequeños siguen en `mapa`.
+
+### Un detalle al borrar
+
+Para Git, `mapa` no está unida: sus commits no son los de `main`. Por eso hace falta la `-D` mayúscula:
+
+```terminal
+$ git branch -d mapa
+error: the branch 'mapa' is not fully merged
+hint: If you are sure you want to delete it, run 'git branch -D mapa'
+hint: Disable this message with "git config set advice.forceDeleteBranch false"
+$ git branch -D mapa
+Deleted branch mapa (was 0cb6ff3).
+```
+
+### ¿Cuándo aplastar?
+
+- Sí: cuando los pasos intermedios no le dicen nada a nadie.
+- No: cuando cada commit cuenta una idea distinta y vale la pena conservarla.
+
+GitHub tiene un botón que hace esto mismo al unir una pull request.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "La rama `portada` tiene 6 commits. Estás en `main`, ejecutas `git merge --squash portada` y haces el commit. ¿Cuántos commits nuevos tiene `main`?"
+opciones = ["1", "6", "7", "0"]
+correcta = 0
+explica = "Los seis se aplastaron en el que hiciste tú."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Estás en `fotos`. Ordena los pasos para llevar sus cambios a `main` en un solo commit y marcarlo como la versión `v1.0`."
+antes = '''
+git init
+echo "1" > a.txt
+git add .
+git commit -m "Empieza"
+git switch -c fotos
+echo "2" > fotos.txt
+git add .
+git commit -m "fotos"
+echo "3" >> fotos.txt
+git commit -am "más fotos"
+'''
+lineas = ["git switch main", "git merge --squash fotos", 'git commit -m "Agrega las fotos"', "git tag v1.0"]
+logra = '''
+los commits en main son "Empieza", "Agrega las fotos"
+en main, fotos.txt dice "2\n3"
+todo está guardado
+la etiqueta v1.0 está en el commit "Agrega las fotos"
+'''
+explica = "Con `--squash`, el commit lo haces tú. La etiqueta va al final porque marca el commit donde estás."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Uniste `mapa` con `--squash` y `git branch -d mapa` dice que no está unida. ¿Por qué?"
+opciones = [
+  "Porque los commits de `mapa` no están en `main`, solo sus cambios",
+  "Porque la unión con `--squash` falló y hay que repetirla",
+  "Porque `-d` solo borra ramas que tienen un commit",
+  "Porque no se puede borrar una rama desde `main`",
+]
+correcta = 0
+explica = "Git compara commits, no contenido. Si ya revisaste que todo llegó, usa `-D`."
+
+[lecciones.reto]
+titulo = "Cinco intentos, una receta"
+antes = '''
+mkdir recetas
+cd recetas
+git init
+echo "Arepa de maíz pelado" > arepa.txt
+git add .
+git commit -m "Agrega la arepa"
+git switch -c envueltos
+echo "Mazorca 6" > envueltos.txt
+git add .
+git commit -m "envueltos"
+echo "Cuajada 250 g" >> envueltos.txt
+git commit -am "cuajada"
+echo "Azúcar" >> envueltos.txt
+git commit -am "azucar"
+edita envueltos.txt <<FIN
+Mazorca 6
+Cuajada 250 g
+Panela rallada
+FIN
+git commit -am "mejor panela"
+echo "Cocinar 40 minutos" >> envueltos.txt
+git commit -am "tiempo"
+'''
+enunciado = '''
+Teo hizo cinco commits hasta que la receta de los envueltos quedó bien. En `main` debe haber uno solo.
+
+1. Lleva los cambios de `envueltos` a `main` en un solo commit que diga `Agrega los envueltos de mazorca`.
+2. Borra la rama `envueltos`.
+'''
+solucion = '''
+git switch main
+git merge --squash envueltos
+git commit -m "Agrega los envueltos de mazorca"
+git branch -D envueltos
+'''
+pistas = [
+  "Pásate a `main` y usa `git merge --squash envueltos`. Los cambios quedan preparados.",
+  "Falta el commit. Para borrar la rama, `-d` no alcanza.",
+]
+pruebas = [
+  { texto = "`main` tiene un solo commit nuevo", si = 'los commits en main son "Agrega la arepa", "Agrega los envueltos de mazorca"' },
+  { texto = "La receta está completa", si = 'en main, envueltos.txt dice "Mazorca 6\nCuajada 250 g\nPanela rallada\nCocinar 40 minutos"' },
+  { texto = "La rama `envueltos` ya no existe", si = "no existe la rama envueltos" },
+]
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "git-etiquetas"
+titulo = "Marcar una versión"
+antes = '''
+mkdir guia
+cd guia
+git init
+echo "Sendero a la laguna" > guia.txt
+git add .
+git commit -m "Agrega el sendero a la laguna"
+echo "Sendero al mirador" >> guia.txt
+git commit -am "Agrega el sendero al mirador"
+echo "Sendero del bosque" >> guia.txt
+git commit -am "Agrega el sendero del bosque"
+'''
+teoria = '''
+Imprimiste la guía de senderos y la repartiste. Desde hoy vas a seguir cambiándola, pero quieres saber siempre **cuál fue la que repartiste**. Para eso están las etiquetas.
+
+Una etiqueta (*tag*) es un nombre fijo para un commit. Una rama avanza; una etiqueta se queda donde la pusiste.
+
+```terminal
+$ git tag -a v1.0 -m "Primera edición impresa"
+$ git tag
+v1.0
+```
+
+`-a` guarda quién la puso, cuándo y con qué mensaje. `git tag v1.0`, sin nada más, pone solo el nombre.
+
+```terminal
+$ git show v1.0 -s
+tag v1.0
+Tagger: Alex Rendón <alex@example.com>
+Date:   Sat Mar 7 08:55:00 2026 -0500
+
+Primera edición impresa
+
+commit f6e23719c6c8ae9950fdf8beda6cb4a033b61bc6 (HEAD -> main, tag: v1.0)
+Author: Alex Rendón <alex@example.com>
+Date:   Sat Mar 7 08:50:00 2026 -0500
+
+    Agrega el sendero del bosque
+```
+
+### En un commit viejo
+
+Con el código al final, la etiqueta va a ese commit:
+
+```terminal
+$ git tag -a v0.9 -m "Borrador para revisar" HEAD~1
+$ git log --oneline
+f6e2371 (HEAD -> main, tag: v1.0) Agrega el sendero del bosque
+1998230 (tag: v0.9) Agrega el sendero al mirador
+ec7303e Agrega el sendero a la laguna
+```
+
+### Usarla
+
+Una etiqueta sirve en cualquier parte donde va un commit:
+
+```terminal
+$ git diff v0.9 v1.0
+diff --git a/guia.txt b/guia.txt
+index e58d5e4..390f433 100644
+--- a/guia.txt
++++ b/guia.txt
+@@ -1,2 +1,3 @@
+ Sendero a la laguna
+ Sendero al mirador
++Sendero del bosque
+```
+
+### Los números
+
+Muchos proyectos usan tres: `v2.4.1`.
+
+- El último sube con un **arreglo**: `v2.4.2`.
+- El de la mitad, con algo **nuevo** que no daña lo anterior: `v2.5.0`.
+- El primero, con un cambio que **rompe** lo que ya había: `v3.0.0`.
+
+Se llama *versionado semántico*. Quien lee el número sabe qué tan tranquilo puede actualizar.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿En qué se diferencian una rama y una etiqueta?"
+opciones = [
+  "La rama avanza con cada commit; la etiqueta se queda fija",
+  "La rama guarda archivos; la etiqueta, solo mensajes",
+  "La rama está en tu equipo; la etiqueta, en GitHub",
+  "La rama se puede borrar; la etiqueta, no",
+]
+correcta = 0
+explica = "Las dos son nombres para un commit. Por eso crearlas cuesta tan poco."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Marca el commit actual con la etiqueta `v2.0` y el mensaje `Segunda edición`."
+mide = "orden"
+antes = '''
+git init
+echo "1" > a.txt
+git add .
+git commit -m "Agrega la guía"
+'''
+logra = '''
+la etiqueta v2.0 está en el commit "Agrega la guía"
+la etiqueta v2.0 tiene mensaje
+'''
+respuesta = 'git tag -a v2.0 -m "Segunda edición"'
+explica = "Con `-m`, Git entiende que lleva mensaje aunque no escribas `-a`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Tu programa va en `v1.4.2` y corriges un error pequeño, sin agregar nada nuevo. ¿Qué versión sigue?"
+opciones = ["`v1.4.3`", "`v1.5.0`", "`v2.0.0`", "`v1.4.2-nuevo`"]
+correcta = 0
+explica = "Un arreglo sube el último número. Algo nuevo subiría el de la mitad, y los que siguen vuelven a cero."
+
+[lecciones.reto]
+titulo = "Las dos ediciones"
+antes = '''
+mkdir mapa
+cd mapa
+git init
+echo "Refugio" > mapa.txt
+git add .
+git commit -m "Dibuja el refugio"
+echo "Puente" >> mapa.txt
+git commit -am "Dibuja el puente"
+echo "Laguna" >> mapa.txt
+git commit -am "Dibuja la laguna"
+echo "Mirador" >> mapa.txt
+git commit -am "Dibuja el mirador"
+'''
+enunciado = '''
+El mapa se imprimió dos veces y nadie marcó cuándo. Pon las etiquetas, las dos con un mensaje a tu gusto:
+
+1. `v1.0` en el commit `Dibuja el puente`.
+2. `v1.1` en el último commit.
+'''
+solucion = '''
+git tag -a v1.0 -m "Primera impresión" HEAD~2
+git tag -a v1.1 -m "Segunda impresión, con laguna y mirador"
+'''
+pistas = [
+  "La forma es `git tag -a <nombre> -m \"<mensaje>\" <commit>`. Sin el commit, va en el actual.",
+  "Desde el último, el puente está en `HEAD~2`.",
+]
+pruebas = [
+  { texto = "`v1.0` está en `Dibuja el puente`, con mensaje", si = '''
+la etiqueta v1.0 está en el commit "Dibuja el puente"
+la etiqueta v1.0 tiene mensaje
+''' },
+  { texto = "`v1.1` está en el último commit, con mensaje", si = '''
+la etiqueta v1.1 está en el commit "Dibuja el mirador"
+la etiqueta v1.1 tiene mensaje
+''' },
+]
+
+[lecciones.extra]
+titulo = "La versión que falló"
+antes = '''
+mkdir horarios
+cd horarios
+git init
+echo "Bus 6:00" > horario.txt
+git add .
+git commit -m "Agrega el bus de las 6"
+echo "Bus 14:00" >> horario.txt
+git commit -am "Agrega el bus de las 2"
+git tag -a v1.0 -m "Primera versión"
+echo "Bus 18:00" >> horario.txt
+git commit -am "Agrega el bus de las 6 de la tarde"
+edita horario.txt <<FIN
+Bus 6:00
+Bus 18:00
+FIN
+git commit -am "Ordena el horario"
+git tag -a v1.1 -m "Agrega el bus de la tarde"
+'''
+enunciado = '''
+Desde la versión `v1.1` falta un bus que en `v1.0` sí estaba.
+
+1. Compara las dos versiones y encuentra qué bus falta.
+2. Corrige `horario.txt`: deben estar los tres, en orden de hora.
+3. Guárdalo con el mensaje `Devuelve el bus que faltaba`.
+4. Como es un arreglo, marca el commit con la versión que sigue. Ponle un mensaje.
+'''
+solucion = '''
+git diff v1.0 v1.1
+edita horario.txt <<FIN
+Bus 6:00
+Bus 14:00
+Bus 18:00
+FIN
+git commit -am "Devuelve el bus que faltaba"
+git tag -a v1.1.1 -m "Devuelve el bus de las 2"
+'''
+pistas = [
+  "`git diff v1.0 v1.1` muestra con `-` el renglón que se perdió.",
+  "Un arreglo sube el último número. Después de `v1.1`, que es lo mismo que `v1.1.0`, sigue `v1.1.1`.",
+]
+pruebas = [
+  { texto = "`horario.txt` tiene los tres buses en orden", si = 'en main, horario.txt dice "Bus 6:00\nBus 14:00\nBus 18:00"' },
+  { texto = "El arreglo está en un commit con el mensaje pedido", si = 'el último commit dice "Devuelve el bus que faltaba"' },
+  { texto = "La versión `v1.1.1` marca el arreglo", si = '''
+la etiqueta v1.1.1 está en el commit "Devuelve el bus que faltaba"
+la etiqueta v1.1.1 tiene mensaje
+''' },
+]

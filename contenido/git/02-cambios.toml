@@ -1,0 +1,1174 @@
+id = "git-cambios"
+titulo = "Cada cambio en su lugar"
+resumen = "Las tres zonas de Git, elegir qué guardar y leer lo que cambió."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "git-tres-zonas"
+titulo = "Tres lugares para un cambio"
+antes = '''
+mkdir laguna
+cd laguna
+git init
+echo "Sendero a la laguna" > ruta.txt
+echo "Agua, gorra" > equipo.txt
+git add ruta.txt equipo.txt
+git commit -m "Agrega la ruta y el equipo"
+'''
+teoria = '''
+Un cambio pasa por tres lugares antes de quedar en la historia:
+
+1. **La carpeta de trabajo**: los archivos como los ves y los editas.
+2. **El área de preparación**: lo que elegiste con `git add` para el próximo commit. En inglés la llaman *staging area* o *index*.
+3. **La historia**: los commits.
+
+Es como empacar una maleta: tienes la ropa en el cuarto, metes en la maleta lo que vas a llevar y al final la cierras.
+
+### Seguir un cambio
+
+```edita ruta.txt
+Sendero a la laguna
+Tres horas de subida
+```
+
+El cambio está solo en la carpeta:
+
+```zonas
+```
+
+`git add` lo lleva al área de preparación:
+
+```terminal
+$ git add ruta.txt
+```
+
+```zonas
+```
+
+### El área guarda una copia
+
+`git add` prepara el archivo como está **en ese momento**. Si lo editas otra vez, lo nuevo no entra solo:
+
+```edita ruta.txt
+Sendero a la laguna
+Cuatro horas de subida
+```
+
+```terminal
+$ git status
+On branch main
+Changes to be committed:
+  (use "git restore --staged <file>..." to unstage)
+	modified:   ruta.txt
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   ruta.txt
+
+```
+
+`ruta.txt` aparece dos veces: preparado con «Tres horas» y sin preparar con «Cuatro horas». Si haces el commit ahora, se guarda la primera versión. Para que entre la segunda, repite `git add ruta.txt`.
+
+### Un resumen corto
+
+`git status -s` dice lo mismo en menos espacio:
+
+```terminal
+$ git status -s
+MM ruta.txt
+```
+
+La primera letra es el área de preparación y la segunda, la carpeta. `M` es modificado, `A` agregado, `D` borrado y `??` un archivo que Git no sigue.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Preparas `menu.txt` con `git add`, lo editas otra vez y haces el commit. ¿Qué versión queda guardada?"
+opciones = [
+  "La que tenía cuando hiciste `git add`",
+  "La última que escribiste en el archivo",
+  "Ninguna: Git avisa del cambio y se detiene",
+  "Las dos, en commits separados",
+]
+correcta = 0
+explica = "`git add` toma una copia en ese momento. Lo que escribas después necesita otro `git add`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué dice este resumen sobre `horario.txt`?"
+antes = '''
+git init
+echo "De 7 a 3" > horario.txt
+git add horario.txt
+git commit -m "Agrega el horario"
+echo "De 8 a 4" > horario.txt
+git add horario.txt
+echo "Mazamorra" > menu.txt
+'''
+codigo = '''
+$ git status -s
+M  horario.txt
+?? menu.txt
+'''
+opciones = [
+  "Cambió y ya está preparado",
+  "Cambió, pero falta prepararlo",
+  "Git todavía no lo sigue",
+  "Está borrado",
+]
+correcta = 0
+explica = "La `M` está en la primera columna, la del área de preparación. En la segunda querría decir que falta prepararlo."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena el camino de un cambio hasta la historia. Al final el archivo debe decir solo «Trucha» y quedar guardado."
+antes = '''
+git init
+echo "Sancocho" > menu.txt
+git add menu.txt
+git commit -m "Agrega el menú"
+'''
+lineas = ['echo "Trucha" > menu.txt', "git add menu.txt", 'git commit -m "Cambia el plato del día"']
+logra = '''
+menu.txt dice "Trucha"
+los commits son "Agrega el menú", "Cambia el plato del día"
+todo está guardado
+'''
+explica = "Carpeta, área de preparación, historia: siempre en ese orden."
+
+[lecciones.reto]
+titulo = "La versión que sí era"
+antes = '''
+mkdir refugio
+cd refugio
+git init
+echo "Noche: 30000" > precios.txt
+git add precios.txt
+git commit -m "Agrega los precios"
+echo "Noche: 3500" > precios.txt
+git add precios.txt
+echo "Noche: 35000" > precios.txt
+'''
+enunciado = '''
+Rosa subió el precio del refugio. Preparó el archivo, notó que le faltaba un cero y lo corrigió en `precios.txt`. Pero la versión preparada sigue siendo la equivocada.
+
+1. Mira el estado con `git status`. `precios.txt` sale dos veces.
+2. Consigue que la versión corregida, `Noche: 35000`, sea la que quede en el commit `Sube el precio de la noche`.
+'''
+solucion = '''
+git status
+git add precios.txt
+git commit -m "Sube el precio de la noche"
+'''
+pistas = [
+  "El archivo de la carpeta ya está bien. Falta que el área de preparación tenga esa misma versión.",
+  "Repite `git add precios.txt` y después haz el commit.",
+]
+pruebas = [
+  { texto = "En la historia, `precios.txt` dice `Noche: 35000`", si = 'en main, precios.txt dice "Noche: 35000"' },
+  { texto = "Hay un solo commit nuevo, con el mensaje pedido", si = 'los commits son "Agrega los precios", "Sube el precio de la noche"' },
+  { texto = "No queda nada sin guardar", si = "todo está guardado" },
+]
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "git-elegir"
+titulo = "Elegir qué entra"
+antes = '''
+mkdir tienda
+cd tienda
+git init
+echo "Panela 4500" > precios.txt
+echo "Abierto de 7 a 3" > horario.txt
+git add precios.txt horario.txt
+git commit -m "Agrega precios y horario"
+echo "Panela 4800" > precios.txt
+echo "Abierto de 7 a 5" > horario.txt
+echo "Llamar a Nubia por el queso" > pendientes.txt
+'''
+teoria = '''
+Llevas un rato trabajando y cambiaste varias cosas que no tienen que ver. Gracias al área de preparación puedes separarlas: cada commit cuenta **una sola idea**.
+
+```terminal
+$ git status -s
+ M horario.txt
+ M precios.txt
+?? pendientes.txt
+```
+
+Cambiaron los precios y el horario, y hay un archivo de notas. Son asuntos distintos.
+
+### De a uno
+
+```terminal
+$ git add precios.txt
+$ git commit -m "Sube el precio de la panela"
+[main 31b75c8] Sube el precio de la panela
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+$ git add horario.txt
+$ git commit -m "Abre hasta las cinco"
+[main 05e0fcb] Abre hasta las cinco
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+$ git status -s
+?? pendientes.txt
+```
+
+Cada commit llevó solo lo que preparaste, y `pendientes.txt` sigue esperando afuera. No tienes que guardar todo.
+
+¿Para qué separarlos? Si mañana hay que deshacer el cambio de horario, se deshace ese commit y los precios quedan como están.
+
+### Varios a la vez
+
+Cuando varios archivos son del mismo asunto, van juntos:
+
+```terminal
+$ echo "Queso 9000" >> precios.txt
+$ echo "Queso campesino, de Nubia" > proveedores.txt
+$ git add precios.txt proveedores.txt
+$ git commit -m "Agrega el queso campesino"
+[main 05b9ef5] Agrega el queso campesino
+ 2 files changed, 2 insertions(+)
+ create mode 100644 proveedores.txt
+```
+
+`git add .` prepara todo lo que haya cambiado en la carpeta donde estás. Es cómodo, pero mira antes con `git status`: es fácil que se cuele un archivo que no querías, como `pendientes.txt`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué conviene que cada commit tenga una sola idea?"
+opciones = [
+  "Porque así se puede entender o deshacer un cambio sin tocar los demás",
+  "Porque Git solo acepta un archivo por commit",
+  "Porque GitHub rechaza los commits que cambian más de un archivo a la vez",
+  "Porque así ocupan menos espacio en el equipo",
+]
+correcta = 0
+explica = "Una idea puede tocar varios archivos. Lo importante es que el commit se pueda contar en una frase."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Cambiaron `mapa.txt`, `ruta.txt` y `notas.txt`. Prepara `mapa.txt` y `ruta.txt` con una sola orden, sin `notas.txt`."
+mide = "orden"
+antes = '''
+git init
+echo "a" > mapa.txt
+echo "b" > ruta.txt
+echo "c" > notas.txt
+'''
+logra = '''
+mapa.txt está preparado
+ruta.txt está preparado
+notas.txt no está preparado
+'''
+respuesta = "git add mapa.txt ruta.txt"
+explica = "`git add` recibe varios archivos, separados por espacios."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Ejecutas esto. ¿Qué archivos entran en el commit?"
+antes = '''
+git init
+echo "Arepa" > carta.txt
+echo "Teo" > turnos.txt
+'''
+codigo = '''
+$ git add carta.txt
+$ git commit -m "Agrega la carta"
+$ git status -s
+?? turnos.txt
+'''
+opciones = ["Solo `carta.txt`", "`carta.txt` y `turnos.txt`", "Solo `turnos.txt`"]
+correcta = 0
+explica = "Entró lo preparado. `turnos.txt` sigue con `??`: Git lo ve, pero no lo guarda."
+
+[lecciones.reto]
+titulo = "Dos asuntos, dos commits"
+antes = '''
+mkdir vivero
+cd vivero
+git init
+echo "Frailejones: 40" > semillas.txt
+echo "Lunes: Teo" > riego.txt
+git add semillas.txt riego.txt
+git commit -m "Agrega semillas y riego"
+echo "Frailejones: 52" > semillas.txt
+echo "Lunes: Nubia" > riego.txt
+echo "comprar guantes" > notas.txt
+'''
+enunciado = '''
+Teo hizo tres cosas seguidas: contó otra vez los frailejones, cambió el turno de riego y escribió una nota para no olvidarla.
+
+Guarda sus cambios en dos commits, en este orden:
+
+1. `semillas.txt`, con el mensaje `Actualiza la cuenta de frailejones`.
+2. `riego.txt`, con el mensaje `Pasa el riego del lunes a Nubia`.
+
+`notas.txt` es personal: no debe quedar en ningún commit.
+'''
+solucion = '''
+git add semillas.txt
+git commit -m "Actualiza la cuenta de frailejones"
+git add riego.txt
+git commit -m "Pasa el riego del lunes a Nubia"
+'''
+pistas = [
+  "Prepara solo `semillas.txt`, haz el commit y repite con `riego.txt`.",
+  "Aquí `git add .` no sirve, porque prepararía también `notas.txt`.",
+]
+pruebas = [
+  { texto = "Los dos commits están en orden", si = 'los commits son "Agrega semillas y riego", "Actualiza la cuenta de frailejones", "Pasa el riego del lunes a Nubia"' },
+  { texto = "El primero cambia solo `semillas.txt`", si = 'el commit "Actualiza la cuenta de frailejones" cambia solo semillas.txt' },
+  { texto = "El segundo cambia solo `riego.txt`", si = 'el commit "Pasa el riego del lunes a Nubia" cambia solo riego.txt' },
+  { texto = "`notas.txt` sigue fuera de la historia", si = "Git no sigue notas.txt" },
+]
+
+[lecciones.extra]
+titulo = "La carpeta que pasó"
+antes = '''
+mkdir caminata
+cd caminata
+git init
+echo "Paso del cóndor" > ruta.txt
+git add ruta.txt
+git commit -m "Agrega la ruta"
+mkdir fotos
+echo "imagen 1" > fotos/amanecer.jpg
+echo "imagen 2" > fotos/cumbre.jpg
+echo "imagen 3" > fotos/laguna.jpg
+echo "Paso del cóndor, 6 km" > ruta.txt
+'''
+enunciado = '''
+Nubia volvió de la caminata con tres fotos y anotó los kilómetros en la ruta.
+
+Haz un commit con **toda la carpeta** `fotos`, con el mensaje `Agrega las fotos`, y después otro con la ruta, con el mensaje `Anota los kilómetros`. Prepara la carpeta con una sola orden, sin escribir cada foto.
+'''
+solucion = '''
+git add fotos
+git commit -m "Agrega las fotos"
+git add ruta.txt
+git commit -m "Anota los kilómetros"
+'''
+pistas = ["`git add` también recibe el nombre de una carpeta y prepara todo lo que hay adentro."]
+pruebas = [
+  { texto = "El primer commit lleva las tres fotos y nada más", si = 'el commit "Agrega las fotos" cambia solo fotos/amanecer.jpg, fotos/cumbre.jpg, fotos/laguna.jpg' },
+  { texto = "El segundo lleva solo la ruta", si = 'el commit "Anota los kilómetros" cambia solo ruta.txt' },
+  { texto = "No hay más commits", si = 'los commits son "Agrega la ruta", "Agrega las fotos", "Anota los kilómetros"' },
+]
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "git-diff"
+titulo = "Ver qué cambió"
+antes = '''
+mkdir laguna
+cd laguna
+git init
+edita ruta.txt <<FIN
+Salida del refugio
+Cruzar el puente
+Subir hasta la laguna
+FIN
+git add ruta.txt
+git commit -m "Agrega la ruta a la laguna"
+edita ruta.txt <<FIN
+Salida del refugio
+Cruzar el puente nuevo
+Subir hasta la laguna
+Volver antes de las 4
+FIN
+'''
+teoria = '''
+`git status` dice **qué archivos** cambiaron. `git diff` dice **qué cambió** en ellos.
+
+```terminal
+$ git diff
+diff --git a/ruta.txt b/ruta.txt
+index f8866d9..ef61452 100644
+--- a/ruta.txt
++++ b/ruta.txt
+@@ -1,3 +1,4 @@
+ Salida del refugio
+-Cruzar el puente
++Cruzar el puente nuevo
+ Subir hasta la laguna
++Volver antes de las 4
+```
+
+### Cómo se lee
+
+Las primeras líneas dicen de qué archivo se trata. Lo importante viene después de `@@`:
+
+- Un renglón con `-` estaba antes y ya no está.
+- Un renglón con `+` es nuevo.
+- Los demás no cambiaron: están ahí para que te ubiques.
+
+Git compara renglón por renglón. Por eso el puente sale dos veces: una como era y otra como quedó.
+
+`@@ -1,3 +1,4 @@` dice en qué parte del archivo estás: antes eran 3 renglones desde el 1, y ahora son 4.
+
+### Lo preparado se mira aparte
+
+`git diff` compara la carpeta con el área de preparación. Si ya preparaste todo, no muestra nada:
+
+```terminal
+$ git add ruta.txt
+$ git diff
+```
+
+Para ver lo que va a entrar en el commit, agrega `--staged`:
+
+```terminal
+$ git diff --staged
+diff --git a/ruta.txt b/ruta.txt
+index f8866d9..ef61452 100644
+--- a/ruta.txt
++++ b/ruta.txt
+@@ -1,3 +1,4 @@
+ Salida del refugio
+-Cruzar el puente
++Cruzar el puente nuevo
+ Subir hasta la laguna
++Volver antes de las 4
+```
+
+Una buena costumbre: mira `git diff --staged` justo antes de cada commit. Ahí se ven los errores de dedo y lo que se coló sin querer.
+
+En tu equipo, si el resultado es largo, Git lo muestra por páginas. Baja con las flechas y sal con la tecla `q`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué cambió en `precios.txt`?"
+antes = '''
+git init
+edita precios.txt <<FIN
+Tinto 2000
+Aromática 2500
+Almojábana 3000
+FIN
+git add precios.txt
+git commit -m "Agrega los precios"
+edita precios.txt <<FIN
+Tinto 2000
+Aromática 2800
+Almojábana 3000
+FIN
+'''
+codigo = '''
+$ git diff
+diff --git a/precios.txt b/precios.txt
+index f1701f4..32f1a60 100644
+--- a/precios.txt
++++ b/precios.txt
+@@ -1,3 +1,3 @@
+ Tinto 2000
+-Aromática 2500
++Aromática 2800
+ Almojábana 3000
+'''
+opciones = [
+  "La aromática pasó de 2500 a 2800",
+  "Se agregó la aromática, que no estaba",
+  "Se borró el tinto y se agregó la aromática",
+  "La aromática pasó de 2800 a 2500",
+]
+correcta = 0
+explica = "El renglón con `-` es el de antes y el renglón con `+`, el de ahora."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Cambiaste un archivo y `git diff` no muestra nada. ¿Cuál es la explicación más probable?"
+opciones = [
+  "El cambio ya está preparado",
+  "El archivo es demasiado grande",
+  "Git perdió el cambio",
+  "Hay que hacer antes un commit",
+]
+correcta = 0
+explica = "`git diff` muestra lo que falta por preparar. Lo ya preparado se ve con `git diff --staged`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Con qué orden ves los cambios que van a entrar en el próximo commit?"
+mide = "orden"
+antes = '''
+git init
+echo "uno" > a.txt
+git add a.txt
+'''
+logra = 'la salida es la de "git diff --staged"'
+respuesta = "git diff --staged"
+explica = "`git diff --cached` hace exactamente lo mismo: son dos nombres para la misma opción."
+
+[lecciones.reto]
+titulo = "Un cero de más"
+antes = '''
+mkdir tienda
+cd tienda
+git init
+edita precios.txt <<FIN
+Panela 4500
+Queso 9000
+Miel 18000
+Café 14000
+FIN
+git add precios.txt
+git commit -m "Agrega los precios"
+edita precios.txt <<FIN
+Panela 4800
+Queso 9000
+Miel 180000
+Café 14000
+FIN
+git add precios.txt
+'''
+enunciado = '''
+Nubia quería subir la panela de 4500 a 4800. Preparó el cambio, pero está segura de que tocó algo más sin querer.
+
+1. Mira qué está preparado.
+2. Corrige en `precios.txt` el precio que no debía cambiar.
+3. Prepara el archivo otra vez y guárdalo con el mensaje `Sube el precio de la panela`.
+'''
+solucion = '''
+git diff --staged
+edita precios.txt <<FIN
+Panela 4800
+Queso 9000
+Miel 18000
+Café 14000
+FIN
+git add precios.txt
+git commit -m "Sube el precio de la panela"
+'''
+pistas = [
+  "Lo preparado se ve con `git diff --staged`. Busca los renglones con `-` y `+`.",
+  "La miel pasó de 18000 a 180000. Corrígela en la pestaña **Archivos** y repite `git add`.",
+]
+pruebas = [
+  { texto = "Solo cambió el precio de la panela", si = 'en main, precios.txt dice "Panela 4800\nQueso 9000\nMiel 18000\nCafé 14000"' },
+  { texto = "El commit se llama `Sube el precio de la panela`", si = 'los commits son "Agrega los precios", "Sube el precio de la panela"' },
+  { texto = "No queda nada sin guardar", si = "todo está guardado" },
+]
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "git-log"
+titulo = "Leer la historia"
+antes = '''
+mkdir laguna
+cd laguna
+git init
+echo "Sendero a la laguna" > ruta.txt
+git add ruta.txt
+git commit -m "Agrega la ruta a la laguna"
+pasa un día
+echo "Agua, gorra" > equipo.txt
+git add equipo.txt
+git commit -m "Agrega el equipo"
+pasan 2 días
+echo "Tres horas de subida" >> ruta.txt
+git add ruta.txt
+git commit -m "Agrega cuánto dura la subida"
+pasa un día
+echo "Impermeable" >> equipo.txt
+git add equipo.txt
+git commit -m "Agrega el impermeable al equipo"
+'''
+teoria = '''
+Una historia sirve si puedes leerla. `git log` la muestra entera, con el commit más nuevo arriba. Con unas pocas opciones ves solo lo que buscas.
+
+### Corta
+
+```terminal
+$ git log --oneline
+4a9c9cc (HEAD -> main) Agrega el impermeable al equipo
+6497383 Agrega cuánto dura la subida
+6dfe60d Agrega el equipo
+b007f6f Agrega la ruta a la laguna
+```
+
+### Solo los últimos
+
+Un número después de un guion dice cuántos quieres:
+
+```terminal
+$ git log -1
+commit 4a9c9cc346833a7cfb7a348a2195832c898d29f1 (HEAD -> main)
+Author: Alex Rendón <alex@example.com>
+Date:   Wed Mar 11 09:30:00 2026 -0500
+
+    Agrega el impermeable al equipo
+```
+
+### Con los archivos
+
+`--stat` agrega qué archivos cambió cada commit y cuánto. Cada `+` es un renglón que entró y cada `-`, uno que salió:
+
+```terminal
+$ git log -2 --stat
+commit 4a9c9cc346833a7cfb7a348a2195832c898d29f1 (HEAD -> main)
+Author: Alex Rendón <alex@example.com>
+Date:   Wed Mar 11 09:30:00 2026 -0500
+
+    Agrega el impermeable al equipo
+
+ equipo.txt | 1 +
+ 1 file changed, 1 insertion(+)
+
+commit 6497383db578ff4b8d14485b6a6eb871a9bd6ad2
+Author: Alex Rendón <alex@example.com>
+Date:   Tue Mar 10 09:10:00 2026 -0500
+
+    Agrega cuánto dura la subida
+
+ ruta.txt | 1 +
+ 1 file changed, 1 insertion(+)
+```
+
+### De un solo archivo
+
+Con el nombre de un archivo, `git log` muestra los commits que lo tocaron:
+
+```terminal
+$ git log --oneline -- ruta.txt
+6497383 Agrega cuánto dura la subida
+b007f6f Agrega la ruta a la laguna
+```
+
+Los dos guiones separan las opciones de los archivos. Casi siempre puedes omitirlos, pero evitan confusiones cuando un archivo ya no existe o se llama igual que una rama.
+
+### Por lo que dice el mensaje
+
+```terminal
+$ git log --oneline --grep="equipo"
+4a9c9cc (HEAD -> main) Agrega el impermeable al equipo
+6dfe60d Agrega el equipo
+```
+
+Las opciones se combinan: `git log --oneline -3 -- equipo.txt` da los tres últimos commits de ese archivo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra `git log --oneline -- mapa.txt`?"
+opciones = [
+  "Los commits que cambiaron `mapa.txt`",
+  "El contenido de `mapa.txt` en cada commit",
+  "Los commits que tienen «mapa» en el mensaje",
+  "Lo que falta por guardar en `mapa.txt`",
+]
+correcta = 0
+explica = "Para buscar en los mensajes está `--grep`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Muestra solo los dos últimos commits, uno por renglón."
+mide = "orden"
+antes = '''
+git init
+echo "1" > a.txt
+git add a.txt
+git commit -m "Uno"
+echo "2" > a.txt
+git add a.txt
+git commit -m "Dos"
+echo "3" > a.txt
+git add a.txt
+git commit -m "Tres"
+'''
+logra = 'la salida es la de "git log --oneline -2"'
+respuesta = "git log --oneline -2"
+explica = "`git log --oneline -n 2` y `git log -2 --oneline` también sirven: el orden de las opciones no importa."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Cuántos commits cambiaron `equipo.txt`? Escribe el número."
+antes = '''
+git init
+echo "Carpa" > equipo.txt
+echo "Km 0" > ruta.txt
+git add .
+git commit -m "Empieza el plan"
+echo "Km 4" >> ruta.txt
+git add .
+git commit -m "Alarga la ruta"
+echo "Linterna" >> equipo.txt
+git add .
+git commit -m "Agrega la linterna"
+'''
+codigo = '''
+$ git log --oneline --stat
+2b168c5 (HEAD -> main) Agrega la linterna
+ equipo.txt | 1 +
+ 1 file changed, 1 insertion(+)
+b18cd4e Alarga la ruta
+ ruta.txt | 1 +
+ 1 file changed, 1 insertion(+)
+56d78a5 Empieza el plan
+ equipo.txt | 1 +
+ ruta.txt   | 1 +
+ 2 files changed, 2 insertions(+)
+$ git log --oneline -- equipo.txt | wc -l
+'''
+respuesta = "2"
+explica = "El primer commit lo creó y el último le agregó un renglón. El de la mitad solo tocó la ruta."
+
+[lecciones.reto]
+titulo = "Pregúntale a la historia"
+antes = '''
+mkdir refugio
+cd refugio
+git init
+echo "8 camas" > inventario.txt
+git add .
+git commit -m "Agrega el inventario"
+pasan 3 días
+echo "Noche: 30000" > precios.txt
+git add .
+git commit -m "Agrega los precios"
+pasan 2 días
+echo "2 cocinas" >> inventario.txt
+git add .
+git commit -m "Cuenta las cocinas"
+pasa una semana
+echo "Noche: 35000" > precios.txt
+git add .
+git commit -m "Ajusta la tarifa de temporada alta"
+pasan 4 días
+echo "12 cobijas" >> inventario.txt
+git add .
+git commit -m "Cuenta las cobijas"
+'''
+enunciado = '''
+Rosa pregunta en qué commit cambió por última vez el precio de la noche. El mensaje no dice «precio», así que hay que buscar por archivo.
+
+1. Encuentra el último commit que cambió `precios.txt`.
+2. Contesta con la palabra `responde` y el código corto del commit, así: `responde 1a2b3c4`.
+
+`responde` no es de Git: existe solo en esta terminal, para los retos con pregunta.
+'''
+solucion = '''
+git log --oneline -- precios.txt
+responde 61154d4
+'''
+pistas = [
+  "`git log --oneline -- precios.txt` muestra solo los commits que tocaron ese archivo.",
+  "El más nuevo es el de arriba. Copia los siete caracteres de la izquierda.",
+]
+pruebas = [
+  { texto = "Respondiste con el código del commit correcto", si = 'respondiste el commit "Ajusta la tarifa de temporada alta"' },
+]
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "git-show"
+titulo = "Mirar un commit por dentro"
+antes = '''
+mkdir laguna
+cd laguna
+git init
+echo "Sendero a la laguna" > ruta.txt
+git add ruta.txt
+git commit -m "Agrega la ruta a la laguna"
+pasa un día
+echo "Tres horas de subida" >> ruta.txt
+git add ruta.txt
+git commit -m "Agrega cuánto dura la subida"
+pasa un día
+edita ruta.txt <<FIN
+Sendero a la laguna
+Cuatro horas de subida
+FIN
+git add ruta.txt
+git commit -m "Corrige cuánto dura la subida"
+'''
+teoria = '''
+`git log` da la lista. `git show` abre un commit y muestra quién lo hizo, su mensaje y lo que cambió:
+
+```terminal
+$ git show
+commit 6d64fea230498e12984e2c40b7573683ed95fdd7 (HEAD -> main)
+Author: Alex Rendón <alex@example.com>
+Date:   Mon Mar 9 09:05:00 2026 -0500
+
+    Corrige cuánto dura la subida
+
+diff --git a/ruta.txt b/ruta.txt
+index fe3eae2..c7ec588 100644
+--- a/ruta.txt
++++ b/ruta.txt
+@@ -1,2 +1,2 @@
+ Sendero a la laguna
+-Tres horas de subida
++Cuatro horas de subida
+```
+
+Sin decir cuál, muestra el último.
+
+### Tres maneras de nombrar un commit
+
+```terminal
+$ git log --oneline
+6d64fea (HEAD -> main) Corrige cuánto dura la subida
+219bc0d Agrega cuánto dura la subida
+b007f6f Agrega la ruta a la laguna
+```
+
+- **Por su código**: `git show 219bc0d`. Bastan los primeros caracteres.
+- **`HEAD`**: el commit donde estás, que casi siempre es el último.
+- **`HEAD~1`**: uno antes de `HEAD`. `HEAD~2` son dos antes, y así.
+
+```terminal
+$ git show HEAD~1
+commit 219bc0d33a0a8673372d2d7340de747665598681
+Author: Alex Rendón <alex@example.com>
+Date:   Sun Mar 8 08:50:00 2026 -0500
+
+    Agrega cuánto dura la subida
+
+diff --git a/ruta.txt b/ruta.txt
+index 9f969c5..fe3eae2 100644
+--- a/ruta.txt
++++ b/ruta.txt
+@@ -1 +1,2 @@
+ Sendero a la laguna
++Tres horas de subida
+```
+
+### Un archivo como era antes
+
+Con dos puntos y el nombre de un archivo, `git show` lo muestra completo, tal como estaba en ese commit:
+
+```terminal
+$ git show HEAD~1:ruta.txt
+Sendero a la laguna
+Tres horas de subida
+```
+
+Eso no cambia nada en tu carpeta. Es mirar una foto vieja, no volver a ese día.
+
+### Comparar dos momentos
+
+`git diff` también recibe commits. Primero va el más viejo:
+
+```terminal
+$ git diff HEAD~2 HEAD
+diff --git a/ruta.txt b/ruta.txt
+index 9f969c5..c7ec588 100644
+--- a/ruta.txt
++++ b/ruta.txt
+@@ -1 +1,2 @@
+ Sendero a la laguna
++Cuatro horas de subida
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En esta historia, ¿qué commit es `HEAD~2`?"
+antes = '''
+git init
+echo "1" > a.txt
+git add .
+git commit -m "Agrega la portada"
+echo "2" > a.txt
+git add .
+git commit -m "Agrega el índice"
+echo "3" > a.txt
+git add .
+git commit -m "Agrega el mapa"
+echo "4" > a.txt
+git add .
+git commit -m "Agrega las fotos"
+'''
+codigo = '''
+$ git log --oneline
+414aa0a (HEAD -> main) Agrega las fotos
+d880863 Agrega el mapa
+845a37c Agrega el índice
+264d0fa Agrega la portada
+'''
+opciones = ["`Agrega el índice`", "`Agrega el mapa`", "`Agrega la portada`", "`Agrega las fotos`"]
+correcta = 0
+explica = "`HEAD` es `Agrega las fotos`; uno antes, el mapa; dos antes, el índice."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra la última orden?"
+antes = "git init"
+codigo = '''
+$ echo "8 camas" > camas.txt
+$ git add camas.txt
+$ git commit -m "Cuenta las camas"
+$ echo "10 camas" > camas.txt
+$ git add camas.txt
+$ git commit -m "Actualiza las camas"
+$ git show HEAD~1:camas.txt
+'''
+respuesta = "8 camas"
+explica = "`HEAD~1` es el commit anterior, y ahí el archivo todavía decía 8."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Ejecutas `git show HEAD~3:ruta.txt`. ¿Qué pasa con el `ruta.txt` de tu carpeta?"
+opciones = [
+  "Nada: solo se muestra la versión vieja",
+  "Vuelve a ser como hace tres commits",
+  "Queda preparado con la versión vieja",
+  "Se borran sus tres últimos commits",
+]
+correcta = 0
+explica = "`git show` solo mira. Traer de vuelta una versión se hace con otra orden, que verás pronto."
+
+[lecciones.reto]
+titulo = "La receta que cambió"
+antes = '''
+mkdir recetas
+cd recetas
+git init
+edita almojabana.txt <<FIN
+Cuajada 500 g
+Almidón 250 g
+Huevos 2
+FIN
+git add .
+git commit -m "Agrega la almojábana"
+pasan 2 días
+edita almojabana.txt <<FIN
+Cuajada 500 g
+Almidón 300 g
+Huevos 2
+FIN
+git add .
+git commit -m "Ajusta la masa"
+pasan 5 días
+echo "Hornear 25 minutos" >> almojabana.txt
+git add .
+git commit -m "Agrega el horno"
+'''
+enunciado = '''
+Las almojábanas de la abuela ya no saben igual. Alguien ajustó la masa en el commit `Ajusta la masa`, pero el mensaje no dice qué cambió.
+
+Averigua cuántos gramos de almidón llevaba la receta **original** y contesta con `responde` y el número. Por ejemplo: `responde 100`.
+'''
+solucion = '''
+git log --oneline
+git show HEAD~1
+responde 250
+'''
+pistas = [
+  "Encuentra el commit con `git log --oneline` y ábrelo con `git show` y su código.",
+  "En el cambio, el renglón con `-` es como era antes.",
+]
+pruebas = [
+  { texto = "Respondiste los gramos de la receta original", si = 'respondiste "250"' },
+]
+
+[lecciones.extra]
+titulo = "¿Cuándo se dañó?"
+antes = '''
+mkdir bus
+cd bus
+git init
+edita horario.txt <<FIN
+Lunes 6:00
+Martes 6:00
+Viernes 14:00
+FIN
+git add .
+git commit -m "Agrega el horario del bus"
+pasa un día
+edita horario.txt <<FIN
+Lunes 6:00
+Martes 6:00
+Miércoles 6:00
+Viernes 14:00
+FIN
+git add .
+git commit -m "Agrega el miércoles"
+pasa un día
+edita horario.txt <<FIN
+Lunes 6:30
+Martes 6:30
+Miércoles 6:30
+FIN
+git add .
+git commit -m "Atrasa la salida media hora"
+pasa un día
+edita horario.txt <<FIN
+Lunes 6:30
+Martes 6:30
+Miércoles 6:30
+Jueves 6:30
+FIN
+git add .
+git commit -m "Agrega el jueves"
+'''
+enunciado = '''
+El bus de la vereda ya no sale los viernes en el horario, y nadie recuerda haberlo quitado.
+
+Encuentra en qué commit desapareció el viernes y contesta con su código: `responde` y los siete caracteres.
+'''
+solucion = '''
+git log --oneline
+git show HEAD~1
+responde a2a6f6e
+'''
+pistas = [
+  "Abre los commits uno por uno con `git show HEAD`, `git show HEAD~1`… y busca un renglón que empiece por `-Viernes`.",
+  "Otra manera más rápida: `git log -p` muestra todos los commits con sus cambios.",
+]
+pruebas = [
+  { texto = "Respondiste el commit donde se perdió el viernes", si = 'respondiste el commit "Atrasa la salida media hora"' },
+]
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "git-mensajes"
+titulo = "Mensajes que ayudan"
+antes = '''
+mkdir laguna
+cd laguna
+git init
+echo "Sendero a la laguna" > ruta.txt
+echo "Agua, gorra" > equipo.txt
+git add .
+git commit -m "Agrega la ruta y el equipo"
+echo "Cerrado los lunes" >> ruta.txt
+'''
+teoria = '''
+Compara estas dos historias del mismo proyecto:
+
+```
+cambios                       Corrige el teléfono del refugio
+más cambios                   Agrega el horario de los domingos
+arreglo                       Quita la foto repetida de la portada
+```
+
+La de la derecha se entiende sin abrir ningún commit. Dentro de seis meses, quien lo agradezca vas a ser tú.
+
+### Un buen título
+
+- Dice **qué hace** el commit, empezando por un verbo: `Agrega`, `Corrige`, `Quita`, `Cambia`.
+- Es corto: unas 50 letras.
+- Va sin punto al final.
+
+Un truco para revisarlo: completa la frase «Este commit…». «Este commit *corrige el teléfono del refugio*» suena bien; «este commit *cambios*», no.
+
+### Cuando hace falta explicar
+
+El título dice qué, y a veces falta decir **por qué**. Con un segundo `-m` agregas un párrafo:
+
+```terminal
+$ git add ruta.txt
+$ git commit -m "Avisa que el sendero cierra los lunes" -m "Los guardaparques hacen mantenimiento ese día."
+[main ff64a92] Avisa que el sendero cierra los lunes
+ 1 file changed, 1 insertion(+)
+$ git log -1
+commit ff64a9263474a309f1cf6564b083a53f822f0832 (HEAD -> main)
+Author: Alex Rendón <alex@example.com>
+Date:   Sat Mar 7 08:50:00 2026 -0500
+
+    Avisa que el sendero cierra los lunes
+
+    Los guardaparques hacen mantenimiento ese día.
+```
+
+### Un atajo
+
+`git commit -a` prepara todos los archivos **que Git ya sigue** y hace el commit, todo de una vez. Junto con el mensaje se escribe `-am`:
+
+```terminal
+$ echo "Bloqueador" >> equipo.txt
+$ git commit -am "Agrega el bloqueador al equipo"
+[main 5049f85] Agrega el bloqueador al equipo
+ 1 file changed, 1 insertion(+)
+```
+
+Es cómodo, con dos cuidados: se lleva **todos** los cambios, y no incluye los archivos nuevos.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál es el mejor título para un commit que cambia el correo de la página de contacto?"
+opciones = [
+  "`Corrige el correo de contacto`",
+  "`Cambios varios en la página de contacto y otras cosas`",
+  "`contacto.html`",
+  "`Arreglado!!`",
+]
+correcta = 0
+explica = "Empieza por un verbo, dice qué hace y cabe en un renglón."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "`ruta.txt` ya está en la historia y lo cambiaste; `mapa.txt` es nuevo. ¿Qué guarda `git commit -am \"Actualiza la ruta\"`?"
+antes = '''
+git init
+echo "Km 2" > ruta.txt
+git add .
+git commit -m "Agrega la ruta"
+echo "Km 3" > ruta.txt
+echo "Norte" > mapa.txt
+'''
+opciones = [
+  "Solo `ruta.txt`",
+  "Los dos archivos",
+  "Solo `mapa.txt`",
+  "Ninguno: falta `git add`",
+]
+correcta = 0
+explica = "`-a` prepara lo que Git ya sigue. Un archivo nuevo necesita su `git add`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "`menu.txt` ya está en la historia y lo acabas de cambiar. Guarda el cambio con una sola orden y el mensaje `Cambia el menú`."
+mide = "orden"
+antes = '''
+git init
+echo "Sancocho" > menu.txt
+git add .
+git commit -m "Agrega el menú"
+echo "Trucha" > menu.txt
+'''
+logra = '''
+los commits son "Agrega el menú", "Cambia el menú"
+todo está guardado
+'''
+respuesta = 'git commit -am "Cambia el menú"'
+explica = "`-a` prepara y `-m` lleva el mensaje. Juntas se escriben `-am`."
+
+[lecciones.reto]
+titulo = "Dilo mejor"
+antes = '''
+mkdir refugio
+cd refugio
+git init
+echo "Noche: 30000" > precios.txt
+git add .
+git commit -m "Agrega los precios"
+echo "Noche: 36000" > precios.txt
+'''
+enunciado = '''
+Rosa subió el precio de la noche a 36000 porque la leña está más cara. Dentro de un año alguien va a preguntar por qué, y quiere que la respuesta esté en la historia.
+
+Guarda el cambio de `precios.txt` en un commit que tenga:
+
+- el título `Sube el precio de la noche`
+- un segundo párrafo con la explicación, en tus palabras
+'''
+solucion = '''
+git add precios.txt
+git commit -m "Sube el precio de la noche" -m "La carga de leña subió de 40000 a 55000 en enero."
+'''
+pistas = [
+  "Se usan dos `-m` en el mismo commit: el primero es el título y el segundo, el párrafo.",
+  'La forma es `git commit -m "Título" -m "Explicación"`. Antes, prepara el archivo.',
+]
+pruebas = [
+  { texto = "El título es `Sube el precio de la noche`", si = 'los commits son "Agrega los precios", "Sube el precio de la noche"' },
+  { texto = "El mensaje tiene un párrafo que explica por qué", si = "el último commit explica más" },
+  { texto = "`precios.txt` quedó guardado", si = "todo está guardado" },
+]

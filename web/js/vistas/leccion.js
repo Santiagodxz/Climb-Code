@@ -5,6 +5,7 @@ import { motorDe, motorDePaginas, explicarFalla } from '../ejecutor.js';
 import { alEjecutar } from '../mensajes.js';
 import { crearTaller, crearVisor, modoDePagina, partesPintadas } from '../pagina.js';
 import { sesion } from '../preguntas.js';
+import { dibujarBloque } from '../git.js';
 import { dibujarTablas, leerTabla, loQueHizo, tabla } from '../tablas.js';
 import { vistaReto } from '../reto.js';
 import * as estado from '../estado.js';
@@ -70,6 +71,7 @@ const VISTAS = {
       alPagina: (datos) => paginaDeEjemplo(datos, modoDePagina(leccion)),
       alTablas: (nombres) => dibujarTablas(leccion.base, nombres),
       alTabla: (texto, titulo) => tabla(leerTabla(texto), titulo),
+      alGit: dibujarBloque(leccion.antes ?? ''),
     }),
     h('div.acciones', null, h('a.boton.principal', { href: ruta(leccion, 'comprueba') }, 'Comprobar lo que leí'), h('a.boton', { href: ruta(leccion, 'practica') }, 'Ir directo al reto'))),
 
@@ -80,7 +82,7 @@ const VISTAS = {
       actualizarPasos(leccion, 'comprueba');
       return h('section.fin', null,
         h('h2', { tabindex: '-1' }, falladas ? `Acertaste ${total - falladas} de ${total} a la primera` : 'Todo correcto a la primera'),
-        h('p', null, ganados ? `Subiste ${ganados} m. ` : '', falladas ? 'Las que fallaste te esperan en Repaso.' : 'Ahora toca escribir código.'),
+        h('p', null, ganados ? `Subiste ${ganados} m. ` : '', falladas ? 'Las que fallaste te esperan en Repaso.' : leccion.curso.id === 'git' ? 'Ahora toca usar la terminal.' : 'Ahora toca escribir código.'),
         h('div.acciones', null, h('a.boton.principal', { href: ruta(leccion, 'practica') }, 'Ir al reto')));
     },
   }),

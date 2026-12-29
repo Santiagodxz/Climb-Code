@@ -80,9 +80,9 @@ export const archivosQueQuedan = (archivos) =>
 /**
  * Convierte el texto de una lección en elementos. `alPrograma` y `alPagina`
  * deciden cómo se ve cada ejemplo; sin ellas, solo se muestra su código.
- * `alTablas` y `alTabla` dibujan las tablas de las lecciones de SQL.
+ * `alTablas` y `alTabla` dibujan las tablas de las lecciones de SQL, y `alGit`, los bloques de Git.
  */
-export function formato(texto, { alPrograma = ({ codigo, lenguaje }) => codigoPintado(codigo, lenguaje), alPagina = () => null, alTablas, alTabla } = {}) {
+export function formato(texto, { alPrograma = ({ codigo, lenguaje }) => codigoPintado(codigo, lenguaje), alPagina = () => null, alTablas, alTabla, alGit } = {}) {
   const VISTAS = {
     texto: (b) => parrafos(b.texto),
     programa: alPrograma,
@@ -95,7 +95,7 @@ export function formato(texto, { alPrograma = ({ codigo, lenguaje }) => codigoPi
     error: (b) => h('pre.mensaje-error', { tabindex: '0', 'aria-label': 'Mensaje de error' }, b.contenido.replace(/\n$/, '')),
     salida: (b) => salida(b.contenido.replace(/\n$/, '')),
   };
-  return leerBloques(texto).flatMap((b) => VISTAS[b.tipo](b));
+  return leerBloques(texto).flatMap((b) => (VISTAS[b.tipo] ?? alGit)(b));
 }
 
 function parrafos(texto) {

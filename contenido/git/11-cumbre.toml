@@ -1,0 +1,863 @@
+id = "git-cumbre"
+titulo = "La cumbre"
+resumen = "Todo junto: un proyecto desde cero, un día de equipo y un rescate."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "git-proyecto-nuevo"
+titulo = "De la carpeta vacía a la primera versión"
+antes = '''
+mkdir bitacora
+cd bitacora
+'''
+teoria = '''
+Empezar bien un proyecto toma cinco minutos y ahorra muchos enredos. Este es el orden, con todo lo que ya sabes.
+
+### 1. El repositorio y lo que no va
+
+```terminal
+$ git init
+Initialized empty Git repository in /home/alex/bitacora/.git/
+```
+
+```edita .gitignore
+.env
+*.log
+```
+
+```edita README.md
+# Bitácora
+
+Un diario de caminatas.
+```
+
+```terminal
+$ git add .
+$ git commit -m "Empieza la bitácora"
+[main (root-commit) 3380b31] Empieza la bitácora
+ 2 files changed, 5 insertions(+)
+ create mode 100644 .gitignore
+ create mode 100644 README.md
+```
+
+`.gitignore` va en el **primer** commit, antes de que se cuele algo.
+
+### 2. GitHub
+
+```github
+crea el repositorio alex-ejemplo/bitacora
+```
+
+```terminal
+$ git remote add origin https://github.com/alex-ejemplo/bitacora.git
+$ git push -u origin main
+To https://github.com/alex-ejemplo/bitacora.git
+ * [new branch]      main -> main
+branch 'main' set up to track 'origin/main'.
+```
+
+También puedes hacerlo al revés: crear el repositorio en GitHub, con README y `.gitignore`, y clonarlo. Es más corto cuando todavía no tienes nada.
+
+### 3. Trabajar por ramas
+
+Aunque estés solo, una rama por idea mantiene a `main` sana:
+
+```terminal
+$ git switch -c primera-salida
+Switched to a new branch 'primera-salida'
+$ echo "Laguna, 7 km, mucho viento" > salidas.txt
+$ git add salidas.txt
+$ git commit -m "Agrega la primera salida"
+[primera-salida 9182ac4] Agrega la primera salida
+ 1 file changed, 1 insertion(+)
+ create mode 100644 salidas.txt
+$ git switch main
+Switched to branch 'main'
+Your branch is up to date with 'origin/main'.
+$ git merge primera-salida
+Updating 3380b31..9182ac4
+Fast-forward
+ salidas.txt | 1 +
+ 1 file changed, 1 insertion(+)
+ create mode 100644 salidas.txt
+$ git branch -d primera-salida
+Deleted branch primera-salida (was 9182ac4).
+```
+
+### 4. Una versión
+
+```terminal
+$ git tag -a v0.1.0 -m "Primera salida"
+$ git push
+To https://github.com/alex-ejemplo/bitacora.git
+   3380b31..9182ac4  main -> main
+$ git push origin v0.1.0
+To https://github.com/alex-ejemplo/bitacora.git
+ * [new tag]         v0.1.0 -> v0.1.0
+```
+
+Muchos proyectos empiezan en `0.1.0`: el cero dice «todavía puede cambiar mucho».
+
+```mapa
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué conviene que `.gitignore` esté en el primer commit?"
+opciones = [
+  "Porque no tiene efecto sobre lo que ya entró en la historia",
+  "Porque Git no permite agregarlo después",
+  "Porque GitHub no deja crear un repositorio si todavía le falta",
+  "Porque sin él no funciona `git add .`",
+]
+correcta = 0
+explica = "Se puede agregar en cualquier momento, pero lo que ya se guardó hay que sacarlo con `git rm --cached`."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Acabas de crear `alex-ejemplo/diario` en GitHub, con un README. Ordena los pasos para tenerlo en tu equipo y que lo primero sea ignorar `.env`."
+antes = '''
+En GitHub: crea el repositorio alex-ejemplo/diario con un README
+'''
+lineas = [
+  "git clone https://github.com/alex-ejemplo/diario.git",
+  "cd diario",
+  'echo ".env" > .gitignore',
+  "git add .gitignore",
+  'git commit -m "Ignora las claves"',
+  "git push",
+]
+logra = '''
+en GitHub: el último commit en main dice "Ignora las claves"
+en GitHub: en main, .gitignore dice ".env"
+'''
+explica = "Al clonar no hacen falta `git init` ni `git remote add`: todo queda conectado."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Vas a empezar un proyecto y todavía no tienes ningún archivo. ¿Cuál es el camino más corto para tenerlo en GitHub?"
+opciones = [
+  "Crearlo en GitHub con un README y clonarlo",
+  "Crear un fork de otro proyecto y vaciarlo",
+  "Ejecutar `git init` y después `git clone`",
+  "Subir una carpeta vacía con `git push`",
+]
+correcta = 0
+explica = "Al clonar ya queda conectado. `git init` es para carpetas que ya tienes."
+
+[lecciones.reto]
+titulo = "Tu primer proyecto completo"
+antes = '''
+mkdir huerta
+cd huerta
+echo "Lechuga, cilantro, tomate" > siembra.txt
+echo "clave del riego: 4471" > claves.txt
+'''
+enunciado = '''
+La carpeta `huerta` tiene dos archivos y nada de Git. Llévala hasta su primera versión:
+
+1. Conviértela en un repositorio, con un `.gitignore` que deje afuera `claves.txt`.
+2. Crea un `README.md` con el título `# Huerta` y una frase que la explique.
+3. Haz al menos un commit con todo lo que sí va.
+4. Crea en GitHub el repositorio `huerta`, conéctalo como `origin` y sube `main`.
+5. Marca la versión `v0.1.0`, con un mensaje, y súbela también.
+'''
+solucion = '''
+git init
+echo "claves.txt" > .gitignore
+edita README.md <<FIN
+# Huerta
+
+Lo que se siembra en la huerta de la vereda.
+FIN
+git add .
+git commit -m "Empieza el proyecto de la huerta"
+En GitHub: crea el repositorio alex-ejemplo/huerta
+git remote add origin https://github.com/alex-ejemplo/huerta.git
+git push -u origin main
+git tag -a v0.1.0 -m "Primera versión"
+git push origin v0.1.0
+'''
+pistas = [
+  "Crea `.gitignore` antes del primer `git add .`, y comprueba con `git status` que `claves.txt` no aparece.",
+  "Crea el repositorio de GitHub sin README, porque ya tienes uno. Las etiquetas se suben aparte.",
+]
+pruebas = [
+  { texto = "Las claves se quedaron afuera", si = '''
+claves.txt está ignorado
+claves.txt existe
+''' },
+  { texto = "El README tiene título y explicación", si = '''
+README.md contiene "# Huerta"
+README.md tiene al menos 2 renglones
+''' },
+  { texto = "Todo está guardado y en GitHub", si = '''
+todo está guardado
+origin lleva a alex-ejemplo/huerta
+main está al día
+en GitHub: en main, siembra.txt existe
+en GitHub: en main, .gitignore existe
+''' },
+  { texto = "La versión `v0.1.0` está en GitHub, con mensaje", si = '''
+en GitHub: existe la etiqueta v0.1.0
+la etiqueta v0.1.0 tiene mensaje
+''' },
+]
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "git-dia-de-equipo"
+titulo = "Un día en el equipo"
+antes = '''
+En GitHub, Rosa: crea el repositorio club-ejemplo/guia con un README
+git clone https://github.com/club-ejemplo/guia.git
+cd guia
+soy Rosa
+git clone https://github.com/club-ejemplo/guia.git
+cd guia
+echo "Laguna, 7 km" > senderos.txt
+git add .
+git commit -m "Agrega la laguna"
+git push
+soy Alex
+'''
+teoria = '''
+Así se ve un día normal en un proyecto compartido. Las órdenes son pocas y casi siempre van en el mismo orden.
+
+### Al empezar
+
+```terminal
+$ git switch main
+Already on 'main'
+Your branch is up to date with 'origin/main'.
+$ git pull
+From https://github.com/club-ejemplo/guia
+   5436bc5..4328abc  main       -> origin/main
+Updating 5436bc5..4328abc
+Fast-forward
+ senderos.txt | 1 +
+ 1 file changed, 1 insertion(+)
+ create mode 100644 senderos.txt
+$ git switch -c mirador
+Switched to a new branch 'mirador'
+```
+
+Rama nueva, desde lo último de `main`.
+
+### Mientras trabajas
+
+Commits pequeños, y un vistazo antes de cada uno:
+
+```terminal
+$ echo "Mirador, 4 km" >> senderos.txt
+$ git diff
+diff --git a/senderos.txt b/senderos.txt
+index fc37c30..f3dec6f 100644
+--- a/senderos.txt
++++ b/senderos.txt
+@@ -1 +1,2 @@
+ Laguna, 7 km
++Mirador, 4 km
+$ git commit -am "Agrega el mirador"
+[mirador be50b48] Agrega el mirador
+ 1 file changed, 1 insertion(+)
+$ git push -u origin mirador
+To https://github.com/club-ejemplo/guia.git
+ * [new branch]      mirador -> mirador
+branch 'mirador' set up to track 'origin/mirador'.
+```
+
+### Al proponer
+
+```github
+abre una pull request de mirador a main con el título "Agrega el mirador"
+Rosa: aprueba la pull request 1
+une la pull request 1
+borra la rama mirador
+```
+
+### Al terminar
+
+```terminal
+$ git switch main
+Switched to branch 'main'
+Your branch is up to date with 'origin/main'.
+$ git pull --prune
+From https://github.com/club-ejemplo/guia
+ - [deleted]         (none)     -> origin/mirador
+   4328abc..951fb25  main       -> origin/main
+Updating 4328abc..951fb25
+Fast-forward
+ senderos.txt | 1 +
+ 1 file changed, 1 insertion(+)
+$ git branch -d mirador
+Deleted branch mirador (was be50b48).
+```
+
+### Cuando algo sale raro
+
+Antes de escribir otra orden, para y mira:
+
+1. `git status`: ¿en qué rama estoy? ¿Hay algo a medias?
+2. `git log --oneline --graph --all`: ¿cómo está la historia?
+3. **Lee la respuesta de Git.** Casi siempre dice qué hacer, a veces con la orden exacta.
+
+Copiar órdenes de internet sin entenderlas es la manera más rápida de convertir un problema pequeño en uno grande.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Vas a empezar una tarea nueva. ¿Qué haces antes de crear la rama?"
+opciones = [
+  "Pasarte a `main` y hacer `git pull`",
+  "Borrar todas las ramas viejas",
+  "Hacer `git push` de la rama anterior",
+  "Clonar otra vez el repositorio",
+]
+correcta = 0
+explica = "Así la rama sale de lo más reciente y habrá menos conflictos."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Ejecutaste algo, Git respondió con muchas líneas y no sabes qué pasó. ¿Cuál es el mejor siguiente paso?"
+opciones = [
+  "Leer la respuesta y ejecutar `git status`",
+  "Repetir la misma orden, esta vez con `--force`",
+  "Borrar la carpeta y clonar otra vez",
+  "Ejecutar `git reset --hard`",
+]
+correcta = 0
+explica = "`git status` no cambia nada y te dice dónde estás. Las otras tres pueden borrar trabajo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué dice este mapa?"
+antes = '''
+En GitHub, Rosa: crea el repositorio club-ejemplo/menu con un README
+git clone https://github.com/club-ejemplo/menu.git
+cd menu
+git switch -c postres
+echo "Cuajada" > postres.txt
+git add .
+git commit -m "Agrega la cuajada"
+git push -u origin postres
+echo "Brevas" >> postres.txt
+git commit -am "Agrega las brevas"
+'''
+codigo = '''
+$ git log --oneline --all
+0b962c5 (HEAD -> postres) Agrega las brevas
+e9be019 (origin/postres) Agrega la cuajada
+14491df (origin/main, origin/HEAD, main) Initial commit
+'''
+opciones = [
+  "Que las brevas todavía no están en GitHub",
+  "Que la cuajada todavía no está en GitHub",
+  "Que `postres` ya está unida a `main`",
+  "Que `main` va adelante de `postres`",
+]
+correcta = 0
+explica = "`origin/postres` está en la cuajada, un commit atrás. Falta un `git push`."
+
+[lecciones.reto]
+titulo = "La jornada completa"
+antes = '''
+En GitHub, Rosa: crea el repositorio club-ejemplo/refugio con un README
+soy Rosa
+git clone https://github.com/club-ejemplo/refugio.git
+cd refugio
+echo "Lunes: sancocho" > menu.txt
+git add .
+git commit -m "Agrega el lunes"
+git push
+soy Alex
+git clone https://github.com/club-ejemplo/refugio.git
+cd refugio
+soy Rosa
+echo "Martes: ajiaco" >> menu.txt
+git commit -am "Agrega el martes"
+git push
+En GitHub, Rosa: abre un issue con el título "Falta el menú del miércoles" y el texto "Que sea lentejas."
+soy Alex
+'''
+enunciado = '''
+Te toca resolver el issue 1 de `club-ejemplo/refugio`, de principio a fin:
+
+1. Trae lo último de `main` y crea una rama.
+2. Agrega a `menu.txt` una tercera línea: `Miércoles: lentejas`.
+3. Haz el commit, sube la rama y abre una pull request que cierre el issue.
+4. Rosa la va a revisar. Mira su respuesta: si pide algo, corrígelo en la misma rama.
+5. Cuando apruebe, une la pull request y borra la rama en GitHub.
+6. Deja tu `main` al día, sin la rama que ya no usas.
+'''
+solucion = '''
+git pull
+git switch -c miercoles
+echo "Miércoles: lentejas" >> menu.txt
+git commit -am "Agrega el miércoles"
+git push -u origin miercoles
+En GitHub: abre una pull request de miercoles a main con el título "Agrega el menú del miércoles" y el texto "Closes #1"
+edita menu.txt <<FIN
+Lunes: sancocho
+Martes: ajiaco
+Miércoles: lentejas con arroz
+FIN
+git commit -am "Aclara que las lentejas van con arroz"
+git push
+En GitHub: une la pull request 2
+En GitHub: borra la rama miercoles
+git switch main
+git pull --prune
+git branch -d miercoles
+'''
+pistas = [
+  "Tu `main` está atrasada: si no haces `git pull` antes de crear la rama, tendrás un conflicto.",
+  "En la explicación de la pull request va `Closes #1`. Rosa responde en cuanto la abres.",
+  "Rosa pide que diga `Miércoles: lentejas con arroz`. Haz otro commit y `git push`.",
+]
+pruebas = [
+  { texto = "El menú de `main` tiene los tres días, como pidió Rosa", si = 'en GitHub: en main, menu.txt dice "Lunes: sancocho\nMartes: ajiaco\nMiércoles: lentejas con arroz"' },
+  { texto = "La pull request pasó la revisión y está unida", si = '''
+la pull request 2 está unida
+la pull request 2 está aprobada
+''' },
+  { texto = "El issue está cerrado", si = "el issue 1 está cerrado" },
+  { texto = "Tu `main` está al día y solo queda esa rama", si = '''
+estás en la rama main
+main está al día
+queda solo la rama main
+''' },
+  { texto = "En GitHub también queda solo `main`", si = "en GitHub: queda solo la rama main" },
+]
+
+[[lecciones.reto.sucesos]]
+cuando = '''
+la pull request 2 está abierta
+'''
+hace = 'En GitHub, Rosa: pide cambios en la pull request 2: "¡Gracias! Las lentejas van con arroz. ¿Puedes poner «Miércoles: lentejas con arroz»?"'
+dice = "Rosa revisó tu pull request y pidió un cambio. Léelo en GitHub."
+
+[[lecciones.reto.sucesos]]
+cuando = '''
+la pull request 2 está abierta
+la pull request 2 trae menu.txt con "lentejas con arroz"
+'''
+hace = "En GitHub, Rosa: aprueba la pull request 2"
+dice = "Rosa vio tu corrección y aprobó la pull request 2."
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "git-rescates"
+titulo = "Botiquín de rescate"
+antes = '''
+mkdir laguna
+cd laguna
+git init
+echo "Sendero a la laguna" > ruta.txt
+git add .
+git commit -m "Agrega la ruta"
+echo "Km 3: mirador" >> ruta.txt
+git commit -am "Agrega el mirador"
+'''
+teoria = '''
+Casi todos los sustos con Git son alguno de estos. Guarda la lista a mano.
+
+### Todavía no hay commit
+
+- Dañé un archivo → `git restore archivo`
+- Preparé algo que no iba → `git restore --staged archivo`
+- Tengo que cambiar de rama a mitad de algo → `git stash`
+
+### Hay commit, pero no lo he subido
+
+- El mensaje quedó mal o faltó un archivo → `git commit --amend`
+- Lo hice en la rama equivocada → `git cherry-pick` allá y `git reset --hard HEAD~1` acá
+- Quiero rehacer los últimos commits → `git reset --soft HEAD~3`
+
+### Ya lo subí
+
+- Hay que deshacerlo → `git revert`
+- Era una contraseña → cámbiala **ya** en el servicio
+
+### Algo quedó a medias
+
+- Una unión o un rebase que no quiero terminar → `git merge --abort` o `git rebase --abort`
+
+### Perdí un commit
+
+- `git reflog`, buscar su código y `git branch rescate <código>`
+
+### Un ejemplo: la rama que faltó crear
+
+Hiciste un commit en `main` y debía ir en una rama. Como una rama es solo un nombre, se arregla con tres órdenes:
+
+```terminal
+$ echo "Km 5: atajo" >> ruta.txt
+$ git commit -am "Prueba el atajo"
+[main 0f81372] Prueba el atajo
+ 1 file changed, 1 insertion(+)
+$ git branch atajo
+$ git reset --hard HEAD~1
+HEAD is now at aaa6102 Agrega el mirador
+$ git switch atajo
+Switched to branch 'atajo'
+```
+
+```mapa
+```
+
+`atajo` se quedó señalando el commit y `main` volvió a su lugar.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un commit que subiste ayer a `main` dañó la página. ¿Qué usas?"
+opciones = ["`git revert`", "`git reset --hard`", "`git commit --amend`", "`git restore`"]
+correcta = 0
+explica = "Ya es de todo el equipo, así que se deshace con un commit nuevo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Acabas de hacer un commit en `main` que debía ir en una rama nueva. No lo has subido. ¿Cuál es el primer paso?"
+opciones = [
+  "Crear la rama ahí mismo, con `git branch`",
+  "Quitar el commit con `git reset --hard HEAD~1`",
+  "Subirlo con `git push` y corregirlo en GitHub",
+  "Deshacerlo con `git revert HEAD`",
+]
+correcta = 0
+explica = "Primero se le pone un nombre al commit para no perderlo. Después sí se devuelve `main`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "El último commit debía decir `Agrega el puente`, y no lo has subido. Corrige el mensaje."
+mide = "orden"
+antes = '''
+git init
+echo "1" > a.txt
+git add .
+git commit -m "Agrega la ruta"
+echo "2" > a.txt
+git commit -am "Agrega el puetne"
+'''
+logra = 'los commits son "Agrega la ruta", "Agrega el puente"'
+respuesta = 'git commit --amend -m "Agrega el puente"'
+explica = "Solo sirve para el último, y mientras esté en tu equipo."
+
+[lecciones.reto]
+titulo = "Tres sustos seguidos"
+antes = '''
+mkdir vivero
+cd vivero
+git init
+echo "Frailejones: 40" > semillas.txt
+echo "Lunes: Teo" > riego.txt
+git add .
+git commit -m "Agrega semillas y riego"
+echo "Encenillos: 25" >> semillas.txt
+git commit -am "Agrega los encenillos"
+echo "Sábados a las 9" > taller.txt
+git add .
+git commit -m "Agrega el taller"
+echo "@@@@" > riego.txt
+echo "llamar a Rosa" > notas.txt
+git add notas.txt
+'''
+enunciado = '''
+Teo te entrega su equipo así. Arréglalo todo:
+
+1. Alguien dañó `riego.txt`. Déjalo como en el último commit.
+2. `notas.txt` está preparado por error. Sácalo de la preparación, **sin borrarlo**.
+3. El commit `Agrega el taller` iba en una rama llamada `taller`, no en `main`. No se ha subido. Pásalo: `main` debe terminar en `Agrega los encenillos`.
+'''
+solucion = '''
+git restore riego.txt
+git restore --staged notas.txt
+git branch taller
+git reset --hard HEAD~1
+'''
+pistas = [
+  "Hazlo en orden: primero limpia la carpeta, porque `git reset --hard` borra los cambios sin guardar.",
+  "Crea la rama donde estás con `git branch taller` y después mueve `main` un commit atrás.",
+]
+pruebas = [
+  { texto = "`riego.txt` está sano", si = 'riego.txt dice "Lunes: Teo"' },
+  { texto = "`notas.txt` sigue en la carpeta, sin preparar", si = '''
+notas.txt dice "llamar a Rosa"
+notas.txt es nuevo para Git
+''' },
+  { texto = "`taller` tiene el commit del taller", si = 'el último commit en taller dice "Agrega el taller"' },
+  { texto = "`main` termina en los encenillos", si = 'los commits en main son "Agrega semillas y riego", "Agrega los encenillos"' },
+]
+
+[lecciones.extra]
+titulo = "El peor lunes"
+antes = '''
+En GitHub, Rosa: crea el repositorio club-ejemplo/sendero con un README
+git clone https://github.com/club-ejemplo/sendero.git
+cd sendero
+edita ruta.txt <<FIN
+Km 0: refugio
+Km 3: puente
+FIN
+git add .
+git commit -m "Agrega la ruta"
+echo "Cerrado por derrumbe" > aviso.txt
+git add .
+git commit -m "Avisa del derrumbe"
+echo "Km 5: mirador" >> ruta.txt
+git commit -am "Agrega el mirador"
+git push
+git switch -c camping
+echo "Zona de carpas en el Km 4" > camping.txt
+git add .
+git commit -m "Agrega la zona de camping"
+git switch main
+git branch -D camping
+soy Rosa
+git clone https://github.com/club-ejemplo/sendero.git
+cd sendero
+edita ruta.txt <<FIN
+Km 0: refugio
+Km 3: puente nuevo
+Km 5: mirador
+FIN
+git commit -am "Actualiza el puente"
+git push
+soy Alex
+edita ruta.txt <<FIN
+Km 0: refugio
+Km 3: puente colgante
+Km 5: mirador
+FIN
+git commit -am "Describe el puente"
+git pull --no-rebase
+'''
+enunciado = '''
+Es lunes y todo pasó a la vez:
+
+1. Hay una unión a medias, con un conflicto en `ruta.txt`. El renglón correcto es `Km 3: puente colgante nuevo`. Termínala.
+2. El derrumbe ya se arregló. Deshaz el commit `Avisa del derrumbe`, que **ya está en GitHub**, sin borrarlo de la historia.
+3. Alguien borró la rama `camping`, que tenía un commit sin unir. Recupérala con el mismo nombre.
+4. Deja `main` al día con GitHub.
+'''
+solucion = '''
+edita ruta.txt <<FIN
+Km 0: refugio
+Km 3: puente colgante nuevo
+Km 5: mirador
+FIN
+git add ruta.txt
+git commit -m "Une las descripciones del puente"
+git log --oneline
+git revert --no-edit eda7788
+git reflog
+git branch camping 865d1b1
+git push
+'''
+pistas = [
+  "Empieza por el conflicto: con una unión a medias no puedes hacer lo demás.",
+  "El código del derrumbe está en `git log --oneline` y el del camping, en `git reflog`.",
+  "`git revert --no-edit <código>`, `git branch camping <código>` y, al final, `git push`.",
+]
+pruebas = [
+  { texto = "La unión terminó con el renglón correcto", si = '''
+no hay nada en curso
+en main, ruta.txt dice "Km 0: refugio\nKm 3: puente colgante nuevo\nKm 5: mirador"
+''' },
+  { texto = "El aviso ya no está, pero su commit sigue en la historia", si = '''
+en main, aviso.txt no existe
+algún commit en main dice "Avisa del derrumbe"
+''' },
+  { texto = "La rama `camping` volvió, con su commit", si = 'el último commit en camping dice "Agrega la zona de camping"' },
+  { texto = "`main` está al día con GitHub", si = '''
+main está al día
+todo está guardado
+''' },
+]
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "git-llegada"
+titulo = "Arriba"
+antes = '''
+En GitHub, Nubia: crea el repositorio nubia-ejemplo/flora con un README
+soy Nubia
+git clone https://github.com/nubia-ejemplo/flora.git
+cd flora
+echo "Frailejón" > plantas.txt
+git add .
+git commit -m "Agrega el frailejón"
+git push
+soy Alex
+'''
+teoria = '''
+Hace unas semanas `git init` era una palabra rara. Ahora sabes guardar, comparar, deshacer, trabajar en ramas, resolver conflictos y proponer cambios en proyectos de cualquier persona.
+
+### Lo que más vas a usar
+
+El 90 % de los días son estas órdenes: `git status`, `git add`, `git commit`, `git switch`, `git pull` y `git push`. Lo demás se consulta cuando hace falta, y nadie se lo sabe de memoria.
+
+### Lo que sigue
+
+Hay más por explorar, y ya tienes con qué entenderlo:
+
+- `git rebase -i` ordena, junta o renombra varios commits de una vez, en un editor.
+- `git add -p` prepara solo una parte de los cambios de un archivo.
+- `git bisect` encuentra en qué commit apareció un error, preguntando por mitades.
+- `git worktree` permite tener dos ramas abiertas a la vez, en dos carpetas.
+- `gh` es el programa de GitHub para la terminal.
+
+Los editores de código, como VS Code, tienen botones para casi todo esto. Úsalos sin pena: por debajo son las mismas órdenes, y ahora sabes qué hace cada una.
+
+### Llévalo a lo tuyo
+
+Lo mejor que puedes hacer hoy es usarlo de verdad:
+
+1. Crea tu cuenta en github.com.
+2. Busca una carpeta que te importe: un curso, unas notas, una página.
+3. Escribe `git init`.
+
+El reto que sigue junta lo más importante de las tres partes. Tómate tu tiempo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué orden puedes ejecutar siempre, sin riesgo de cambiar nada?"
+opciones = ["`git status`", "`git reset`", "`git pull`", "`git restore .`"]
+correcta = 0
+explica = "`git log`, `git diff` y `git show` tampoco cambian nada. Ante la duda, empieza por ellas."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un error apareció en algún momento de los últimos 200 commits. ¿Qué herramienta te ayuda a encontrar en cuál?"
+opciones = ["`git bisect`", "`git stash`", "`git worktree`", "`git tag`"]
+correcta = 0
+explica = "Prueba el commit de la mitad y descarta la otra mitad cada vez. Con 200 commits bastan unas 8 pruebas."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Rosa avisa que el último commit que subió a `main` dañó el mapa. Todavía no lo tienes en tu equipo. Ordena los pasos para dejar lista una rama que lo deshaga."
+antes = '''
+En GitHub, Rosa: crea el repositorio club-ejemplo/mapa con un README
+git clone https://github.com/club-ejemplo/mapa.git
+cd mapa
+soy Rosa
+git clone https://github.com/club-ejemplo/mapa.git
+cd mapa
+echo "????" > mapa.txt
+git add .
+git commit -m "Actualiza el mapa"
+git push
+soy Alex
+'''
+lineas = [
+  "git pull",
+  "git switch -c arreglo",
+  "git revert --no-edit HEAD",
+  "git push -u origin arreglo",
+]
+logra = '''
+main está al día
+en GitHub: en arreglo, mapa.txt no existe
+en GitHub: el último commit en arreglo empieza por "Revert"
+'''
+explica = "Primero lo nuevo, después la rama, el arreglo y la subida. Lo que sigue es la pull request."
+
+[lecciones.reto]
+titulo = "El último tramo"
+antes = '''
+En GitHub, Nubia: crea el repositorio nubia-ejemplo/flora con un README
+soy Nubia
+git clone https://github.com/nubia-ejemplo/flora.git
+cd flora
+edita plantas.txt <<FIN
+Frailejon
+Encenillo
+FIN
+git add .
+git commit -m "Agrega las primeras plantas"
+git push
+En GitHub, Nubia: abre un issue con el título "Hay un nombre sin tilde" y el texto "En plantas.txt dice «Frailejon» y es «Frailejón». ¿Alguien ayuda?"
+soy Alex
+'''
+enunciado = '''
+Nubia mantiene una lista de plantas en `nubia-ejemplo/flora` y pide ayuda en un issue. No haces parte de su equipo. Ayúdale:
+
+1. Haz un fork, clónalo y crea una rama.
+2. Corrige `Frailejon` por `Frailejón` en `plantas.txt`. No cambies nada más.
+3. Haz el commit, sube la rama y abre una pull request en el repositorio de Nubia que cierre el issue 1.
+4. Mientras tanto, Nubia va a cambiar algo en `main`. Si aparece un conflicto, tráelo a tu rama, resuélvelo **conservando lo de las dos personas** y sube el resultado.
+5. Cuando Nubia una tu pull request, deja la `main` de tu equipo igual a la suya.
+'''
+solucion = '''
+En GitHub: haz un fork de nubia-ejemplo/flora
+git clone https://github.com/alex-ejemplo/flora.git
+cd flora
+git switch -c tilde
+edita plantas.txt <<FIN
+Frailejón
+Encenillo
+FIN
+git commit -am "Corrige la tilde de frailejón"
+git push -u origin tilde
+En GitHub: entra a nubia-ejemplo/flora
+En GitHub: abre una pull request de alex-ejemplo:tilde a main con el título "Corrige la tilde de frailejón" y el texto "Closes #1"
+git remote add upstream https://github.com/nubia-ejemplo/flora.git
+git fetch upstream
+git merge upstream/main
+edita plantas.txt <<FIN
+Frailejón, 40 matas
+Encenillo
+FIN
+git commit -am "Une la cuenta de Nubia"
+git push
+git switch main
+git pull upstream main
+'''
+pistas = [
+  "Para traer lo de Nubia: `git remote add upstream https://github.com/nubia-ejemplo/flora.git`, `git fetch upstream` y `git merge upstream/main`, desde tu rama.",
+  "El renglón debe quedar `Frailejón, 40 matas`: tu tilde y su cuenta.",
+  "Al final, desde `main`: `git pull upstream main`.",
+]
+pruebas = [
+  { texto = "Trabajaste en tu fork", si = '''
+existe el repositorio alex-ejemplo/flora
+origin lleva a alex-ejemplo/flora
+''' },
+  { texto = "La pull request está unida en el repositorio de Nubia", si = "en GitHub (nubia-ejemplo/flora): la pull request 2 está unida" },
+  { texto = "La lista tiene la tilde y la cuenta", si = 'en GitHub (nubia-ejemplo/flora): en main, plantas.txt dice "Frailejón, 40 matas\nEncenillo"' },
+  { texto = "El issue está cerrado", si = "en GitHub (nubia-ejemplo/flora): el issue 1 está cerrado" },
+  { texto = "Tu `main` tiene lo último de Nubia", si = '''
+estás en la rama main
+en main, plantas.txt dice "Frailejón, 40 matas\nEncenillo"
+algún commit en main dice "Cuenta los frailejones"
+''' },
+]
+
+[[lecciones.reto.sucesos]]
+cuando = "en GitHub (nubia-ejemplo/flora): la pull request 2 está abierta"
+hace = '''
+soy Nubia
+edita plantas.txt <<FIN
+Frailejon, 40 matas
+Encenillo
+FIN
+git commit -am "Cuenta los frailejones"
+git push
+'''
+dice = "Nubia contó los frailejones y subió un commit a su main. Ahora tu pull request tiene un conflicto."
+
+[[lecciones.reto.sucesos]]
+cuando = '''
+en GitHub (nubia-ejemplo/flora): la pull request 2 está abierta
+en GitHub (nubia-ejemplo/flora): la pull request 2 trae plantas.txt con "Frailejón, 40 matas"
+en GitHub (nubia-ejemplo/flora): la pull request 2 se puede unir
+'''
+hace = '''
+En GitHub, Nubia: entra a nubia-ejemplo/flora
+En GitHub, Nubia: aprueba la pull request 2
+En GitHub, Nubia: une la pull request 2
+'''
+dice = "Nubia aprobó tu pull request y la unió. ¡Gracias por ayudar!"

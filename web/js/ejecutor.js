@@ -77,6 +77,15 @@ const MOTORES = {
   typescript: crearMotor('TypeScript', 'motor/typescript/trabajador.js', 6000),
 };
 
+// Git es rápido y las páginas dibujan lo que hay en sus repositorios, así que tampoco necesita un hilo.
+MOTORES.git = {
+  nombre: 'Git',
+  async preparar() {
+    try { return await import('../motor/git/motor.js'); } catch (error) { throw Object.assign(new SinMotor(error.message), { nombre: 'Git' }); }
+  },
+  calificar: async (mundo, reto) => (await MOTORES.git.preparar()).calificar(mundo, reto),
+};
+
 export const motorDe = (lenguaje) => MOTORES[lenguaje];
 
 /** Las páginas necesitan la pantalla, así que su motor no va en un hilo aparte. Se carga al usarlo. */

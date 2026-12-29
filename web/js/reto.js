@@ -4,6 +4,7 @@ import { crearEditor } from './editor.js';
 import { motorDe, motorDePaginas, explicarFalla } from './ejecutor.js';
 import { alEjecutar, listaRevisiones, resumen, tarjetaAviso, tarjetaError, tarjetaPrueba, tarjetasError, textoPruebas } from './mensajes.js';
 import { crearTaller, crearVisor, detallePagina, modoDePagina, paginaCompleta, partesPintadas } from './pagina.js';
+import { crearTallerGit, detalleGit, dibujarBloque, guionPintado } from './git.js';
 import { detalleSQL, dibujarTablas, leerTabla, loQueHizo, tabla, tablasDelReto } from './tablas.js';
 import * as estado from './estado.js';
 import { ascensoCorto } from './montana.js';
@@ -12,6 +13,7 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
   const reto = leccion[cual];
   const { dePaginas } = leccion;
   const { base } = reto; // solo en SQL
+  const deGit = leccion.curso.id === 'git';
   const lenguaje = leccion.curso.id;
   const motor = dePaginas ? { nombre: 'la página' } : motorDe(lenguaje);
   const deVisor = { archivos: reto.archivos, ...modoDePagina(leccion).opciones };
@@ -19,6 +21,7 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
   const guardado = estado.verReto(leccion.id, cual);
   const conDatos = reto.pruebas.some((p) => p.entrada);
   const archivos = { ...reto.archivos, ...reto.pruebas[0].archivos };
+  const detalles = dePaginas ? detallePagina : deGit ? detalleGit : base ? detalleSQL : detalleFallos;
   let intentos = 0;
   let ocupado = false;
 
@@ -35,11 +38,15 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
     alSalir: () => botonComprobar.focus(),
   };
   // En una página se edita lo que cambia la solución. Lo demás ya está hecho y solo se lee.
-  const inicial = dePaginas
+  const inicial = deGit ? [] : dePaginas
     ? paginaCompleta(Object.fromEntries(Object.entries(reto.inicial).map(([parte, codigo]) => [parte, terminado(codigo)])))
     : terminado(reto.inicial);
-  const editor = dePaginas
-    ? crearTaller({
+  const editor = deGit
+    ? crearTallerGit({
+      antes: reto.antes, sucesos: reto.sucesos, acciones: guardado.codigo ?? [], conGitHub: /github/i.test(`${reto.antes}${reto.solucion}`),
+      alCambiar: guardarCodigo, alEnviar: opciones.alEnviar, alSalir: opciones.alSalir,
+    })
+    : dePaginas ? crearTaller({
       ...opciones,
       pagina: { ...inicial, ...guardado.codigo },
       editables: Object.keys(reto.solucion),
@@ -89,12 +96,13 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
   const comprobar = () => trabajar(botonComprobar, async () => {
     const informe = dePaginas
       ? await (await motorDePaginas()).calificarPagina(editor.leer(), reto)
-      : await motor.calificar(editor.leer(), reto);
+      : deGit ? await editor.lista.then(() => motor.calificar(editor.mundo(), reto))
+        : await motor.calificar(editor.leer(), reto);
     intentos++;
     const conError = informe.error ?? informe.pruebas.map((p) => p.error ?? p.fallo?.error).find(Boolean);
-    editor.marcarLinea(conError?.linea);
+    editor.marcarLinea?.(conError?.linea);
     if (informe.ok) return celebrar(informe);
-    resultado.replaceChildren(...(dePaginas ? detallePagina(informe) : base ? detalleSQL(informe, conError) : detalleFallos(informe, conError, motor.nombre)));
+    resultado.replaceChildren(...detalles(informe, conError, motor.nombre));
   });
 
   function celebrar(informe) {
@@ -137,7 +145,7 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
   function verSolucion(r) {
     if (r.solucion || r.hecho) {
       return h('details.solucion', { open: r.solucion && !r.hecho }, h('summary', null, 'Una solución posible'),
-        dePaginas ? partesPintadas(reto.solucion) : codigoPintado(reto.solucion.trim(), lenguaje));
+        dePaginas ? partesPintadas(reto.solucion) : deGit ? guionPintado(reto.solucion) : codigoPintado(reto.solucion.trim(), lenguaje));
     }
     if (!preguntando) {
       return h('button.boton.discreto', { type: 'button', onclick: () => { preguntando = true; pintarAyudas('.confirmar button'); } }, 'Ver la solución');
@@ -157,19 +165,22 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
   }
 
   function empezarDeNuevo() {
+    const llevaba = editor.leer();
     editor.poner(inicial);
     clearTimeout(espera);
     guardarCodigo();
     cambiar({ deNuevo: true });
     intentos = 0;
-    resultado.replaceChildren(h('p.nota', null, 'Volviste al código inicial. Si fue sin querer, haz clic en el editor y pulsa Ctrl + Z.'));
+    resultado.replaceChildren(deGit
+      ? h('p.nota', null, 'Volviste al comienzo del reto. ', llevaba.length > 0 && h('button.boton.discreto', { type: 'button', onclick: () => { editor.poner(llevaba); cambiar({ codigo: llevaba }); resultado.replaceChildren(); } }, 'Recuperar lo que llevaba'))
+      : h('p.nota', null, 'Volviste al código inicial. Si fue sin querer, haz clic en el editor y pulsa Ctrl + Z.'));
   }
 
   return h('div.reto', null,
     h('section.reto-enunciado', null,
       h('h2', null, reto.titulo),
       valor,
-      formato(reto.enunciado, { alTablas: (nombres) => dibujarTablas(base, nombres), alTabla: (texto, titulo) => tabla(leerTabla(texto), titulo) }),
+      formato(reto.enunciado, { alTablas: (nombres) => dibujarTablas(base, nombres), alTabla: (texto, titulo) => tabla(leerTabla(texto), titulo), alGit: dibujarBloque(reto.antes ?? '') }),
       dePaginas && muestra(),
       base && tablasDelReto(base),
       Object.keys(archivos).length > 0 && h('div.archivos', null,
@@ -177,12 +188,12 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
         Object.entries(archivos).map(([nombre, texto]) => archivo(nombre, texto || '(vacío)'))),
       reto.revisiones?.length > 0 && h('div.condiciones', null, h('h3', null, 'También se revisa'), h('ul', null, reto.revisiones.map((x) => h('li', null, enLinea(x.texto))))),
       ayudas),
-    h('section.reto-trabajo', { 'aria-label': 'Editor y resultados' },
+    h('section.reto-trabajo', { 'aria-label': deGit ? 'Terminal y resultados' : 'Editor y resultados' },
       editor.caja,
       h('div.acciones', null,
-        botonComprobar, !dePaginas && botonEjecutar,
+        botonComprobar, !dePaginas && !deGit && botonEjecutar,
         h('button.boton.discreto.al-final', { type: 'button', onclick: empezarDeNuevo }, 'Empezar de nuevo')),
-      h('p.atajo', null, 'Ctrl + Enter comprueba. Tu código se guarda solo.'),
+      h('p.atajo', null, deGit ? 'Ctrl + Enter comprueba. La flecha de arriba repite la orden anterior y Tab completa los nombres.' : 'Ctrl + Enter comprueba. Tu código se guarda solo.'),
       conDatos && h('details.datos', null,
         h('summary', null, 'Datos para «Solo ejecutar»'),
         h('label', { for: 'datos' }, 'Cada línea es un dato que recibe el programa'),

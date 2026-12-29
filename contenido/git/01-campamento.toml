@@ -1,0 +1,729 @@
+id = "git-campamento"
+titulo = "Campamento base"
+resumen = "Qué es Git, cómo moverse en la terminal y tus primeros commits."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "git-primer-repositorio"
+titulo = "Un cuaderno para el proyecto"
+antes = '''
+mkdir laguna
+cd laguna
+echo "Sendero a la laguna" > ruta.txt
+'''
+teoria = '''
+Seguro has visto carpetas así: `informe.txt`, `informe-final.txt`, `informe-final-ahora-si.txt`. Cada copia guarda un momento, pero nadie recuerda qué cambió entre una y otra.
+
+**Git** resuelve eso. Es un programa que guarda la historia de una carpeta: qué cambió, cuándo, quién lo hizo y por qué. Con él puedes volver a cualquier momento, probar una idea sin dañar lo que ya sirve y trabajar con más personas en los mismos archivos.
+
+### Git no es GitHub
+
+- **Git** es el programa. Funciona en tu equipo, aunque no haya internet.
+- **GitHub** es un sitio web donde se guardan y se comparten proyectos hechos con Git.
+
+Primero aprenderás Git, y con eso GitHub será fácil.
+
+### Empezar un repositorio
+
+Git se usa desde la **terminal**: escribes una orden, pulsas Enter y lees la respuesta. Todas sus órdenes empiezan por `git`.
+
+`git init` empieza la historia de la carpeta donde estás. Desde ese momento, la carpeta es un **repositorio**.
+
+```terminal
+$ git init
+Initialized empty Git repository in /home/alex/laguna/.git/
+```
+
+Git creó adentro una carpeta oculta llamada `.git`. Ahí guarda toda la historia. No la toques: si la borras, los archivos quedan, pero la historia se pierde.
+
+### Preguntar cómo va todo
+
+`git status` es la orden que más vas a usar. No cambia nada, solo cuenta cómo están las cosas:
+
+```terminal
+$ git status
+On branch main
+
+No commits yet
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	ruta.txt
+
+nothing added to commit but untracked files present (use "git add" to track)
+```
+
+Git responde en inglés. Aquí dice tres cosas:
+
+- `On branch main`: estás en la rama `main`. De las ramas hablaremos más adelante.
+- `No commits yet`: todavía no has guardado nada.
+- `Untracked files`: hay un archivo, `ruta.txt`, que Git ve pero no sigue.
+
+Pulsa **Probar** en cualquier ejemplo para seguir desde ahí en una terminal de práctica. Nada de lo que hagas en ella toca tus archivos de verdad.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál es la diferencia entre Git y GitHub?"
+opciones = [
+  "Git es un programa que guarda la historia de un proyecto; GitHub, un sitio para compartirlo",
+  "Git es la versión gratuita del programa y GitHub, la versión de pago, con más funciones",
+  "Git guarda textos y GitHub guarda imágenes",
+  "Ninguna: son dos nombres para lo mismo",
+]
+correcta = 0
+explica = "Git funciona en tu equipo, sin internet. GitHub es uno de los lugares donde puedes publicar un proyecto hecho con Git."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Estás en la carpeta de tu proyecto. ¿Con qué orden la conviertes en un repositorio?"
+mide = "orden"
+antes = '''
+mkdir vivero
+cd vivero
+'''
+logra = "hay un repositorio en vivero"
+respuesta = "git init"
+explica = "`git init` crea la carpeta `.git`, y con ella empieza la historia."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué pasa si borras la carpeta `.git` de un proyecto?"
+opciones = [
+  "Se pierde la historia, pero los archivos siguen ahí",
+  "Se borran todos los archivos del proyecto",
+  "Nada: Git la vuelve a crear con toda la historia",
+  "El proyecto se borra también de GitHub",
+]
+correcta = 0
+explica = "En `.git` está la historia. Sin ella, la carpeta vuelve a ser una carpeta cualquiera."
+
+[lecciones.reto]
+titulo = "El cuaderno del refugio"
+antes = '''
+mkdir refugio
+cd refugio
+echo "8 camas, 2 cocinas" > inventario.txt
+'''
+enunciado = '''
+Rosa cuida un refugio de montaña y anota el inventario en un archivo. Quiere que quede guardada cada versión.
+
+Ya estás en la carpeta `refugio`. A la derecha tienes la terminal y, arriba, un dibujo de cómo va el proyecto.
+
+1. Convierte la carpeta en un repositorio.
+2. Pregúntale a Git cómo está todo.
+'''
+solucion = '''
+git init
+git status
+'''
+pistas = [
+  "Son dos órdenes, y las dos empiezan por `git`. La primera viene de *iniciar*.",
+  "Escribe `git init`, pulsa Enter, y después `git status`.",
+]
+pruebas = [
+  { texto = "La carpeta `refugio` es un repositorio", si = "hay un repositorio en refugio" },
+  { texto = "Preguntaste con `git status`", si = 'se usó "git status"' },
+]
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "git-terminal"
+titulo = "Moverse en la terminal"
+antes = '''
+mkdir finca finca/potreros
+cd finca
+echo "Arreglar la cerca" > tareas.txt
+echo "12 terneros" > potreros/arriba.txt
+'''
+teoria = '''
+La terminal siempre está parada en alguna carpeta, y las órdenes actúan ahí. Con cinco palabras te mueves por todas partes.
+
+### ¿Dónde estoy y qué hay aquí?
+
+`pwd` dice en qué carpeta estás. `ls` muestra lo que hay adentro:
+
+```terminal
+$ pwd
+/home/alex/finca
+$ ls
+potreros/  tareas.txt
+```
+
+La barra al final de `potreros/` avisa que es una carpeta.
+
+### Cambiar de carpeta
+
+`cd` te lleva a otra carpeta. Dos puntos seguidos, `..`, son la carpeta de más arriba:
+
+```terminal
+$ cd potreros
+$ pwd
+/home/alex/finca/potreros
+$ cd ..
+$ pwd
+/home/alex/finca
+```
+
+El símbolo `~` es tu carpeta personal. Si te pierdes, `cd ~` te lleva a ella desde cualquier parte.
+
+### Crear y leer
+
+`mkdir` crea una carpeta. `echo` con `>` escribe un texto en un archivo, y `cat` lo muestra:
+
+```terminal
+$ mkdir huerta
+$ echo "Sembrar cilantro" > huerta/plan.txt
+$ cat huerta/plan.txt
+Sembrar cilantro
+```
+
+Ten cuidado: `>` reemplaza lo que hubiera en el archivo. Con dos, `>>`, el texto se agrega al final:
+
+```terminal
+$ echo "Regar en la tarde" >> huerta/plan.txt
+$ cat huerta/plan.txt
+Sembrar cilantro
+Regar en la tarde
+```
+
+### En la terminal de práctica
+
+- La flecha de arriba trae la orden anterior.
+- Tab completa los nombres: escribe `cd pot` y púlsala.
+- `nano notas.txt` abre un archivo para editarlo. También puedes hacerlo en la pestaña **Archivos**.
+
+En tu equipo, estas órdenes funcionan igual en Mac, en Linux y en Git Bash, la terminal que se instala con Git en Windows.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Estás en `~/finca` y ejecutas esto. ¿Qué muestra la última orden?"
+antes = '''
+mkdir finca finca/potreros
+cd finca
+'''
+codigo = '''
+$ cd potreros
+$ cd ..
+$ pwd
+'''
+respuesta = "/home/alex/finca"
+explica = "Entraste a `potreros` y con `..` volviste a la carpeta de más arriba, que es donde empezaste."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "`lista.txt` dice «panela». ¿Cuál orden le agrega «café» sin borrar lo que ya tenía?"
+antes = '''
+echo "panela" > lista.txt
+'''
+opciones = [
+  '`echo "café" >> lista.txt`',
+  '`echo "café" > lista.txt`',
+  '`cat "café" lista.txt`',
+  '`mkdir "café" lista.txt`',
+]
+correcta = 0
+logra = '''
+lista.txt contiene "panela"
+lista.txt contiene "café"
+'''
+explica = "Con `>>` el texto va al final. Con `>` se reemplaza todo el archivo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Git responde `fatal: not a git repository`. ¿Qué revisas primero?"
+opciones = [
+  "En qué carpeta estás, con `pwd`",
+  "Si hay internet",
+  "Si Git está instalado",
+  "Si el archivo tiene algo escrito",
+]
+correcta = 0
+explica = "Git busca el repositorio en la carpeta donde estás y en las de más arriba. Lo más común es estar en otra carpeta."
+
+[lecciones.reto]
+titulo = "Ordenar la carpeta"
+antes = '''
+mkdir caminata
+echo "Nubia, Teo, Rosa" > caminata/grupo.txt
+'''
+enunciado = '''
+En tu carpeta personal hay una carpeta `caminata`. Prepárala para el sábado:
+
+1. Entra a `caminata`.
+2. Crea adentro una carpeta `mapas`.
+3. Crea en `caminata` un archivo `hora.txt` que diga `Salida a las 6`.
+4. Convierte `caminata` en un repositorio.
+'''
+solucion = '''
+cd caminata
+mkdir mapas
+echo "Salida a las 6" > hora.txt
+git init
+'''
+pistas = [
+  "Empieza por `cd caminata`. Si dudas de dónde estás, pregunta con `pwd`.",
+  'Para escribir el archivo en una sola orden: `echo "Salida a las 6" > hora.txt`.',
+]
+pruebas = [
+  { texto = "Hay una carpeta `mapas` dentro de `caminata`", si = "~/caminata/mapas existe" },
+  { texto = "`hora.txt` está en `caminata` y dice `Salida a las 6`", si = '~/caminata/hora.txt dice "Salida a las 6"' },
+  { texto = "`caminata` es un repositorio", si = "hay un repositorio en caminata" },
+]
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "git-primer-commit"
+titulo = "El primer commit"
+antes = '''
+mkdir laguna
+cd laguna
+echo "Sendero a la laguna" > ruta.txt
+git init
+'''
+teoria = '''
+Git no guarda cada tecla que escribes. Guarda cuando tú se lo pides, y cada vez que lo haces nace un **commit**: una foto del proyecto con un mensaje, una fecha y tu nombre.
+
+Guardar toma dos pasos: primero eliges qué va en la foto y después la tomas.
+
+### Paso 1: preparar
+
+`git add` prepara un archivo para el próximo commit:
+
+```terminal
+$ git add ruta.txt
+$ git status
+On branch main
+
+No commits yet
+
+Changes to be committed:
+  (use "git rm --cached <file>..." to unstage)
+	new file:   ruta.txt
+
+```
+
+Ahora `ruta.txt` está en `Changes to be committed`: lo que entrará en el commit.
+
+### Paso 2: guardar
+
+`git commit` toma la foto. Con `-m` va el mensaje, entre comillas:
+
+```terminal
+$ git commit -m "Agrega la ruta a la laguna"
+[main (root-commit) c10f20a] Agrega la ruta a la laguna
+ 1 file changed, 1 insertion(+)
+ create mode 100644 ruta.txt
+```
+
+La respuesta trae datos útiles:
+
+- `main` es la rama y `root-commit` avisa que es el primero.
+- `c10f20a` es el principio del **código** del commit. Cada uno tiene el suyo y sirve para nombrarlo.
+- `1 file changed, 1 insertion(+)` dice que cambió un archivo y entró una línea.
+
+### Todo en orden
+
+```terminal
+$ git status
+On branch main
+nothing to commit, working tree clean
+```
+
+`nothing to commit, working tree clean` es una buena noticia: todo lo que hay en la carpeta está guardado.
+
+En el dibujo, cada círculo es un commit, y el naranja es donde estás:
+
+```mapa
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "La carpeta tiene un archivo `mapa.txt` y todavía no es un repositorio. Ordena los pasos para guardar el archivo en el primer commit."
+antes = 'echo "Vereda El Roble" > mapa.txt'
+lineas = ["git init", "git add mapa.txt", 'git commit -m "Agrega el mapa"']
+logra = '''
+los commits son "Agrega el mapa"
+todo está guardado
+'''
+explica = "Primero existe el repositorio, después se prepara el archivo y al final se guarda."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué es un commit?"
+opciones = [
+  "Una foto del proyecto en un momento, con mensaje, fecha y autor",
+  "Una copia de todo el proyecto que Git sube a internet cada día",
+  "La lista de los archivos que faltan por guardar",
+  "Una carpeta nueva con la última versión",
+]
+correcta = 0
+explica = "Cada commit guarda cómo estaba todo en ese momento. Se queda en tu equipo hasta que decidas compartirlo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Ejecutas esto en un repositorio nuevo que tiene un archivo `plan.txt`. ¿Por qué no se guardó nada?"
+antes = '''
+git init
+echo "Salir temprano" > plan.txt
+'''
+codigo = '''
+$ git commit -m "Agrega el plan"
+On branch main
+
+Initial commit
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	plan.txt
+
+nothing added to commit but untracked files present (use "git add" to track)
+'''
+opciones = [
+  "Falta preparar el archivo con `git add`",
+  "El mensaje del commit es demasiado corto",
+  "El archivo está vacío",
+  "Falta ejecutar `git status` antes",
+]
+correcta = 0
+explica = "`nothing added to commit` quiere decir que no hay nada preparado. Primero va `git add plan.txt`."
+
+[lecciones.reto]
+titulo = "La primera foto"
+antes = '''
+mkdir vivero
+cd vivero
+git init
+echo "Frailejones: 40" > semillas.txt
+'''
+enunciado = '''
+Teo lleva la cuenta de las plantas de un vivero. Ya hizo `git init`, pero todavía no ha guardado nada.
+
+Guarda `semillas.txt` en el primer commit, con el mensaje `Agrega la cuenta de semillas`.
+'''
+solucion = '''
+git add semillas.txt
+git commit -m "Agrega la cuenta de semillas"
+'''
+pistas = [
+  "Son dos pasos: preparar con `git add` y guardar con `git commit`.",
+  'El mensaje va después de `-m` y entre comillas: `git commit -m "..."`.',
+]
+pruebas = [
+  { texto = "Hay un commit con el mensaje `Agrega la cuenta de semillas`", si = 'los commits son "Agrega la cuenta de semillas"' },
+  { texto = "`semillas.txt` quedó guardado", si = "semillas.txt está guardado" },
+]
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "git-ciclo"
+titulo = "Cambiar, preparar, guardar"
+antes = '''
+mkdir laguna
+cd laguna
+echo "Sendero a la laguna" > ruta.txt
+git init
+git add ruta.txt
+git commit -m "Agrega la ruta a la laguna"
+'''
+teoria = '''
+Trabajar con Git es repetir un ciclo corto: cambias algo, lo preparas y lo guardas. Cada vuelta deja un commit más en la historia.
+
+### Un cambio
+
+```edita ruta.txt
+Sendero a la laguna
+Tres horas de subida
+```
+
+Git se da cuenta solo:
+
+```terminal
+$ git status
+On branch main
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   ruta.txt
+
+no changes added to commit (use "git add" and/or "git commit -a")
+```
+
+`modified: ruta.txt` quiere decir que ese archivo ya está en la historia y ahora es distinto. El último renglón avisa que todavía no has preparado nada.
+
+### La vuelta completa
+
+```terminal
+$ git add ruta.txt
+$ git commit -m "Agrega cuánto dura la subida"
+[main 5481420] Agrega cuánto dura la subida
+ 1 file changed, 1 insertion(+)
+```
+
+Hay que preparar el archivo cada vez que cambia. `git add` no significa «agregar un archivo nuevo», sino «quiero este cambio en el próximo commit».
+
+### La historia
+
+`git log --oneline` muestra un commit por renglón, con el más nuevo arriba:
+
+```terminal
+$ git log --oneline
+5481420 (HEAD -> main) Agrega cuánto dura la subida
+b007f6f Agrega la ruta a la laguna
+```
+
+`HEAD -> main` marca dónde estás. A la izquierda va el código de cada commit.
+
+```mapa
+```
+
+La línea naranja es tu cuerda: une el commit donde estás con todo lo que vino antes.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Cambiaste `ruta.txt`, que ya estaba en un commit, y ejecutas `git commit -m \"Corrige la ruta\"` sin nada más. ¿Qué pasa?"
+opciones = [
+  "Git no guarda nada, porque el cambio no está preparado",
+  "Git guarda el cambio, porque ya conoce el archivo",
+  "Git borra el cambio",
+  "Git guarda un commit vacío",
+]
+correcta = 0
+explica = "Aunque Git ya conozca el archivo, cada cambio nuevo se prepara con `git add`."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "`horario.txt` ya está en la historia. Ordena una vuelta completa: cambiarlo, prepararlo y guardarlo."
+antes = '''
+git init
+echo "Lunes" > horario.txt
+git add horario.txt
+git commit -m "Agrega el horario"
+'''
+lineas = ['echo "Martes" >> horario.txt', "git add horario.txt", 'git commit -m "Agrega el martes"']
+logra = '''
+los commits son "Agrega el horario", "Agrega el martes"
+todo está guardado
+'''
+explica = "Primero el cambio, después `git add` y al final `git commit`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál fue el primer commit de este proyecto?"
+antes = '''
+git init
+echo "Sancocho" > menu.txt
+git add menu.txt
+git commit -m "Agrega el menú"
+echo "De 7 a 3" > horario.txt
+git add horario.txt
+git commit -m "Agrega el horario"
+echo "300 555 0141" > telefono.txt
+git add telefono.txt
+git commit -m "Agrega el teléfono"
+'''
+codigo = '''
+$ git log --oneline
+511bfaa (HEAD -> main) Agrega el teléfono
+d071e89 Agrega el horario
+fc8ed0f Agrega el menú
+'''
+opciones = ["`Agrega el menú`", "`Agrega el teléfono`", "`Agrega el horario`"]
+correcta = 0
+explica = "`git log` pone el más nuevo arriba. El primero de la historia está al final."
+
+[lecciones.reto]
+titulo = "Dos vueltas al ciclo"
+antes = '''
+mkdir vivero
+cd vivero
+git init
+echo "Frailejones: 40" > semillas.txt
+git add semillas.txt
+git commit -m "Agrega la cuenta de semillas"
+'''
+enunciado = '''
+Al vivero de Teo llegaron plantas nuevas. Haz dos cambios y guarda cada uno en su propio commit:
+
+1. Agrega a `semillas.txt` una segunda línea que diga `Encenillos: 25`. El mensaje es `Agrega los encenillos`.
+2. Agrega una tercera línea que diga `Arrayanes: 12`. El mensaje es `Agrega los arrayanes`.
+
+Puedes editar el archivo en la pestaña **Archivos** o desde la terminal con `echo` y `>>`.
+'''
+solucion = '''
+echo "Encenillos: 25" >> semillas.txt
+git add semillas.txt
+git commit -m "Agrega los encenillos"
+echo "Arrayanes: 12" >> semillas.txt
+git add semillas.txt
+git commit -m "Agrega los arrayanes"
+'''
+pistas = [
+  "Haz el primer cambio, prepáralo y guárdalo. Solo entonces haz el segundo.",
+  'Para agregar sin borrar lo que hay: `echo "Encenillos: 25" >> semillas.txt`.',
+]
+pruebas = [
+  { texto = "`semillas.txt` tiene las tres líneas, en orden", si = 'semillas.txt dice "Frailejones: 40\nEncenillos: 25\nArrayanes: 12"' },
+  { texto = "Hay tres commits, con esos mensajes", si = 'los commits son "Agrega la cuenta de semillas", "Agrega los encenillos", "Agrega los arrayanes"' },
+  { texto = "No queda nada sin guardar", si = "todo está guardado" },
+]
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "git-quien-eres"
+titulo = "Firmar con tu nombre"
+antes = '''
+git config --global --unset user.name
+git config --global --unset user.email
+mkdir laguna
+cd laguna
+git init
+echo "Sendero a la laguna" > ruta.txt
+git add ruta.txt
+'''
+teoria = '''
+Cada commit lleva la firma de quien lo hizo. La primera vez que usas Git en un equipo, todavía no sabe cómo te llamas y se niega a guardar:
+
+```terminal
+$ git commit -m "Agrega la ruta a la laguna"
+Author identity unknown
+
+*** Please tell me who you are.
+
+Run
+
+  git config --global user.email "you@example.com"
+  git config --global user.name "Your Name"
+
+to set your account's default identity.
+Omit --global to set the identity only in this repository.
+
+fatal: unable to auto-detect email address (got 'alex@equipo.(none)')
+```
+
+La respuesta trae la solución: las dos órdenes con `git config`.
+
+### Decir quién eres
+
+```terminal
+$ git config --global user.name "Alex Rendón"
+$ git config --global user.email "alex@example.com"
+```
+
+`--global` quiere decir «para todos mis proyectos en este equipo». Se hace una sola vez.
+
+Ahora sí:
+
+```terminal
+$ git commit -m "Agrega la ruta a la laguna"
+[main (root-commit) 8daf5cd] Agrega la ruta a la laguna
+ 1 file changed, 1 insertion(+)
+ create mode 100644 ruta.txt
+$ git log
+commit 8daf5cdb323f242592757abadaa2388491941f78 (HEAD -> main)
+Author: Alex Rendón <alex@example.com>
+Date:   Sat Mar 7 08:55:00 2026 -0500
+
+    Agrega la ruta a la laguna
+```
+
+`git log`, sin `--oneline`, muestra cada commit completo: su código entero, quién lo hizo, cuándo y el mensaje.
+
+### Revisar
+
+Con el nombre de un ajuste y nada más, Git responde cuánto vale:
+
+```terminal
+$ git config user.name
+Alex Rendón
+```
+
+### Un nombre distinto en un proyecto
+
+Sin `--global`, el ajuste vale solo para el repositorio donde estás. Sirve, por ejemplo, para firmar con el correo del trabajo:
+
+```terminal
+$ git config user.email "alex@refugio.example"
+$ git config user.email
+alex@refugio.example
+```
+
+Un detalle importante: el correo queda en cada commit. Cuando publiques un proyecto, cualquiera podrá verlo. GitHub te ofrece uno que oculta el tuyo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué cambia si quitas `--global` de `git config --global user.name \"Nubia Cano\"`?"
+opciones = [
+  "El nombre vale solo para el repositorio donde estás",
+  "El nombre se publica también en tu perfil de GitHub",
+  "El nombre dura hasta que cierres la terminal",
+  "Nada: da lo mismo",
+]
+correcta = 0
+explica = "Sin `--global`, el ajuste se guarda en ese repositorio y gana sobre el general."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra la última orden?"
+antes = "git init"
+codigo = '''
+$ git config --global user.name "Teo"
+$ git config user.name "Teo Marín"
+$ git config user.name
+'''
+respuesta = "Teo Marín"
+explica = "Lo que se configura en el repositorio gana sobre lo general."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Ya hiciste cinco commits con el nombre mal escrito y ahora corriges `user.name`. ¿Qué pasa con esos cinco?"
+opciones = [
+  "Quedan como estaban: el cambio vale para los commits que vengan",
+  "Se corrigen solos la próxima vez que uses Git",
+  "Se borran, porque la firma ya no coincide con la del equipo nuevo",
+  "Pasan a no tener autor",
+]
+correcta = 0
+explica = "La firma se guarda dentro de cada commit al crearlo. Por eso conviene configurar el nombre antes de empezar."
+
+[lecciones.reto]
+titulo = "Un equipo recién estrenado"
+antes = '''
+git config --global --unset user.name
+git config --global --unset user.email
+mkdir recetas
+cd recetas
+git init
+echo "Arepa de maíz pelado" > arepa.txt
+'''
+enunciado = '''
+Este equipo es nuevo y Git todavía no sabe quién lo usa.
+
+1. Configura para todos los proyectos el nombre `Alex Rendón` y el correo `alex@example.com`.
+2. Guarda `arepa.txt` en un commit con el mensaje `Agrega la arepa`.
+'''
+solucion = '''
+git config --global user.name "Alex Rendón"
+git config --global user.email "alex@example.com"
+git add arepa.txt
+git commit -m "Agrega la arepa"
+'''
+pistas = [
+  "Los ajustes se llaman `user.name` y `user.email`. Con `--global` valen para todo el equipo.",
+  'El nombre tiene un espacio, así que va entre comillas: `git config --global user.name "Alex Rendón"`.',
+]
+pruebas = [
+  { texto = "El nombre y el correo están configurados", si = '''
+user.name vale "Alex Rendón"
+user.email vale "alex@example.com"
+''' },
+  { texto = "`arepa.txt` está en un commit llamado `Agrega la arepa`", si = '''
+los commits son "Agrega la arepa"
+arepa.txt está guardado
+''' },
+  { texto = "El commit lleva la firma de Alex Rendón", si = "el último commit es de Alex Rendón" },
+]

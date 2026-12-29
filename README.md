@@ -1,6 +1,6 @@
 # ClimbCode
 
-Plataforma para aprender Python, HTML y CSS, JavaScript, TypeScript y SQL paso a paso. Funciona en tu equipo, sin cuentas ni instalaciones: solo necesita Python 3.11 o superior y conexión a internet.
+Plataforma para aprender Python, HTML y CSS, JavaScript, TypeScript, SQL, y Git y GitHub paso a paso. Funciona en tu equipo, sin cuentas ni instalaciones: solo necesita Python 3.11 o superior y conexión a internet.
 
 ## Abrirla
 
@@ -15,6 +15,7 @@ La conexión hace falta porque el navegador descarga de internet el motor de Pyt
 - **JavaScript**: 81 lecciones en dos partes. **Fundamentos** va desde la primera línea hasta listas, objetos y funciones que se llaman más tarde. **Páginas web** sigue con clics, formularios y datos que llegan de afuera, y cada página se ve funcionando mientras la escribes.
 - **TypeScript**: 52 lecciones en tres partes. **Primeros tipos** enseña a decir qué es cada dato, **Dar forma a los datos** sigue con uniones, genéricos y clases, y **Tipos en la vida real** revisa lo que llega de afuera y termina con el diario de una expedición. Los errores se subrayan mientras escribes y se explican en español. Conviene hacer antes los Fundamentos de JavaScript.
 - **SQL**: 61 lecciones en tres partes. **Consultar** enseña a pedirle a una tabla lo que necesitas, **Resumir y unir** calcula y junta varias tablas, y **Construir** guarda datos, crea tablas y termina con la base de datos de una cooperativa.
+- **Git y GitHub**: 61 lecciones en tres partes. **Guardar tu trabajo** enseña a hacer commits, comparar versiones y deshacer errores, **Trabajar con ramas** sigue con uniones, conflictos y cómo ordenar la historia, y **GitHub y el equipo** con pull requests, revisiones, issues y proyectos de otras personas. Se practica en una terminal y una copia sencilla de GitHub que están dentro de la página: no hace falta instalar Git ni tener una cuenta, y nada de lo que hagas toca tus archivos.
 
 Se cambia de uno a otro arriba, en **Ruta**. La altura, la racha y el repaso son los mismos para todos.
 
@@ -26,7 +27,7 @@ Si ya sabes parte de los temas, activa **Abrir todas las lecciones** en esa mism
 
 ## Cambiar o agregar lecciones
 
-Cada capítulo es un archivo de `contenido/python/`, `contenido/html/`, `contenido/javascript/`, `contenido/typescript/` o `contenido/sql/`. Edítalo, guarda y recarga la página.
+Cada capítulo es un archivo de `contenido/python/`, `contenido/html/`, `contenido/javascript/`, `contenido/typescript/`, `contenido/sql/` o `contenido/git/`. Edítalo, guarda y recarga la página.
 
 Para agregar un capítulo, crea otro archivo con la misma forma y escribe su nombre en la parte que quieras del `curso.toml` de esa carpeta.
 
@@ -36,7 +37,7 @@ Después de cualquier cambio, comprueba que todo siga bien:
 python verificar.py
 ```
 
-Ejecuta cada ejemplo, pregunta y solución, y avisa si algo no coincide. Tarda menos de un minuto. Para todo lo que no es Python usa Chrome o Edge, sin abrir ninguna ventana.
+Ejecuta cada ejemplo, pregunta y solución, y avisa si algo no coincide. Tarda alrededor de un minuto. Para todo lo que no es Python usa Chrome o Edge, sin abrir ninguna ventana. Si tienes Git instalado, también repite en él todo lo que las lecciones de Git escriben en la terminal, en carpetas temporales y sin tocar tu configuración, y avisa si no da lo mismo.
 
 ### Partes de una lección
 
@@ -125,9 +126,59 @@ Solo en SQL. Las tablas de todas las lecciones están en `contenido/sql/bases.to
 - Un reto compara lo que hace el programa con lo que hace `solucion`: los resultados y cómo quedan las tablas. El orden de las filas solo cuenta si la solución usa `ORDER BY`.
 - Cada prueba puede cambiar los datos antes, con `antes`, o ejecutar algo al final, con `despues`. Sirve para revisar que una tabla rechace lo que no debe aceptar. `texto` es su título. Si el reto muestra filas, hacen falta dos pruebas con resultados distintos.
 
+### Lecciones con terminal
+
+Solo en Git. Cada pantalla empieza en una carpeta personal vacía, de Alex, y hace lo que diga `antes`: un guion con una acción por línea. Puede ir en la lección, para la teoría, en una pregunta o en un reto. `solucion` también es un guion.
+
+- Una acción es casi siempre una orden de la terminal: `git init`, `echo "Laguna" > ruta.txt`, `mkdir mapas`.
+- `edita ruta.txt <<FIN`, después el texto y al final `FIN` en su propia línea, guarda un archivo como en el editor.
+- `soy Rosa` cambia de persona y de equipo. Están Alex, Rosa, Teo y Nubia. `pasan 3 días` adelanta el reloj.
+- `En GitHub: une la pull request 1` hace algo en esa página. `En GitHub, Rosa: …` lo hace otra persona.
+
+En GitHub se puede:
+
+| Hacer | |
+| --- | --- |
+| Repositorios | `crea el repositorio club-ejemplo/guia con un README`, `entra a club-ejemplo/guia`, `haz un fork de rosa-ejemplo/aves`, `sincroniza el fork`, `borra la rama mapa` |
+| Pull requests | `abre una pull request de mapa a main con el título "Agrega el mapa" y el texto "Closes #1"`. Desde un fork, `de alex-ejemplo:mapa a main` |
+| Revisarlas | `comenta en la pull request 1: "…"`, `pide cambios en la pull request 1: "…"`, `aprueba la pull request 1` |
+| Terminarlas | `une la pull request 1`, también `con squash` o `con rebase`, y `cierra la pull request 1` |
+| Issues | `abre un issue con el título "…" y el texto "…"`, `comenta en el issue 1: "…"`, `cierra el issue 1` |
+
+Las cuatro personas trabajan juntas en los repositorios de `club-ejemplo`. En los de una cuenta personal, como `rosa-ejemplo`, solo escribe quien la tiene.
+
+En la teoría, los bloques cuentan una historia seguida:
+
+- `terminal` lleva órdenes que empiezan con `$ ` y lo que responden. Una línea con `…` se salta lo que no haga falta mostrar.
+- `edita ruta.txt` cambia un archivo, `github` hace algo en esa página (`Rosa: aprueba la pull request 1` si es otra persona) y `escena` sirve para `soy` y `pasan`.
+- `mapa` dibuja la historia como va hasta ahí; `zonas`, dónde está cada cambio, y `sitio`, GitHub. Dentro de `sitio` se dice qué: `código`, `issue 1` o `pull request 1`.
+
+En las preguntas:
+
+- Si `codigo` empieza con `$ `, es una terminal, y lo que muestra se comprueba. Con `mapa = true` se ve también la historia.
+- `logra` dice qué debe quedar cumplido. En `opcion`, solo lo logra la orden correcta; en `escribe` con `mide = "orden"`, vale cualquier orden que lo logre; en `ordena`, solo un orden.
+- `comprobar = true`, en `opcion`: la correcta es lo que responde la última orden de `codigo`.
+
+Un reto lleva `antes`, `solucion`, `pistas` y `pruebas`, y cada prueba, `texto` y `si`: una o varias condiciones, una por línea. Con `[[lecciones.reto.sucesos]]` pasa algo mientras se resuelve: cuando se cumple `cuando`, se hace lo que diga `hace` y se avisa con `dice`. Así, por ejemplo, Rosa revisa una pull request.
+
+| Comprobar | |
+| --- | --- |
+| Los commits | `hay 3 commits`, `hay al menos 3 commits en main`, `los commits son "Agrega la ruta", "Agrega el mapa"`, `algún commit dice "Agrega el mapa"`, `ningún commit tiene .env`, `la historia es recta` |
+| El último | `el último commit dice "Agrega el mapa"`, `el último commit en main cambia solo mapa.txt`, `el último commit es de Rosa`, `el último commit empieza por "fix: "`, `el último commit explica más`, `el último commit une dos ramas` |
+| Los archivos | `ruta.txt contiene "laguna"`, `ruta.txt dice "Km 1\nKm 2"`, `en main, ruta.txt no existe`, `ruta.txt tiene al menos 3 renglones`, `no quedan marcas de conflicto` |
+| Dónde está un cambio | `todo está guardado`, `ruta.txt está preparado`, también `sin preparar`, `en conflicto`, `ignorado` y `guardado`. `ruta.txt es nuevo para Git`, `Git no sigue ruta.txt`, `hay 1 cambios en el stash`, `no hay nada en curso` |
+| Las ramas | `estás en la rama mapa`, `existe la rama mapa`, `mapa está unida a main`, `mapa está en el commit "Agrega el mapa"`, `queda solo la rama main` |
+| Las etiquetas | `existe la etiqueta v1.0`, `la etiqueta v1.0 está en el commit "Agrega el mapa"`, `la etiqueta v1.0 tiene mensaje` |
+| Con GitHub | `origin lleva a club-ejemplo/guia`, `main está al día`, `mapa sigue a origin/mapa` |
+| Las pull requests | `la pull request 1 está abierta`, también `unida`, `cerrada` y `aprobada`. `la pull request 1 va de mapa a main`, `la pull request 1 se puede unir`, `la pull request 1 menciona "#1"` |
+| Los issues | `el issue 1 está cerrado`, `hay un issue que dice "mirador"` |
+| Lo demás | `hay un repositorio en caminata`, `estás en la carpeta caminata`, `user.name vale "Alex"`, `se usó "git stash"`, `respondiste "Rosa"` |
+
+Con `en GitHub:` delante, una condición mira el repositorio de allá: `en GitHub: en main, ruta.txt existe`. Si hay varios, se dice cuál: `en GitHub (alex-ejemplo/aves): …`. Están todas en `web/motor/git/condiciones.js`.
+
 ### Revisar el código
 
-Un reto puede tener `revisiones`: condiciones sobre el código, escritas en el lenguaje del curso. Las de TypeScript y SQL se escriben en JavaScript.
+Un reto puede tener `revisiones`: condiciones sobre el código, escritas en el lenguaje del curso. En Git no hacen falta. Las de TypeScript y SQL se escriben en JavaScript.
 
 En **Python**, estas son las que más se usan:
 
@@ -177,6 +228,7 @@ No cambies el `id` de una lección que ya hayas hecho: tu progreso está guardad
 - `contenido.py`: lee las lecciones.
 - `verificar.py` y `revisores/`: comprueban las lecciones de cada curso.
 - `web/motor/python/`, `web/motor/javascript/`, `web/motor/typescript/` y `web/motor/sql/`: ejecutan y califican el código.
+- `web/motor/git/`: la terminal, el Git y el GitHub de práctica.
 - `web/motor/paginas/`: abre, prueba y califica las páginas web de los ejercicios.
 - `web/js/`, `web/css/` y `web/imagenes/`: la plataforma y sus dibujos.
 

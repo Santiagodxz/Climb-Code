@@ -1,0 +1,1050 @@
+id = "git-compartir"
+titulo = "Subir y bajar"
+resumen = "Un repositorio en GitHub, push, clone, pull y ramas compartidas."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "git-remoto"
+titulo = "Tu proyecto en GitHub"
+antes = '''
+mkdir laguna
+cd laguna
+git init
+echo "Sendero a la laguna" > ruta.txt
+git add .
+git commit -m "Agrega la ruta"
+echo "Tres horas de subida" >> ruta.txt
+git commit -am "Agrega el tiempo"
+'''
+teoria = '''
+Hasta ahora todo vive en tu equipo. Si se daña, se pierde. **GitHub** guarda una copia del repositorio en internet, y desde ahí la pueden ver o usar otras personas.
+
+Una copia que está en otro lugar se llama **remoto**.
+
+### 1. Crear el repositorio en GitHub
+
+En la página se pulsa *New repository* y se escribe un nombre. Si ya tienes un proyecto con commits, créalo **vacío**, sin README.
+
+```github
+crea el repositorio alex-ejemplo/laguna
+```
+
+GitHub te da una dirección que termina en `.git`.
+
+### 2. Conectar tu carpeta
+
+```terminal
+$ git remote add origin https://github.com/alex-ejemplo/laguna.git
+$ git remote -v
+origin	https://github.com/alex-ejemplo/laguna.git (fetch)
+origin	https://github.com/alex-ejemplo/laguna.git (push)
+```
+
+`origin` es el nombre que todo el mundo le da al remoto principal. Es más corto que escribir la dirección cada vez.
+
+### 3. Subir
+
+```terminal
+$ git push -u origin main
+To https://github.com/alex-ejemplo/laguna.git
+ * [new branch]      main -> main
+branch 'main' set up to track 'origin/main'.
+```
+
+`git push` sube los commits de una rama. `-u` hace que Git recuerde que tu `main` va con la `main` de `origin`: desde ahora bastará con escribir `git push`.
+
+```mapa
+```
+
+`origin/main` es la marca de hasta dónde sabe Git que llegó GitHub.
+
+### En la práctica y en la vida real
+
+En estas lecciones, la pestaña **GitHub** es una imitación: nada sale de tu equipo y no necesitas una cuenta. En la vida real creas tu cuenta en github.com, y la primera vez que hagas `git push` se abrirá una ventana para que inicies sesión.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué es `origin`?"
+opciones = [
+  "El nombre que se le da al repositorio remoto principal",
+  "La rama con la que empieza cualquier proyecto en GitHub",
+  "El primer commit de la historia",
+  "La carpeta donde está instalado Git",
+]
+correcta = 0
+explica = "Es solo una costumbre: podría llamarse de otra manera. `git remote -v` muestra a dónde lleva."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Tu repositorio ya está conectado con uno vacío de GitHub. Ordena los pasos para crear un archivo y subirlo."
+antes = '''
+En GitHub: crea el repositorio alex-ejemplo/recetas
+git init
+git remote add origin https://github.com/alex-ejemplo/recetas.git
+'''
+lineas = [
+  'echo "Maíz pelado" > arepa.txt',
+  "git add arepa.txt",
+  'git commit -m "Agrega la arepa"',
+  "git push -u origin main",
+]
+logra = '''
+los commits son "Agrega la arepa"
+en GitHub: los commits son "Agrega la arepa"
+'''
+explica = "Se sube lo que ya está en un commit. Con `git add` no basta: `git push` solo lleva commits."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Conecta tu repositorio con `https://github.com/alex-ejemplo/vivero.git`, con el nombre de costumbre."
+mide = "orden"
+antes = '''
+En GitHub: crea el repositorio alex-ejemplo/vivero
+git init
+echo "1" > a.txt
+git add .
+git commit -m "Empieza"
+'''
+logra = "origin lleva a alex-ejemplo/vivero"
+respuesta = "git remote add origin https://github.com/alex-ejemplo/vivero.git"
+explica = "Esto solo guarda la dirección. Los commits se suben con `git push`."
+
+[lecciones.reto]
+titulo = "El refugio sale a la red"
+antes = '''
+mkdir refugio
+cd refugio
+git init
+echo "8 camas, 2 cocinas" > inventario.txt
+git add .
+git commit -m "Agrega el inventario"
+echo "Noche: 35000" > precios.txt
+git add .
+git commit -m "Agrega los precios"
+'''
+enunciado = '''
+Rosa quiere que los datos del refugio estén a salvo en GitHub. Tu cuenta de práctica es `alex-ejemplo`.
+
+1. En la pestaña **GitHub**, crea un repositorio llamado `refugio`, vacío.
+2. En la terminal, conéctalo con el nombre `origin`.
+3. Sube la rama `main`, de manera que la próxima vez baste con `git push`.
+'''
+solucion = '''
+En GitHub: crea el repositorio alex-ejemplo/refugio
+git remote add origin https://github.com/alex-ejemplo/refugio.git
+git push -u origin main
+'''
+pistas = [
+  "Después de crear el repositorio, copia su dirección con el botón **Copiar** y pégala en `git remote add origin`.",
+  "Para subir y dejar conectadas las ramas: `git push -u origin main`.",
+]
+pruebas = [
+  { texto = "Existe `alex-ejemplo/refugio` en GitHub", si = "existe el repositorio alex-ejemplo/refugio" },
+  { texto = "`origin` lleva a ese repositorio", si = "origin lleva a alex-ejemplo/refugio" },
+  { texto = "Los dos commits están en GitHub", si = 'en GitHub: los commits en main son "Agrega el inventario", "Agrega los precios"' },
+  { texto = "`main` sigue a `origin/main`", si = "main sigue a origin/main" },
+]
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "git-push"
+titulo = "Subir lo nuevo"
+antes = '''
+mkdir laguna
+cd laguna
+git init
+echo "Sendero a la laguna" > ruta.txt
+git add .
+git commit -m "Agrega la ruta"
+En GitHub: crea el repositorio alex-ejemplo/laguna
+git remote add origin https://github.com/alex-ejemplo/laguna.git
+git push -u origin main
+'''
+teoria = '''
+Un commit se guarda en tu equipo. GitHub no se entera hasta que lo subes. Son dos pasos distintos, y puedes hacer varios commits antes de subir.
+
+```terminal
+$ echo "Tres horas de subida" >> ruta.txt
+$ git commit -am "Agrega el tiempo"
+[main a91067c] Agrega el tiempo
+ 1 file changed, 1 insertion(+)
+$ echo "Llevar abrigo" >> ruta.txt
+$ git commit -am "Aconseja llevar abrigo"
+[main d33123f] Aconseja llevar abrigo
+ 1 file changed, 1 insertion(+)
+$ git status
+On branch main
+Your branch is ahead of 'origin/main' by 2 commits.
+  (use "git push" to publish your local commits)
+
+nothing to commit, working tree clean
+```
+
+`Your branch is ahead of 'origin/main' by 2 commits`: vas dos commits **adelante** de GitHub.
+
+```mapa
+```
+
+### Subir
+
+```terminal
+$ git push
+To https://github.com/alex-ejemplo/laguna.git
+   8eefc28..d33123f  main -> main
+$ git status
+On branch main
+Your branch is up to date with 'origin/main'.
+
+nothing to commit, working tree clean
+```
+
+Ahora está `up to date`, al día.
+
+### Qué se sube y qué no
+
+- Se suben **commits**. Lo que está sin guardar o solo preparado se queda en tu equipo.
+- Se sube **la rama donde estás**. Las demás, no.
+- Lo que ignoras con `.gitignore` nunca sale.
+
+### ¿Cada cuánto?
+
+Al menos al terminar el día, o cuando quieras que alguien más vea lo que hiciste. Es también tu copia de seguridad.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Hiciste un commit hace una hora y tu compañera no lo ve en GitHub. ¿Qué falta?"
+opciones = ["`git push`", "`git add`", "`git pull`", "`git status`"]
+correcta = 0
+explica = "El commit está en tu equipo. Subirlo es otro paso."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuántos commits va a subir `git push`?"
+antes = '''
+En GitHub: crea el repositorio alex-ejemplo/menu
+git clone https://github.com/alex-ejemplo/menu.git
+cd menu
+echo "1" > a.txt
+git add .
+git commit -m "Uno"
+git push -u origin main
+echo "2" > a.txt
+git commit -am "Dos"
+echo "3" > a.txt
+git commit -am "Tres"
+echo "4" > a.txt
+'''
+codigo = '''
+$ git status
+On branch main
+Your branch is ahead of 'origin/main' by 2 commits.
+  (use "git push" to publish your local commits)
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   a.txt
+
+no changes added to commit (use "git add" and/or "git commit -a")
+'''
+opciones = ["Dos", "Tres", "Uno", "Ninguno"]
+correcta = 0
+explica = "`ahead of 'origin/main' by 2 commits`. El cambio de `a.txt` que falta por guardar no sube."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Tienes un cambio preparado con `git add`, sin commit, y ejecutas `git push`. ¿Qué pasa con ese cambio?"
+opciones = [
+  "Se queda en tu equipo, preparado",
+  "Sube a GitHub como borrador",
+  "Se convierte en un commit y sube",
+  "Se pierde",
+]
+correcta = 0
+explica = "Solo viajan commits."
+
+[lecciones.reto]
+titulo = "La copia atrasada"
+antes = '''
+mkdir vivero
+cd vivero
+git init
+echo "Frailejones: 40" > semillas.txt
+git add .
+git commit -m "Agrega las semillas"
+En GitHub: crea el repositorio alex-ejemplo/vivero
+git remote add origin https://github.com/alex-ejemplo/vivero.git
+git push -u origin main
+echo "Encenillos: 25" >> semillas.txt
+git commit -am "Agrega los encenillos"
+echo "Lunes: Teo" > riego.txt
+'''
+enunciado = '''
+La copia del vivero en GitHub está atrasada. Mira el estado: hay un commit sin subir y un archivo sin guardar.
+
+1. Guarda `riego.txt` en un commit con el mensaje `Agrega el riego`.
+2. Sube todo a GitHub.
+'''
+solucion = '''
+git add riego.txt
+git commit -m "Agrega el riego"
+git push
+'''
+pistas = [
+  "Primero el commit. Después, una sola orden sube los dos.",
+  "La rama ya está conectada, así que basta con `git push`.",
+]
+pruebas = [
+  { texto = "GitHub tiene los tres commits", si = 'en GitHub: los commits en main son "Agrega las semillas", "Agrega los encenillos", "Agrega el riego"' },
+  { texto = "Tu rama está al día", si = "main está al día" },
+]
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "git-clonar"
+titulo = "Traer un proyecto"
+antes = '''
+soy Rosa
+mkdir aves
+cd aves
+git init
+echo "Colibrí, cóndor, tucán" > lista.txt
+git add .
+git commit -m "Agrega la lista de aves"
+echo "Mirla" >> lista.txt
+git commit -am "Agrega la mirla"
+En GitHub, Rosa: crea el repositorio club-ejemplo/aves
+git remote add origin https://github.com/club-ejemplo/aves.git
+git push -u origin main
+soy Alex
+'''
+teoria = '''
+Rosa lleva la lista de aves de la vereda en `club-ejemplo/aves` y te invitó a ayudar. No tienes que crear nada: `git clone` trae el proyecto completo.
+
+```terminal
+$ git clone https://github.com/club-ejemplo/aves.git
+Cloning into 'aves'...
+$ cd aves
+$ ls
+lista.txt
+$ git log --oneline
+c9c3cc1 (HEAD -> main, origin/main, origin/HEAD) Agrega la mirla
+b67b3d3 Agrega la lista de aves
+```
+
+Con una orden tienes la carpeta, los archivos y **toda la historia**. La dirección está en la página del repositorio, en el botón *Code*.
+
+### Ya viene conectado
+
+```terminal
+$ git remote -v
+origin	https://github.com/club-ejemplo/aves.git (fetch)
+origin	https://github.com/club-ejemplo/aves.git (push)
+$ git status
+On branch main
+Your branch is up to date with 'origin/main'.
+
+nothing to commit, working tree clean
+```
+
+`origin` ya apunta a GitHub y `main` ya sigue a `origin/main`. No hacen falta `git init` ni `git remote add`.
+
+### Con otro nombre
+
+Un segundo nombre al final elige cómo se llama la carpeta:
+
+```terminal
+$ cd ..
+$ git clone https://github.com/club-ejemplo/aves.git aves-prueba
+Cloning into 'aves-prueba'...
+$ ls
+aves/  aves-prueba/
+```
+
+### ¿Clonar o descargar el ZIP?
+
+GitHub también deja bajar un ZIP. Trae los archivos, pero sin historia ni conexión: no podrías subir cambios ni traer los nuevos.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Clonaste un proyecto. ¿Qué tienes que hacer para conectarlo con GitHub?"
+opciones = [
+  "Nada: ya viene conectado",
+  "`git init` y `git remote add origin`",
+  "`git push -u origin main`",
+  "Crear un repositorio vacío con el mismo nombre",
+]
+correcta = 0
+explica = "`git clone` configura `origin` y deja `main` siguiendo a `origin/main`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Trae a tu equipo el proyecto `https://github.com/club-ejemplo/mapas.git`."
+mide = "orden"
+antes = '''
+En GitHub, Rosa: crea el repositorio club-ejemplo/mapas con un README
+'''
+logra = "hay un repositorio en mapas"
+respuesta = "git clone https://github.com/club-ejemplo/mapas.git"
+explica = "La carpeta toma el nombre del repositorio."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Clonaste `recetas` y ejecutas `git log`. Git responde `fatal: not a git repository`. ¿Qué pasó?"
+opciones = [
+  "Falta entrar a la carpeta con `cd recetas`",
+  "El proyecto no tiene commits",
+  "Hay que ejecutar `git init` después de clonar",
+  "`git clone` no trae la historia",
+]
+correcta = 0
+explica = "`git clone` crea la carpeta, pero te deja donde estabas."
+
+[lecciones.reto]
+titulo = "Ayudar con la lista"
+antes = '''
+soy Rosa
+mkdir plantas
+cd plantas
+git init
+echo "Frailejón" > lista.txt
+git add .
+git commit -m "Agrega el frailejón"
+echo "Encenillo" >> lista.txt
+git commit -am "Agrega el encenillo"
+En GitHub, Rosa: crea el repositorio club-ejemplo/plantas
+git remote add origin https://github.com/club-ejemplo/plantas.git
+git push -u origin main
+soy Alex
+'''
+enunciado = '''
+Rosa te invitó a completar la lista de plantas, que está en `https://github.com/club-ejemplo/plantas.git`.
+
+1. Trae el proyecto a tu equipo.
+2. Agrega a `lista.txt` una tercera línea: `Arrayán`.
+3. Guárdala con el mensaje `Agrega el arrayán` y súbela.
+'''
+solucion = '''
+git clone https://github.com/club-ejemplo/plantas.git
+cd plantas
+echo "Arrayán" >> lista.txt
+git commit -am "Agrega el arrayán"
+git push
+'''
+pistas = [
+  "Empieza con `git clone` y la dirección. Después entra a la carpeta con `cd plantas`.",
+  "No hace falta `git remote add` ni `-u`: con `git push` basta.",
+]
+pruebas = [
+  { texto = "Tienes el proyecto en `plantas`", si = "hay un repositorio en plantas" },
+  { texto = "GitHub tiene tu commit después de los de Rosa", si = 'en GitHub: los commits en main son "Agrega el frailejón", "Agrega el encenillo", "Agrega el arrayán"' },
+  { texto = "La lista tiene las tres plantas", si = 'en GitHub: en main, lista.txt dice "Frailejón\nEncenillo\nArrayán"' },
+]
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "git-pull"
+titulo = "Traer lo nuevo"
+antes = '''
+En GitHub, Rosa: crea el repositorio club-ejemplo/aves con un README
+git clone https://github.com/club-ejemplo/aves.git
+cd aves
+soy Rosa
+git clone https://github.com/club-ejemplo/aves.git
+cd aves
+echo "Colibrí, cóndor" > lista.txt
+git add .
+git commit -m "Agrega la lista"
+echo "Tucán" >> lista.txt
+git commit -am "Agrega el tucán"
+git push
+soy Alex
+'''
+teoria = '''
+Rosa subió dos commits a GitHub mientras almorzabas. Tu carpeta no cambia sola: Git no mira internet hasta que se lo pides.
+
+```terminal
+$ git status
+On branch main
+Your branch is up to date with 'origin/main'.
+
+nothing to commit, working tree clean
+```
+
+Dice `up to date`, pero eso es lo último que Git **supo**. Todavía no ha preguntado.
+
+### Preguntar: `git fetch`
+
+```terminal
+$ git fetch
+From https://github.com/club-ejemplo/aves
+   5d7c8c1..d61cd9f  main       -> origin/main
+$ git status
+On branch main
+Your branch is behind 'origin/main' by 2 commits, and can be fast-forwarded.
+  (use "git pull" to update your local branch)
+
+nothing to commit, working tree clean
+```
+
+`git fetch` baja los commits nuevos y mueve la marca `origin/main`, **sin tocar tus archivos**. Ahora Git sabe que vas dos commits **atrás**:
+
+```mapa
+```
+
+Puedes mirarlos con calma antes de traerlos:
+
+```terminal
+$ git log --oneline main..origin/main
+d61cd9f (origin/main, origin/HEAD) Agrega el tucán
+29f04e6 Agrega la lista
+```
+
+### Traer: `git pull`
+
+```terminal
+$ git pull
+Updating 5d7c8c1..d61cd9f
+Fast-forward
+ lista.txt | 2 ++
+ 1 file changed, 2 insertions(+)
+ create mode 100644 lista.txt
+$ cat lista.txt
+Colibrí, cóndor
+Tucán
+```
+
+`git pull` hace las dos cosas: un `git fetch` y después une `origin/main` con tu rama. En el día a día usarás casi siempre `git pull`. `git fetch` queda para cuando quieres mirar primero.
+
+### La costumbre
+
+Empieza cada sesión con `git pull`. Te ahorra la mayoría de los conflictos.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué diferencia hay entre `git fetch` y `git pull`?"
+opciones = [
+  "`fetch` baja los commits; `pull` además los une a tu rama",
+  "`fetch` baja una rama; `pull`, todas",
+  "`fetch` trae los archivos completos; `pull`, solo los mensajes",
+  "`fetch` sube commits; `pull` los baja",
+]
+correcta = 0
+explica = "Por eso `git fetch` nunca cambia tus archivos."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Tu equipo subió commits a `main`. Tráelos y déjalos en tu carpeta con una sola orden."
+mide = "orden"
+antes = '''
+En GitHub, Rosa: crea el repositorio club-ejemplo/menu con un README
+git clone https://github.com/club-ejemplo/menu.git
+cd menu
+soy Rosa
+git clone https://github.com/club-ejemplo/menu.git
+cd menu
+echo "Ajiaco" > menu.txt
+git add .
+git commit -m "Agrega el ajiaco"
+git push
+soy Alex
+'''
+logra = '''
+el último commit dice "Agrega el ajiaco"
+main está al día
+'''
+respuesta = "git pull"
+explica = "`git fetch` los bajaría, pero tu carpeta quedaría igual."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "`git status` dice `Your branch is behind 'origin/main' by 3 commits`. ¿Qué significa?"
+opciones = [
+  "Que en GitHub hay 3 commits que te faltan",
+  "Que tienes 3 commits por subir",
+  "Que faltan 3 archivos por guardar",
+  "Que se perdieron 3 commits que ya habías hecho",
+]
+correcta = 0
+explica = "*Behind* es atrás y se arregla con `git pull`. *Ahead* es adelante y se arregla con `git push`."
+
+[lecciones.reto]
+titulo = "Ponerse al día"
+antes = '''
+En GitHub, Rosa: crea el repositorio club-ejemplo/sendero con un README
+soy Rosa
+git clone https://github.com/club-ejemplo/sendero.git
+cd sendero
+echo "Km 0: refugio" > ruta.txt
+git add .
+git commit -m "Agrega el refugio"
+git push
+soy Alex
+git clone https://github.com/club-ejemplo/sendero.git
+cd sendero
+soy Rosa
+echo "Km 3: puente" >> ruta.txt
+git commit -am "Agrega el puente"
+echo "Km 5: mirador" >> ruta.txt
+git commit -am "Agrega el mirador"
+git push
+soy Alex
+'''
+enunciado = '''
+Rosa agregó puntos a la ruta desde que clonaste el proyecto. Falta el último, y lo vas a poner tú:
+
+1. Trae lo nuevo.
+2. Agrega a `ruta.txt` la línea `Km 7: laguna`.
+3. Guárdala con el mensaje `Agrega la laguna` y súbela.
+'''
+solucion = '''
+git pull
+echo "Km 7: laguna" >> ruta.txt
+git commit -am "Agrega la laguna"
+git push
+'''
+pistas = [
+  "Empieza siempre por `git pull`, antes de cambiar algo.",
+  "Después, el ciclo de siempre y `git push`.",
+]
+pruebas = [
+  { texto = "La ruta tiene los cuatro puntos en orden", si = 'en GitHub: en main, ruta.txt dice "Km 0: refugio\nKm 3: puente\nKm 5: mirador\nKm 7: laguna"' },
+  { texto = "La historia quedó en línea recta", si = "en GitHub: la historia es recta en main" },
+  { texto = "Tu rama está al día", si = "main está al día" },
+]
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "git-push-rechazado"
+titulo = "Cuando GitHub dice que no"
+antes = '''
+En GitHub, Rosa: crea el repositorio club-ejemplo/aves con un README
+git clone https://github.com/club-ejemplo/aves.git
+cd aves
+soy Rosa
+git clone https://github.com/club-ejemplo/aves.git
+cd aves
+echo "Colibrí, cóndor" > lista.txt
+git add .
+git commit -m "Agrega la lista"
+git push
+soy Alex
+echo "Los domingos a las 6" > salidas.txt
+git add .
+git commit -m "Agrega el horario de salidas"
+'''
+teoria = '''
+Hiciste un commit y, al subirlo, GitHub lo rechaza:
+
+```terminal
+$ git push
+To https://github.com/club-ejemplo/aves.git
+ ! [rejected]        main -> main (fetch first)
+error: failed to push some refs to 'https://github.com/club-ejemplo/aves.git'
+hint: Updates were rejected because the remote contains work that you do not
+hint: have locally. This is usually caused by another repository pushing to
+hint: the same ref. If you want to integrate the remote changes, use
+hint: 'git pull' before pushing again.
+hint: See the 'Note about fast-forwards' in 'git push --help' for details.
+```
+
+No es un error tuyo. Rosa subió algo antes, y si GitHub aceptara tu versión, lo de Rosa se perdería. Por eso `(fetch first)`: primero trae lo que te falta.
+
+### Traer y unir
+
+Las dos historias avanzaron: tú tienes un commit que GitHub no tiene, y al revés. Git pide que le digas cómo juntarlas:
+
+```terminal
+$ git pull
+From https://github.com/club-ejemplo/aves
+   5d7c8c1..29f04e6  main       -> origin/main
+hint: You have divergent branches and need to specify how to reconcile them.
+hint: You can do so by running one of the following commands sometime before
+hint: your next pull:
+hint:
+hint:   git config pull.rebase false  # merge
+hint:   git config pull.rebase true   # rebase
+hint:   git config pull.ff only       # fast-forward only
+hint:
+hint: You can replace "git config" with "git config --global" to set a default
+hint: preference for all repositories. You can also pass --rebase, --no-rebase,
+hint: or --ff-only on the command line to override the configured default per
+hint: invocation.
+fatal: Need to specify how to reconcile divergent branches.
+```
+
+Tienes las dos maneras que ya conoces:
+
+- `git pull --no-rebase` une con un commit de unión.
+- `git pull --rebase` pone tus commits encima de los de GitHub.
+
+Con commits que solo tú tienes, `--rebase` deja una historia más limpia:
+
+```terminal
+$ git pull --rebase
+Successfully rebased and updated refs/heads/main.
+$ git push
+To https://github.com/club-ejemplo/aves.git
+   29f04e6..b8a0f05  main -> main
+```
+
+```mapa
+```
+
+### Para no elegir cada vez
+
+```terminal
+$ git config --global pull.rebase true
+```
+
+Desde ahí, `git pull` solo ya hace el rebase. Con `false`, siempre une.
+
+### Lo que no debes hacer
+
+Vas a encontrar en internet el consejo de usar `git push --force`. Eso **reemplaza** la historia de GitHub por la tuya y borra el trabajo de los demás. En una rama compartida, no lo uses.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "`git push` responde `rejected` y `fetch first`. ¿Por qué?"
+opciones = [
+  "Porque en GitHub hay commits que tú no tienes",
+  "Porque el mensaje de tu último commit está mal escrito",
+  "Porque se cayó internet",
+  "Porque el repositorio está lleno",
+]
+correcta = 0
+explica = "GitHub se niega para no perder el trabajo de otra persona."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Rosa subió algo antes que tú. Ordena los pasos para guardar tu cambio y que llegue a GitHub, con la historia en línea recta."
+antes = '''
+En GitHub, Rosa: crea el repositorio club-ejemplo/menu con un README
+git clone https://github.com/club-ejemplo/menu.git
+cd menu
+soy Rosa
+git clone https://github.com/club-ejemplo/menu.git
+cd menu
+echo "Ajiaco" > menu.txt
+git add .
+git commit -m "Agrega el ajiaco"
+git push
+soy Alex
+echo "Cuajada" > postres.txt
+git add .
+'''
+lineas = ['git commit -m "Agrega los postres"', "git pull --rebase", "git push"]
+logra = '''
+en GitHub: los commits en main son "Initial commit", "Agrega el ajiaco", "Agrega los postres"
+main está al día
+'''
+explica = "Con cambios sin guardar, `git pull --rebase` se niega a empezar. Por eso el commit va primero."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué es peligroso `git push --force` en `main`?"
+opciones = [
+  "Porque puede borrar de GitHub commits de otras personas",
+  "Porque sube también los archivos ignorados",
+  "Porque borra tu carpeta de trabajo",
+  "Porque vuelve público un repositorio que era privado",
+]
+correcta = 0
+explica = "Reemplaza la historia de allá por la de tu equipo, le falte lo que le falte."
+
+[lecciones.reto]
+titulo = "Llegaste de segundo"
+antes = '''
+En GitHub, Rosa: crea el repositorio club-ejemplo/refugio con un README
+git clone https://github.com/club-ejemplo/refugio.git
+cd refugio
+soy Teo
+git clone https://github.com/club-ejemplo/refugio.git
+cd refugio
+echo "Silencio después de las 9" > reglas.txt
+git add .
+git commit -m "Agrega las reglas"
+git push
+soy Alex
+echo "8 camas" > inventario.txt
+git add .
+git commit -m "Agrega el inventario"
+'''
+enunciado = '''
+Tienes un commit listo, `Agrega el inventario`. Súbelo a GitHub. Vas a encontrar un obstáculo.
+
+Al final, GitHub debe tener tu commit **y** el de Teo, sin usar `--force`.
+'''
+solucion = '''
+git push
+git pull --rebase
+git push
+'''
+pistas = [
+  "Si `git push` es rechazado, falta traer lo de Teo.",
+  "`git pull --rebase` y otra vez `git push`. También sirve `git pull --no-rebase`.",
+]
+pruebas = [
+  { texto = "GitHub tiene tu commit", si = 'en GitHub: algún commit en main dice "Agrega el inventario"' },
+  { texto = "El commit de Teo sigue ahí", si = 'en GitHub: algún commit en main dice "Agrega las reglas"' },
+  { texto = "Tu rama está al día", si = "main está al día" },
+]
+
+[lecciones.extra]
+titulo = "El mismo renglón, a distancia"
+antes = '''
+En GitHub, Rosa: crea el repositorio club-ejemplo/caminata con un README
+soy Rosa
+git clone https://github.com/club-ejemplo/caminata.git
+cd caminata
+edita plan.txt <<FIN
+Fecha: sábado
+Hora: 6:00
+FIN
+git add .
+git commit -m "Agrega el plan"
+git push
+soy Alex
+git clone https://github.com/club-ejemplo/caminata.git
+cd caminata
+soy Rosa
+edita plan.txt <<FIN
+Fecha: sábado
+Hora: 5:30
+FIN
+git commit -am "Adelanta la salida"
+git push
+soy Alex
+edita plan.txt <<FIN
+Fecha: sábado
+Hora: 7:00
+FIN
+git commit -am "Atrasa la salida"
+'''
+enunciado = '''
+Rosa y tú cambiaron la hora de salida al mismo tiempo, y Rosa subió primero. Hablaron y quedaron en salir a las **6:30**.
+
+Trae lo de Rosa, resuelve el conflicto con la hora acordada y sube el resultado.
+'''
+solucion = '''
+git pull --no-rebase
+edita plan.txt <<FIN
+Fecha: sábado
+Hora: 6:30
+FIN
+git add plan.txt
+git commit -m "Une la hora acordada"
+git push
+'''
+pistas = [
+  "El conflicto aparece al hacer `git pull --no-rebase`. Se resuelve igual que en una unión de ramas.",
+  "Si prefieres `git pull --rebase`, después de `git add` va `git rebase --continue`.",
+]
+pruebas = [
+  { texto = "En GitHub la salida es a las 6:30", si = 'en GitHub: en main, plan.txt dice "Fecha: sábado\nHora: 6:30"' },
+  { texto = "El commit de Rosa sigue en la historia", si = 'en GitHub: algún commit en main dice "Adelanta la salida"' },
+  { texto = "No quedó nada a medias", si = '''
+no hay nada en curso
+main está al día
+''' },
+]
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "git-ramas-remotas"
+titulo = "Ramas en GitHub"
+antes = '''
+En GitHub, Rosa: crea el repositorio club-ejemplo/aves con un README
+soy Rosa
+git clone https://github.com/club-ejemplo/aves.git
+cd aves
+git switch -c fotos
+echo "colibri.jpg" > fotos.txt
+git add .
+git commit -m "Agrega la primera foto"
+git push -u origin fotos
+soy Alex
+git clone https://github.com/club-ejemplo/aves.git
+cd aves
+'''
+teoria = '''
+Las ramas también se comparten. Cada una se sube por aparte.
+
+### Subir una rama nueva
+
+```terminal
+$ git switch -c salidas
+Switched to a new branch 'salidas'
+$ echo "Los domingos a las 6" > salidas.txt
+$ git add salidas.txt
+$ git commit -m "Agrega las salidas"
+[salidas f393212] Agrega las salidas
+ 1 file changed, 1 insertion(+)
+ create mode 100644 salidas.txt
+$ git push
+fatal: The current branch salidas has no upstream branch.
+To push the current branch and set the remote as upstream, use
+
+    git push --set-upstream origin salidas
+
+To have this happen automatically for branches without a tracking
+upstream, see 'push.autoSetupRemote' in 'git help config'.
+```
+
+GitHub todavía no conoce esa rama. Git te da la orden exacta: la primera vez va con `-u`.
+
+```terminal
+$ git push -u origin salidas
+To https://github.com/club-ejemplo/aves.git
+ * [new branch]      salidas -> salidas
+branch 'salidas' set up to track 'origin/salidas'.
+```
+
+### Trabajar en la rama de alguien
+
+`git branch -a` muestra también las ramas de GitHub:
+
+```terminal
+$ git branch -a
+  main
+* salidas
+  remotes/origin/HEAD -> origin/main
+  remotes/origin/fotos
+  remotes/origin/main
+  remotes/origin/salidas
+```
+
+Rosa tiene una llamada `fotos`. Para usarla, pásate a ella por su nombre: Git la crea en tu equipo y la conecta.
+
+```terminal
+$ git switch fotos
+branch 'fotos' set up to track 'origin/fotos'.
+Switched to a new branch 'fotos'
+$ ls
+README.md  fotos.txt
+```
+
+### Borrar en GitHub
+
+Cuando una rama ya no hace falta:
+
+```terminal
+$ git push origin --delete salidas
+To https://github.com/club-ejemplo/aves.git
+ - [deleted]         salidas
+```
+
+Eso no borra la rama de tu equipo ni la marca `origin/salidas` en los equipos de los demás. Para limpiar las marcas de ramas que ya no existen:
+
+```terminal
+$ git fetch --prune
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Creaste la rama `mapa` y `git push` responde `The current branch mapa has no upstream branch`. ¿Qué falta?"
+antes = '''
+En GitHub: crea el repositorio alex-ejemplo/laguna con un README
+git clone https://github.com/alex-ejemplo/laguna.git
+cd laguna
+git switch -c mapa
+echo "1" > mapa.txt
+git add .
+git commit -m "Agrega el mapa"
+'''
+opciones = [
+  "`git push -u origin mapa`",
+  "`git push -u origin main`",
+  "`git remote add mapa`",
+  "`git pull origin mapa`",
+]
+correcta = 0
+logra = "mapa sigue a origin/mapa"
+explica = "*Upstream* es la rama de GitHub con la que va la tuya. `-u` la configura una sola vez."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Teo subió una rama llamada `ventas`. Ya hiciste `git fetch`. Pásate a ella en tu equipo."
+mide = "orden"
+antes = '''
+En GitHub, Rosa: crea el repositorio club-ejemplo/tienda con un README
+git clone https://github.com/club-ejemplo/tienda.git
+cd tienda
+soy Teo
+git clone https://github.com/club-ejemplo/tienda.git
+cd tienda
+git switch -c ventas
+echo "1" > ventas.txt
+git add .
+git commit -m "Agrega las ventas"
+git push -u origin ventas
+soy Alex
+git fetch
+'''
+logra = '''
+estás en la rama ventas
+ventas sigue a origin/ventas
+'''
+respuesta = "git switch ventas"
+explica = "Sin `-c`: la rama ya existe en GitHub, y Git la conecta solo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Borraste la rama `menu` en GitHub, pero `git branch -a` todavía muestra `remotes/origin/menu`. ¿Cómo se quita?"
+opciones = [
+  "`git fetch --prune`",
+  "`git push origin menu`",
+  "`git branch -D menu`",
+  "`git remote remove origin`",
+]
+correcta = 0
+explica = "*Prune* es podar: borra las marcas de ramas que ya no están en GitHub."
+
+[lecciones.reto]
+titulo = "Continuar la rama de Teo"
+antes = '''
+En GitHub, Rosa: crea el repositorio club-ejemplo/vivero con un README
+git clone https://github.com/club-ejemplo/vivero.git
+cd vivero
+soy Teo
+git clone https://github.com/club-ejemplo/vivero.git
+cd vivero
+git switch -c taller
+echo "Sábados a las 9" > taller.txt
+git add .
+git commit -m "Agrega el horario del taller"
+git push -u origin taller
+soy Alex
+'''
+enunciado = '''
+Teo empezó una rama llamada `taller` en GitHub y te pide que la termines.
+
+1. Averigua qué hay de nuevo en GitHub y pásate a su rama.
+2. Agrega a `taller.txt` una segunda línea: `Traer guantes`.
+3. Guárdala con el mensaje `Pide traer guantes` y súbela **a la misma rama**.
+'''
+solucion = '''
+git fetch
+git switch taller
+echo "Traer guantes" >> taller.txt
+git commit -am "Pide traer guantes"
+git push
+'''
+pistas = [
+  "Tu equipo no conoce la rama todavía. Después de `git fetch` ya aparece en `git branch -a`.",
+  "`git switch taller`, sin `-c`. Como queda conectada, para subir basta con `git push`.",
+]
+pruebas = [
+  { texto = "En GitHub, `taller` tiene los dos commits", si = 'en GitHub: los commits en taller son "Initial commit", "Agrega el horario del taller", "Pide traer guantes"' },
+  { texto = "Tu rama `taller` está conectada y al día", si = '''
+taller sigue a origin/taller
+taller está al día
+''' },
+  { texto = "`main` no cambió", si = "en GitHub: hay 1 commit en main" },
+]

@@ -1,0 +1,1170 @@
+id = "git-colaborar"
+titulo = "Trabajar en equipo"
+resumen = "Pull requests, revisiones, issues y proyectos de otras personas."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "git-pull-request"
+titulo = "Proponer un cambio"
+antes = '''
+En GitHub, Rosa: crea el repositorio club-ejemplo/guia con un README
+soy Rosa
+git clone https://github.com/club-ejemplo/guia.git
+cd guia
+echo "Sendero a la laguna" > senderos.txt
+git add .
+git commit -m "Agrega el sendero a la laguna"
+git push
+soy Alex
+git clone https://github.com/club-ejemplo/guia.git
+cd guia
+'''
+teoria = '''
+En un equipo casi nadie sube cambios directo a `main`. Se trabaja en una rama y se **propone** unirla. Esa propuesta es una **pull request**: una página donde el equipo ve qué cambia, opina y decide.
+
+### 1. Una rama, con sus commits
+
+```terminal
+$ git switch -c mirador
+Switched to a new branch 'mirador'
+$ echo "Sendero al mirador" >> senderos.txt
+$ git commit -am "Agrega el sendero al mirador"
+[mirador 47cad56] Agrega el sendero al mirador
+ 1 file changed, 1 insertion(+)
+$ git push -u origin mirador
+To https://github.com/club-ejemplo/guia.git
+ * [new branch]      mirador -> mirador
+branch 'mirador' set up to track 'origin/mirador'.
+```
+
+La respuesta trae una dirección para abrir la pull request. También puedes hacerlo desde la página.
+
+### 2. La propuesta
+
+Se elige de qué rama a cuál, un título y una explicación:
+
+```github
+abre una pull request de mirador a main con el título "Agrega el sendero al mirador" y el texto "Lo caminamos el sábado. Son 4 km."
+```
+
+Así se ve:
+
+```sitio
+pull request 1
+```
+
+### 3. Unir
+
+Cuando el equipo está de acuerdo, se une con un botón, en la página:
+
+```github
+une la pull request 1
+```
+
+### 4. Volver a tu equipo
+
+La unión pasó en GitHub. Para tenerla en tu carpeta:
+
+```terminal
+$ git switch main
+Switched to branch 'main'
+Your branch is up to date with 'origin/main'.
+$ git pull
+From https://github.com/club-ejemplo/guia
+   d539f51..47deeed  main       -> origin/main
+Updating d539f51..47deeed
+Fast-forward
+ senderos.txt | 1 +
+ 1 file changed, 1 insertion(+)
+```
+
+```mapa
+```
+
+Ese es el ciclo completo: **rama, commits, push, pull request, unir, pull**. Lo vas a repetir en cada cambio.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué es una pull request?"
+opciones = [
+  "Una propuesta para unir una rama, donde el equipo puede opinar",
+  "Una orden de Git que baja a tu equipo los cambios de GitHub",
+  "Una copia del repositorio en otra cuenta",
+  "Un aviso de que hay un conflicto",
+]
+correcta = 0
+explica = "Es de GitHub, no de Git. Otros sitios parecidos la llaman *merge request*."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres abrir una pull request de `fotos` a `main`, pero en GitHub la rama `fotos` no aparece. ¿Qué falta?"
+opciones = [
+  "Subirla con `git push -u origin fotos`",
+  "Unirla antes a `main` en tu equipo",
+  "Pedirle a alguien que la apruebe",
+  "Traer lo nuevo con `git pull`",
+]
+correcta = 0
+explica = "La pull request compara ramas que están en GitHub."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Uniste tu pull request en GitHub, pero en tu equipo `main` sigue igual. ¿Por qué?"
+opciones = [
+  "Porque la unión se hizo en GitHub y falta un `git pull`",
+  "Porque la pull request falló sin avisar",
+  "Porque hay que unir la rama otra vez en tu equipo",
+  "Porque falta borrar la rama",
+]
+correcta = 0
+explica = "Tu equipo no se entera solo de lo que pasa en GitHub."
+
+[lecciones.reto]
+titulo = "Tu primera propuesta"
+antes = '''
+En GitHub, Rosa: crea el repositorio club-ejemplo/aves con un README
+soy Rosa
+git clone https://github.com/club-ejemplo/aves.git
+cd aves
+echo "Colibrí, cóndor" > lista.txt
+git add .
+git commit -m "Agrega la lista de aves"
+git push
+soy Alex
+git clone https://github.com/club-ejemplo/aves.git
+cd aves
+'''
+enunciado = '''
+Viste un búho y quieres proponerlo para la lista de aves del club.
+
+1. Crea la rama `buho`.
+2. Crea un archivo `buho.txt` que diga `Visto en el bosque`. Guárdalo con el mensaje `Agrega el búho`.
+3. Sube la rama.
+4. En la pestaña **GitHub**, abre una pull request de `buho` a `main`, con el título que quieras.
+
+No la unas todavía: primero la tiene que ver Rosa.
+'''
+solucion = '''
+git switch -c buho
+echo "Visto en el bosque" > buho.txt
+git add buho.txt
+git commit -m "Agrega el búho"
+git push -u origin buho
+En GitHub: abre una pull request de buho a main con el título "Agrega el búho"
+'''
+pistas = [
+  "Los tres primeros pasos son en la terminal. Al subir una rama nueva hace falta `-u origin buho`.",
+  "En **GitHub**, entra a *Pull requests* y pulsa **Abrir una pull request**.",
+]
+pruebas = [
+  { texto = "La rama `buho` está en GitHub, con tu commit", si = 'en GitHub: el último commit en buho dice "Agrega el búho"' },
+  { texto = "Hay una pull request abierta de `buho` a `main`", si = '''
+la pull request 1 está abierta
+la pull request 1 va de buho a main
+''' },
+  { texto = "`main` no ha cambiado en GitHub", si = 'en GitHub: el último commit en main dice "Agrega la lista de aves"' },
+]
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "git-revision"
+titulo = "Revisar y corregir"
+antes = '''
+En GitHub, Rosa: crea el repositorio club-ejemplo/guia con un README
+git clone https://github.com/club-ejemplo/guia.git
+cd guia
+git switch -c mirador
+echo "Sendero al mirador, 4 km" > senderos.txt
+git add .
+git commit -m "Agrega el sendero al mirador"
+git push -u origin mirador
+En GitHub: abre una pull request de mirador a main con el título "Agrega el sendero al mirador" y el texto "Lo caminamos el sábado."
+'''
+teoria = '''
+La revisión es la mejor parte de una pull request: otra persona lee tu cambio antes de que llegue a `main`. Encuentra errores, pregunta y, de paso, aprende qué hiciste.
+
+Quien revisa puede hacer tres cosas: **comentar**, **aprobar** o **pedir cambios**.
+
+```github
+Rosa: pide cambios en la pull request 1: "¿Desde dónde son los 4 km? Falta decir de dónde sale."
+```
+
+```sitio
+pull request 1
+```
+
+### Corregir
+
+No se abre otra pull request. Haces un commit más en **la misma rama** y lo subes: la página se actualiza sola.
+
+```edita senderos.txt
+Sendero al mirador, 4 km desde el refugio
+```
+
+```terminal
+$ git commit -am "Aclara desde dónde se mide"
+[mirador 3689a7a] Aclara desde dónde se mide
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+$ git push
+To https://github.com/club-ejemplo/guia.git
+   a1f5368..3689a7a  mirador -> mirador
+```
+
+```github
+Rosa: aprueba la pull request 1
+```
+
+```sitio
+pull request 1
+```
+
+### Para revisar bien
+
+- Empieza por la explicación: ¿qué quiere lograr el cambio?
+- Comenta el trabajo, no a la persona. «¿Y si no hay señal?» ayuda más que «esto está mal».
+- Si algo es solo un gusto, dilo: «es un detalle, decide tú».
+
+### Para recibir una revisión
+
+Responde cada comentario, aunque sea con un «listo». Si no estás de acuerdo, explica por qué. Una pull request pequeña se revisa rápido; una enorme se queda esperando.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Te pidieron cambios en tu pull request. ¿Cómo entregas la corrección?"
+opciones = [
+  "Con otro commit en la misma rama y `git push`",
+  "Cerrando la pull request y abriendo otra",
+  "Escribiendo el código corregido en un comentario",
+  "Con un commit directo en `main`",
+]
+correcta = 0
+explica = "La pull request sigue a la rama: todo lo que subas a ella aparece ahí."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál es el mejor comentario para una revisión?"
+opciones = [
+  "«Si el bus no pasa los festivos, este horario confunde. ¿Lo aclaramos?»",
+  "«Esto está mal hecho. Revíselo otra vez antes de mandarlo.»",
+  "«Yo lo hubiera hecho de otra manera completamente distinta. Pero bueno, dale.»",
+  "«Ok.»",
+]
+correcta = 0
+explica = "Dice qué problema ve, por qué importa y propone algo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué conviene que una pull request sea pequeña?"
+opciones = [
+  "Porque se revisa mejor y se une más pronto",
+  "Porque GitHub limita el número de archivos",
+  "Porque así no necesita aprobación",
+  "Porque las grandes no se pueden unir",
+]
+correcta = 0
+explica = "Cuarenta renglones se leen con cuidado; dos mil se aprueban sin leer."
+
+[lecciones.reto]
+titulo = "Rosa pide un cambio"
+antes = '''
+En GitHub, Rosa: crea el repositorio club-ejemplo/refugio con un README
+git clone https://github.com/club-ejemplo/refugio.git
+cd refugio
+git switch -c precios
+echo "Noche: 35000" > precios.txt
+git add .
+git commit -m "Agrega los precios"
+git push -u origin precios
+En GitHub: abre una pull request de precios a main con el título "Agrega los precios"
+En GitHub, Rosa: pide cambios en la pull request 1: "Falta el precio del desayuno: 12000."
+'''
+enunciado = '''
+Abriste una pull request con los precios del refugio y Rosa pidió un cambio. Léelo en la pestaña **GitHub**.
+
+1. Haz lo que pide: agrega a `precios.txt` una línea `Desayuno: 12000`. Guárdala con el mensaje que quieras.
+2. Súbela a la misma rama. Rosa la va a revisar otra vez.
+3. Cuando apruebe, une la pull request.
+'''
+solucion = '''
+echo "Desayuno: 12000" >> precios.txt
+git commit -am "Agrega el precio del desayuno"
+git push
+En GitHub: une la pull request 1
+'''
+pistas = [
+  "Ya estás en la rama `precios`. Haz el cambio, el commit y `git push`.",
+  "Rosa responde sola cuando llega tu commit. Después, abre la pull request y pulsa **Unir la pull request**.",
+]
+pruebas = [
+  { texto = "`precios.txt` tiene la noche y el desayuno", si = 'en GitHub: en main, precios.txt dice "Noche: 35000\nDesayuno: 12000"' },
+  { texto = "Rosa aprobó la pull request", si = "la pull request 1 está aprobada" },
+  { texto = "La pull request está unida", si = "la pull request 1 está unida" },
+]
+
+[[lecciones.reto.sucesos]]
+cuando = 'en GitHub: en precios, precios.txt contiene "Desayuno: 12000"'
+hace = "En GitHub, Rosa: aprueba la pull request 1"
+dice = "Rosa revisó tu cambio y aprobó la pull request 1."
+
+[lecciones.extra]
+titulo = "Ahora revisas tú"
+antes = '''
+En GitHub, Rosa: crea el repositorio club-ejemplo/bus con un README
+soy Rosa
+git clone https://github.com/club-ejemplo/bus.git
+cd bus
+edita acuerdos.txt <<FIN
+El bus lo maneja Teo.
+Los domingos no sale antes de las 8:00.
+FIN
+edita horario.txt <<FIN
+Lunes 6:00
+Viernes 15:00
+FIN
+git add .
+git commit -m "Agrega el horario y los acuerdos"
+git push
+git switch -c domingo
+edita horario.txt <<FIN
+Lunes 6:00
+Viernes 15:00
+Domingo 7:00
+FIN
+git commit -am "Agrega el domingo"
+git push -u origin domingo
+En GitHub, Rosa: abre una pull request de domingo a main con el título "Agrega el bus del domingo" y el texto "¿Me la revisas, Alex?"
+soy Alex
+git clone https://github.com/club-ejemplo/bus.git
+cd bus
+'''
+enunciado = '''
+Rosa abrió una pull request y te pidió revisarla. En el repositorio hay un archivo `acuerdos.txt`: léelo antes.
+
+1. Mira qué cambia la pull request. Hay algo que no cumple un acuerdo.
+2. **Pide cambios**. En el comentario, dile desde qué hora puede salir el bus.
+3. Rosa lo va a corregir. Cuando lo haga, **aprueba** y une la pull request.
+'''
+solucion = '''
+cat acuerdos.txt
+En GitHub: pide cambios en la pull request 1: "Teo no sale antes de las 8:00 los domingos. ¿Lo cambiamos?"
+En GitHub: aprueba la pull request 1
+En GitHub: une la pull request 1
+'''
+pistas = [
+  "Compara la hora del domingo con el segundo renglón de `acuerdos.txt`.",
+  "En la pull request, escribe el comentario y pulsa **Pedir cambios**. Menciona las `8:00`.",
+]
+pruebas = [
+  { texto = "Pediste cambios y dijiste la hora correcta", si = 'en la pull request 1 pidieron cambios que dicen "8:00"' },
+  { texto = "Aprobaste la corrección", si = "la pull request 1 está aprobada" },
+  { texto = "El horario corregido está en `main`", si = '''
+la pull request 1 está unida
+en GitHub: en main, horario.txt dice "Lunes 6:00\nViernes 15:00\nDomingo 8:00"
+''' },
+]
+
+[[lecciones.extra.sucesos]]
+cuando = 'en la pull request 1 pidieron cambios que dicen "8:00"'
+hace = '''
+soy Rosa
+edita horario.txt <<FIN
+Lunes 6:00
+Viernes 15:00
+Domingo 8:00
+FIN
+git commit -am "Cambia el domingo a las 8:00"
+git push
+En GitHub, Rosa: comenta en la pull request 1: "Tienes razón, no me acordaba. Ya está."
+'''
+dice = "Rosa corrigió la hora y subió otro commit a la pull request 1."
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "git-unir-pull-request"
+titulo = "Tres maneras de unir"
+antes = '''
+En GitHub, Rosa: crea el repositorio club-ejemplo/guia con un README
+git clone https://github.com/club-ejemplo/guia.git
+cd guia
+git switch -c mapa
+echo "refugio - puente" > mapa.txt
+git add .
+git commit -m "mapa"
+echo "puente - laguna" >> mapa.txt
+git commit -am "sigue el mapa"
+echo "Escala 1:5000" >> mapa.txt
+git commit -am "ahora sí"
+git push -u origin mapa
+En GitHub: abre una pull request de mapa a main con el título "Agrega el mapa del sendero"
+'''
+teoria = '''
+El botón de unir tiene tres opciones. El contenido final es el mismo; cambia cómo queda la historia. Son las mismas que ya conoces:
+
+- **Create a merge commit**: conserva todos los commits y agrega uno de unión. Es `git merge`.
+- **Squash and merge**: junta todo en un solo commit. Es `git merge --squash`.
+- **Rebase and merge**: pone los commits, uno por uno, encima de `main`. Es `git rebase`.
+
+Esta rama tiene tres commits que dicen poco:
+
+```terminal
+$ git log --oneline main..mapa
+97e1a28 (HEAD -> mapa, origin/mapa) ahora sí
+0d1e806 sigue el mapa
+970e173 mapa
+```
+
+Es un buen caso para *squash*:
+
+```github
+une la pull request 1 con squash
+borra la rama mapa
+```
+
+```terminal
+$ git switch main
+Switched to branch 'main'
+Your branch is up to date with 'origin/main'.
+$ git pull
+From https://github.com/club-ejemplo/guia
+   5436bc5..65483ce  main       -> origin/main
+Updating 5436bc5..65483ce
+Fast-forward
+ mapa.txt | 3 +++
+ 1 file changed, 3 insertions(+)
+ create mode 100644 mapa.txt
+$ git log --oneline
+65483ce (HEAD -> main, origin/main, origin/HEAD) Agrega el mapa del sendero (#1)
+5436bc5 Initial commit
+```
+
+Un solo commit, con el título de la pull request y su número, `#1`. Desde ahí siempre puedes volver a la conversación.
+
+### Después de unir
+
+La rama ya no hace falta en ninguna parte. En GitHub se borra con un botón; en tu equipo, así:
+
+```terminal
+$ git branch -D mapa
+Deleted branch mapa (was 97e1a28).
+$ git fetch --prune
+From https://github.com/club-ejemplo/guia
+ - [deleted]         (none)     -> origin/mapa
+$ git branch -a
+* main
+  remotes/origin/HEAD -> origin/main
+  remotes/origin/main
+```
+
+La `D` es mayúscula por el *squash*: los commits originales no están en `main`. Con un commit de unión bastaría `-d`.
+
+### ¿Cuál usar?
+
+Cada proyecto elige una y la mantiene. Si no hay acuerdo, *squash* es buena opción para ramas cortas, y el commit de unión, para trabajos largos con commits bien contados.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una pull request con 5 commits se une con *Squash and merge*. ¿Cuántos commits llegan a `main`?"
+opciones = ["1", "5", "6"]
+correcta = 0
+explica = "Con *Create a merge commit* llegarían 6: los cinco y el de unión. Con *Rebase and merge*, 5."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Este es el resultado de unir una pull request. ¿Qué opción se usó?"
+antes = '''
+En GitHub, Rosa: crea el repositorio club-ejemplo/menu con un README
+git clone https://github.com/club-ejemplo/menu.git
+cd menu
+git switch -c postres
+echo "Cuajada" > postres.txt
+git add .
+git commit -m "Agrega la cuajada"
+echo "Brevas" >> postres.txt
+git commit -am "Agrega las brevas"
+git push -u origin postres
+En GitHub: abre una pull request de postres a main con el título "Agrega los postres"
+En GitHub: une la pull request 1
+git switch main
+git pull
+'''
+codigo = '''
+$ git log --oneline --graph
+*   aad3e8e (HEAD -> main, origin/main, origin/HEAD) Merge pull request #1 from club-ejemplo/postres
+|\
+| * ca3f2a0 (origin/postres, postres) Agrega las brevas
+| * e9be019 Agrega la cuajada
+|/
+* 14491df Initial commit
+'''
+opciones = ["Create a merge commit", "Squash and merge", "Rebase and merge"]
+correcta = 0
+explica = "Están los dos commits de la rama y uno de unión que los trae."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Tu pull request de `postres` ya se unió y en GitHub borraron la rama. Sigues en `postres`. Ordena los pasos para empezar otra rama, `bebidas`, con lo último de `main`."
+antes = '''
+En GitHub, Rosa: crea el repositorio club-ejemplo/menu con un README
+git clone https://github.com/club-ejemplo/menu.git
+cd menu
+git switch -c postres
+echo "Cuajada" > postres.txt
+git add .
+git commit -m "Agrega la cuajada"
+git push -u origin postres
+En GitHub: abre una pull request de postres a main con el título "Agrega los postres"
+En GitHub: une la pull request 1
+En GitHub: borra la rama postres
+'''
+lineas = ["git switch main", "git pull", "git switch -c bebidas"]
+logra = '''
+estás en la rama bebidas
+el último commit en bebidas une dos ramas
+main está al día
+'''
+explica = "Una rama nueva empieza donde estás. Por eso primero se vuelve a `main` y se trae lo nuevo."
+
+[lecciones.reto]
+titulo = "Cerrar el ciclo"
+antes = '''
+En GitHub, Rosa: crea el repositorio club-ejemplo/vivero con un README
+git clone https://github.com/club-ejemplo/vivero.git
+cd vivero
+git switch -c riego
+echo "Lunes: Teo" > riego.txt
+git add .
+git commit -m "riego"
+echo "Jueves: Nubia" >> riego.txt
+git commit -am "falta jueves"
+echo "Domingo: Rosa" >> riego.txt
+git commit -am "y domingo"
+git push -u origin riego
+En GitHub: abre una pull request de riego a main con el título "Agrega los turnos de riego"
+En GitHub, Rosa: aprueba la pull request 1
+'''
+enunciado = '''
+Rosa aprobó tu pull request. Los tres commits dicen poco, así que en `main` debe quedar **uno solo**.
+
+1. Une la pull request en GitHub con la opción que deja un solo commit.
+2. Borra la rama `riego` en GitHub.
+3. En tu equipo, vuelve a `main`, trae lo nuevo y borra tu rama `riego`.
+'''
+solucion = '''
+En GitHub: une la pull request 1 con squash
+En GitHub: borra la rama riego
+git switch main
+git pull --prune
+git branch -D riego
+'''
+pistas = [
+  "En la pull request, cambia **Cómo unirla** a *squash* antes de pulsar el botón.",
+  "Después de un *squash*, Git no reconoce la rama como unida: hace falta `git branch -D`.",
+]
+pruebas = [
+  { texto = "En GitHub, `main` tiene un solo commit nuevo", si = '''
+la pull request 1 está unida
+en GitHub: hay 2 commits en main
+en GitHub: la historia es recta en main
+''' },
+  { texto = "La rama `riego` ya no está en GitHub", si = "en GitHub: no existe la rama riego" },
+  { texto = "Tu `main` está al día, con los tres turnos", si = '''
+estás en la rama main
+main está al día
+riego.txt contiene "Domingo: Rosa"
+''' },
+  { texto = "La rama `riego` ya no está en tu equipo", si = "no existe la rama riego" },
+]
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "git-conflicto-pull-request"
+titulo = "Una pull request con conflictos"
+antes = '''
+En GitHub, Rosa: crea el repositorio club-ejemplo/guia con un README
+soy Rosa
+git clone https://github.com/club-ejemplo/guia.git
+cd guia
+echo "Sendero a la laguna, 7 km" > senderos.txt
+git add .
+git commit -m "Agrega el sendero a la laguna"
+git push
+soy Alex
+git clone https://github.com/club-ejemplo/guia.git
+cd guia
+git switch -c distancias
+echo "Sendero a la laguna, 7.4 km" > senderos.txt
+git commit -am "Mide el sendero con GPS"
+git push -u origin distancias
+En GitHub: abre una pull request de distancias a main con el título "Corrige la distancia"
+soy Rosa
+echo "Sendero a la laguna, 7 km, cerrado los lunes" > senderos.txt
+git commit -am "Avisa que cierra los lunes"
+git push
+soy Alex
+'''
+teoria = '''
+Abriste la pull request y, mientras esperaba, alguien cambió lo mismo en `main`. GitHub ya no la puede unir:
+
+```sitio
+pull request 1
+```
+
+El conflicto se resuelve **en tu rama**, en tu equipo. La idea: traer lo nuevo de `main`, decidir y subir el resultado.
+
+### Traer `main` a tu rama
+
+```terminal
+$ git fetch
+From https://github.com/club-ejemplo/guia
+   4743a4c..eedda01  main       -> origin/main
+$ git merge origin/main
+Auto-merging senderos.txt
+CONFLICT (content): Merge conflict in senderos.txt
+Automatic merge failed; fix conflicts and then commit the result.
+$ cat senderos.txt
+<<<<<<< HEAD
+Sendero a la laguna, 7.4 km
+=======
+Sendero a la laguna, 7 km, cerrado los lunes
+>>>>>>> origin/main
+```
+
+`origin/main` es la `main` de GitHub, la que acabas de bajar. No hace falta cambiar de rama.
+
+### Resolver y subir
+
+```edita senderos.txt
+Sendero a la laguna, 7.4 km, cerrado los lunes
+```
+
+```terminal
+$ git commit -am "Une el aviso de los lunes"
+[distancias 3d30820] Une el aviso de los lunes
+$ git push
+To https://github.com/club-ejemplo/guia.git
+   571d3d2..3d30820  distancias -> distancias
+```
+
+La página se actualiza y ya se puede unir:
+
+```sitio
+pull request 1
+```
+
+### ¿Y con rebase?
+
+También sirve `git rebase origin/main`, pero cambia los commits que ya subiste, y `git push` será rechazado. Tendrías que usar `git push --force-with-lease`, que reemplaza la rama en GitHub **solo si nadie más ha subido algo a ella**. Hazlo únicamente en ramas tuyas.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Tu pull request de `fotos` a `main` tiene conflictos. ¿Dónde se resuelven?"
+opciones = [
+  "En `fotos`, trayendo a ella lo nuevo de `main`",
+  "En `main`, trayendo a ella lo de `fotos`",
+  "En una pull request nueva",
+  "En la página de GitHub, dentro de los comentarios",
+]
+correcta = 0
+explica = "`main` no se toca hasta que la pull request se una."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Estás en `fotos`, tu pull request. En `main` hubo cambios en otros archivos y quieres tenerlos en tu rama. Ordena los pasos."
+antes = '''
+En GitHub, Rosa: crea el repositorio club-ejemplo/album con un README
+git clone https://github.com/club-ejemplo/album.git
+cd album
+git switch -c fotos
+echo "1" > fotos.txt
+git add .
+git commit -m "Agrega las fotos"
+git push -u origin fotos
+soy Rosa
+git clone https://github.com/club-ejemplo/album.git
+cd album
+echo "2" > titulo.txt
+git add .
+git commit -m "Agrega el título"
+git push
+soy Alex
+'''
+lineas = ["git fetch", "git merge origin/main", "git push"]
+logra = '''
+en GitHub: main está unida a fotos
+fotos está al día
+estás en la rama fotos
+'''
+explica = "Bajar, unir y subir. Sin el `git fetch`, `origin/main` seguiría siendo la vieja."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué hace `git push --force-with-lease` que no hace `--force`?"
+opciones = [
+  "Se detiene si alguien más subió algo a esa rama",
+  "Pide permiso a quien cuida el repositorio en GitHub",
+  "Une los commits en vez de reemplazarlos",
+  "Guarda una copia de la rama anterior",
+]
+correcta = 0
+explica = "Comprueba que la rama de GitHub siga como la viste por última vez. Aun así, solo para ramas tuyas."
+
+[lecciones.reto]
+titulo = "Destrabar la propuesta"
+antes = '''
+En GitHub, Rosa: crea el repositorio club-ejemplo/cocina con un README
+soy Rosa
+git clone https://github.com/club-ejemplo/cocina.git
+cd cocina
+edita menu.txt <<FIN
+Lunes: sancocho
+Martes: pasta
+FIN
+git add .
+git commit -m "Agrega el menú"
+git push
+soy Alex
+git clone https://github.com/club-ejemplo/cocina.git
+cd cocina
+git switch -c sin-carne
+edita menu.txt <<FIN
+Lunes: sancocho
+Martes: fríjoles
+FIN
+git commit -am "Cambia el martes por fríjoles"
+git push -u origin sin-carne
+En GitHub: abre una pull request de sin-carne a main con el título "Martes sin carne"
+soy Rosa
+edita menu.txt <<FIN
+Lunes: sancocho
+Martes: pasta con queso
+FIN
+git commit -am "Agrega queso a la pasta"
+git push
+soy Alex
+'''
+enunciado = '''
+Tu pull request `Martes sin carne` tiene un conflicto, porque Rosa cambió el mismo renglón. El martes debe quedar **`Martes: fríjoles`**, como propones.
+
+1. En tu rama `sin-carne`, trae lo nuevo de `main` y resuelve el conflicto.
+2. Sube el resultado.
+3. Une la pull request en GitHub.
+'''
+solucion = '''
+git fetch
+git merge origin/main
+edita menu.txt <<FIN
+Lunes: sancocho
+Martes: fríjoles
+FIN
+git add menu.txt
+git commit -m "Une el menú de main"
+git push
+En GitHub: une la pull request 1
+'''
+pistas = [
+  "Sin cambiar de rama: `git fetch` y `git merge origin/main`.",
+  "Resuelve en **Archivos**, haz `git add` y el commit, y sube con `git push`. Después ya podrás unir.",
+]
+pruebas = [
+  { texto = "La pull request está unida", si = "la pull request 1 está unida" },
+  { texto = "En `main`, el martes hay fríjoles", si = 'en GitHub: en main, menu.txt dice "Lunes: sancocho\nMartes: fríjoles"' },
+  { texto = "El commit de Rosa sigue en la historia", si = 'en GitHub: algún commit en main dice "Agrega queso a la pasta"' },
+]
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "git-issues"
+titulo = "Anotar lo que falta"
+antes = '''
+En GitHub, Rosa: crea el repositorio club-ejemplo/guia con un README
+git clone https://github.com/club-ejemplo/guia.git
+cd guia
+'''
+teoria = '''
+Un **issue** es una nota del proyecto: un error, una idea, una tarea. Tiene un número, una conversación y un estado, abierto o cerrado. Es la lista de pendientes del equipo, a la vista de todos.
+
+```github
+Rosa: abre un issue con el título "El teléfono del refugio está viejo" y el texto "Llamé tres veces y nadie contesta. El nuevo es 300 555 0199."
+```
+
+```sitio
+issue 1
+```
+
+### Un buen issue
+
+Quien lo lea no estaba contigo. Cuéntale:
+
+- Qué esperabas y qué pasó.
+- Cómo repetirlo, paso a paso, si es un error.
+- Una idea de solución, si la tienes.
+
+### Conectar el arreglo
+
+Escribe `Closes #1` en el texto de la pull request. Cuando se una, GitHub cierra el issue solo:
+
+```terminal
+$ git switch -c telefono
+Switched to a new branch 'telefono'
+$ echo "Refugio: 300 555 0199" > contacto.txt
+$ git add contacto.txt
+$ git commit -m "Actualiza el teléfono del refugio"
+[telefono 35a35c4] Actualiza el teléfono del refugio
+ 1 file changed, 1 insertion(+)
+ create mode 100644 contacto.txt
+$ git push -u origin telefono
+To https://github.com/club-ejemplo/guia.git
+ * [new branch]      telefono -> telefono
+branch 'telefono' set up to track 'origin/telefono'.
+```
+
+```github
+abre una pull request de telefono a main con el título "Actualiza el teléfono" y el texto "Closes #1"
+une la pull request 2
+```
+
+```sitio
+issue 1
+```
+
+También sirven `Fixes #1` y `Resolves #1`. Los issues y las pull requests comparten la numeración: por eso esta es la 2.
+
+Con un `#1` solo, en cualquier comentario, GitHub crea un enlace al issue sin cerrarlo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál es el issue que más ayuda?"
+opciones = [
+  "«El mapa no abre en el celular. Pasos: entrar a Rutas, tocar Mapa. Sale en blanco.»",
+  "«El mapa no sirve. Ya van varias veces que pasa. Arréglenlo pronto, por favor.»",
+  "«Hay un error en la página. Lo vi ayer por la tarde cuando estaba entrando.»",
+  "«URGENTE!!!»",
+]
+correcta = 0
+explica = "Dice dónde, cómo repetirlo y qué pasa. Con eso alguien puede empezar a trabajar."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué texto en la pull request cierra el issue 14 al unirla?"
+opciones = ["`Closes #14`", "`Ver #14`", "`Issue 14 listo`", "`#14`"]
+correcta = 0
+explica = "La palabra tiene que ser una de las que GitHub conoce, como *closes*, *fixes* o *resolves*, junto al número."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un repositorio nuevo tiene dos issues, el 1 y el 2. Abres la primera pull request. ¿Qué número le toca?"
+opciones = ["3", "1", "2"]
+correcta = 0
+explica = "Issues y pull requests se numeran juntos."
+
+[lecciones.reto]
+titulo = "Del aviso al arreglo"
+antes = '''
+En GitHub, Rosa: crea el repositorio club-ejemplo/bus con un README
+soy Rosa
+git clone https://github.com/club-ejemplo/bus.git
+cd bus
+edita horario.txt <<FIN
+Lunes 6:00
+Viernes 14:00
+FIN
+git add .
+git commit -m "Agrega el horario del bus"
+git push
+En GitHub, Rosa: abre un issue con el título "El bus del viernes sale a las 3" y el texto "En el horario dice 14:00 y debe decir 15:00."
+soy Alex
+git clone https://github.com/club-ejemplo/bus.git
+cd bus
+'''
+enunciado = '''
+Rosa abrió un issue en `club-ejemplo/bus`. Léelo en la pestaña **GitHub** y resuélvelo:
+
+1. En una rama nueva, corrige `horario.txt`. Haz el commit y súbela.
+2. Abre una pull request a `main`. En la explicación, escribe lo necesario para que el issue se cierre al unirla.
+3. Une la pull request.
+'''
+solucion = '''
+git switch -c hora-viernes
+edita horario.txt <<FIN
+Lunes 6:00
+Viernes 15:00
+FIN
+git commit -am "Corrige la hora del viernes"
+git push -u origin hora-viernes
+En GitHub: abre una pull request de hora-viernes a main con el título "Corrige la hora del viernes" y el texto "Closes #1"
+En GitHub: une la pull request 2
+'''
+pistas = [
+  "El issue es el número 1, así que la explicación debe decir `Closes #1`.",
+  "Si ya abriste la pull request sin ese texto, puedes cerrarla y abrir otra.",
+]
+pruebas = [
+  { texto = "El horario dice 15:00 en `main`", si = 'en GitHub: en main, horario.txt dice "Lunes 6:00\nViernes 15:00"' },
+  { texto = "El cambio llegó con una pull request", si = 'en GitHub: hay al menos 3 commits en main' },
+  { texto = "El issue está cerrado", si = "el issue 1 está cerrado" },
+]
+
+[lecciones.extra]
+titulo = "Cuéntalo bien"
+antes = '''
+En GitHub, Rosa: crea el repositorio club-ejemplo/sendero con un README
+soy Rosa
+git clone https://github.com/club-ejemplo/sendero.git
+cd sendero
+edita ruta.txt <<FIN
+Km 0: refugio
+Km 3: puente
+Km 2: mirador
+Km 7: laguna
+FIN
+git add .
+git commit -m "Agrega la ruta"
+git push
+soy Alex
+git clone https://github.com/club-ejemplo/sendero.git
+cd sendero
+'''
+enunciado = '''
+Lee `ruta.txt`: hay un dato que no puede ser. No sabes cuál es el valor correcto, así que no lo cambies tú. Avísale al equipo.
+
+Abre un issue en GitHub. El título debe nombrar el lugar con el error y la explicación, el **kilómetro** que está mal.
+'''
+solucion = '''
+cat ruta.txt
+En GitHub: abre un issue con el título "El kilómetro del mirador no cuadra" y el texto "Está después del puente, que es el Km 3, pero dice Km 2."
+'''
+pistas = [
+  "Los kilómetros deberían ir en aumento. ¿Cuál se devuelve?",
+  "El mirador está después del puente, pero dice `Km 2`. Menciona las dos cosas.",
+]
+pruebas = [
+  { texto = "Hay un issue que habla del mirador", si = 'hay un issue que dice "mirador"' },
+  { texto = "La explicación dice cuál kilómetro está mal", si = 'hay un issue que dice "Km 2"' },
+  { texto = "No cambiaste la ruta por tu cuenta", si = '''
+todo está guardado
+en GitHub: el último commit en main dice "Agrega la ruta"
+''' },
+]
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "git-fork"
+titulo = "Ayudar en un proyecto ajeno"
+antes = '''
+En GitHub, Nubia: crea el repositorio nubia-ejemplo/recetario con un README
+soy Nubia
+git clone https://github.com/nubia-ejemplo/recetario.git
+cd recetario
+echo "Ajiaco" > recetas.txt
+git add .
+git commit -m "Agrega el ajiaco"
+git push
+soy Alex
+'''
+teoria = '''
+Nubia publicó un recetario y quieres proponer una receta. No eres parte de su equipo, así que GitHub no te deja subir ramas a su repositorio.
+
+La salida es un **fork**: una copia del repositorio en **tu** cuenta, donde sí puedes hacer lo que quieras.
+
+### 1. Copiar y clonar
+
+En la página de Nubia se pulsa *Fork*. Después clonas **tu** copia:
+
+```github
+haz un fork de nubia-ejemplo/recetario
+```
+
+```terminal
+$ git clone https://github.com/alex-ejemplo/recetario.git
+Cloning into 'recetario'...
+$ cd recetario
+```
+
+### 2. Una rama, como siempre
+
+```terminal
+$ git switch -c envueltos
+Switched to a new branch 'envueltos'
+$ echo "Envueltos de mazorca" >> recetas.txt
+$ git commit -am "Agrega los envueltos"
+[envueltos 9c4771d] Agrega los envueltos
+ 1 file changed, 1 insertion(+)
+$ git push -u origin envueltos
+To https://github.com/alex-ejemplo/recetario.git
+ * [new branch]      envueltos -> envueltos
+branch 'envueltos' set up to track 'origin/envueltos'.
+```
+
+### 3. Proponer
+
+La pull request se abre en el repositorio de Nubia. Va de tu rama, en tu cuenta, a su `main`:
+
+```github
+entra a nubia-ejemplo/recetario
+abre una pull request de alex-ejemplo:envueltos a main con el título "Agrega los envueltos"
+```
+
+```sitio
+pull request 1
+```
+
+Nubia decide si la une. Así funciona el **software libre**: miles de personas mejoran proyectos que no son suyos.
+
+### Mantener tu copia al día
+
+Tu fork no se actualiza solo. La costumbre es agregar el original como segundo remoto, con el nombre `upstream`:
+
+```terminal
+$ git switch main
+Switched to branch 'main'
+Your branch is up to date with 'origin/main'.
+$ git remote add upstream https://github.com/nubia-ejemplo/recetario.git
+$ git pull upstream main
+From https://github.com/nubia-ejemplo/recetario
+ * branch            main       -> FETCH_HEAD
+ * [new branch]      main       -> upstream/main
+Already up to date.
+```
+
+En la página de tu fork, el botón *Sync fork* hace lo mismo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuándo necesitas un fork?"
+opciones = [
+  "Cuando quieres proponer cambios en un repositorio donde no puedes subir",
+  "Cuando quieres trabajar en una rama nueva de tu propio repositorio",
+  "Cuando quieres descargar un proyecto para verlo en tu equipo",
+  "Cuando una pull request tiene conflictos con `main`",
+]
+correcta = 0
+explica = "Si haces parte del equipo, basta con una rama. Para mirar, basta con clonar."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Después de hacer un fork, ¿qué dirección clonas?"
+opciones = [
+  "La de la copia que está en tu cuenta",
+  "La del repositorio original",
+  "Cualquiera: las dos son la misma",
+  "Ninguna: el fork ya queda en tu equipo",
+]
+correcta = 0
+explica = "Así `origin` lleva a tu copia, donde sí puedes hacer `git push`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Clonaste tu fork de `aves`. Agrega el original, `https://github.com/rosa-ejemplo/aves.git`, con el nombre de costumbre."
+mide = "orden"
+antes = '''
+En GitHub, Rosa: crea el repositorio rosa-ejemplo/aves con un README
+En GitHub: haz un fork de rosa-ejemplo/aves
+git clone https://github.com/alex-ejemplo/aves.git
+cd aves
+'''
+logra = '''
+upstream lleva a rosa-ejemplo/aves
+origin lleva a alex-ejemplo/aves
+'''
+respuesta = "git remote add upstream https://github.com/rosa-ejemplo/aves.git"
+explica = "*Upstream* es «río arriba»: de donde viene el proyecto."
+
+[lecciones.reto]
+titulo = "Un colibrí para Teo"
+antes = '''
+En GitHub, Teo: crea el repositorio teo-ejemplo/aves con un README
+soy Teo
+git clone https://github.com/teo-ejemplo/aves.git
+cd aves
+echo "Cóndor" > aves.txt
+git add .
+git commit -m "Agrega el cóndor"
+git push
+soy Alex
+'''
+enunciado = '''
+Teo publicó una lista de aves en `teo-ejemplo/aves` y quieres agregar el colibrí. No haces parte de su equipo.
+
+1. En la pestaña **GitHub**, haz un fork del repositorio de Teo.
+2. Clona **tu** copia y crea una rama `colibri`.
+3. Agrega a `aves.txt` la línea `Colibrí`, haz el commit y sube la rama.
+4. Abre una pull request en el repositorio de Teo.
+'''
+solucion = '''
+En GitHub: haz un fork de teo-ejemplo/aves
+git clone https://github.com/alex-ejemplo/aves.git
+cd aves
+git switch -c colibri
+echo "Colibrí" >> aves.txt
+git commit -am "Agrega el colibrí"
+git push -u origin colibri
+En GitHub: entra a teo-ejemplo/aves
+En GitHub: abre una pull request de alex-ejemplo:colibri a main con el título "Agrega el colibrí"
+'''
+pistas = [
+  "Después del fork, la dirección que clonas empieza por `https://github.com/alex-ejemplo/`.",
+  "La pull request se abre en `teo-ejemplo/aves`. Si estás en tu fork, **Pull requests** te lleva allá.",
+]
+pruebas = [
+  { texto = "Tienes un fork en tu cuenta", si = "existe el repositorio alex-ejemplo/aves" },
+  { texto = "Tu copia está clonada y `colibri` está en tu fork", si = '''
+origin lleva a alex-ejemplo/aves
+en GitHub (alex-ejemplo/aves): en colibri, aves.txt dice "Cóndor\nColibrí"
+''' },
+  { texto = "Hay una pull request en el repositorio de Teo", si = '''
+en GitHub (teo-ejemplo/aves): la pull request 1 está abierta
+en GitHub (teo-ejemplo/aves): la pull request 1 va de alex-ejemplo:colibri a main
+''' },
+]
+
+[lecciones.extra]
+titulo = "Tu copia quedó vieja"
+antes = '''
+En GitHub, Rosa: crea el repositorio rosa-ejemplo/orquideas con un README
+soy Rosa
+git clone https://github.com/rosa-ejemplo/orquideas.git
+cd orquideas
+echo "Flor de mayo" > lista.txt
+git add .
+git commit -m "Agrega la flor de mayo"
+git push
+soy Alex
+En GitHub: haz un fork de rosa-ejemplo/orquideas
+git clone https://github.com/alex-ejemplo/orquideas.git
+cd orquideas
+soy Rosa
+echo "Zapatico" >> lista.txt
+git commit -am "Agrega el zapatico"
+echo "Vainilla" >> lista.txt
+git commit -am "Agrega la vainilla"
+git push
+soy Alex
+'''
+enunciado = '''
+Hace un mes hiciste un fork de `rosa-ejemplo/orquideas` y lo clonaste. Desde entonces Rosa agregó dos orquídeas.
+
+Pon al día las **dos** copias que son tuyas: la `main` de tu equipo y la `main` de tu fork en GitHub. Hazlo como prefieras.
+'''
+solucion = '''
+git remote add upstream https://github.com/rosa-ejemplo/orquideas.git
+git pull upstream main
+git push
+'''
+pistas = [
+  "Desde la terminal: agrega `upstream`, trae su `main` y súbela a tu fork.",
+  "Desde GitHub: sincroniza el fork con el botón y después haz `git pull`.",
+]
+pruebas = [
+  { texto = "Tu equipo tiene las tres orquídeas", si = 'en main, lista.txt dice "Flor de mayo\nZapatico\nVainilla"' },
+  { texto = "Tu fork también", si = 'en GitHub (alex-ejemplo/orquideas): en main, lista.txt dice "Flor de mayo\nZapatico\nVainilla"' },
+  { texto = "La historia es la misma que la de Rosa", si = '''
+en GitHub (alex-ejemplo/orquideas): el último commit en main dice "Agrega la vainilla"
+en GitHub (alex-ejemplo/orquideas): la historia es recta en main
+''' },
+]

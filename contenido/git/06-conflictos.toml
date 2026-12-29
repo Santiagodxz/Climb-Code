@@ -1,0 +1,1009 @@
+id = "git-conflictos"
+titulo = "Conflictos"
+resumen = "Por qué aparecen, cómo se leen y cómo se resuelven."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "git-por-que-conflicto"
+titulo = "Dos versiones del mismo renglón"
+antes = '''
+mkdir laguna
+cd laguna
+git init
+edita ruta.txt <<FIN
+Salida del refugio
+Tres horas de subida
+Llegada a la laguna
+FIN
+git add .
+git commit -m "Agrega la ruta"
+git switch -c lluvia
+edita ruta.txt <<FIN
+Salida del refugio
+Cinco horas de subida
+Llegada a la laguna
+FIN
+git commit -am "Ajusta el tiempo con lluvia"
+git switch main
+edita ruta.txt <<FIN
+Salida del refugio
+Cuatro horas de subida
+Llegada a la laguna
+FIN
+git commit -am "Corrige el tiempo"
+'''
+teoria = '''
+Git combina solo cuando cada rama cambió partes distintas. Si las dos cambiaron **el mismo renglón** de manera diferente, no puede saber cuál vale y te lo pregunta. Eso es un **conflicto**.
+
+No es un error ni quiere decir que alguien lo hizo mal. Es una pregunta.
+
+```terminal
+$ git merge lluvia
+Auto-merging ruta.txt
+CONFLICT (content): Merge conflict in ruta.txt
+Automatic merge failed; fix conflicts and then commit the result.
+$ git status
+On branch main
+You have unmerged paths.
+  (fix conflicts and run "git commit")
+  (use "git merge --abort" to abort the merge)
+
+Unmerged paths:
+  (use "git add <file>..." to mark resolution)
+	both modified:   ruta.txt
+
+no changes added to commit (use "git add" and/or "git commit -a")
+```
+
+La unión quedó **a medias**. `git status` dice qué archivos esperan tu decisión, en `Unmerged paths`.
+
+### Las marcas
+
+Git escribió las dos versiones dentro del archivo:
+
+```terminal
+$ cat ruta.txt
+Salida del refugio
+<<<<<<< HEAD
+Cuatro horas de subida
+=======
+Cinco horas de subida
+>>>>>>> lluvia
+Llegada a la laguna
+```
+
+Se leen así:
+
+- Entre `<<<<<<< HEAD` y `=======` está lo de **tu** rama, la que recibe.
+- Entre `=======` y `>>>>>>> lluvia` está lo de la **otra** rama.
+- Lo que está fuera de las marcas ya se combinó sin problema.
+
+En la próxima lección vas a decidir. Si no es un buen momento, puedes cancelar y dejar todo como antes de unir:
+
+```terminal
+$ git merge --abort
+$ git status -s
+$ cat ruta.txt
+Salida del refugio
+Cuatro horas de subida
+Llegada a la laguna
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuándo hay un conflicto al unir dos ramas?"
+opciones = [
+  "Cuando las dos cambiaron el mismo renglón de forma distinta",
+  "Cuando las dos cambiaron archivos distintos el mismo día",
+  "Cuando una tiene más commits que la otra",
+  "Cuando las hicieron dos personas distintas",
+]
+correcta = 0
+explica = "También pasa si una rama borra un archivo que la otra cambió. En los demás casos Git combina solo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Estás en `main` y unes `domingo`. Según este archivo, ¿qué decía `main`?"
+antes = '''
+git init
+echo "Abierto de 7 a 3" > horario.txt
+git add .
+git commit -m "Agrega el horario"
+git switch -c domingo
+echo "Abierto de 8 a 12" > horario.txt
+git commit -am "Pone el horario del domingo"
+git switch main
+echo "Abierto de 7 a 5" > horario.txt
+git commit -am "Amplía el horario"
+git merge domingo
+'''
+codigo = '''
+$ cat horario.txt
+<<<<<<< HEAD
+Abierto de 7 a 5
+=======
+Abierto de 8 a 12
+>>>>>>> domingo
+'''
+opciones = ["`Abierto de 7 a 5`", "`Abierto de 8 a 12`", "`Abierto de 7 a 3`"]
+correcta = 0
+explica = "Lo de tu rama va arriba, después de `<<<<<<< HEAD`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Empezaste una unión, salieron conflictos y prefieres dejarla para mañana. ¿Con qué orden vuelves a como estabas antes de unir?"
+mide = "orden"
+antes = '''
+git init
+echo "1" > a.txt
+git add .
+git commit -m "Empieza"
+git switch -c otra
+echo "2" > a.txt
+git commit -am "Dos"
+git switch main
+echo "3" > a.txt
+git commit -am "Tres"
+git merge otra
+'''
+logra = '''
+no hay nada en curso
+todo está guardado
+a.txt dice "3"
+'''
+respuesta = "git merge --abort"
+explica = "Quita las marcas y deja la rama como estaba. La unión se puede intentar otra vez cuando quieras."
+
+[lecciones.reto]
+titulo = "Mirar y retirarse"
+antes = '''
+mkdir refugio
+cd refugio
+git init
+echo "Noche: 30000" > precios.txt
+git add .
+git commit -m "Agrega el precio"
+git switch -c temporada
+echo "Noche: 42000" > precios.txt
+git commit -am "Pone el precio de temporada alta"
+git switch main
+echo "Noche: 35000" > precios.txt
+git commit -am "Sube el precio"
+'''
+enunciado = '''
+Rosa quiere saber si unir la rama `temporada` a `main` traería problemas, pero **no** quiere unirla hoy.
+
+1. Intenta la unión.
+2. Mira en `precios.txt` qué precio trae la otra rama.
+3. Cancela la unión: todo debe quedar como estaba.
+4. Contesta con `responde` y el precio que traía `temporada`. Por ejemplo: `responde 10000`.
+'''
+solucion = '''
+git merge temporada
+cat precios.txt
+git merge --abort
+responde 42000
+'''
+pistas = [
+  "La unión se intenta con `git merge temporada`. El archivo con las marcas se lee con `cat`.",
+  "Lo de la otra rama está debajo de `=======`. Para cancelar: `git merge --abort`.",
+]
+pruebas = [
+  { texto = "Intentaste la unión", si = 'se usó "git merge temporada"' },
+  { texto = "No quedó nada a medias", si = '''
+no hay nada en curso
+todo está guardado
+precios.txt dice "Noche: 35000"
+''' },
+  { texto = "Respondiste el precio que traía `temporada`", si = 'respondiste "42000"' },
+]
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "git-resolver"
+titulo = "Decidir y terminar"
+antes = '''
+mkdir laguna
+cd laguna
+git init
+edita ruta.txt <<FIN
+Salida del refugio
+Tres horas de subida
+Llegada a la laguna
+FIN
+git add .
+git commit -m "Agrega la ruta"
+git switch -c lluvia
+edita ruta.txt <<FIN
+Salida del refugio
+Cinco horas de subida
+Llegada a la laguna
+FIN
+git commit -am "Ajusta el tiempo con lluvia"
+git switch main
+edita ruta.txt <<FIN
+Salida del refugio
+Cuatro horas de subida
+Llegada a la laguna
+FIN
+git commit -am "Corrige el tiempo"
+'''
+teoria = '''
+Resolver un conflicto son tres pasos: **decidir, preparar y guardar**.
+
+```terminal
+$ git merge lluvia
+Auto-merging ruta.txt
+CONFLICT (content): Merge conflict in ruta.txt
+Automatic merge failed; fix conflicts and then commit the result.
+$ cat ruta.txt
+Salida del refugio
+<<<<<<< HEAD
+Cuatro horas de subida
+=======
+Cinco horas de subida
+>>>>>>> lluvia
+Llegada a la laguna
+```
+
+### 1. Decidir
+
+Abre el archivo y déjalo como debe quedar. Puedes elegir una versión, la otra o escribir una mezcla. Borra también las tres marcas: `<<<<<<<`, `=======` y `>>>>>>>`.
+
+Aquí las dos personas tenían razón, así que el renglón nuevo dice las dos cosas:
+
+```edita ruta.txt
+Salida del refugio
+Cuatro horas de subida, cinco si llueve
+Llegada a la laguna
+```
+
+### 2. Preparar
+
+`git add` le dice a Git que ese archivo ya está resuelto:
+
+```terminal
+$ git add ruta.txt
+$ git status
+On branch main
+All conflicts fixed but you are still merging.
+  (use "git commit" to conclude merge)
+
+Changes to be committed:
+	modified:   ruta.txt
+
+```
+
+### 3. Guardar
+
+```terminal
+$ git commit -m "Une los tiempos con y sin lluvia"
+[main 685e28e] Une los tiempos con y sin lluvia
+```
+
+```mapa
+```
+
+Sin `-m`, en tu equipo se abre un editor con el mensaje de siempre, `Merge branch 'lluvia'`.
+
+### Antes de guardar, revisa
+
+Git no comprueba que hayas quitado las marcas: si haces `git add` con ellas adentro, quedan en la historia. Lee el archivo completo una vez más. Y si el proyecto es un programa, ejecútalo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Uniste `lluvia` a `main` y quedó un conflicto en `aviso.txt`. Ordena los pasos para resolverlo, terminar y borrar la rama."
+antes = '''
+git init
+echo "Abierto" > aviso.txt
+git add .
+git commit -m "Agrega el aviso"
+git switch -c lluvia
+echo "Cerrado si llueve" > aviso.txt
+git commit -am "Avisa de la lluvia"
+git switch main
+echo "Abierto todos los días" > aviso.txt
+git commit -am "Abre todos los días"
+git merge lluvia
+'''
+lineas = [
+  'echo "Abierto todos los días, menos si llueve" > aviso.txt',
+  "git add aviso.txt",
+  'git commit -m "Une los avisos"',
+  "git branch -d lluvia",
+]
+logra = '''
+no existe la rama lluvia
+no hay nada en curso
+todo está guardado
+en main, aviso.txt dice "Abierto todos los días, menos si llueve"
+el último commit une dos ramas
+'''
+explica = "Decidir, preparar y guardar. Solo cuando la unión está terminada, `-d` acepta borrar la rama."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué le dice a Git que un conflicto ya está resuelto?"
+opciones = [
+  "Usar `git add` con el archivo",
+  "Borrar las marcas del archivo",
+  "Cerrar el editor",
+  "Usar `git merge` otra vez",
+]
+correcta = 0
+explica = "Git no mira si quitaste las marcas. Confía en lo que prepares."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Resuelves un conflicto entre «Trucha» y «Mojarra». ¿Cómo debe quedar el archivo?"
+opciones = [
+  "Como decidas: una, la otra, las dos o algo nuevo, sin marcas",
+  "Con la versión de tu rama, que siempre es la que gana",
+  "Con las dos versiones y las marcas, para que se vea el cambio",
+  "Con la versión más reciente de las dos",
+]
+correcta = 0
+explica = "El conflicto existe porque la decisión es tuya. Lo único obligatorio es quitar las marcas."
+
+[lecciones.reto]
+titulo = "El precio de la discordia"
+antes = '''
+mkdir tienda
+cd tienda
+git init
+edita precios.txt <<FIN
+Panela 4500
+Queso 9000
+Café 14000
+FIN
+git add .
+git commit -m "Agrega los precios"
+git switch -c proveedor-nuevo
+edita precios.txt <<FIN
+Panela 4500
+Queso 8500
+Café 14000
+FIN
+git commit -am "Baja el queso por el proveedor nuevo"
+git switch main
+edita precios.txt <<FIN
+Panela 4800
+Queso 9500
+Café 14000
+FIN
+git commit -am "Sube la panela y el queso"
+'''
+enunciado = '''
+Nubia subió el queso a 9500 en `main`. Teo consiguió un proveedor nuevo y lo bajó a 8500 en la rama `proveedor-nuevo`. Hablaron, y vale el precio de Teo: **8500**. El de la panela sí es el nuevo, **4800**.
+
+1. Une `proveedor-nuevo` a `main`.
+2. Resuelve el conflicto con lo que acordaron.
+3. Termina la unión.
+'''
+solucion = '''
+git merge proveedor-nuevo
+edita precios.txt <<FIN
+Panela 4800
+Queso 8500
+Café 14000
+FIN
+git add precios.txt
+git commit -m "Une los precios del proveedor nuevo"
+'''
+pistas = [
+  "Después de `git merge proveedor-nuevo`, abre `precios.txt` en la pestaña **Archivos** y déjalo con tres renglones, sin marcas.",
+  "El archivo termina así: `Panela 4800`, `Queso 8500`, `Café 14000`. Luego van `git add` y `git commit`.",
+]
+pruebas = [
+  { texto = "`precios.txt` tiene los precios acordados", si = 'precios.txt dice "Panela 4800\nQueso 8500\nCafé 14000"' },
+  { texto = "No quedan marcas de conflicto", si = "no quedan marcas de conflicto" },
+  { texto = "La unión está terminada", si = '''
+no hay nada en curso
+todo está guardado
+proveedor-nuevo está unida a main
+el último commit en main une dos ramas
+''' },
+]
+
+[lecciones.extra]
+titulo = "Dos conflictos y un acuerdo"
+antes = '''
+mkdir caminata
+cd caminata
+git init
+edita plan.txt <<FIN
+Fecha: sábado
+Hora: 6:00
+Lugar: parque
+Guía: Nubia
+FIN
+git add .
+git commit -m "Agrega el plan"
+git switch -c teo
+edita plan.txt <<FIN
+Fecha: domingo
+Hora: 6:00
+Lugar: parque
+Guía: Teo
+FIN
+git commit -am "Cambia la fecha y el guía"
+git switch main
+edita plan.txt <<FIN
+Fecha: viernes
+Hora: 6:00
+Lugar: parque
+Guía: Rosa
+FIN
+git commit -am "Adelanta la caminata"
+'''
+enunciado = '''
+El plan de la caminata tiene **dos** renglones en disputa: la fecha y el guía. Este fue el acuerdo:
+
+- La fecha es la de la rama `teo`.
+- El guía es el de `main`.
+
+Une `teo` a `main` con ese resultado. La hora y el lugar no cambian.
+'''
+solucion = '''
+git merge teo
+edita plan.txt <<FIN
+Fecha: domingo
+Hora: 6:00
+Lugar: parque
+Guía: Rosa
+FIN
+git add plan.txt
+git commit -m "Une el plan acordado"
+'''
+pistas = [
+  "Cada grupo de marcas es una decisión aparte. En el primero vale lo de abajo y en el segundo, lo de arriba.",
+  "El archivo termina con cuatro renglones: domingo, 6:00, parque y Rosa.",
+]
+pruebas = [
+  { texto = "El plan quedó como se acordó", si = 'en main, plan.txt dice "Fecha: domingo\nHora: 6:00\nLugar: parque\nGuía: Rosa"' },
+  { texto = "La unión está terminada", si = '''
+no hay nada en curso
+teo está unida a main
+''' },
+]
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "git-elegir-lado"
+titulo = "Quedarse con un lado"
+antes = '''
+mkdir refugio
+cd refugio
+git init
+edita menu.txt <<FIN
+Lunes: sancocho
+Martes: fríjoles
+Miércoles: pasta
+FIN
+echo "8 camas" > camas.txt
+git add .
+git commit -m "Agrega menú y camas"
+git switch -c cocina
+edita menu.txt <<FIN
+Lunes: ajiaco
+Martes: lentejas
+Miércoles: trucha
+FIN
+echo "10 camas" > camas.txt
+git commit -am "Renueva el menú y cuenta las camas"
+git switch main
+edita menu.txt <<FIN
+Lunes: arroz con pollo
+Martes: garbanzos
+Miércoles: sopa
+FIN
+echo "9 camas" > camas.txt
+git commit -am "Cambia el menú y las camas"
+'''
+teoria = '''
+A veces no hay nada que mezclar: en un archivo vale completa una de las dos versiones. En vez de borrar marcas a mano, díselo a Git.
+
+```terminal
+$ git merge cocina
+Auto-merging camas.txt
+CONFLICT (content): Merge conflict in camas.txt
+Auto-merging menu.txt
+CONFLICT (content): Merge conflict in menu.txt
+Automatic merge failed; fix conflicts and then commit the result.
+$ git status -s
+UU camas.txt
+UU menu.txt
+```
+
+`UU` marca los archivos en conflicto. Quien cocina decide el menú, así que ahí vale la rama `cocina`. Las camas las cuenta quien está en `main`.
+
+### `--theirs` y `--ours`
+
+- `--theirs`, «el de ellos»: el archivo completo de la rama que estás trayendo.
+- `--ours`, «el nuestro»: el archivo completo de la rama donde estás.
+
+```terminal
+$ git checkout --theirs menu.txt
+Updated 1 path from the index
+$ git checkout --ours camas.txt
+Updated 1 path from the index
+$ cat menu.txt camas.txt
+Lunes: ajiaco
+Martes: lentejas
+Miércoles: trucha
+9 camas
+```
+
+Falta decir que están resueltos y terminar:
+
+```terminal
+$ git add menu.txt camas.txt
+$ git commit -m "Une el menú de la cocina"
+[main fc8e334] Une el menú de la cocina
+```
+
+### Con cuidado
+
+Elegir un lado descarta **todo** lo del otro en ese archivo, incluso cambios que no estaban en conflicto. Sirve para archivos que una sola persona cuida. En los demás, vale la pena leer.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Estás en `main`, unes `traduccion` y hay un conflicto en `textos.txt`. Quieres el archivo completo de `traduccion`. ¿Qué usas?"
+antes = '''
+git init
+echo "Hello" > textos.txt
+git add .
+git commit -m "Agrega los textos"
+git switch -c traduccion
+echo "Hola" > textos.txt
+git commit -am "Traduce los textos"
+git switch main
+echo "Hi" > textos.txt
+git commit -am "Acorta el saludo"
+git merge traduccion
+'''
+opciones = [
+  "`git checkout --theirs textos.txt`",
+  "`git checkout --ours textos.txt`",
+  "`git restore --source=main textos.txt`",
+  "`git merge --abort`",
+]
+correcta = 0
+logra = 'textos.txt dice "Hola"'
+explica = "*Theirs* es la rama que traes y *ours*, la rama donde estás."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Ya elegiste un lado con `git checkout --ours camas.txt`. ¿Qué falta para terminar la unión?"
+opciones = [
+  "`git add camas.txt` y un commit",
+  "Nada: con eso queda terminada",
+  "`git merge` otra vez",
+  "`git switch main`",
+]
+correcta = 0
+explica = "Igual que al resolver a mano: preparar y guardar."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál es el riesgo de usar `--ours` con un archivo de cien renglones y un solo conflicto?"
+opciones = [
+  "Se pierde todo lo que la otra rama cambió en ese archivo",
+  "Se borra la otra rama al terminar la unión",
+  "El archivo queda guardado con las marcas del conflicto",
+  "Git deja de seguir ese archivo",
+]
+correcta = 0
+explica = "Se toma el archivo entero de un lado, también en los renglones que se habían combinado bien."
+
+[lecciones.reto]
+titulo = "Cada quien, lo suyo"
+antes = '''
+mkdir vivero
+cd vivero
+git init
+echo "Frailejones: 40" > semillas.txt
+echo "Frailejón 12000" > precios.txt
+git add .
+git commit -m "Agrega semillas y precios"
+git switch -c conteo-teo
+edita semillas.txt <<FIN
+Frailejones: 52
+Encenillos: 25
+Arrayanes: 12
+FIN
+echo "Frailejón 11000" > precios.txt
+git commit -am "Cuenta todo otra vez"
+git switch main
+edita semillas.txt <<FIN
+Frailejones: 45
+Encenillos: 20
+FIN
+echo "Frailejón 13500" > precios.txt
+git commit -am "Actualiza semillas y precios"
+'''
+enunciado = '''
+Teo contó las semillas una por una en la rama `conteo-teo`: su cuenta es la buena. Pero los precios los maneja Nubia, y los suyos están en `main`.
+
+Une `conteo-teo` a `main` de manera que `semillas.txt` quede **completo como lo tiene Teo** y `precios.txt`, **como está en `main`**.
+'''
+solucion = '''
+git merge conteo-teo
+git checkout --theirs semillas.txt
+git checkout --ours precios.txt
+git add semillas.txt precios.txt
+git commit -m "Une el conteo de Teo"
+'''
+pistas = [
+  "Son dos archivos en conflicto y en cada uno gana un lado distinto.",
+  "`--theirs` es la rama que traes, `conteo-teo`. `--ours` es la rama donde estás, `main`.",
+]
+pruebas = [
+  { texto = "`semillas.txt` es el de Teo", si = 'en main, semillas.txt dice "Frailejones: 52\nEncenillos: 25\nArrayanes: 12"' },
+  { texto = "`precios.txt` es el de `main`", si = 'en main, precios.txt dice "Frailejón 13500"' },
+  { texto = "La unión está terminada", si = '''
+no hay nada en curso
+conteo-teo está unida a main
+''' },
+]
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "git-comparar-ramas"
+titulo = "Mirar antes de unir"
+antes = '''
+mkdir laguna
+cd laguna
+git init
+echo "Sendero a la laguna" > ruta.txt
+echo "Agua, gorra" > equipo.txt
+git add .
+git commit -m "Agrega la ruta y el equipo"
+git switch -c atajo
+echo "Atajo por el bosque" >> ruta.txt
+git commit -am "Agrega el atajo"
+echo "Ahorra una hora" >> ruta.txt
+git commit -am "Anota cuánto ahorra"
+git switch main
+echo "Impermeable" >> equipo.txt
+git commit -am "Agrega el impermeable"
+'''
+teoria = '''
+Antes de unir una rama conviene saber qué trae. Dos preguntas bastan: qué **commits** y qué **cambios**.
+
+### Qué commits trae
+
+Dos puntos entre dos ramas significan «lo que está en la segunda y no en la primera»:
+
+```terminal
+$ git log --oneline main..atajo
+b4181b9 (atajo) Anota cuánto ahorra
+7c052b6 Agrega el atajo
+```
+
+Al revés, muestra lo que a `atajo` le falta de `main`:
+
+```terminal
+$ git log --oneline atajo..main
+2363140 (HEAD -> main) Agrega el impermeable
+```
+
+Si no sale nada, no falta nada.
+
+### Qué cambios trae
+
+Con **tres** puntos, `git diff` muestra lo que hizo `atajo` desde que se separó de `main`:
+
+```terminal
+$ git diff main...atajo
+diff --git a/ruta.txt b/ruta.txt
+index 9f969c5..db0b3bd 100644
+--- a/ruta.txt
++++ b/ruta.txt
+@@ -1 +1,3 @@
+ Sendero a la laguna
++Atajo por el bosque
++Ahorra una hora
+```
+
+Es exactamente lo que te llevarías al unir. Con dos puntos, `git diff main..atajo` compara las dos ramas como están ahora, y el impermeable aparecería como si `atajo` lo hubiera borrado.
+
+Para una vista rápida, agrega `--stat`:
+
+```terminal
+$ git diff --stat main...atajo
+ ruta.txt | 2 ++
+ 1 file changed, 2 insertions(+)
+```
+
+En GitHub vas a ver esta misma comparación, con colores, en cada pull request.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra `git log --oneline main..fotos`?"
+opciones = [
+  "Los commits de `fotos` que `main` todavía no tiene",
+  "Los commits de `main` que `fotos` todavía no tiene",
+  "Los commits que están en las dos ramas",
+  "Todos los commits de las dos ramas",
+]
+correcta = 0
+explica = "Se lee «desde `main` hasta `fotos`»: lo que se agrega en el camino."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Cuántos commits traería a `main` la rama `mapas`? Escribe el número."
+antes = '''
+git init
+echo "1" > a.txt
+git add .
+git commit -m "Empieza"
+git switch -c mapas
+echo "2" > mapa.txt
+git add .
+git commit -m "Agrega el mapa"
+echo "3" >> mapa.txt
+git commit -am "Agrega el norte"
+echo "4" >> mapa.txt
+git commit -am "Agrega la escala"
+git switch main
+echo "5" > b.txt
+git add .
+git commit -m "Agrega otra cosa"
+'''
+codigo = '''
+$ git log --oneline main..mapas | wc -l
+'''
+respuesta = "3"
+explica = "El mapa, el norte y la escala. El commit que hubo en `main` no cuenta."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres ver los cambios que hizo la rama `menu` desde que se separó de `main`, sin mezclar lo nuevo de `main`. ¿Qué orden usas?"
+opciones = [
+  "`git diff main...menu`",
+  "`git diff main..menu`",
+  "`git log main..menu`",
+  "`git diff menu`",
+]
+correcta = 0
+explica = "Con tres puntos se compara contra el punto de partida de la rama. `git log` muestra commits, no cambios."
+
+[lecciones.reto]
+titulo = "¿Cuál rama toca los precios?"
+antes = '''
+mkdir tienda
+cd tienda
+git init
+echo "Panela 4500" > precios.txt
+echo "De 7 a 3" > horario.txt
+echo "Rosa" > contacto.txt
+git add .
+git commit -m "Agrega los datos de la tienda"
+git switch -c ajustes
+echo "De 7 a 5" > horario.txt
+git commit -am "Amplía el horario"
+echo "Rosa y Teo" > contacto.txt
+git commit -am "Actualiza el contacto"
+git switch -c mejoras main
+echo "De 8 a 4" > horario.txt
+git commit -am "Ajusta la entrada"
+echo "Panela 5200" > precios.txt
+git commit -am "Actualiza la lista"
+git switch main
+echo "Panela 4700" > precios.txt
+git commit -am "Sube la panela"
+'''
+enunciado = '''
+Hay dos ramas por unir: `ajustes` y `mejoras`. Nubia acaba de cambiar los precios en `main` y quiere saber cuál de las dos también los toca, porque ahí habrá un conflicto.
+
+1. Averígualo **sin unir nada**.
+2. Une a `main` la rama que **no** toca los precios.
+3. Contesta con el nombre de la otra: `responde` y el nombre.
+'''
+solucion = '''
+git diff --stat main...ajustes
+git diff --stat main...mejoras
+git merge ajustes
+responde mejoras
+'''
+pistas = [
+  "`git diff --stat main...ajustes` muestra qué archivos cambió esa rama. Haz lo mismo con la otra.",
+  "Los tres puntos importan: con dos, `precios.txt` aparece en las dos, porque también cambió en `main`.",
+]
+pruebas = [
+  { texto = "`ajustes` está unida a `main`", si = "ajustes está unida a main" },
+  { texto = "`mejoras` no se unió", si = '''
+mejoras no está unida a main
+no hay nada en curso
+''' },
+  { texto = "Respondiste cuál rama toca los precios", si = 'respondiste "mejoras"' },
+]
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "git-conflicto-borrado"
+titulo = "Uno lo cambia, otro lo borra"
+antes = '''
+mkdir refugio
+cd refugio
+git init
+echo "Taller los sábados" > taller.txt
+echo "8 camas" > camas.txt
+git add .
+git commit -m "Agrega taller y camas"
+git switch -c limpieza
+git rm taller.txt
+git commit -m "Quita el taller"
+git switch main
+echo "Taller los domingos" > taller.txt
+git commit -am "Cambia el día del taller"
+'''
+teoria = '''
+Hay un conflicto sin marcas: una rama **borró** el archivo y la otra lo **cambió**.
+
+```terminal
+$ git merge limpieza
+CONFLICT (modify/delete): taller.txt deleted in limpieza and modified in HEAD.  Version HEAD of taller.txt left in tree.
+Automatic merge failed; fix conflicts and then commit the result.
+$ git status
+On branch main
+You have unmerged paths.
+  (fix conflicts and run "git commit")
+  (use "git merge --abort" to abort the merge)
+
+Unmerged paths:
+  (use "git add/rm <file>..." as appropriate to mark resolution)
+	deleted by them: taller.txt
+
+no changes added to commit (use "git add" and/or "git commit -a")
+```
+
+`deleted by them` quiere decir que lo borró la rama que estás trayendo. Git dejó en la carpeta tu versión, por si la quieres.
+
+La pregunta es una sola: ¿el archivo se queda o se va?
+
+### Se va
+
+`git rm` acepta el borrado:
+
+```terminal
+$ git rm taller.txt
+rm 'taller.txt'
+$ git commit -m "Une la limpieza"
+[main 58d5a53] Une la limpieza
+$ ls
+camas.txt
+```
+
+### Se queda
+
+Si fuera lo contrario, `git add taller.txt` conserva el archivo con tu cambio, y el commit termina la unión igual.
+
+### Menos conflictos
+
+No se pueden evitar del todo, pero hay costumbres que ayudan:
+
+- Ramas cortas: una de dos días choca menos que una de dos meses.
+- Traer seguido lo nuevo de `main` a tu rama, con `git merge main`.
+- Avisar cuando vas a mover o borrar archivos que otras personas usan.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Unes una rama y Git dice `deleted by them: guia.txt`. Quieres **conservar** el archivo. ¿Qué haces?"
+antes = '''
+git init
+echo "Guía" > guia.txt
+git add .
+git commit -m "Agrega la guía"
+git switch -c podar
+git rm guia.txt
+git commit -m "Quita la guía"
+git switch main
+echo "Guía nueva" > guia.txt
+git commit -am "Renueva la guía"
+git merge podar
+'''
+opciones = [
+  "`git add guia.txt`",
+  "`git rm guia.txt`",
+  "`git checkout --theirs guia.txt`",
+  "`git branch -d podar`",
+]
+correcta = 0
+logra = '''
+guia.txt existe
+guia.txt no tiene cambios
+'''
+explica = "`git add` dice «este archivo se queda como está en la carpeta». `git rm` aceptaría el borrado."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál costumbre ayuda a tener menos conflictos?"
+opciones = [
+  "Traer seguido a tu rama lo nuevo de `main`",
+  "Guardar todo en un solo commit al final",
+  "Usar la misma rama entre todo el equipo",
+  "Esperar a que el proyecto termine para unir",
+]
+correcta = 0
+explica = "Mientras más tiempo pasan separadas dos ramas, más probable es que cambien lo mismo."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Estás en la rama `mapa` y `main` tiene commits nuevos. Tráelos a tu rama."
+mide = "orden"
+antes = '''
+git init
+echo "1" > a.txt
+git add .
+git commit -m "Empieza"
+git switch -c mapa
+echo "2" > mapa.txt
+git add .
+git commit -m "Agrega el mapa"
+git switch main
+echo "3" > b.txt
+git add .
+git commit -m "Agrega el contacto"
+git switch mapa
+'''
+logra = '''
+estás en la rama mapa
+main está unida a mapa
+mapa no está unida a main
+'''
+respuesta = "git merge main"
+explica = "`git merge` trae lo que nombras a la rama donde estás. `main` no cambia."
+
+[lecciones.reto]
+titulo = "Limpieza con sorpresas"
+antes = '''
+mkdir sendero
+cd sendero
+git init
+echo "Puente viejo: cruzar de a uno" > puente.txt
+echo "Kiosco: abre los sábados" > kiosco.txt
+echo "Km 0: refugio" > ruta.txt
+git add .
+git commit -m "Agrega puente, kiosco y ruta"
+git switch -c limpieza
+git rm puente.txt kiosco.txt
+git commit -m "Quita lo que ya no existe"
+git switch main
+echo "Puente viejo: cerrado" > puente.txt
+echo "Kiosco: abre todos los días" > kiosco.txt
+git commit -am "Actualiza el puente y el kiosco"
+'''
+enunciado = '''
+La rama `limpieza` borró dos archivos, y en `main` alguien los había actualizado. Esto es lo que pasa en el sendero:
+
+- El puente viejo ya no está: `puente.txt` se **va**.
+- El kiosco abre todos los días: `kiosco.txt` se **queda**, como está en `main`.
+
+Une `limpieza` a `main` con ese resultado.
+'''
+solucion = '''
+git merge limpieza
+git rm puente.txt
+git add kiosco.txt
+git commit -m "Une la limpieza y conserva el kiosco"
+'''
+pistas = [
+  "Son dos conflictos y cada uno se resuelve distinto: uno con `git rm` y otro con `git add`.",
+  "Cuando los dos estén resueltos, termina con `git commit`.",
+]
+pruebas = [
+  { texto = "`puente.txt` ya no está", si = "en main, puente.txt no existe" },
+  { texto = "`kiosco.txt` sigue, actualizado", si = 'en main, kiosco.txt dice "Kiosco: abre todos los días"' },
+  { texto = "La unión está terminada", si = '''
+no hay nada en curso
+todo está guardado
+limpieza está unida a main
+''' },
+]

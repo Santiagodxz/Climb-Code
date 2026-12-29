@@ -1,0 +1,36 @@
+titulo = "Git y GitHub"
+
+# El curso tiene partes, y cada parte, capítulos.
+# Cada nombre corresponde a un archivo .toml de esta carpeta, en orden.
+
+[[partes]]
+id = "git-equipo"
+titulo = "Guardar tu trabajo"
+resumen = "Git en tu equipo: commits, historia y cómo volver atrás."
+capitulos = [
+  "01-campamento",
+  "02-cambios",
+  "03-archivos",
+  "04-deshacer",
+]
+
+[[partes]]
+id = "git-parte-ramas"
+titulo = "Trabajar con ramas"
+resumen = "Ideas en paralelo, conflictos y una historia ordenada."
+capitulos = [
+  "05-ramas",
+  "06-conflictos",
+  "07-ordenar",
+]
+
+[[partes]]
+id = "git-parte-github"
+titulo = "GitHub y el equipo"
+resumen = "Compartir, pull requests y proyectos bien cuidados."
+capitulos = [
+  "08-compartir",
+  "09-colaborar",
+  "10-cuidar",
+  "11-cumbre",
+]

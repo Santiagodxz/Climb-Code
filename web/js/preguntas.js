@@ -1,5 +1,8 @@
 // Preguntas de los cuestionarios y del repaso.
 import { h, icono, enLinea, codigoPintado, archivo, mezclar, pintar } from './formato.js';
+import { leerTerminal } from './bloques.js';
+import { motorDe } from './ejecutor.js';
+import { historiaDespues, ordenPintada, terminalFija } from './git.js';
 import { crearDibujo, paginaCompleta, partesPintadas } from './pagina.js';
 import { dibujarTablas, leerTabla, miniatura, tablasNombradas } from './tablas.js';
 
@@ -68,7 +71,8 @@ function tarjeta(pregunta, { alResponder, alSeguir, ultima }) {
     pregunta.base && dibujarTablas(pregunta.base, pregunta.tablas ?? tablasNombradas(pregunta.base, pregunta.codigo ?? pregunta.lineas?.join('\n') ?? '')),
     pregunta.html || pregunta.css
       ? h('div.partes-pagina', null, partesPintadas(pregunta.vista === 'opciones' ? paginaDeOpcion(pregunta, pregunta.correcta) : { html: pregunta.html, css: pregunta.css, js: pregunta.codigo }))
-      : pregunta.codigo && codigoPintado(pregunta.codigo.trimEnd(), lenguajeDe(pregunta), { numerado: pregunta.mide === 'linea' }),
+      : pregunta.codigo && pintado(pregunta.codigo.trimEnd(), pregunta, { numerado: pregunta.mide === 'linea' }),
+    pregunta.mapa && historiaDespues(pregunta.antes, pregunta.codigo),
     pregunta.vista === 'pregunta' && h('div.pregunta-dibujo', null, crearDibujo(paginaDeOpcion(pregunta, pregunta.correcta), 'Así se ve')),
     cuerpo,
     pie);
@@ -86,6 +90,12 @@ export function paginaDeOpcion({ html, css = '', lenguaje, opciones }, i) {
 /** Las preguntas sobre páginas también pueden mostrar HTML o CSS. */
 const lenguajeDe = (pregunta) => pregunta.lenguaje ?? pregunta.curso.id;
 
+/** El código de una pregunta. En las de Git es una terminal, una orden suelta o el texto de un archivo. */
+function pintado(codigo, pregunta, opciones) {
+  if (lenguajeDe(pregunta) !== 'git') return codigoPintado(codigo, lenguajeDe(pregunta), opciones);
+  return codigo.startsWith('$ ') ? terminalFija(leerTerminal(codigo)) : h('pre.codigo', { tabindex: '0', 'aria-label': 'Código' }, pregunta.tipo === 'ordena' ? ordenPintada(codigo) : codigo);
+}
+
 /** Si la opción es lo que muestra el código, se ve igual que en la pantalla. En SQL es una tabla. */
 function textoOpcion(pregunta, i) {
   const { vista, comprobar, base, lenguaje = 'css', opciones: { [i]: texto } } = pregunta;
@@ -96,7 +106,7 @@ function textoOpcion(pregunta, i) {
 }
 
 /** Lo que se dice antes de la respuesta correcta, según lo que se pregunta. */
-const ES = { filas: 'Son ', tipo: 'Es ', linea: 'Es la línea ', cuantos: 'Son ', ancho: 'Mide ', alto: 'Mide ' };
+const ES = { orden: 'Sirve ', filas: 'Son ', tipo: 'Es ', linea: 'Es la línea ', cuantos: 'Son ', ancho: 'Mide ', alto: 'Mide ' };
 const EN_PIXELES = ['ancho', 'alto'];
 
 const CUERPOS = {
@@ -125,20 +135,24 @@ const CUERPOS = {
     });
     const boton = h('button.boton.principal', { type: 'submit' }, 'Responder');
     return h('form.escribe', {
-      onsubmit(e) {
+      async onsubmit(e) {
         e.preventDefault();
         if (campo.readOnly) return;
         if (!campo.value.trim()) { campo.focus(); return; }
-        const dada = campo.value.trim();
-        const acierto = dada === pregunta.respuesta
+        const dada = campo.value.trim().replace(/^\$ /, '');
+        campo.readOnly = true;
+        // Una orden de Git se prueba: sirve cualquiera que logre lo mismo.
+        const intento = pregunta.mide === 'orden' && dada !== pregunta.respuesta && (await motorDe('git').preparar()).logra(pregunta.antes, dada, pregunta.logra);
+        const acierto = dada === pregunta.respuesta || Boolean(intento && intento.ok)
           || (Boolean(pregunta.base) && mismoNumero(dada, pregunta.respuesta))
           || (pregunta.mide === 'tipo' && mismoTipo(dada, pregunta.respuesta))
           || (pregunta.mide === 'linea' && dada.replace(/^línea\s*/i, '') === pregunta.respuesta)
           || (EN_PIXELES.includes(pregunta.mide) && mismoNumero(dada.replace(/\s*(px|p[ií]xeles)$/i, ''), pregunta.respuesta));
-        campo.readOnly = true;
         campo.classList.add(acierto ? 'correcta' : 'incorrecta');
         boton.remove();
-        responder(acierto, h('p', null, ES[pregunta.mide] ?? 'Muestra ', h('code', null, pregunta.respuesta), EN_PIXELES.includes(pregunta.mide) && ' px', '. ', pista(dada, pregunta.respuesta)));
+        responder(acierto, h('div', null,
+          intento && h('p', null, 'Con esa orden no: ', enLinea(intento.ahora.replace(/^./, (l) => l.toLowerCase()))),
+          h('p', null, ES[pregunta.mide] ?? 'Muestra ', h('code', null, pregunta.respuesta), EN_PIXELES.includes(pregunta.mide) && ' px', '. ', !intento && pista(dada, pregunta.respuesta))));
       },
     }, h('label', { for: 'respuesta' }, 'Tu respuesta'), h('div.escribe-fila', null, campo, boton));
   },
@@ -159,7 +173,7 @@ const CUERPOS = {
             pintar({ i: i + paso, nombre });
           },
         }, icono(trazo));
-        return h('li', null, codigoPintado(linea, lenguajeDe(pregunta)), h('div.mover-botones', null, mover(-1, 'Subir', 'subir'), mover(1, 'Bajar', 'bajar')));
+        return h('li', null, pintado(linea, pregunta), h('div.mover-botones', null, mover(-1, 'Subir', 'subir'), mover(1, 'Bajar', 'bajar')));
       }));
       if (foco) {
         // El foco sigue a la línea movida; en los extremos pasa al otro botón.
@@ -174,7 +188,7 @@ const CUERPOS = {
       boton.remove();
       lista.classList.add(acierto ? 'correcta' : 'incorrecta');
       lista.querySelectorAll('.mover-botones').forEach((b) => b.remove());
-      responder(acierto, h('div', null, h('p', null, 'El orden correcto es:'), codigoPintado(pregunta.lineas.join('\n'), lenguajeDe(pregunta))));
+      responder(acierto, h('div', null, h('p', null, 'El orden correcto es:'), lenguajeDe(pregunta) === 'git' ? terminalFija(pregunta.lineas.map((orden) => ({ orden, salida: '' }))) : codigoPintado(pregunta.lineas.join('\n'), lenguajeDe(pregunta))));
     }
 
     pintar();

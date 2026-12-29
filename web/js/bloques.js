@@ -3,6 +3,34 @@
 const EJECUTABLES = ['python', 'javascript', 'sql', 'typescript'];
 const DE_PAGINA = { html: 'html', css: 'css', javascript: 'js' };
 
+const DE_GIT = {
+  terminal(contenido) {
+    const pasos = leerTerminal(contenido);
+    return { pasos, guion: pasos.map((p) => `${p.orden}\n`).join('') };
+  },
+  edita: (contenido, nombre) => ({ guion: `edita ${nombre} <<FIN\n${contenido}FIN\n` }),
+  github: (contenido) => {
+    const frases = contenido.trim().split('\n').map((l) => l.match(/^(?:(\p{Lu}\p{L}+): )?(.+)$/u)).map(([, quien, frase]) => ({ quien, frase }));
+    return { frases, guion: frases.map((f) => `En GitHub${f.quien ? `, ${f.quien}` : ''}: ${f.frase}\n`).join('') };
+  },
+  escena: (contenido) => ({ guion: contenido }),
+  mapa: () => ({}),
+  zonas: () => ({}),
+  sitio: () => ({}),
+};
+
+/** Lo escrito en una terminal: cada orden empieza con `$ ` y lo demás es su respuesta. Con `> ` sigue la orden de arriba. */
+export function leerTerminal(contenido) {
+  const pasos = [];
+  for (const linea of contenido.replace(/\n$/, '').split('\n')) {
+    const ultimo = pasos.at(-1);
+    if (linea.startsWith('$ ')) pasos.push({ orden: linea.slice(2), salida: '' });
+    else if (ultimo && linea.startsWith('> ') && !ultimo.salida) ultimo.orden += `\n${linea.slice(2)}`;
+    else if (ultimo) ultimo.salida += `${linea}\n`;
+  }
+  return pasos;
+}
+
 const sinUltimoSalto = (texto) => texto.replace(/\n$/, '');
 
 /**
@@ -16,6 +44,10 @@ const sinUltimoSalto = (texto) => texto.replace(/\n$/, '');
  *   CSS que falten son los de la página anterior.
  * - codigo: HTML o CSS suelto, que solo se lee.
  * - tablas: los nombres de las que se dibujan, uno por línea.
+ * - terminal: órdenes de Git con su respuesta, en `pasos`. Junto con `edita` (un archivo
+ *   que se cambia), `github` (algo que se hace en esa página) y `escena` (quién está y
+ *   cuánto tiempo pasa) cuenta una historia seguida: `guion` es lo que hace cada bloque y
+ *   `antes`, todo lo que ya pasó. `mapa`, `zonas` y `sitio` dibujan cómo está todo ahí.
  * - archivo, queda, salida, tabla y error: tal como están escritos.
  */
 export function leerBloques(texto) {
@@ -23,6 +55,7 @@ export function leerBloques(texto) {
   const bloques = [];
   const archivos = {}; // los que ya se mostraron sirven para todos los ejemplos que siguen
   let pagina = { html: '', css: '', js: '' };
+  let antes = ''; // lo que ha pasado en la historia de Git
   for (let i = 0; i < partes.length; i += 4) {
     if (partes[i].trim()) bloques.push({ tipo: 'texto', texto: partes[i] });
     if (i + 1 >= partes.length) break;
@@ -48,6 +81,11 @@ export function leerBloques(texto) {
       for (let t; (t = siguiente('tabla')) !== null;) tablas.push(t);
       bloques.push({ tipo: 'programa', codigo, lenguaje, marca, entrada, muestra, quedan, tablas, archivos: { ...archivos } });
     } else if (lenguaje in DE_PAGINA) bloques.push({ tipo: 'codigo', codigo, lenguaje });
+    else if (lenguaje in DE_GIT) {
+      const bloque = { tipo: lenguaje, nombre: marca, contenido, antes, ...DE_GIT[lenguaje](contenido, marca) };
+      antes += bloque.guion ?? '';
+      bloques.push(bloque);
+    }
     else {
       if (lenguaje === 'archivo') archivos[marca] = contenido;
       bloques.push({ tipo: lenguaje, nombre: marca, contenido });

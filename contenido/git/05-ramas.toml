@@ -1,0 +1,1033 @@
+id = "git-ramas"
+titulo = "Ramas"
+resumen = "Probar una idea aparte y unirla cuando esté lista."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "git-crear-rama"
+titulo = "Un sendero aparte"
+antes = '''
+mkdir laguna
+cd laguna
+git init
+echo "Sendero a la laguna" > ruta.txt
+git add .
+git commit -m "Agrega la ruta"
+echo "Tres horas de subida" >> ruta.txt
+git commit -am "Agrega el tiempo"
+'''
+teoria = '''
+Quieres probar un atajo en la ruta, pero no sabes si va a servir. Con una **rama** lo pruebas aparte, sin tocar lo que ya funciona.
+
+Una rama es un nombre que señala un commit. Nada más: no copia archivos ni ocupa espacio. Desde el principio has estado en una, `main`.
+
+### Crear una y pasar a ella
+
+```terminal
+$ git switch -c atajo
+Switched to a new branch 'atajo'
+$ git branch
+* atajo
+  main
+```
+
+`switch` cambia de rama y `-c` (de *create*) la crea. `git branch` muestra las que hay, con un asterisco en la que estás.
+
+Por ahora las dos señalan el mismo commit:
+
+```mapa
+```
+
+### Avanzar en la rama
+
+Lo que guardes desde aquí hace avanzar solo a `atajo`:
+
+```terminal
+$ echo "Atajo por el bosque" >> ruta.txt
+$ git commit -am "Prueba el atajo del bosque"
+[atajo 7322d82] Prueba el atajo del bosque
+ 1 file changed, 1 insertion(+)
+```
+
+```mapa
+```
+
+`main` se quedó en su lugar. Si el atajo no sirve, `main` nunca se enteró.
+
+### Nombres
+
+Usa minúsculas y guiones, y di de qué se trata: `atajo-bosque`, `corrige-horario`. Los espacios no se permiten.
+
+En textos viejos verás `git checkout -b atajo`. Hace lo mismo que `git switch -c atajo`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué es una rama en Git?"
+opciones = [
+  "Un nombre que señala un commit y avanza con los nuevos",
+  "Una copia de la carpeta del proyecto",
+  "Un commit que tiene varios archivos",
+  "Una copia de todo el proyecto que se guarda en internet",
+]
+correcta = 0
+explica = "Por eso crear una rama es inmediato, sin importar el tamaño del proyecto."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Crea una rama llamada `menu-nuevo` y pásate a ella, con una sola orden."
+mide = "orden"
+antes = '''
+git init
+echo "Sancocho" > menu.txt
+git add .
+git commit -m "Agrega el menú"
+'''
+logra = "estás en la rama menu-nuevo"
+respuesta = "git switch -c menu-nuevo"
+explica = "`git branch menu-nuevo` la crea, pero te deja donde estabas."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Mira este mapa. ¿Qué pasa si haces un commit ahora?"
+antes = '''
+git init
+echo "1" > a.txt
+git add .
+git commit -m "Agrega la portada"
+git switch -c fotos
+'''
+codigo = '''
+$ git branch
+* fotos
+  main
+'''
+mapa = true
+opciones = [
+  "Avanza `fotos` y `main` se queda donde está",
+  "Avanzan las dos ramas a la vez",
+  "Avanza `main` y `fotos` se queda donde está",
+  "Git pide elegir a cuál de las dos va",
+]
+correcta = 0
+explica = "Los commits van a la rama donde estás, la del asterisco."
+
+[lecciones.reto]
+titulo = "Probar otro menú"
+antes = '''
+mkdir cocina
+cd cocina
+git init
+echo "Lunes: sancocho" > menu.txt
+git add .
+git commit -m "Agrega el menú"
+'''
+enunciado = '''
+La cocina del refugio quiere probar un menú sin carne, sin cambiar todavía el de siempre.
+
+1. Crea una rama `sin-carne` y pásate a ella.
+2. Agrega a `menu.txt` una segunda línea: `Martes: fríjoles`.
+3. Guárdala con el mensaje `Agrega el martes sin carne`.
+
+`main` debe quedar como estaba.
+'''
+solucion = '''
+git switch -c sin-carne
+echo "Martes: fríjoles" >> menu.txt
+git commit -am "Agrega el martes sin carne"
+'''
+pistas = [
+  "Crea la rama **antes** de cambiar el archivo: `git switch -c sin-carne`.",
+  "Después es el ciclo de siempre: cambiar, preparar y guardar.",
+]
+pruebas = [
+  { texto = "Existe la rama `sin-carne` y estás en ella", si = "estás en la rama sin-carne" },
+  { texto = "El menú nuevo está guardado en `sin-carne`", si = '''
+los commits en sin-carne son "Agrega el menú", "Agrega el martes sin carne"
+en sin-carne, menu.txt dice "Lunes: sancocho\nMartes: fríjoles"
+''' },
+  { texto = "`main` no cambió", si = 'los commits en main son "Agrega el menú"' },
+]
+
+[lecciones.extra]
+titulo = "Empezaste sin crear la rama"
+antes = '''
+mkdir cocina
+cd cocina
+git init
+echo "Lunes: sancocho" > menu.txt
+git add .
+git commit -m "Agrega el menú"
+echo "Domingo: ajiaco" >> menu.txt
+echo "Pollo, papa criolla, guascas" > ajiaco.txt
+'''
+enunciado = '''
+Llevas un rato trabajando en el menú del domingo y notas que estás en `main`. Todavía no hiciste ningún commit, así que tiene arreglo fácil.
+
+Lleva esos cambios a una rama nueva, `domingo`, y guárdalos ahí con el mensaje `Agrega el menú del domingo`. En `main` no debe quedar nada nuevo.
+'''
+solucion = '''
+git switch -c domingo
+git add .
+git commit -m "Agrega el menú del domingo"
+'''
+pistas = [
+  "Al crear una rama con `git switch -c`, los cambios sin guardar se van contigo.",
+  "Hay un archivo modificado y uno nuevo: `git add .` prepara los dos.",
+]
+pruebas = [
+  { texto = "`domingo` tiene el commit, con los dos archivos", si = '''
+el último commit en domingo dice "Agrega el menú del domingo"
+el último commit en domingo cambia solo ajiaco.txt, menu.txt
+''' },
+  { texto = "`main` sigue como estaba", si = 'los commits en main son "Agrega el menú"' },
+  { texto = "No queda nada sin guardar", si = "todo está guardado" },
+]
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "git-cambiar-rama"
+titulo = "Pasar de una rama a otra"
+antes = '''
+mkdir laguna
+cd laguna
+git init
+echo "Sendero a la laguna" > ruta.txt
+git add .
+git commit -m "Agrega la ruta"
+git switch -c atajo
+echo "Atajo por el bosque" >> ruta.txt
+echo "Cuidado con el barro" > avisos.txt
+git add .
+git commit -m "Prueba el atajo del bosque"
+'''
+teoria = '''
+Al cambiar de rama, Git **cambia los archivos de tu carpeta** para que queden como en ella. La primera vez sorprende.
+
+```terminal
+$ git branch
+* atajo
+  main
+$ ls
+avisos.txt  ruta.txt
+$ git switch main
+Switched to branch 'main'
+$ ls
+ruta.txt
+$ cat ruta.txt
+Sendero a la laguna
+```
+
+`avisos.txt` desapareció y `ruta.txt` volvió a tener un renglón. No se borró nada: están en `atajo`.
+
+```terminal
+$ git switch atajo
+Switched to branch 'atajo'
+$ ls
+avisos.txt  ruta.txt
+```
+
+### Volver a la anterior
+
+Un guion solo es «la rama donde estaba antes»:
+
+```terminal
+$ git switch -
+Switched to branch 'main'
+```
+
+### Con cambios sin guardar
+
+Si tienes cambios sin guardar, Git intenta llevarlos contigo. Cuando al cambiar los perderías, se niega:
+
+```terminal
+$ echo "Llevar botas" >> ruta.txt
+$ git switch atajo
+error: Your local changes to the following files would be overwritten by checkout:
+	ruta.txt
+Please commit your changes or stash them before you switch branches.
+Aborting
+```
+
+No pasó nada malo: sigues en `main`, con tu cambio. Lo más sano es guardarlo con un commit antes de cambiar. Más adelante conocerás otra salida, `git stash`.
+
+Costumbre útil: antes de cambiar de rama, `git status`. Si dice `working tree clean`, puedes ir a donde quieras.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Creaste `mapa.txt` en la rama `mapas`, hiciste el commit y te pasaste a `main`. El archivo ya no está en la carpeta. ¿Qué pasó?"
+opciones = [
+  "Está guardado en `mapas` y vuelve al regresar a ella",
+  "Se borró, porque `main` nunca tuvo ese archivo y Git limpia",
+  "Quedó en el área de preparación",
+  "Hay que recuperarlo con `git reflog`",
+]
+correcta = 0
+explica = "La carpeta siempre muestra la rama donde estás."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra la última orden?"
+antes = '''
+git init
+echo "Sancocho" > menu.txt
+git add .
+git commit -m "Agrega el menú"
+'''
+codigo = '''
+$ git switch -c domingo
+$ echo "Tamales" > menu.txt
+$ git commit -am "Agrega el menú del domingo"
+$ git switch main
+$ cat menu.txt
+'''
+respuesta = "Sancocho"
+explica = "El commit de los tamales está en `domingo`. En `main`, el menú no ha cambiado."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Git responde `Your local changes to the following files would be overwritten by checkout`. ¿Qué haces?"
+opciones = [
+  "Guardar los cambios en un commit y volver a intentarlo",
+  "Borrar la rama a la que querías pasar",
+  "Crear otra vez el repositorio y copiar ahí los archivos",
+  "Cerrar la terminal y abrirla de nuevo",
+]
+correcta = 0
+explica = "Git se detuvo para no borrar tu trabajo. También podrías descartar los cambios con `git restore`, si de verdad no los quieres."
+
+[lecciones.reto]
+titulo = "En la rama equivocada"
+antes = '''
+mkdir vivero
+cd vivero
+git init
+echo "Lunes: Teo" > riego.txt
+git add .
+git commit -m "Agrega el riego"
+git branch ventas
+git switch -c taller
+echo "Sábados a las 9" > taller.txt
+git add .
+git commit -m "Agrega el horario del taller"
+'''
+enunciado = '''
+En el vivero hay tres ramas: `main`, `ventas` y `taller`. Ahora estás en `taller`.
+
+1. Pásate a `ventas`, que **ya existe**.
+2. Crea ahí un archivo `precios.txt` que diga `Frailejón 12000`.
+3. Guárdalo con el mensaje `Agrega el precio del frailejón`.
+4. Vuelve a `main`.
+'''
+solucion = '''
+git switch ventas
+echo "Frailejón 12000" > precios.txt
+git add precios.txt
+git commit -m "Agrega el precio del frailejón"
+git switch main
+'''
+pistas = [
+  "Como `ventas` ya existe, se usa `git switch` sin `-c`.",
+  "Haz el commit antes de volver a `main`.",
+]
+pruebas = [
+  { texto = "`precios.txt` está guardado en `ventas`", si = '''
+los commits en ventas son "Agrega el riego", "Agrega el precio del frailejón"
+en ventas, precios.txt dice "Frailejón 12000"
+''' },
+  { texto = "Las otras ramas no cambiaron", si = '''
+los commits en main son "Agrega el riego"
+los commits en taller son "Agrega el riego", "Agrega el horario del taller"
+''' },
+  { texto = "Terminaste en `main`", si = "estás en la rama main" },
+]
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "git-unir"
+titulo = "Traer lo de otra rama"
+antes = '''
+mkdir laguna
+cd laguna
+git init
+echo "Sendero a la laguna" > ruta.txt
+git add .
+git commit -m "Agrega la ruta"
+git switch -c atajo
+echo "Atajo por el bosque" >> ruta.txt
+git commit -am "Prueba el atajo del bosque"
+echo "Ahorra una hora" >> ruta.txt
+git commit -am "Anota cuánto ahorra el atajo"
+'''
+teoria = '''
+El atajo funcionó y quieres que quede en la ruta oficial. `git merge` trae a la rama **donde estás** los commits de otra.
+
+El orden importa: primero te pasas a la rama que **recibe**.
+
+```terminal
+$ git switch main
+Switched to branch 'main'
+$ git merge atajo
+Updating 8eefc28..e947d62
+Fast-forward
+ ruta.txt | 2 ++
+ 1 file changed, 2 insertions(+)
+```
+
+`main` ya tiene los dos commits:
+
+```mapa
+```
+
+### Avance rápido
+
+Git dice `Fast-forward`, «avance rápido». Mientras trabajabas en `atajo`, nadie tocó `main`. Entonces no hubo nada que combinar: Git movió el nombre `main` hacia adelante, hasta donde estaba `atajo`.
+
+### Cómo recordarlo
+
+`git merge` cambia la rama donde estás y deja quieta la que nombras. Léelo así: «trae aquí lo de `atajo`».
+
+Si ya no hay nada por traer, Git lo dice:
+
+```terminal
+$ git merge atajo
+Already up to date.
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres que `main` tenga lo que hiciste en `fotos`. ¿Qué ejecutas?"
+opciones = [
+  "`git switch main` y después `git merge fotos`",
+  "`git switch fotos` y después `git merge main`",
+  "`git merge main fotos`, desde cualquier rama",
+  "`git switch fotos` y después `git merge fotos`",
+]
+correcta = 0
+explica = "Primero vas a la rama que recibe. `git merge` trae lo que nombras a la rama donde estás."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Estás en `main`. Ordena los pasos para terminar el cambio de `horario.txt` en la rama `domingos` y traerlo a `main`."
+antes = '''
+git init
+echo "De 7 a 3" > horario.txt
+git add .
+git commit -m "Agrega el horario"
+git switch -c domingos
+echo "Domingos" >> horario.txt
+git commit -am "Avisa que abre los domingos"
+git switch main
+'''
+lineas = [
+  "git switch domingos",
+  'echo "De 8 a 12" >> horario.txt',
+  'git commit -am "Agrega la hora del domingo"',
+  "git switch main",
+  "git merge domingos",
+]
+logra = '''
+estás en la rama main
+los commits en main son "Agrega el horario", "Avisa que abre los domingos", "Agrega la hora del domingo"
+main y domingos están en el mismo commit
+todo está guardado
+'''
+explica = "Se trabaja en la rama, se vuelve a `main` y desde ahí se une."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuándo hace Git un avance rápido (`Fast-forward`)?"
+opciones = [
+  "Cuando la rama que recibe no tuvo commits nuevos desde que se separaron",
+  "Cuando las dos ramas tienen commits nuevos, pero en archivos distintos",
+  "Cuando la rama que se une tiene un solo commit",
+  "Cuando no hay cambios sin guardar en la carpeta",
+]
+correcta = 0
+explica = "En ese caso basta con mover el nombre de la rama hacia adelante."
+
+[lecciones.reto]
+titulo = "El menú quedó aprobado"
+antes = '''
+mkdir cocina
+cd cocina
+git init
+echo "Lunes: sancocho" > menu.txt
+git add .
+git commit -m "Agrega el menú"
+git switch -c sin-carne
+echo "Martes: fríjoles" >> menu.txt
+git commit -am "Agrega el martes sin carne"
+echo "Jueves: lentejas" >> menu.txt
+git commit -am "Agrega el jueves sin carne"
+'''
+enunciado = '''
+A la gente del refugio le gustó el menú sin carne. Trae a `main` todo lo que está en la rama `sin-carne`.
+'''
+solucion = '''
+git switch main
+git merge sin-carne
+'''
+pistas = [
+  "Ahora estás en `sin-carne`. ¿Cuál es la rama que recibe?",
+  "Pásate a `main` con `git switch main` y ejecuta `git merge sin-carne`.",
+]
+pruebas = [
+  { texto = "Estás en `main`", si = "estás en la rama main" },
+  { texto = "`main` tiene todo lo de `sin-carne`", si = '''
+sin-carne está unida a main
+en main, menu.txt contiene "Jueves: lentejas"
+''' },
+]
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "git-commit-de-union"
+titulo = "Cuando las dos avanzaron"
+antes = '''
+mkdir laguna
+cd laguna
+git init
+echo "Sendero a la laguna" > ruta.txt
+echo "Agua, gorra" > equipo.txt
+git add .
+git commit -m "Agrega la ruta y el equipo"
+git switch -c atajo
+echo "Atajo por el bosque" >> ruta.txt
+git commit -am "Agrega el atajo"
+git switch main
+echo "Impermeable" >> equipo.txt
+git commit -am "Agrega el impermeable"
+'''
+teoria = '''
+Mientras probabas el atajo, en `main` también hubo un commit. Las dos ramas crecieron por su lado:
+
+```terminal
+$ git log --oneline --graph --all
+* b9a996b (HEAD -> main) Agrega el impermeable
+| * 7c052b6 (atajo) Agrega el atajo
+|/
+* 803f6e6 Agrega la ruta y el equipo
+```
+
+```mapa
+```
+
+`--graph` dibuja las líneas y `--all` incluye todas las ramas.
+
+Ahora `main` no puede simplemente avanzar: si se mueve a `atajo`, pierde el impermeable. Git tiene que **combinar**.
+
+### El commit de unión
+
+```terminal
+$ git merge atajo
+Merge made by the 'ort' strategy.
+ ruta.txt | 1 +
+ 1 file changed, 1 insertion(+)
+$ git log --oneline --graph
+*   b56b3d1 (HEAD -> main) Merge branch 'atajo'
+|\
+| * 7c052b6 (atajo) Agrega el atajo
+* | b9a996b Agrega el impermeable
+|/
+* 803f6e6 Agrega la ruta y el equipo
+```
+
+Nació un commit nuevo, `Merge branch 'atajo'`, con dos padres: uno de cada rama. La carpeta tiene los dos cambios:
+
+```mapa
+```
+
+En tu equipo se abre un editor con ese mensaje ya escrito. Basta con guardar y cerrar. Si prefieres que no se abra, agrega `--no-edit`.
+
+### ¿Cómo combina?
+
+Git busca el último commit que tenían en común y mira qué cambió cada rama desde ahí. Si tocaron partes distintas, conserva las dos cosas sin preguntar. Si tocaron **el mismo renglón**, necesita que decidas tú: eso es un conflicto, y es el tema del próximo capítulo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué tiene de especial un commit de unión?"
+opciones = [
+  "Tiene dos padres, uno de cada rama",
+  "Borra la rama que se unió",
+  "No se puede deshacer",
+  "Contiene solo los cambios de `main`",
+]
+correcta = 0
+explica = "Por él se puede volver a cualquiera de los dos caminos. La rama que uniste sigue existiendo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Este es el mapa de un proyecto y estás en `main`. ¿Qué hará `git merge fotos`?"
+antes = '''
+git init
+echo "1" > a.txt
+git add .
+git commit -m "Agrega la portada"
+git switch -c fotos
+echo "2" > b.txt
+git add .
+git commit -m "Agrega las fotos"
+git switch main
+echo "3" > c.txt
+git add .
+git commit -m "Agrega el contacto"
+'''
+codigo = '''
+$ git log --oneline --graph --all
+* 521e589 (HEAD -> main) Agrega el contacto
+| * b2899c7 (fotos) Agrega las fotos
+|/
+* 264d0fa Agrega la portada
+'''
+opciones = [
+  "Un commit de unión, porque las dos avanzaron",
+  "Un avance rápido, porque no hay conflictos",
+  "Nada, porque ya están unidas",
+  "Un error, porque `fotos` está atrasada",
+]
+correcta = 0
+explica = "Cada rama tiene un commit que la otra no tiene."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "`rutas` y `equipo` avanzaron por separado, en archivos distintos. ¿Cuántos padres tiene el último commit después de unirlas?"
+antes = '''
+git init
+echo "1" > a.txt
+git add .
+git commit -m "Empieza"
+git switch -c rutas
+echo "2" > ruta.txt
+git add .
+git commit -m "Agrega la ruta"
+git switch -c equipo main
+echo "3" > equipo.txt
+git add .
+git commit -m "Agrega el equipo"
+'''
+codigo = '''
+$ git merge --no-edit rutas
+$ git rev-parse HEAD^1 HEAD^2 | wc -l
+'''
+respuesta = "2"
+explica = "Uno es el último commit de `equipo` y el otro, el último de `rutas`."
+
+[lecciones.reto]
+titulo = "Dos personas, dos ramas"
+antes = '''
+mkdir refugio
+cd refugio
+git init
+echo "8 camas" > inventario.txt
+echo "Silencio después de las 9" > reglas.txt
+git add .
+git commit -m "Agrega inventario y reglas"
+git switch -c reglas-nuevas
+echo "Las botas se quedan afuera" >> reglas.txt
+git commit -am "Agrega la regla de las botas"
+git switch -c camas main
+echo "12 cobijas" >> inventario.txt
+git commit -am "Cuenta las cobijas"
+git switch main
+echo "Rosa 300 555 0162" > contacto.txt
+git add .
+git commit -m "Agrega el contacto"
+'''
+enunciado = '''
+Teo escribió una regla en la rama `reglas-nuevas` y Rosa contó las cobijas en `camas`. Mientras tanto, alguien agregó el contacto en `main`.
+
+Une las dos ramas a `main`. Al final, `main` debe tener el contacto, la regla y las cobijas.
+'''
+solucion = '''
+git merge reglas-nuevas
+git merge camas
+'''
+pistas = [
+  "Ya estás en `main`. Se une una rama y después la otra.",
+  "Mira el mapa después de cada unión: aparece un commit con dos líneas que llegan a él.",
+]
+pruebas = [
+  { texto = "`reglas-nuevas` está unida a `main`", si = "reglas-nuevas está unida a main" },
+  { texto = "`camas` está unida a `main`", si = "camas está unida a main" },
+  { texto = "`main` tiene todo", si = '''
+en main, contacto.txt existe
+en main, reglas.txt contiene "botas"
+en main, inventario.txt contiene "12 cobijas"
+''' },
+]
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "git-borrar-rama"
+titulo = "Cuidar la lista de ramas"
+antes = '''
+mkdir laguna
+cd laguna
+git init
+echo "Sendero a la laguna" > ruta.txt
+git add .
+git commit -m "Agrega la ruta"
+git switch -c atajo
+echo "Atajo por el bosque" >> ruta.txt
+git commit -am "Agrega el atajo"
+git switch main
+git merge atajo
+git switch -c camping
+echo "Zona de carpas" > camping.txt
+git add .
+git commit -m "Prueba una zona de camping"
+git switch main
+'''
+teoria = '''
+Las ramas se acumulan. Una rama que ya se unió cumplió su tarea y se puede borrar.
+
+### ¿Cuáles ya se unieron?
+
+```terminal
+$ git branch --merged
+  atajo
+* main
+$ git branch --no-merged
+  camping
+```
+
+Lo de `atajo` ya está en `main`. Lo de `camping`, todavía no.
+
+### Borrar
+
+```terminal
+$ git branch -d atajo
+Deleted branch atajo (was d7f6e64).
+```
+
+Se borró el **nombre**. Sus commits siguen en la historia de `main`.
+
+Con una rama que no se ha unido, `-d` se niega, porque sus commits quedarían sin nombre:
+
+```terminal
+$ git branch -d camping
+error: the branch 'camping' is not fully merged
+hint: If you are sure you want to delete it, run 'git branch -D camping'
+hint: Disable this message with "git config set advice.forceDeleteBranch false"
+```
+
+Si estás completamente seguro de que no la quieres, `-D`, en mayúscula, la borra de todas formas. Y si te arrepientes, el código que muestra al borrarla sirve para recuperarla: `git branch camping <código>`.
+
+No puedes borrar la rama donde estás: pásate antes a otra.
+
+### Cambiar el nombre
+
+```terminal
+$ git branch -m camping zona-camping
+$ git branch
+* main
+  zona-camping
+```
+
+Sin el primer nombre, `git branch -m nuevo` renombra la rama donde estás.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Uniste `portada` a `main` y ejecutas `git branch -d portada`. ¿Qué pasa con los commits que hiciste en ella?"
+opciones = [
+  "Siguen en la historia de `main`",
+  "Se borran junto con la rama",
+  "Quedan en el área de preparación",
+  "Pasan a una rama llamada `portada-vieja`",
+]
+correcta = 0
+explica = "Una rama es solo un nombre. Al unirla, `main` también llega a esos commits."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "La rama `pruebas` tiene un commit que no se unió y ya no te interesa. Bórrala de todas formas."
+mide = "orden"
+antes = '''
+git init
+echo "1" > a.txt
+git add .
+git commit -m "Empieza"
+git switch -c pruebas
+echo "2" > a.txt
+git commit -am "Prueba algo"
+git switch main
+'''
+logra = '''
+no existe la rama pruebas
+los commits son "Empieza"
+'''
+respuesta = "git branch -D pruebas"
+explica = "`-d` se niega cuando hay commits sin unir. `-D` no pregunta."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Estás en `main` y la rama `meno` está mal escrita: debía llamarse `menu`. ¿Cómo lo arreglas?"
+antes = '''
+git init
+echo "1" > a.txt
+git add .
+git commit -m "Empieza"
+git branch meno
+'''
+opciones = [
+  "`git branch -m meno menu`",
+  "`git branch -m menu`",
+  "`git switch -c menu`",
+  "`git branch --rename menu meno`",
+]
+correcta = 0
+logra = '''
+existe la rama menu
+no existe la rama meno
+existe la rama main
+'''
+explica = "Con un solo nombre, `-m` cambiaría el de la rama donde estás: `main`."
+
+[lecciones.reto]
+titulo = "Podar las ramas"
+antes = '''
+mkdir vivero
+cd vivero
+git init
+echo "Frailejones: 40" > semillas.txt
+git add .
+git commit -m "Agrega las semillas"
+git switch -c riego
+echo "Lunes: Teo" > riego.txt
+git add .
+git commit -m "Agrega el riego"
+git switch main
+git merge riego
+git switch -c letrero
+echo "Vivero El Roble" > letrero.txt
+git add .
+git commit -m "Agrega el letrero"
+git switch main
+git merge letrero
+git switch -c tallr
+echo "Sábados a las 9" > taller.txt
+git add .
+git commit -m "Agrega el taller"
+git switch main
+'''
+enunciado = '''
+La lista de ramas del vivero está desordenada:
+
+1. Borra las ramas que ya se unieron a `main`.
+2. La que falta por unir tiene el nombre mal escrito: `tallr`. Cámbialo por `taller`.
+
+No pierdas ningún commit.
+'''
+solucion = '''
+git branch --merged
+git branch -d riego letrero
+git branch -m tallr taller
+'''
+pistas = [
+  "`git branch --merged` te dice cuáles puedes borrar sin riesgo. `main` también sale, pero esa se queda.",
+  "Con `-d` Git te cuida: si una rama no está unida, no la borra.",
+]
+pruebas = [
+  { texto = "Las ramas unidas ya no están", si = '''
+no existe la rama riego
+no existe la rama letrero
+''' },
+  { texto = "`tallr` ahora se llama `taller` y conserva su commit", si = '''
+no existe la rama tallr
+el último commit en taller dice "Agrega el taller"
+''' },
+  { texto = "`main` sigue completa", si = 'los commits en main son "Agrega las semillas", "Agrega el riego", "Agrega el letrero"' },
+]
+
+[lecciones.extra]
+titulo = "La rama que no debías borrar"
+antes = '''
+mkdir refugio
+cd refugio
+git init
+echo "8 camas" > inventario.txt
+git add .
+git commit -m "Agrega el inventario"
+git switch -c cocina
+echo "2 estufas, 6 ollas" > cocina.txt
+git add .
+git commit -m "Cuenta lo de la cocina"
+git switch main
+git branch -D cocina
+'''
+enunciado = '''
+Rosa borró la rama `cocina` con `-D`, y ahí estaba la cuenta de las ollas.
+
+Vuelve a crear la rama `cocina` con su commit. No hace falta escribir nada otra vez.
+'''
+solucion = '''
+git reflog
+git branch cocina e90a231
+'''
+pistas = [
+  "Los commits siguen en tu equipo. `git reflog` muestra el código del que buscas.",
+  "`git branch <nombre> <código>` crea una rama en ese commit.",
+]
+pruebas = [
+  { texto = "La rama `cocina` existe y tiene su commit", si = '''
+el último commit en cocina dice "Cuenta lo de la cocina"
+en cocina, cocina.txt dice "2 estufas, 6 ollas"
+''' },
+  { texto = "`main` no cambió", si = 'los commits en main son "Agrega el inventario"' },
+]
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "git-head"
+titulo = "Visitar un commit viejo"
+antes = '''
+mkdir laguna
+cd laguna
+git init
+echo "Sendero a la laguna" > ruta.txt
+git add .
+git commit -m "Agrega la ruta"
+echo "Km 3: mirador" >> ruta.txt
+git commit -am "Agrega el mirador"
+echo "Km 7: laguna" >> ruta.txt
+git commit -am "Agrega la llegada"
+'''
+teoria = '''
+Has visto `HEAD` muchas veces. Es la señal de «estás aquí». Casi siempre apunta a una rama, y la rama apunta a un commit.
+
+También puede apuntar directamente a un commit. Sirve para ver el proyecto **entero** como era ese día:
+
+```terminal
+$ git switch --detach HEAD~2
+HEAD is now at 8eefc28 Agrega la ruta
+$ cat ruta.txt
+Sendero a la laguna
+$ git status
+HEAD detached at 8eefc28
+nothing to commit, working tree clean
+```
+
+```mapa
+```
+
+`HEAD detached` quiere decir que no estás en ninguna rama. Puedes mirar, abrir archivos y probar con calma.
+
+### Volver
+
+```terminal
+$ git switch main
+Previous HEAD position was 8eefc28 Agrega la ruta
+Switched to branch 'main'
+```
+
+### El cuidado que hay que tener
+
+Si haces un commit sin estar en una rama, ningún nombre avanza con él. Al irte a otra parte queda suelto, y con el tiempo Git lo borra.
+
+Si estando ahí quieres quedarte con algo, crea una rama **en ese lugar**:
+
+```terminal
+$ git switch --detach HEAD~1
+HEAD is now at aaa6102 Agrega el mirador
+$ git switch -c ruta-corta
+Switched to a new branch 'ruta-corta'
+```
+
+```mapa
+```
+
+Desde ese momento es una rama como cualquier otra, solo que empezó en un commit viejo.
+
+`git checkout <código>` hace lo mismo que `git switch --detach <código>`, con una respuesta más larga. Si un día caes ahí sin querer, ya sabes salir: `git switch main`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "`git status` dice `HEAD detached at 3f2a1b9`. ¿Qué significa?"
+opciones = [
+  "Que estás en un commit y no en una rama",
+  "Que el repositorio está dañado",
+  "Que tienes cambios sin guardar en esa rama",
+  "Que ese commit se va a borrar",
+]
+correcta = 0
+explica = "No es un error. Vuelves con `git switch` y el nombre de una rama."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Estás en `main`. Visita el proyecto como era dos commits atrás, sin crear una rama."
+mide = "orden"
+antes = '''
+git init
+echo "1" > a.txt
+git add .
+git commit -m "Uno"
+echo "2" > a.txt
+git commit -am "Dos"
+echo "3" > a.txt
+git commit -am "Tres"
+'''
+logra = '''
+no estás en ninguna rama
+estás en el commit "Uno"
+main está en el commit "Tres"
+'''
+respuesta = "git switch --detach HEAD~2"
+explica = "`git checkout HEAD~2` también sirve. `git reset` no, porque movería a `main`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Visitaste un commit viejo, hiciste ahí un commit nuevo y quieres conservarlo. ¿Qué haces antes de irte?"
+opciones = [
+  "Crear una rama ahí con `git switch -c`",
+  "Ejecutar `git add .` otra vez",
+  "Volver a `main`: el commit va contigo",
+  "Nada: siempre queda en la última rama",
+]
+correcta = 0
+explica = "La rama le pone nombre al commit, y así no queda suelto."
+
+[lecciones.reto]
+titulo = "Empezar desde antes"
+antes = '''
+mkdir recetas
+cd recetas
+git init
+echo "Papa, guascas, pollo" > ajiaco.txt
+git add .
+git commit -m "Agrega el ajiaco clásico"
+echo "Papa, espinaca, tofu" > ajiaco.txt
+git commit -am "Cambia el ajiaco por uno vegetariano"
+echo "Papa, espinaca, tofu, curry" > ajiaco.txt
+git commit -am "Agrega curry"
+'''
+enunciado = '''
+Teo quiere trabajar sobre el ajiaco clásico sin perder la versión vegetariana.
+
+1. Crea una rama llamada `clasico` que empiece en el commit `Agrega el ajiaco clásico` y pásate a ella.
+2. En esa rama, cambia `ajiaco.txt` para que diga `Papa, guascas, pollo, mazorca`.
+3. Guárdalo con el mensaje `Agrega mazorca al clásico`.
+'''
+solucion = '''
+git switch --detach HEAD~2
+git switch -c clasico
+echo "Papa, guascas, pollo, mazorca" > ajiaco.txt
+git commit -am "Agrega mazorca al clásico"
+'''
+pistas = [
+  "Visita el primer commit con `git switch --detach HEAD~2` y crea la rama estando ahí.",
+  "También se puede en un paso: `git switch -c clasico HEAD~2`.",
+]
+pruebas = [
+  { texto = "`clasico` empieza en el ajiaco clásico y tiene la mazorca", si = '''
+los commits en clasico son "Agrega el ajiaco clásico", "Agrega mazorca al clásico"
+en clasico, ajiaco.txt dice "Papa, guascas, pollo, mazorca"
+''' },
+  { texto = "Estás en la rama `clasico`", si = "estás en la rama clasico" },
+  { texto = "`main` conserva la versión vegetariana", si = 'el último commit en main dice "Agrega curry"' },
+]

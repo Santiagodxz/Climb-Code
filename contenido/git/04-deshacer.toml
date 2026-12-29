@@ -1,0 +1,1187 @@
+id = "git-deshacer"
+titulo = "Deshacer sin miedo"
+resumen = "Descartar, corregir y volver atrás, y cómo rescatar lo perdido."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "git-descartar"
+titulo = "Descartar un cambio"
+antes = '''
+mkdir laguna
+cd laguna
+git init
+edita ruta.txt <<FIN
+Salida del refugio
+Cruzar el puente
+Subir hasta la laguna
+FIN
+echo "Agua, gorra" > equipo.txt
+git add .
+git commit -m "Agrega la ruta y el equipo"
+echo "asdfgh" > ruta.txt
+'''
+teoria = '''
+Probaste algo, salió mal y quieres el archivo como estaba. Mientras no hayas hecho un commit, se arregla con una orden.
+
+```terminal
+$ cat ruta.txt
+asdfgh
+$ git status -s
+ M ruta.txt
+```
+
+### `git restore`
+
+Trae de vuelta la última versión guardada:
+
+```terminal
+$ git restore ruta.txt
+$ cat ruta.txt
+Salida del refugio
+Cruzar el puente
+Subir hasta la laguna
+```
+
+También sirve si **borraste** el archivo:
+
+```terminal
+$ rm equipo.txt
+$ git restore equipo.txt
+$ ls
+equipo.txt  ruta.txt
+```
+
+Con un punto, `git restore .` lo hace con todo lo que haya cambiado en la carpeta.
+
+### Esto no se puede deshacer
+
+Lo que descartas no estaba en ningún commit, así que Git no tiene cómo recuperarlo. Antes de descartar, mira con `git diff` qué vas a perder.
+
+Es una de las pocas órdenes de Git que borran trabajo de verdad. Todo lo que sí está en un commit se puede rescatar, y al final del capítulo verás cómo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Escribiste una hora entera en `plan.txt`, sin preparar ni guardar, y ejecutas `git restore plan.txt`. ¿Qué pasa con esa hora de trabajo?"
+opciones = [
+  "Se pierde: no estaba en ningún commit",
+  "Queda guardada en la historia",
+  "Queda en el área de preparación",
+  "Vuelve con otro `git restore plan.txt`",
+]
+correcta = 0
+explica = "`git restore` reemplaza el archivo por la última versión guardada. Lo que no llegó a Git no se recupera."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Dañaste `mapa.txt`. Déjalo como en el último commit, sin tocar los cambios de `notas.txt`."
+mide = "orden"
+antes = '''
+git init
+echo "Norte" > mapa.txt
+echo "a" > notas.txt
+git add .
+git commit -m "Agrega el mapa"
+echo "xxxx" > mapa.txt
+echo "b" > notas.txt
+'''
+logra = '''
+mapa.txt no tiene cambios
+notas.txt contiene "b"
+'''
+respuesta = "git restore mapa.txt"
+explica = "En textos viejos verás `git checkout -- mapa.txt`, que hace lo mismo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Borraste `precios.txt` por error con `rm`. Estaba en el último commit. ¿Cómo lo recuperas?"
+opciones = [
+  "`git restore precios.txt`",
+  "`git add precios.txt`",
+  "`git status precios.txt`",
+  "`git init`",
+]
+correcta = 0
+antes = '''
+git init
+echo "Panela 4500" > precios.txt
+git add .
+git commit -m "Agrega los precios"
+rm precios.txt
+'''
+logra = "precios.txt no tiene cambios"
+explica = "Para Git, borrar un archivo es un cambio como cualquier otro, y se descarta igual."
+
+[lecciones.reto]
+titulo = "Dos accidentes"
+antes = '''
+mkdir vivero
+cd vivero
+git init
+echo "Frailejones: 40" > semillas.txt
+echo "Lunes: Teo" > riego.txt
+echo "Vivero El Roble" > letrero.txt
+git add .
+git commit -m "Agrega los datos del vivero"
+echo "jjjjjjj" > semillas.txt
+rm riego.txt
+echo "Vivero El Roble, abierto los domingos" > letrero.txt
+'''
+enunciado = '''
+Un gato caminó sobre el teclado de Teo. Dañó `semillas.txt` y borró `riego.txt`. El cambio de `letrero.txt`, en cambio, lo hizo Teo y está bien.
+
+1. Recupera `semillas.txt` y `riego.txt` como estaban en el último commit.
+2. Guarda el cambio del letrero con el mensaje `Anuncia que abre los domingos`.
+'''
+solucion = '''
+git status
+git restore semillas.txt riego.txt
+git commit -am "Anuncia que abre los domingos"
+'''
+pistas = [
+  "Mira con `git status` qué cambió. No uses `git restore .`, porque también descartaría el letrero.",
+  "`git restore` recibe varios archivos separados por espacios.",
+]
+pruebas = [
+  { texto = "`semillas.txt` y `riego.txt` están como antes", si = '''
+semillas.txt dice "Frailejones: 40"
+riego.txt dice "Lunes: Teo"
+''' },
+  { texto = "El último commit cambia solo el letrero", si = '''
+el último commit dice "Anuncia que abre los domingos"
+el último commit cambia solo letrero.txt
+''' },
+]
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "git-sacar-preparado"
+titulo = "Sacar algo de la preparación"
+antes = '''
+mkdir tienda
+cd tienda
+git init
+echo "Panela 4500" > precios.txt
+echo "Abierto de 7 a 3" > horario.txt
+git add .
+git commit -m "Agrega precios y horario"
+echo "Panela 4800" > precios.txt
+echo "Abierto de 7 a 5" > horario.txt
+git add .
+'''
+teoria = '''
+Hiciste `git add .` y entró algo que no iba en este commit. El cambio está bien; lo que quieres es que espere.
+
+```terminal
+$ git status
+On branch main
+Changes to be committed:
+  (use "git restore --staged <file>..." to unstage)
+	modified:   horario.txt
+	modified:   precios.txt
+
+```
+
+La misma respuesta de Git te dice cómo: `use "git restore --staged <file>..." to unstage`.
+
+### `git restore --staged`
+
+```terminal
+$ git restore --staged horario.txt
+$ git status -s
+ M horario.txt
+M  precios.txt
+$ cat horario.txt
+Abierto de 7 a 5
+```
+
+El cambio salió del área de preparación, pero el archivo sigue igual en tu carpeta. No se perdió nada.
+
+Ahora el commit lleva solo los precios:
+
+```terminal
+$ git commit -m "Sube el precio de la panela"
+[main 5c4187e] Sube el precio de la panela
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+$ git status -s
+ M horario.txt
+```
+
+### Dos órdenes parecidas
+
+- `git restore --staged archivo` lo saca de la preparación. **No toca** tu archivo.
+- `git restore archivo` descarta el cambio en tu archivo. **Se pierde**.
+
+Una palabra hace la diferencia, así que léela dos veces antes de pulsar Enter.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Preparaste `notas.txt` por error. ¿Cuál orden lo saca de la preparación y conserva lo que escribiste?"
+antes = '''
+git init
+echo "a" > notas.txt
+git add .
+git commit -m "Agrega las notas"
+echo "idea nueva" > notas.txt
+git add notas.txt
+'''
+opciones = [
+  "`git restore --staged notas.txt`",
+  "`git rm --cached notas.txt`",
+  "`git restore --staged --worktree notas.txt`",
+  "`git commit notas.txt`",
+]
+correcta = 0
+logra = '''
+notas.txt está sin preparar
+notas.txt contiene "idea nueva"
+'''
+explica = "`--worktree` descartaría también el cambio de la carpeta, y `git rm --cached` haría que Git dejara de seguir el archivo."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "`foto.jpg` está preparado y no debería. Sácalo de la preparación."
+mide = "orden"
+antes = '''
+git init
+echo "Hola" > index.html
+git add .
+git commit -m "Agrega la portada"
+echo "img" > foto.jpg
+echo "Hola a todos" > index.html
+git add .
+'''
+logra = '''
+foto.jpg no está preparado
+foto.jpg existe
+index.html está preparado
+'''
+respuesta = "git restore --staged foto.jpg"
+explica = "Como `foto.jpg` es nuevo, vuelve a ser un archivo que Git no sigue."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Ejecutas esto. ¿Qué dice `menu.txt` al final?"
+antes = '''
+git init
+echo "Sancocho" > menu.txt
+git add .
+git commit -m "Agrega el menú"
+'''
+codigo = '''
+$ echo "Trucha" > menu.txt
+$ git add menu.txt
+$ git restore --staged menu.txt
+$ cat menu.txt
+'''
+opciones = ["Trucha", "Sancocho", "Nada: queda vacío"]
+correcta = 0
+comprobar = true
+explica = "`--staged` solo cambia el área de preparación. En la carpeta sigue lo último que escribiste."
+
+[lecciones.reto]
+titulo = "Se coló un archivo"
+antes = '''
+mkdir caminata
+cd caminata
+git init
+echo "Paso del cóndor" > ruta.txt
+echo "Carpa, linterna" > equipo.txt
+git add .
+git commit -m "Agrega la ruta y el equipo"
+echo "Carpa, linterna, estufa" > equipo.txt
+echo "Paso del cóndor, falta confirmar el puente" > ruta.txt
+git add .
+'''
+enunciado = '''
+Nubia iba a guardar el cambio del equipo, pero con `git add .` preparó también la ruta, que todavía no está confirmada.
+
+1. Saca `ruta.txt` de la preparación, sin perder lo que escribió.
+2. Haz el commit del equipo con el mensaje `Agrega la estufa al equipo`.
+'''
+solucion = '''
+git restore --staged ruta.txt
+git commit -m "Agrega la estufa al equipo"
+'''
+pistas = [
+  "Lee lo que responde `git status`: ahí está escrita la orden que necesitas.",
+  "`git restore --staged ruta.txt`, y después el commit sin `-a`.",
+]
+pruebas = [
+  { texto = "El último commit cambia solo `equipo.txt`", si = '''
+el último commit dice "Agrega la estufa al equipo"
+el último commit cambia solo equipo.txt
+''' },
+  { texto = "El cambio de la ruta sigue en la carpeta, sin preparar", si = '''
+ruta.txt contiene "falta confirmar"
+ruta.txt está sin preparar
+''' },
+]
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "git-corregir-commit"
+titulo = "Corregir el último commit"
+antes = '''
+mkdir laguna
+cd laguna
+git init
+echo "Sendero a la laguna" > ruta.txt
+git add .
+git commit -m "Agrega la ruta"
+echo "Agua, gorra" > equipo.txt
+echo "Rosa 300 555 0162" > contacto.txt
+git add equipo.txt
+git commit -m "Agega el equipo y el contacto"
+'''
+teoria = '''
+Acabas de hacer un commit y notas un error de dedo en el mensaje, o que faltó un archivo. Le pasa a todo el mundo.
+
+```terminal
+$ git log --oneline
+2832b86 (HEAD -> main) Agega el equipo y el contacto
+8eefc28 Agrega la ruta
+$ git status -s
+?? contacto.txt
+```
+
+Aquí pasaron las dos cosas: dice «Agega» y falta `contacto.txt`.
+
+### `--amend`
+
+Prepara lo que faltó y repite el commit con `--amend`:
+
+```terminal
+$ git add contacto.txt
+$ git commit --amend -m "Agrega el equipo y el contacto"
+[main 50d6e7b] Agrega el equipo y el contacto
+ Date: Sat Mar 7 08:50:00 2026 -0500
+ 2 files changed, 2 insertions(+)
+ create mode 100644 contacto.txt
+ create mode 100644 equipo.txt
+$ git log --oneline
+50d6e7b (HEAD -> main) Agrega el equipo y el contacto
+8eefc28 Agrega la ruta
+```
+
+No hay un commit nuevo encima: el último fue **reemplazado**.
+
+Si el mensaje estaba bien y solo faltaba un archivo, `git commit --amend --no-edit` deja el mismo.
+
+### Mira el código
+
+El código cambió. Un commit no se puede editar: Git hace uno nuevo, parecido, y lo pone en el lugar del otro.
+
+De ahí sale una regla que vas a oír muchas veces: **no corrijas un commit que ya compartiste**. Quien ya tenga el viejo quedaría con una historia distinta a la tuya. Mientras esté solo en tu equipo, corrige con tranquilidad.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Tenías 5 commits y ejecutas `git commit --amend -m \"Corrige el título\"`. ¿Cuántos hay ahora?"
+opciones = ["5", "6", "4"]
+correcta = 0
+explica = "El último se reemplaza por otro, así que la cuenta no cambia."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "El último commit dice `Agrega el maap`. Corrige el mensaje para que diga `Agrega el mapa`."
+mide = "orden"
+antes = '''
+git init
+echo "Km 0" > ruta.txt
+git add .
+git commit -m "Agrega la ruta"
+echo "Norte" > mapa.txt
+git add .
+git commit -m "Agrega el maap"
+'''
+logra = 'los commits son "Agrega la ruta", "Agrega el mapa"'
+respuesta = 'git commit --amend -m "Agrega el mapa"'
+explica = "Si escribes `git commit --amend` sin `-m`, en tu equipo se abre un editor con el mensaje de antes."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuándo **no** conviene usar `--amend`?"
+opciones = [
+  "Cuando otras personas ya tienen ese commit",
+  "Cuando el commit tiene varios archivos",
+  "Cuando el commit es el primero del proyecto",
+  "Cuando ya cerraste la terminal",
+]
+correcta = 0
+explica = "Corregir crea un commit distinto. Si alguien ya trabajó sobre el viejo, las dos historias dejan de coincidir."
+
+[lecciones.reto]
+titulo = "Faltó una cosa"
+antes = '''
+mkdir refugio
+cd refugio
+git init
+echo "8 camas" > inventario.txt
+git add .
+git commit -m "Agrega el inventario"
+echo "Noche: 35000" > precios.txt
+echo "Reservas: Rosa" > reservas.txt
+git add precios.txt
+git commit -m "Agrega precios y reservas"
+'''
+enunciado = '''
+Rosa hizo el commit `Agrega precios y reservas`, pero solo entró `precios.txt`: `reservas.txt` se quedó afuera.
+
+Mételo **en ese mismo commit**, sin cambiar el mensaje. Al final debe haber dos commits, no tres.
+'''
+solucion = '''
+git add reservas.txt
+git commit --amend --no-edit
+'''
+pistas = [
+  "Prepara el archivo que falta y repite el commit con la opción que reemplaza el último.",
+  "Para conservar el mensaje, usa `--no-edit` junto con `--amend`.",
+]
+pruebas = [
+  { texto = "Siguen siendo dos commits, con los mismos mensajes", si = 'los commits son "Agrega el inventario", "Agrega precios y reservas"' },
+  { texto = "El último lleva los dos archivos", si = "el último commit cambia solo precios.txt, reservas.txt" },
+]
+
+[lecciones.extra]
+titulo = "Entró uno de más"
+antes = '''
+mkdir cocina
+cd cocina
+git init
+echo "# Cocina del refugio" > README.md
+git add .
+git commit -m "Empieza el proyecto"
+echo "Lunes: sancocho" > menu.txt
+echo "¿ajiaco? ¿pasta?" > borrador.txt
+git add .
+git commit -m "Agrega el menú"
+'''
+enunciado = '''
+Con `git add .`, Teo metió `borrador.txt` en el commit `Agrega el menú`. Todavía no lo ha compartido.
+
+Saca `borrador.txt` **de ese commit**, sin borrarlo de la carpeta. El mensaje queda igual y no debe haber commits nuevos.
+'''
+solucion = '''
+git rm --cached borrador.txt
+git commit --amend --no-edit
+'''
+pistas = [
+  "Para que Git deje de seguir un archivo sin borrarlo: `git rm --cached`.",
+  "Después, en vez de un commit nuevo, corrige el último con `git commit --amend --no-edit`.",
+]
+pruebas = [
+  { texto = "Siguen siendo dos commits, con los mismos mensajes", si = 'los commits son "Empieza el proyecto", "Agrega el menú"' },
+  { texto = "`Agrega el menú` solo tiene `menu.txt`", si = "el último commit cambia solo menu.txt" },
+  { texto = "`borrador.txt` sigue en la carpeta", si = '''
+borrador.txt existe
+borrador.txt es nuevo para Git
+''' },
+]
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "git-version-anterior"
+titulo = "Traer una versión anterior"
+antes = '''
+mkdir recetas
+cd recetas
+git init
+edita ajiaco.txt <<FIN
+Papa criolla
+Papa sabanera
+Guascas
+Pollo
+FIN
+git add .
+git commit -m "Agrega el ajiaco"
+pasan 3 días
+edita ajiaco.txt <<FIN
+Papa criolla
+Papa sabanera
+Guascas
+Pollo
+Mazorca
+FIN
+git commit -am "Agrega la mazorca"
+pasan 2 días
+edita ajiaco.txt <<FIN
+Papa
+Pollo
+FIN
+echo "Crema, alcaparras" > acompanamiento.txt
+git add .
+git commit -m "Simplifica la receta"
+'''
+teoria = '''
+La receta simplificada no gustó y hay que volver a la de antes. No quieres deshacer todo el commit, solo recuperar **ese archivo**.
+
+```terminal
+$ git log --oneline
+180653a (HEAD -> main) Simplifica la receta
+aab8214 Agrega la mazorca
+6f8ab45 Agrega el ajiaco
+```
+
+### `--source`
+
+`git restore` toma la última versión guardada. Con `--source` le dices de qué commit traerla:
+
+```terminal
+$ git restore --source=HEAD~1 ajiaco.txt
+$ cat ajiaco.txt
+Papa criolla
+Papa sabanera
+Guascas
+Pollo
+Mazorca
+$ git status -s
+ M ajiaco.txt
+```
+
+En vez de `HEAD~1` puedes escribir el código de cualquier commit.
+
+La versión vieja quedó en tu carpeta como un cambio más. Revísala, y si es lo que querías, guárdala:
+
+```terminal
+$ git commit -am "Vuelve a la receta con guascas"
+[main 27dc45b] Vuelve a la receta con guascas
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+$ git log --oneline
+27dc45b (HEAD -> main) Vuelve a la receta con guascas
+180653a Simplifica la receta
+aab8214 Agrega la mazorca
+6f8ab45 Agrega el ajiaco
+```
+
+La historia sigue hacia adelante: no se borró ningún commit. Se ve que hubo una receta simple y que alguien decidió volver.
+
+### Un archivo que ya no existe
+
+También sirve con archivos borrados hace tiempo. Busca el último commit que lo tenía y tráelo de ahí con `git restore --source=<commit> <archivo>`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Trajiste `ruta.txt` de hace cuatro commits con `git restore --source=HEAD~4 ruta.txt`. ¿Qué pasó con esos cuatro commits?"
+opciones = [
+  "Nada: siguen ahí y el archivo quedó como un cambio sin guardar",
+  "Se borraron, porque la rama volvió a donde estaba hace cuatro commits",
+  "Se unieron en uno solo",
+  "Siguen ahí, pero ninguno tiene ya `ruta.txt`",
+]
+correcta = 0
+explica = "Traer una versión es un cambio en tu carpeta. La historia no se toca hasta el próximo commit."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Trae a tu carpeta el `horario.txt` del commit anterior al último."
+mide = "orden"
+antes = '''
+git init
+echo "De 7 a 3" > horario.txt
+git add .
+git commit -m "Agrega el horario"
+echo "De 9 a 1" > horario.txt
+git commit -am "Recorta el horario"
+'''
+logra = '''
+horario.txt dice "De 7 a 3"
+hay 2 commits
+'''
+respuesta = "git restore --source=HEAD~1 horario.txt"
+explica = "`-s` es la forma corta de `--source`: `git restore -s HEAD~1 horario.txt`."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "`mapa.txt` se borró en el último commit. Ordena los pasos para recuperarlo y guardarlo."
+antes = '''
+git init
+echo "Norte" > mapa.txt
+echo "Km 0" > ruta.txt
+git add .
+git commit -m "Agrega el mapa y la ruta"
+git rm mapa.txt
+git commit -m "Quita el mapa"
+'''
+lineas = ["git restore --source=HEAD~1 mapa.txt", "git add mapa.txt", 'git commit -m "Recupera el mapa"']
+logra = '''
+el último commit dice "Recupera el mapa"
+en main, mapa.txt dice "Norte"
+'''
+explica = "Al volver, `mapa.txt` es un archivo nuevo para Git, así que hay que prepararlo con `git add`."
+
+[lecciones.reto]
+titulo = "El archivo que hacía falta"
+antes = '''
+mkdir sendero
+cd sendero
+git init
+echo "Rosa 300 555 0162" > emergencias.txt
+echo "Km 0: refugio" > ruta.txt
+git add .
+git commit -m "Agrega ruta y teléfonos"
+pasan 4 días
+echo "Km 3: puente" >> ruta.txt
+git commit -am "Agrega el puente"
+pasan 2 días
+git rm emergencias.txt
+git commit -m "Limpia archivos viejos"
+pasa un día
+echo "Km 7: laguna" >> ruta.txt
+git commit -am "Agrega la laguna"
+'''
+enunciado = '''
+En una limpieza alguien borró `emergencias.txt`, y hoy hace falta.
+
+1. Encuentra un commit que todavía lo tuviera.
+2. Tráelo de vuelta a la carpeta.
+3. Guárdalo en un commit con el mensaje `Recupera los teléfonos de emergencia`.
+
+Los cambios de la ruta deben quedar como están.
+'''
+solucion = '''
+git log --oneline -- emergencias.txt
+git restore --source=HEAD~2 emergencias.txt
+git add emergencias.txt
+git commit -m "Recupera los teléfonos de emergencia"
+'''
+pistas = [
+  "`git log --oneline` muestra cuándo se hizo la limpieza. Sirve cualquier commit **anterior** a ese.",
+  "Desde `HEAD`, la limpieza está en `HEAD~1`. El archivo todavía existía en `HEAD~2`.",
+]
+pruebas = [
+  { texto = "`emergencias.txt` volvió, con su contenido", si = 'en main, emergencias.txt dice "Rosa 300 555 0162"' },
+  { texto = "Hay un commit nuevo con el mensaje pedido", si = '''
+hay 5 commits
+el último commit dice "Recupera los teléfonos de emergencia"
+el último commit cambia solo emergencias.txt
+''' },
+  { texto = "La ruta sigue completa", si = 'ruta.txt contiene "Km 7: laguna"' },
+]
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "git-revert"
+titulo = "Deshacer un commit con otro"
+antes = '''
+mkdir tienda
+cd tienda
+git init
+edita precios.txt <<FIN
+Panela 4500
+Queso 9000
+Café 14000
+FIN
+echo "Abierto de 7 a 3" > horario.txt
+git add .
+git commit -m "Agrega precios y horario"
+pasa un día
+edita precios.txt <<FIN
+Panela 9000
+Queso 18000
+Café 28000
+FIN
+git commit -am "Duplica todos los precios"
+pasa un día
+echo "Abierto de 7 a 5" > horario.txt
+git commit -am "Amplía el horario"
+'''
+teoria = '''
+Un commit de hace días resultó ser un error, y después hubo otros que sí sirven. `git revert` hace un commit **nuevo** con el cambio contrario:
+
+```terminal
+$ git log --oneline
+1ca0bb0 (HEAD -> main) Amplía el horario
+ae4da5b Duplica todos los precios
+ff010a9 Agrega precios y horario
+$ git revert --no-edit ae4da5b
+[main c65a311] Revert "Duplica todos los precios"
+ Date: Mon Mar 9 09:05:00 2026 -0500
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+$ cat precios.txt
+Panela 4500
+Queso 9000
+Café 14000
+```
+
+Los precios volvieron a ser los de antes y el horario nuevo sigue ahí.
+
+```terminal
+$ git log --oneline
+c65a311 (HEAD -> main) Revert "Duplica todos los precios"
+1ca0bb0 Amplía el horario
+ae4da5b Duplica todos los precios
+ff010a9 Agrega precios y horario
+```
+
+```mapa
+```
+
+Los dos commits quedan en la historia: el error y su corrección. `--no-edit` acepta el mensaje que propone Git. Sin él, en tu equipo se abre un editor para que lo cambies.
+
+### ¿Por qué no borrarlo?
+
+Porque otras personas pueden tener ya ese commit. `git revert` no cambia nada de lo que pasó, solo agrega. Por eso es la manera **segura** de deshacer en un proyecto compartido.
+
+### Deshacer lo deshecho
+
+Un revert es un commit como cualquiera. Si te arrepientes, puedes revertirlo también: `git revert --no-edit HEAD`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un proyecto tiene 8 commits y ejecutas `git revert --no-edit HEAD~3`. ¿Cuántos hay después?"
+opciones = ["9", "7", "5", "8"]
+correcta = 0
+explica = "Se agrega uno nuevo que hace lo contrario de aquel. Ninguno desaparece."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "El último commit fue un error y ya lo compartiste. Deshazlo con un commit nuevo y acepta el mensaje que propone Git."
+mide = "orden"
+antes = '''
+git init
+echo "Sancocho" > menu.txt
+git add .
+git commit -m "Agrega el menú"
+echo "Cerrado" > menu.txt
+git commit -am "Cierra la cocina"
+'''
+logra = '''
+hay 3 commits
+menu.txt dice "Sancocho"
+'''
+respuesta = "git revert --no-edit HEAD"
+explica = "`HEAD` es el último commit."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En esta historia, ¿qué hace `git revert --no-edit HEAD~1`?"
+antes = '''
+git init
+echo "a" > portada.txt
+git add .
+git commit -m "Agrega la portada"
+echo "b" > anuncio.txt
+git add .
+git commit -m "Agrega el anuncio"
+echo "c" > mapa.txt
+git add .
+git commit -m "Agrega el mapa"
+'''
+codigo = '''
+$ git log --oneline
+04b0055 (HEAD -> main) Agrega el mapa
+6715b5e Agrega el anuncio
+7c7c64e Agrega la portada
+'''
+opciones = [
+  "Quita el anuncio y deja el mapa",
+  "Quita el anuncio y también el mapa",
+  "Quita solo el mapa",
+  "Muestra cómo estaba el anuncio",
+]
+correcta = 0
+explica = "Deshace únicamente lo que hizo ese commit. Lo que vino después se conserva."
+
+[lecciones.reto]
+titulo = "Ese cambio no era"
+antes = '''
+mkdir refugio
+cd refugio
+git init
+echo "Silencio después de las 9" > reglas.txt
+echo "Noche: 35000" > precios.txt
+git add .
+git commit -m "Agrega reglas y precios"
+pasan 3 días
+echo "Se admiten mascotas" > mascotas.txt
+git add .
+git commit -m "Permite mascotas"
+pasa un día
+echo "Noche: 38000" > precios.txt
+git commit -am "Sube el precio de la noche"
+pasan 2 días
+echo "Apagar el fogón" >> reglas.txt
+git commit -am "Agrega la regla del fogón"
+'''
+enunciado = '''
+El refugio queda dentro de una reserva natural y no puede admitir mascotas. El commit `Permite mascotas` ya se compartió con el equipo, así que no se debe borrar.
+
+Deshazlo con un commit nuevo. Los precios y las reglas tienen que quedar como están.
+'''
+solucion = '''
+git log --oneline
+git revert --no-edit HEAD~2
+'''
+pistas = [
+  "Busca el código del commit con `git log --oneline` y dáselo a `git revert`.",
+  "Agrega `--no-edit` para aceptar el mensaje que propone Git.",
+]
+pruebas = [
+  { texto = "`mascotas.txt` ya no está", si = "en main, mascotas.txt no existe" },
+  { texto = "El commit viejo sigue en la historia y hay uno nuevo que lo deshace", si = '''
+hay 5 commits
+algún commit dice "Permite mascotas"
+el último commit cambia solo mascotas.txt
+''' },
+  { texto = "Precios y reglas no cambiaron", si = '''
+precios.txt dice "Noche: 38000"
+reglas.txt contiene "Apagar el fogón"
+''' },
+]
+
+[lecciones.extra]
+titulo = "Cambio de opinión"
+antes = '''
+mkdir vivero
+cd vivero
+git init
+echo "Frailejones" > plantas.txt
+git add .
+git commit -m "Agrega los frailejones"
+pasa un día
+echo "Taller los sábados" > taller.txt
+git add .
+git commit -m "Anuncia el taller"
+pasa un día
+echo "Encenillos" >> plantas.txt
+git commit -am "Agrega los encenillos"
+pasa un día
+git revert --no-edit HEAD~1
+'''
+enunciado = '''
+Teo canceló el taller de los sábados y lo deshizo con `git revert`. Ahora hay tanta gente interesada que lo quiere de vuelta.
+
+Recupera `taller.txt` **sin escribirlo otra vez** y sin borrar nada de la historia. Al final debe haber cinco commits.
+'''
+solucion = '''
+git revert --no-edit HEAD
+'''
+pistas = [
+  "Un revert es un commit como cualquier otro, así que también se puede deshacer.",
+  "El que hay que deshacer es el último: `HEAD`.",
+]
+pruebas = [
+  { texto = "`taller.txt` volvió", si = 'en main, taller.txt dice "Taller los sábados"' },
+  { texto = "Hay cinco commits", si = "hay 5 commits" },
+  { texto = "Las plantas siguen completas", si = 'plantas.txt dice "Frailejones\nEncenillos"' },
+]
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "git-reset"
+titulo = "Mover la rama hacia atrás"
+antes = '''
+mkdir laguna
+cd laguna
+git init
+echo "Sendero a la laguna" > ruta.txt
+git add .
+git commit -m "Agrega la ruta"
+echo "Tres horas" >> ruta.txt
+git commit -am "Agrega el tiempo"
+echo "Cuatro km" >> ruta.txt
+git commit -am "Agrega la distancia"
+'''
+teoria = '''
+A veces los últimos commits están solo en tu equipo y quieres rehacerlos. `git reset` mueve la rama a un commit anterior, y los que quedan adelante salen de la historia.
+
+Tiene tres formas. Todas mueven la rama igual; cambia lo que pasa con tu trabajo:
+
+- `--soft`: los cambios quedan **preparados**.
+- `--mixed`: los cambios quedan **en la carpeta**, sin preparar. Es la que se usa si no dices nada.
+- `--hard`: los cambios **se borran**. La carpeta queda como en ese commit.
+
+### `--soft`
+
+```terminal
+$ git log --oneline
+5e81465 (HEAD -> main) Agrega la distancia
+75fddcd Agrega el tiempo
+8eefc28 Agrega la ruta
+$ git reset --soft HEAD~2
+$ git log --oneline
+8eefc28 (HEAD -> main) Agrega la ruta
+$ git status -s
+M  ruta.txt
+```
+
+Los dos últimos commits ya no están, pero lo que hicieron quedó preparado. Sirve para juntarlos en uno mejor:
+
+```terminal
+$ git commit -m "Agrega el tiempo y la distancia"
+[main 5e92628] Agrega el tiempo y la distancia
+ 1 file changed, 2 insertions(+)
+```
+
+### `--hard`
+
+```terminal
+$ git reset --hard HEAD~1
+HEAD is now at 8eefc28 Agrega la ruta
+$ cat ruta.txt
+Sendero a la laguna
+$ git status -s
+```
+
+También se borran los cambios que no habías guardado. Antes de usar `--hard`, mira siempre `git status`.
+
+### ¿`reset` o `revert`?
+
+- El commit está solo en tu equipo: puedes usar `git reset`.
+- El commit ya se compartió: usa `git revert`, que no borra nada.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres quitar el último commit y seguir editando sus archivos, **sin perder** lo que escribiste. ¿Cuál orden **no** debes usar?"
+opciones = [
+  "`git reset --hard HEAD~1`",
+  "`git reset --soft HEAD~1`",
+  "`git reset --mixed HEAD~1`",
+  "`git reset HEAD~1`",
+]
+correcta = 0
+explica = "`--hard` deja la carpeta como en el commit anterior. Las otras tres conservan tu trabajo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál orden quita el último commit y deja sus cambios **preparados**?"
+antes = '''
+git init
+echo "a" > plan.txt
+git add .
+git commit -m "Agrega el plan"
+echo "b" > plan.txt
+git commit -am "Cambia el plan"
+'''
+opciones = [
+  "`git reset --soft HEAD~1`",
+  "`git reset HEAD~1`",
+  "`git reset --hard HEAD~1`",
+  "`git restore --staged plan.txt`",
+]
+correcta = 0
+logra = '''
+hay 1 commit
+plan.txt está preparado
+'''
+explica = "`--soft` solo mueve la rama. Sin opción, los cambios quedan en la carpeta pero sin preparar."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un commit con un error ya está en GitHub y tus compañeros lo tienen. ¿Cómo lo deshaces?"
+opciones = [
+  "Con `git revert`, que agrega un commit contrario",
+  "Con `git reset --hard`, que lo quita de la historia",
+  "Con `git commit --amend`, que lo corrige",
+  "Con `git restore`, que descarta sus cambios",
+]
+correcta = 0
+explica = "En una historia compartida se agrega, no se quita."
+
+[lecciones.reto]
+titulo = "Tres commits que eran uno"
+antes = '''
+mkdir caminata
+cd caminata
+git init
+echo "Paso del cóndor" > ruta.txt
+git add .
+git commit -m "Agrega la ruta"
+echo "Carpa" > equipo.txt
+git add .
+git commit -m "Agrega equipo"
+echo "Linterna" >> equipo.txt
+git commit -am "faltaba la linterna"
+echo "Estufa" >> equipo.txt
+git commit -am "ahora sí"
+'''
+enunciado = '''
+Nubia hizo tres commits para algo que es una sola idea: la lista del equipo. Todavía no los ha compartido, así que puede arreglar la historia.
+
+Junta los tres últimos en uno solo, con el mensaje `Agrega la lista del equipo`. El archivo debe quedar igual.
+'''
+solucion = '''
+git reset --soft HEAD~3
+git commit -m "Agrega la lista del equipo"
+'''
+pistas = [
+  "Mueve la rama tres commits atrás, de manera que los cambios queden preparados.",
+  "`git reset --soft HEAD~3` y después un commit nuevo.",
+]
+pruebas = [
+  { texto = "Quedan dos commits", si = 'los commits son "Agrega la ruta", "Agrega la lista del equipo"' },
+  { texto = "`equipo.txt` tiene las tres cosas", si = 'en main, equipo.txt dice "Carpa\nLinterna\nEstufa"' },
+  { texto = "No queda nada sin guardar", si = "todo está guardado" },
+]
+
+# ------------------------------------------------------------------ Lección 7
+[[lecciones]]
+id = "git-reflog"
+titulo = "Rescatar lo perdido"
+antes = '''
+mkdir laguna
+cd laguna
+git init
+echo "Sendero a la laguna" > ruta.txt
+git add .
+git commit -m "Agrega la ruta"
+echo "Km 3: mirador" >> ruta.txt
+git commit -am "Agrega el mirador"
+echo "Km 7: laguna" >> ruta.txt
+git commit -am "Agrega la llegada"
+'''
+teoria = '''
+Hiciste `git reset --hard` y desapareció un commit que sí necesitabas:
+
+```terminal
+$ git reset --hard HEAD~2
+HEAD is now at 8eefc28 Agrega la ruta
+$ git log --oneline
+8eefc28 (HEAD -> main) Agrega la ruta
+```
+
+Respira. Git no borra los commits enseguida: los guarda durante semanas, aunque ninguna rama los señale.
+
+### El diario de Git
+
+`git reflog` muestra todos los lugares por donde ha pasado `HEAD` en tu equipo, con lo más reciente arriba:
+
+```terminal
+$ git reflog
+8eefc28 (HEAD -> main) HEAD@{0}: reset: moving to HEAD~2
+5a6a208 HEAD@{1}: commit: Agrega la llegada
+aaa6102 HEAD@{2}: commit: Agrega el mirador
+8eefc28 (HEAD -> main) HEAD@{3}: commit (initial): Agrega la ruta
+```
+
+Ahí está `Agrega la llegada`, con su código. También tiene un nombre: `HEAD@{1}`, que quiere decir «donde estaba `HEAD` hace un movimiento».
+
+### Volver
+
+```terminal
+$ git reset --hard 5a6a208
+HEAD is now at 5a6a208 Agrega la llegada
+$ git log --oneline
+5a6a208 (HEAD -> main) Agrega la llegada
+aaa6102 Agrega el mirador
+8eefc28 Agrega la ruta
+```
+
+Todo de regreso.
+
+### Hasta dónde llega
+
+- Rescata todo lo que haya estado **en un commit**, aunque sea por un minuto.
+- No rescata lo que nunca guardaste. Por eso conviene hacer commits seguido: después se pueden ordenar.
+- Es solo de tu equipo: no se comparte ni se copia con el proyecto.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué se puede recuperar con `git reflog`?"
+opciones = [
+  "Un commit que quitaste ayer con `git reset --hard`",
+  "Un párrafo que escribiste y descartaste sin guardar",
+  "Un archivo que borraste de otra carpeta, sin Git",
+  "Los commits de alguien más que no has descargado",
+]
+correcta = 0
+explica = "El diario anota los movimientos entre commits de tu equipo. Lo que nunca estuvo en un commit no aparece."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Acabas de ejecutar `git reset --hard HEAD~1` por error. Vuelve a donde estabas justo antes, con el nombre que da el diario."
+mide = "orden"
+antes = '''
+git init
+echo "1" > a.txt
+git add .
+git commit -m "Uno"
+echo "2" > a.txt
+git commit -am "Dos"
+git reset --hard HEAD~1
+'''
+logra = 'los commits son "Uno", "Dos"'
+respuesta = "git reset --hard HEAD@{1}"
+explica = "También sirve el código del commit, que aparece en `git reflog`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Según este diario, ¿qué fue lo último que se hizo?"
+antes = '''
+git init
+echo "1" > a.txt
+git add .
+git commit -m "Agrega la portada"
+echo "2" > a.txt
+git commit -am "Cambia el título"
+git reset --hard HEAD~1
+'''
+codigo = '''
+$ git reflog
+264d0fa (HEAD -> main) HEAD@{0}: reset: moving to HEAD~1
+3163937 HEAD@{1}: commit: Cambia el título
+264d0fa (HEAD -> main) HEAD@{2}: commit (initial): Agrega la portada
+'''
+opciones = [
+  "Mover la rama al commit `Agrega la portada`",
+  "Hacer un commit nuevo que dice `Cambia el título`",
+  "Hacer el commit `Agrega la portada`",
+]
+correcta = 0
+explica = "Lo más reciente está arriba, en `HEAD@{0}`: un `reset`."
+
+[lecciones.reto]
+titulo = "El commit desaparecido"
+antes = '''
+mkdir vivero
+cd vivero
+git init
+echo "Frailejones: 40" > semillas.txt
+git add .
+git commit -m "Agrega las semillas"
+echo "Lunes: Teo" > riego.txt
+git add .
+git commit -m "Agrega el riego"
+edita ventas.txt <<FIN
+Enero: 120
+Febrero: 95
+Marzo: 143
+FIN
+git add .
+git commit -m "Agrega las ventas del trimestre"
+git reset --hard HEAD~2
+echo "Encenillos: 25" >> semillas.txt
+git commit -am "Agrega los encenillos"
+'''
+enunciado = '''
+Teo hizo un `git reset --hard` de más y siguió trabajando. Ahora no encuentra `ventas.txt`, que estaba en el commit `Agrega las ventas del trimestre`.
+
+Recupera `ventas.txt` y guárdalo en un commit nuevo que diga `Recupera las ventas`. No pierdas `Agrega los encenillos`, que hizo después.
+'''
+solucion = '''
+git reflog
+git restore --source=05a2460 ventas.txt
+git add ventas.txt
+git commit -m "Recupera las ventas"
+'''
+pistas = [
+  "Busca con `git reflog` el código del commit de las ventas.",
+  "No hagas otro `reset`, porque perderías los encenillos. Trae solo el archivo: `git restore --source=<código> ventas.txt`.",
+]
+pruebas = [
+  { texto = "`ventas.txt` volvió completo", si = 'en main, ventas.txt dice "Enero: 120\nFebrero: 95\nMarzo: 143"' },
+  { texto = "Los encenillos siguen en la historia", si = '''
+algún commit dice "Agrega los encenillos"
+semillas.txt contiene "Encenillos: 25"
+''' },
+  { texto = "El último commit es `Recupera las ventas`", si = '''
+el último commit dice "Recupera las ventas"
+todo está guardado
+''' },
+]

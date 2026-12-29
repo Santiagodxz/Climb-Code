@@ -1,0 +1,957 @@
+id = "git-archivos"
+titulo = "Los archivos del proyecto"
+resumen = "Qué no guardar, cómo mover o borrar, y quién escribió cada renglón."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "git-ignorar"
+titulo = "Lo que no se guarda"
+antes = '''
+mkdir refugio
+cd refugio
+git init
+echo "Bienvenidos al refugio" > index.html
+git add index.html
+git commit -m "Agrega la portada"
+echo "clave del wifi: niebla" > claves.txt
+echo "llamar a Teo" > notas.txt
+'''
+teoria = '''
+En la carpeta de un proyecto siempre hay archivos que no deben ir a la historia: claves, notas personales, archivos que otro programa vuelve a crear solo. Estorban en `git status`, y cualquier día un `git add .` los guarda sin querer.
+
+```terminal
+$ git status -s
+?? claves.txt
+?? notas.txt
+```
+
+### El archivo `.gitignore`
+
+Escribe sus nombres, uno por renglón, en un archivo llamado `.gitignore`. El nombre empieza por un punto y no lleva extensión:
+
+```edita .gitignore
+# Personales
+claves.txt
+notas.txt
+```
+
+Los renglones que empiezan por `#` son comentarios.
+
+```terminal
+$ git status -s
+?? .gitignore
+```
+
+Las notas y las claves desaparecieron de la lista. Siguen en la carpeta, pero Git hace como si no existieran, incluso con `git add .`.
+
+### Guárdalo también
+
+`.gitignore` sí va a la historia: así, quien trabaje en el proyecto ignora lo mismo que tú.
+
+```terminal
+$ git add .
+$ git commit -m "Ignora las notas y las claves"
+[main 5ca9890] Ignora las notas y las claves
+ 1 file changed, 3 insertions(+)
+ create mode 100644 .gitignore
+```
+
+Lo mejor es crearlo al empezar el proyecto, antes del primer `git add .`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué pasa con un archivo que está en `.gitignore`?"
+opciones = [
+  "Sigue en tu carpeta, pero Git no lo tiene en cuenta",
+  "Git lo borra de tu carpeta en el próximo commit",
+  "Git lo guarda, pero no muestra lo que dice",
+  "Queda protegido y ya no puedes cambiarlo",
+]
+correcta = 0
+explica = "Ignorar no es borrar ni proteger. El archivo sigue siendo tuyo; Git no lo mira."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Hay un `borrador.txt` que Git no sigue. Con una sola orden de `echo`, crea el `.gitignore` que lo ignore."
+mide = "orden"
+antes = '''
+git init
+echo "ideas" > borrador.txt
+'''
+logra = "borrador.txt está ignorado"
+respuesta = 'echo "borrador.txt" > .gitignore'
+explica = "También puedes crearlo en un editor. Lo que cuenta es que el nombre esté en un renglón de `.gitignore`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Conviene hacer un commit con el archivo `.gitignore`?"
+opciones = [
+  "Sí, para que todo el equipo ignore lo mismo",
+  "No, porque Git siempre se lo salta a él mismo",
+  "No, porque es un archivo oculto",
+  "Solo si el proyecto es público",
+]
+correcta = 0
+explica = "`.gitignore` es parte del proyecto, igual que los demás archivos."
+
+[lecciones.reto]
+titulo = "Limpiar la lista"
+antes = '''
+mkdir vivero
+cd vivero
+git init
+echo "Frailejones: 40" > semillas.txt
+git add semillas.txt
+git commit -m "Agrega las semillas"
+echo "usuario: teo, clave: colibri" > acceso.txt
+echo "cobrarle a Rosa" > notas.txt
+echo "Lunes: Teo" > riego.txt
+'''
+enunciado = '''
+En la carpeta del vivero hay tres archivos sin guardar. Dos son personales de Teo: `acceso.txt` y `notas.txt`. El otro, `riego.txt`, sí es del proyecto.
+
+1. Crea un `.gitignore` que ignore los dos personales.
+2. Guarda `.gitignore` y `riego.txt` en un commit con el mensaje `Agrega el riego e ignora lo personal`.
+'''
+solucion = '''
+edita .gitignore <<FIN
+acceso.txt
+notas.txt
+FIN
+git add .
+git commit -m "Agrega el riego e ignora lo personal"
+'''
+pistas = [
+  "Crea el archivo en la pestaña **Archivos**, con el nombre `.gitignore`, y escribe un nombre por renglón.",
+  "Con el `.gitignore` listo, `git add .` ya es seguro. Compruébalo con `git status`.",
+]
+pruebas = [
+  { texto = "Git ignora `acceso.txt` y `notas.txt`", si = '''
+acceso.txt está ignorado
+notas.txt está ignorado
+''' },
+  { texto = "El commit lleva `.gitignore` y `riego.txt`", si = 'el commit "Agrega el riego e ignora lo personal" cambia solo .gitignore, riego.txt' },
+  { texto = "No queda nada por guardar", si = "todo está guardado" },
+]
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "git-patrones"
+titulo = "Ignorar por familias"
+antes = '''
+mkdir mapa
+cd mapa
+git init
+mkdir salida registros
+echo "imagen" > salida/mapa.png
+echo "ok" > registros/lunes.log
+echo "ok" > registros/martes.log
+echo "error" > fallas.log
+echo "dibujar()" > mapa.py
+'''
+teoria = '''
+Escribir cada nombre no alcanza cuando los archivos nacen solos: un programa puede crear un registro nuevo cada día. En `.gitignore` puedes describir familias enteras.
+
+```terminal
+$ ls
+fallas.log  mapa.py  registros/  salida/
+```
+
+### Con asterisco
+
+`*` vale por cualquier texto. `*.log` son todos los archivos que terminan en `.log`, en cualquier carpeta:
+
+```edita .gitignore
+*.log
+```
+
+```terminal
+$ git status -s
+?? .gitignore
+?? mapa.py
+?? salida/
+```
+
+### Una carpeta entera
+
+Con una barra al final, se ignora la carpeta y todo lo que tenga:
+
+```edita .gitignore
+*.log
+salida/
+```
+
+```terminal
+$ git status -s
+?? .gitignore
+?? mapa.py
+```
+
+### Una excepción
+
+`!` rescata algo que un renglón anterior había ignorado:
+
+```edita .gitignore
+*.log
+!fallas.log
+salida/
+```
+
+```terminal
+$ git status -s
+?? .gitignore
+?? fallas.log
+?? mapa.py
+```
+
+### ¿Quién lo está ignorando?
+
+Si un archivo no aparece y no sabes por qué, pregunta. La respuesta dice el archivo, el renglón y la regla:
+
+```terminal
+$ git check-ignore -v registros/lunes.log
+.gitignore:1:*.log	registros/lunes.log
+```
+
+### Las carpetas vacías
+
+Git guarda archivos, no carpetas. Una carpeta vacía no aparece en `git status` ni llega a la historia. Si la necesitas, la costumbre es ponerle adentro un archivo vacío llamado `.gitkeep`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué renglón ignora todos los archivos terminados en `.tmp`, estén en la carpeta que estén?"
+antes = '''
+git init
+mkdir copias
+echo "x" > uno.tmp
+echo "x" > copias/dos.tmp
+echo "x" > tmp.txt
+'''
+opciones = [
+  '`echo "*.tmp" > .gitignore`',
+  '`echo ".tmp" > .gitignore`',
+  '`echo "tmp/" > .gitignore`',
+  '`echo "/*.tmp" > .gitignore`',
+]
+correcta = 0
+logra = '''
+uno.tmp está ignorado
+copias/dos.tmp está ignorado
+tmp.txt es nuevo para Git
+'''
+explica = "Sin barra al comienzo, el patrón vale en todas las carpetas. Con `/*.tmp` solo valdría en la principal."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Creas la carpeta `fotos`, todavía vacía, y ejecutas `git status`. ¿Qué dice?"
+antes = '''
+git init
+mkdir fotos
+'''
+codigo = '''
+$ git status -s
+'''
+opciones = [
+  "Nada: Git no tiene en cuenta las carpetas vacías",
+  "Que `fotos` es una carpeta nueva",
+  "Que `fotos` está ignorada",
+  "Un error, porque a la carpeta le faltan archivos",
+]
+correcta = 0
+explica = "Git sigue archivos. Cuando pongas uno adentro, la carpeta aparecerá con él."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Este es el `.gitignore` de un proyecto. ¿Cuál de estos archivos **no** se ignora?"
+codigo = '''
+*.csv
+!muestra.csv
+copias/
+'''
+opciones = ["`muestra.csv`", "`datos.csv`", "`copias/plan.txt`", "`2026/enero.csv`"]
+correcta = 0
+explica = "`*.csv` ignora todos los `.csv`, y `!muestra.csv` rescata ese."
+
+[lecciones.reto]
+titulo = "La estación del clima"
+antes = '''
+mkdir clima
+cd clima
+git init
+mkdir datos temporales
+echo "12,4" > datos/lunes.csv
+echo "11,9" > datos/martes.csv
+echo "fecha,grados" > datos/ejemplo.csv
+echo "x" > temporales/a1.txt
+echo "x" > temporales/b2.txt
+echo "x" > sensor.log
+echo "leer()" > sensor.py
+'''
+enunciado = '''
+Un programa guarda cada día la temperatura del páramo. Crea un `.gitignore` con estas reglas:
+
+- Se ignoran todos los archivos `.log`.
+- Se ignora la carpeta `temporales` completa.
+- Se ignoran todos los `.csv`, menos `datos/ejemplo.csv`, que sirve de muestra.
+
+Después guarda todo lo demás en un commit que diga `Agrega el lector del sensor`.
+'''
+solucion = '''
+edita .gitignore <<FIN
+*.log
+temporales/
+*.csv
+!ejemplo.csv
+FIN
+git add .
+git commit -m "Agrega el lector del sensor"
+'''
+pistas = [
+  "Son cuatro renglones: dos con `*`, uno con una carpeta y uno que empieza por `!`.",
+  "La excepción va después de la regla: primero `*.csv` y debajo `!ejemplo.csv`.",
+]
+pruebas = [
+  { texto = "Se ignoran los registros y la carpeta `temporales`", si = '''
+sensor.log está ignorado
+Git no sigue temporales/a1.txt
+Git no sigue temporales/b2.txt
+''' },
+  { texto = "Se ignoran los datos de cada día", si = '''
+datos/lunes.csv está ignorado
+datos/martes.csv está ignorado
+''' },
+  { texto = "El commit lleva `.gitignore`, la muestra y el programa", si = 'el commit "Agrega el lector del sensor" cambia solo .gitignore, datos/ejemplo.csv, sensor.py' },
+]
+
+[lecciones.extra]
+titulo = "El mapa invisible"
+antes = '''
+mkdir guia
+cd guia
+git init
+edita .gitignore <<FIN
+*.tmp
+mapas/
+*.log
+FIN
+echo "# Guía" > README.md
+git add .
+git commit -m "Empieza la guía"
+mkdir mapas
+echo "refugio - puente - laguna" > mapas/laguna.txt
+echo "x" > mapas/trazos.tmp
+'''
+enunciado = '''
+Nubia dice que agregó `mapas/laguna.txt`, pero no sale en `git status` ni entra con `git add .`.
+
+1. Averigua qué renglón de `.gitignore` lo esconde y quítalo. Deja los demás.
+2. Guarda el mapa y el `.gitignore` en un commit que diga `Agrega el mapa de la laguna`.
+'''
+solucion = '''
+git check-ignore -v mapas/laguna.txt
+edita .gitignore <<FIN
+*.tmp
+*.log
+FIN
+git add .
+git commit -m "Agrega el mapa de la laguna"
+'''
+pistas = [
+  "`git check-ignore -v mapas/laguna.txt` responde con el número del renglón y la regla.",
+  "Edita `.gitignore` en **Archivos** y borra solo ese renglón.",
+]
+pruebas = [
+  { texto = "El mapa está guardado en el último commit", si = '''
+el último commit dice "Agrega el mapa de la laguna"
+el último commit cambia solo .gitignore, mapas/laguna.txt
+''' },
+  { texto = "Los archivos `.tmp` y `.log` se siguen ignorando", si = '''
+mapas/trazos.tmp está ignorado
+.gitignore contiene "*.log"
+''' },
+]
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "git-dejar-de-seguir"
+titulo = "Dejar de seguir un archivo"
+antes = '''
+mkdir refugio
+cd refugio
+git init
+echo "Bienvenidos" > index.html
+echo "llamar a Teo" > notas.txt
+git add .
+git commit -m "Agrega la portada"
+'''
+teoria = '''
+`.gitignore` tiene una trampa: solo vale para archivos que Git **todavía no sigue**. Si uno ya está en la historia, agregarlo no hace nada.
+
+```terminal
+$ echo "notas.txt" > .gitignore
+$ echo "llamar a Nubia" >> notas.txt
+$ git status -s
+ M notas.txt
+?? .gitignore
+```
+
+`notas.txt` sigue apareciendo como modificado, porque entró en el primer commit.
+
+### Sacarlo sin borrarlo
+
+`git rm --cached` le dice a Git que deje de seguirlo. El archivo se queda en tu carpeta:
+
+```terminal
+$ git rm --cached notas.txt
+rm 'notas.txt'
+$ git status -s
+D  notas.txt
+?? .gitignore
+$ ls
+index.html  notas.txt
+```
+
+La `D` quiere decir que el próximo commit lo quita **de la historia en adelante**. Como ya está en `.gitignore`, no vuelve a aparecer como nuevo.
+
+```terminal
+$ git add .gitignore
+$ git commit -m "Deja de seguir las notas"
+[main 333f887] Deja de seguir las notas
+ 2 files changed, 1 insertion(+), 1 deletion(-)
+ create mode 100644 .gitignore
+ delete mode 100644 notas.txt
+$ git status -s
+```
+
+### Ojo con las claves
+
+El archivo ya no está en el último commit, pero sigue en los anteriores: cualquiera que tenga la historia puede verlo con `git show`. Si guardaste una contraseña, no basta con esto. Hay que cambiar la contraseña.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Agregaste `datos.csv` a `.gitignore`, pero Git sigue mostrando sus cambios. ¿Por qué?"
+opciones = [
+  "Porque ya estaba en un commit",
+  "Porque falta cerrar la terminal",
+  "Porque los `.csv` no se pueden ignorar",
+  "Porque `.gitignore` está mal escrito",
+]
+correcta = 0
+explica = "Hay que sacarlo primero con `git rm --cached datos.csv` y hacer un commit."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál orden hace que Git deje de seguir `agenda.txt` y conserva el archivo en tu carpeta?"
+antes = '''
+git init
+echo "lunes" > agenda.txt
+git add .
+git commit -m "Agrega la agenda"
+'''
+opciones = [
+  "`git rm --cached agenda.txt`",
+  "`git rm --force agenda.txt`",
+  "`rm agenda.txt`",
+  "`git add agenda.txt`",
+]
+correcta = 0
+logra = '''
+Git no sigue agenda.txt
+agenda.txt existe
+'''
+explica = "Sin `--cached`, `git rm` también borra el archivo de la carpeta."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Guardaste una contraseña en un commit y después sacaste el archivo con `git rm --cached`. ¿Quedó a salvo?"
+opciones = [
+  "No: sigue en el commit viejo y hay que cambiarla",
+  "Sí: Git la borra de todos los commits",
+  "Sí, si además está en `.gitignore`",
+  "Sí, porque el código del commit la guarda cifrada",
+]
+correcta = 0
+explica = "La historia conserva todo. Una clave que estuvo en un commit compartido se da por perdida."
+
+[lecciones.reto]
+titulo = "La agenda no va"
+antes = '''
+mkdir tienda
+cd tienda
+git init
+echo "Panela 4500" > precios.txt
+echo "Nubia 300 555 0141" > agenda.txt
+git add .
+git commit -m "Agrega precios y agenda"
+echo "Queso 9000" >> precios.txt
+git commit -am "Agrega el queso"
+'''
+enunciado = '''
+La agenda con teléfonos quedó en la historia de la tienda desde el primer día. Haz que Git deje de seguirla:
+
+1. Saca `agenda.txt` del repositorio **sin borrarla** de la carpeta.
+2. Agrégala a `.gitignore`.
+3. Guarda todo en un commit que diga `Deja de seguir la agenda`.
+'''
+solucion = '''
+git rm --cached agenda.txt
+echo "agenda.txt" > .gitignore
+git add .gitignore
+git commit -m "Deja de seguir la agenda"
+'''
+pistas = [
+  "La orden es `git rm`, con una opción para que solo la quite de Git.",
+  "Después de `git rm --cached agenda.txt`, crea `.gitignore`, prepáralo y haz el commit.",
+]
+pruebas = [
+  { texto = "`agenda.txt` sigue en la carpeta", si = "agenda.txt existe" },
+  { texto = "Git la ignora", si = "agenda.txt está ignorado" },
+  { texto = "El último commit ya no la tiene", si = '''
+en main, agenda.txt no existe
+el último commit dice "Deja de seguir la agenda"
+todo está guardado
+''' },
+]
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "git-mover"
+titulo = "Borrar y cambiar de nombre"
+antes = '''
+mkdir recetas
+cd recetas
+git init
+edita arepa.txt <<FIN
+Maíz pelado 500 g
+Agua 1 taza
+Sal
+FIN
+edita sopa.txt <<FIN
+Papa criolla
+Guascas
+Pollo
+FIN
+echo "probar con menos sal" > borrador.txt
+git add .
+git commit -m "Agrega las recetas"
+'''
+teoria = '''
+Borrar o renombrar un archivo también es un cambio, y también se prepara y se guarda.
+
+### Borrar
+
+`git rm` borra el archivo y prepara el borrado, todo de una vez:
+
+```terminal
+$ git rm borrador.txt
+rm 'borrador.txt'
+$ git status -s
+D  borrador.txt
+$ git commit -m "Quita el borrador"
+[main 760a0c6] Quita el borrador
+ 1 file changed, 1 deletion(-)
+ delete mode 100644 borrador.txt
+```
+
+Si lo borraste a mano, con `rm` o desde el explorador de archivos, no pasa nada: prepara el borrado con `git add borrador.txt`. Suena raro, pero `git add` prepara lo que pasó con el archivo, y lo que pasó fue que ya no está.
+
+### Cambiar de nombre o de carpeta
+
+`git mv` recibe el nombre de ahora y el nuevo:
+
+```terminal
+$ git mv sopa.txt ajiaco.txt
+$ git status
+On branch main
+Changes to be committed:
+  (use "git restore --staged <file>..." to unstage)
+	renamed:    sopa.txt -> ajiaco.txt
+
+```
+
+`renamed` quiere decir que Git se dio cuenta de que es el mismo archivo con otro nombre. Para llevarlo a otra carpeta es igual:
+
+```terminal
+$ mkdir desayunos
+$ git mv arepa.txt desayunos/arepa.txt
+$ git commit -m "Ordena las recetas"
+[main a23b1eb] Ordena las recetas
+ 2 files changed, 0 insertions(+), 0 deletions(-)
+ rename sopa.txt => ajiaco.txt (100%)
+ rename arepa.txt => desayunos/arepa.txt (100%)
+```
+
+### Nada se pierde
+
+Lo que borraste sigue en los commits de antes. `git show HEAD~2:borrador.txt` lo muestra, y pronto verás cómo traerlo de vuelta.
+
+### La historia de un archivo renombrado
+
+`git log` con el nombre nuevo solo llega hasta el cambio de nombre. Con `--follow` sigue más atrás:
+
+```terminal
+$ git log --oneline ajiaco.txt
+a23b1eb (HEAD -> main) Ordena las recetas
+$ git log --oneline --follow ajiaco.txt
+a23b1eb (HEAD -> main) Ordena las recetas
+cd3d65a Agrega las recetas
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Borraste `viejo.txt` con `rm`, sin usar Git. ¿Qué falta para que el borrado quede en la historia?"
+opciones = [
+  "Preparar el borrado y hacer un commit",
+  "Nada: Git guarda los borrados solo",
+  "Crear el archivo otra vez y usar `git rm`",
+  "Agregar `viejo.txt` a `.gitignore`",
+]
+correcta = 0
+explica = "Sirven `git add viejo.txt`, `git rm viejo.txt` o un `git commit -a`. Todos preparan el borrado."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Cámbiale el nombre a `menu.txt` por `carta.txt` con una sola orden, de manera que quede preparado."
+mide = "orden"
+antes = '''
+git init
+echo "Sancocho" > menu.txt
+git add .
+git commit -m "Agrega el menú"
+'''
+logra = '''
+carta.txt está preparado
+menu.txt no existe
+'''
+respuesta = "git mv menu.txt carta.txt"
+explica = "`git mv` hace tres cosas a la vez: cambia el nombre, prepara el archivo nuevo y prepara el borrado del viejo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué quiere decir la `R` de este resumen?"
+antes = '''
+git init
+echo "Norte, 4 km" > mapa.txt
+git add .
+git commit -m "Agrega el mapa"
+git mv mapa.txt plano.txt
+'''
+codigo = '''
+$ git status -s
+R  mapa.txt -> plano.txt
+'''
+opciones = [
+  "Que el archivo cambió de nombre",
+  "Que el archivo está repetido",
+  "Que el archivo volvió a una versión vieja",
+  "Que el archivo solo se puede leer",
+]
+correcta = 0
+explica = "Viene de *renamed*. A la izquierda de la flecha está el nombre de antes."
+
+[lecciones.reto]
+titulo = "Ordenar la biblioteca"
+antes = '''
+mkdir biblioteca
+cd biblioteca
+git init
+echo "Aves del páramo, 120 páginas" > aves.txt
+echo "Hongos del bosque, 80 páginas" > ongos.txt
+echo "copia de aves" > aves-copia.txt
+git add .
+git commit -m "Agrega las fichas de los libros"
+'''
+enunciado = '''
+La biblioteca de la vereda tiene una ficha por libro, con algunos errores. En un solo commit que diga `Ordena las fichas`:
+
+1. Corrige el nombre de `ongos.txt`: debe ser `hongos.txt`.
+2. Borra `aves-copia.txt`.
+3. Mueve `aves.txt` a una carpeta nueva llamada `animales`.
+'''
+solucion = '''
+git mv ongos.txt hongos.txt
+git rm aves-copia.txt
+mkdir animales
+git mv aves.txt animales/aves.txt
+git commit -m "Ordena las fichas"
+'''
+pistas = [
+  "`git mv` sirve para cambiar el nombre y para mover. `git rm` borra.",
+  "La carpeta `animales` tiene que existir antes de mover algo a ella: créala con `mkdir`.",
+]
+pruebas = [
+  { texto = "`hongos.txt` existe y `ongos.txt` ya no", si = '''
+en main, hongos.txt existe
+en main, ongos.txt no existe
+''' },
+  { texto = "La copia ya no está", si = "en main, aves-copia.txt no existe" },
+  { texto = "La ficha de las aves está en `animales`", si = '''
+en main, animales/aves.txt existe
+en main, aves.txt no existe
+''' },
+  { texto = "Todo quedó en un solo commit", si = 'los commits son "Agrega las fichas de los libros", "Ordena las fichas"' },
+]
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "git-buscar"
+titulo = "¿Quién escribió esto?"
+antes = '''
+mkdir refugio
+cd refugio
+git init
+edita reglas.txt <<FIN
+Silencio después de las 9
+Apagar el fogón
+FIN
+git add .
+git commit -m "Agrega las reglas"
+pasan 6 días
+git config user.name "Rosa Pinto"
+git config user.email "rosa@example.com"
+edita reglas.txt <<FIN
+Silencio después de las 9
+Apagar el fogón
+Las botas se quedan afuera
+FIN
+git commit -am "Agrega la regla de las botas"
+pasan 2 semanas
+git config user.name "Teo Marín"
+git config user.email "teo@example.com"
+edita reglas.txt <<FIN
+Silencio después de las 8
+Apagar el fogón
+Las botas se quedan afuera
+FIN
+git commit -am "Adelanta la hora de silencio" -m "Hay grupos que salen a las 4 de la mañana."
+git config --unset user.name
+git config --unset user.email
+'''
+teoria = '''
+Encuentras un renglón raro y quieres saber de dónde salió. La historia tiene la respuesta.
+
+### Renglón por renglón
+
+`git blame` muestra, al lado de cada renglón, el último commit que lo cambió, quién lo hizo y cuándo:
+
+```terminal
+$ git blame reglas.txt
+c50d5d5d (Teo Marín   2026-03-27 09:05:00 -0500 1) Silencio después de las 8
+^c5d259c (Alex Rendón 2026-03-07 08:25:00 -0500 2) Apagar el fogón
+c1400405 (Rosa Pinto  2026-03-13 08:45:00 -0500 3) Las botas se quedan afuera
+```
+
+El `^` marca un renglón que viene del primer commit. *Blame* significa «culpar», pero lo útil es lo contrario: encontrar a quien puede explicarte el cambio. Con el código, `git show` cuenta el resto de la historia:
+
+```terminal
+$ git show c50d5d5
+commit c50d5d5d490dd02a303ae7fb7bf22c2d153c5fb5 (HEAD -> main)
+Author: Teo Marín <teo@example.com>
+Date:   Fri Mar 27 09:05:00 2026 -0500
+
+    Adelanta la hora de silencio
+
+    Hay grupos que salen a las 4 de la mañana.
+
+diff --git a/reglas.txt b/reglas.txt
+index 410b006..5876752 100644
+--- a/reglas.txt
++++ b/reglas.txt
+@@ -1,3 +1,3 @@
+-Silencio después de las 9
++Silencio después de las 8
+ Apagar el fogón
+ Las botas se quedan afuera
+```
+
+El segundo párrafo del mensaje explica el porqué. Para eso se escriben.
+
+### Buscar un texto
+
+¿Y si el renglón ya no está? `git log -S` encuentra los commits donde un texto **apareció o desapareció**:
+
+```terminal
+$ git log --oneline -S"las 9"
+c50d5d5 (HEAD -> main) Adelanta la hora de silencio
+c5d259c Agrega las reglas
+```
+
+De abajo hacia arriba: en el primero apareció «las 9» y en el segundo desapareció.
+
+### Buscar por persona
+
+```terminal
+$ git log --oneline --author="Rosa"
+c140040 Agrega la regla de las botas
+```
+
+Y `git shortlog -sn` cuenta los commits de cada quien:
+
+```terminal
+$ git shortlog -sn HEAD
+     1	Alex Rendón
+     1	Rosa Pinto
+     1	Teo Marín
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué dice `git blame` de cada renglón de un archivo?"
+opciones = [
+  "Qué commit lo cambió por última vez y de quién es",
+  "Cuántas veces ha cambiado desde el primer commit",
+  "Si tiene errores",
+  "Qué personas pueden editarlo",
+]
+correcta = 0
+explica = "Solo muestra el último cambio. Para ver los anteriores se usa `git log -p` con el archivo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un teléfono que estaba en `contacto.txt` ya no aparece y quieres saber en qué commit se quitó. ¿Qué orden te sirve?"
+opciones = [
+  "`git log -S\"300 555 0141\"`",
+  "`git blame contacto.txt`",
+  "`git log --grep=\"300 555 0141\"`",
+  "`git diff contacto.txt`",
+]
+correcta = 0
+explica = "`git blame` solo muestra renglones que todavía existen, y `--grep` busca en los mensajes, no en los archivos."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Muestra, uno por renglón, solo los commits que hizo Nubia."
+mide = "orden"
+antes = '''
+git init
+echo "1" > a.txt
+git add .
+git commit -m "Uno"
+git config user.name "Nubia Cano"
+echo "2" > a.txt
+git commit -am "Dos"
+git config user.name "Teo Marín"
+echo "3" > a.txt
+git commit -am "Tres"
+'''
+logra = 'la salida es la de "git log --oneline --author=Nubia"'
+respuesta = 'git log --oneline --author="Nubia"'
+explica = "Basta una parte del nombre o del correo. Las comillas solo hacen falta si hay espacios."
+
+[lecciones.reto]
+titulo = "El precio misterioso"
+antes = '''
+mkdir tienda
+cd tienda
+git init
+edita precios.txt <<FIN
+Panela 4500
+Queso 9000
+Café 14000
+FIN
+git add .
+git commit -m "Agrega los precios"
+pasan 3 días
+git config user.name "Rosa Pinto"
+git config user.email "rosa@example.com"
+edita precios.txt <<FIN
+Panela 4800
+Queso 9000
+Café 14000
+FIN
+git commit -am "Actualiza la lista"
+pasa una semana
+git config user.name "Nubia Cano"
+git config user.email "nubia@example.com"
+edita precios.txt <<FIN
+Panela 4800
+Queso 9000
+Café 21000
+FIN
+git commit -am "Ajusta un precio"
+pasan 2 días
+git config user.name "Teo Marín"
+git config user.email "teo@example.com"
+edita precios.txt <<FIN
+Panela 4800
+Queso 9500
+Café 21000
+FIN
+git commit -am "Ajusta otro precio"
+git config --unset user.name
+git config --unset user.email
+'''
+enunciado = '''
+El café pasó de 14000 a 21000 y hay que preguntarle a alguien por qué.
+
+Averigua quién cambió ese renglón y contesta con su nombre de pila: `responde`, un espacio y el nombre.
+'''
+solucion = '''
+git blame precios.txt
+responde Nubia
+'''
+pistas = [
+  "Una sola orden te dice, renglón por renglón, quién hizo el último cambio.",
+  "Ejecuta `git blame precios.txt` y busca el renglón del café.",
+]
+pruebas = [
+  { texto = "Respondiste quién cambió el precio del café", si = 'respondiste "Nubia"' },
+]
+
+[lecciones.extra]
+titulo = "La frase perdida"
+antes = '''
+mkdir sendero
+cd sendero
+git init
+edita aviso.txt <<FIN
+Sendero abierto
+Lleve agua
+FIN
+git add .
+git commit -m "Agrega el aviso"
+pasan 2 días
+edita aviso.txt <<FIN
+Sendero abierto
+Lleve agua
+Cuidado con el puente
+FIN
+git commit -am "Actualiza el aviso"
+pasan 3 días
+edita aviso.txt <<FIN
+Sendero abierto
+Lleve agua y abrigo
+Cuidado con el puente
+FIN
+git commit -am "Actualiza el aviso otra vez"
+pasan 4 días
+edita aviso.txt <<FIN
+Sendero abierto de 6 a 3
+Lleve agua y abrigo
+FIN
+git commit -am "Pone el horario"
+pasa un día
+echo "No deje basura" >> aviso.txt
+git commit -am "Pide no dejar basura"
+'''
+enunciado = '''
+El aviso del sendero advertía `Cuidado con el puente`, y ya no lo dice. El puente sigue igual de flojo.
+
+Encuentra el commit que **quitó** esa frase y contesta con su código: `responde` y los siete caracteres. Los mensajes no ayudan.
+'''
+solucion = '''
+git log --oneline -S"Cuidado con el puente"
+responde 71887f6
+'''
+pistas = [
+  "`git log -S` busca los commits donde un texto apareció o desapareció.",
+  "Salen dos commits. El de abajo la agregó y el de arriba la quitó.",
+]
+pruebas = [
+  { texto = "Respondiste el commit que quitó la advertencia", si = 'respondiste el commit "Pone el horario"' },
+]
