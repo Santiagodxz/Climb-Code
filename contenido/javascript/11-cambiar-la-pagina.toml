@@ -1,0 +1,1034 @@
+id = "js-cambiar-pagina"
+titulo = "Cambiar la página"
+resumen = "Encontrar elementos, cambiarlos, crearlos y pintar listas de datos."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "js-dom-buscar"
+titulo = "Encontrar y cambiar"
+teoria = '''
+El HTML y el CSS dejan la página lista, pero quieta. JavaScript puede cambiarla después. Son dos pasos: **encontrar** un elemento y **cambiarlo**.
+
+```html
+<h1>Estación El Páramo</h1>
+<p>Temperatura: <strong id="temperatura">--</strong></p>
+```
+```javascript
+const temperatura = document.querySelector('#temperatura');
+temperatura.textContent = '4 °C';
+```
+```pagina
+#temperatura dice "4 °C"
+```
+
+- `document` es la página entera.
+- `querySelector` recibe un selector, igual que los de CSS, y entrega el **primer** elemento que coincide.
+- `textContent` es el texto que tiene adentro. Se puede leer y también cambiar.
+
+Los ids son ideales para esto: cada uno señala un solo elemento.
+
+### Leer también sirve
+
+```html
+<p>Faltan <span id="km">12</span> km.</p>
+<p id="consejo"></p>
+```
+```javascript
+const km = Number(document.querySelector('#km').textContent);
+const consejo = document.querySelector('#consejo');
+
+if (km > 10) {
+  consejo.textContent = 'Descansa antes de seguir.';
+}
+```
+```pagina
+#consejo dice "Descansa antes de seguir."
+```
+
+Lo que se lee de una página **siempre es texto**. Para hacer cuentas, conviértelo con `Number`.
+
+### Cuando no lo encuentra
+
+Si ningún elemento coincide, `querySelector` entrega `null`, y el error sale después, al usarlo:
+
+```error
+TypeError: Cannot set properties of null (setting 'textContent')
+```
+
+Es el error más común de esta parte. Significa que el selector no encontró nada: casi siempre falta el `#`, o el id está escrito distinto en el HTML.
+
+### Por qué `const`
+
+La variable siempre guarda el mismo elemento. Lo que cambia es lo que el elemento tiene adentro, y eso `const` lo permite, como con los objetos.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué dice el título al final?"
+html = '''
+<h1>Hola</h1>
+'''
+codigo = '''
+const titulo = document.querySelector('h1');
+titulo.textContent = titulo.textContent + ', Luz';
+'''
+en = "h1"
+respuesta = "Hola, Luz"
+explica = "Primero se lee el texto que había, y después se cambia por uno más largo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Este programa falla. ¿Por qué?"
+html = '''
+<p id="altura">3200</p>
+'''
+codigo = '''
+const altura = document.querySelector('altura');
+altura.textContent = '3400';
+'''
+falla = true
+opciones = ["Falta el `#` en el selector", "`textContent` no se puede cambiar", "Falta convertir el texto con `Number`", "Una variable `const` no sirve para elementos"]
+correcta = 0
+explica = "Sin `#`, busca una etiqueta `<altura>`. No la encuentra, entrega `null` y la línea siguiente falla."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué dice `#total`?"
+html = '''
+<p id="ida">4</p>
+<p id="vuelta">3</p>
+<p id="total"></p>
+'''
+codigo = '''
+const ida = document.querySelector('#ida').textContent;
+const vuelta = document.querySelector('#vuelta').textContent;
+document.querySelector('#total').textContent = ida + vuelta;
+'''
+en = "#total"
+respuesta = "43"
+explica = "Lo que se lee de la página es texto, y `+` une textos. Para sumar hace falta `Number`."
+
+[lecciones.reto]
+titulo = "El parte del clima"
+enunciado = '''
+La estación del Alto de la Cruz manda sus datos en un objeto, y la página está vacía. Complétala desde JavaScript:
+
+- `#lugar` muestra el lugar.
+- `#temperatura` muestra la temperatura con su unidad: `7 °C`.
+- `#viento` muestra el viento con su unidad: `32 km/h`.
+- `#consejo` dice `Lleva ruana.` si hace menos de 10 grados y `Lleva sombrero.` si no.
+'''
+pistas = [
+  "Para cada dato: `document.querySelector('#lugar').textContent = parte.lugar;`",
+  "Los textos con unidad se arman con comillas invertidas: `${parte.temperatura} °C`, entre ellas.",
+  "El consejo se decide con un `if` y un `else`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1 id="lugar">Estación</h1>
+<p>Temperatura: <strong id="temperatura">--</strong></p>
+<p>Viento: <strong id="viento">--</strong></p>
+<p id="consejo"></p>
+'''
+js = '''
+const parte = { lugar: 'Alto de la Cruz', temperatura: 7, viento: 32 };
+
+'''
+
+[lecciones.reto.solucion]
+js = '''
+const parte = { lugar: 'Alto de la Cruz', temperatura: 7, viento: 32 };
+
+document.querySelector('#lugar').textContent = parte.lugar;
+document.querySelector('#temperatura').textContent = `${parte.temperatura} °C`;
+document.querySelector('#viento').textContent = `${parte.viento} km/h`;
+
+const consejo = document.querySelector('#consejo');
+if (parte.temperatura < 10) {
+  consejo.textContent = 'Lleva ruana.';
+} else {
+  consejo.textContent = 'Lleva sombrero.';
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La página muestra los tres datos"
+pasos = '''
+#lugar dice "Alto de la Cruz"
+#temperatura dice "7 °C"
+#viento dice "32 km/h"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Da el consejo que corresponde"
+pasos = '''
+#consejo dice "Lleva ruana."
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "El consejo se decide mirando la temperatura del objeto"
+codigo = "(usa('if') || usa('?:')) && codigo.includes('parte.temperatura')"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "js-dom-clases"
+titulo = "Mostrar, ocultar y marcar"
+teoria = '''
+Cambiar el texto no basta: a veces algo debe aparecer, esconderse o resaltar.
+
+### Esconder con `hidden`
+
+Un elemento con el atributo `hidden` está en la página, pero no se ve. Desde JavaScript es una propiedad que vale `true` o `false`:
+
+```html
+<p>El camino está despejado.</p>
+<p id="alerta" hidden>Hay niebla en la cima.</p>
+```
+```javascript
+const hayNiebla = true;
+const alerta = document.querySelector('#alerta');
+alerta.hidden = !hayNiebla;
+```
+```pagina
+se ve #alerta
+```
+
+Si hay niebla, `hidden` queda en `false` y el aviso se ve.
+
+### Marcar con clases
+
+Para cambiar el aspecto no se escriben colores en JavaScript. El CSS define cómo se ve cada clase, y JavaScript solo decide **quién la tiene**:
+
+```html
+<p id="puente">Puente colgante</p>
+```
+```css
+.cerrado {
+  color: firebrick;
+  text-decoration: line-through;
+}
+```
+```javascript
+const puente = document.querySelector('#puente');
+puente.classList.add('cerrado');
+```
+```pagina
+#puente tiene la clase cerrado
+```
+
+`classList` tiene cuatro acciones:
+
+- `add('cerrado')` pone la clase.
+- `remove('cerrado')` la quita.
+- `toggle('cerrado')` la pone si no está y la quita si está.
+- `contains('cerrado')` responde si la tiene, con `true` o `false`.
+
+Aquí la clase va **sin punto**. El punto es de los selectores.
+
+### Poner o quitar según una condición
+
+`toggle` acepta un segundo dato: con `true` la pone y con `false` la quita. Te ahorra un `if`:
+
+```javascript
+const personas = 14;
+const puente = document.querySelector('#puente');
+puente.classList.toggle('cerrado', personas > 10);
+```
+```pagina
+#puente tiene la clase cerrado
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál le pone la clase `activo` a `boton`?"
+opciones = ["`boton.classList.add('activo')`", "`boton.classList.add('.activo')`", "`boton.classList = '.activo'`", "`boton.add('activo')`"]
+correcta = 0
+explica = "`add` está en `classList`, y el nombre de la clase va sin punto."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué clases tiene el párrafo al final?"
+html = '''
+<p class="nuevo">Mapa</p>
+'''
+codigo = '''
+const p = document.querySelector('p');
+p.classList.toggle('nuevo');
+p.classList.toggle('leido');
+'''
+pasos = '''
+p tiene la clase leido
+p no tiene la clase nuevo
+'''
+opciones = ["Solo `leido`", "Solo `nuevo`", "`nuevo` y `leido`", "Ninguna"]
+correcta = 0
+explica = "`nuevo` ya estaba, así que `toggle` la quita. `leido` no estaba, así que la pone."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuándo se ve el aviso?"
+html = '''
+<p id="aviso">Quedan pocas camas.</p>
+'''
+codigo = '''
+const camas = 8;
+document.querySelector('#aviso').hidden = camas > 3;
+'''
+pasos = '''
+no se ve #aviso
+'''
+opciones = ["Cuando quedan 3 camas o menos", "Cuando quedan más de 3 camas", "Siempre", "Nunca"]
+correcta = 0
+explica = "`hidden` en `true` lo esconde. Eso pasa con más de 3 camas; con 3 o menos, se ve."
+
+[lecciones.reto]
+titulo = "¿Se puede pasar?"
+enunciado = '''
+Cuando el río crece, el puente se cierra. El programa tiene la altura del agua en `rio`, en metros. Si pasa de 2 metros:
+
+- `#estado` dice `Cerrado` y tiene la clase `peligro`.
+- `#desvio` se ve.
+
+Si no pasa de 2, `#estado` dice `Abierto`, sin la clase, y `#desvio` sigue escondido. Prueba cambiando el número, pero déjalo en `2.4` para comprobar.
+'''
+pistas = [
+  "Guarda los dos elementos en variables y usa un solo `if` con su `else`.",
+  "Para mostrar algo escondido: `desvio.hidden = false`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Puente del Arriero</h1>
+<p>Hoy está: <strong id="estado">--</strong></p>
+<p id="desvio" hidden>Toma el desvío por La Palma.</p>
+'''
+css = '''
+.peligro {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background-color: firebrick;
+  color: white;
+}
+'''
+js = '''
+const rio = 2.4;
+
+'''
+
+[lecciones.reto.solucion]
+js = '''
+const rio = 2.4;
+const estado = document.querySelector('#estado');
+const desvio = document.querySelector('#desvio');
+
+if (rio > 2) {
+  estado.textContent = 'Cerrado';
+  estado.classList.add('peligro');
+  desvio.hidden = false;
+} else {
+  estado.textContent = 'Abierto';
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Con el río a 2.4 metros, el puente está cerrado"
+pasos = '''
+#estado dice "Cerrado"
+#estado tiene la clase peligro
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El desvío se ve"
+pasos = '''
+se ve #desvio
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "También sabe qué decir cuando el río está bajo"
+codigo = "/Abierto/.test(codigo) && (usa('else') || usa('?:') || cuantos('if') > 1) && codigo.includes('rio')"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "js-dom-varios"
+titulo = "Varios a la vez"
+teoria = '''
+`querySelector` entrega un solo elemento. Para todos los que coinciden está `querySelectorAll`, que entrega una lista:
+
+```html
+<ul>
+  <li class="km">5</li>
+  <li class="km">12</li>
+  <li class="km">3</li>
+</ul>
+<p id="total"></p>
+```
+```css
+.largo {
+  font-weight: bold;
+}
+```
+```javascript
+const tramos = document.querySelectorAll('.km');
+let total = 0;
+
+for (const tramo of tramos) {
+  const km = Number(tramo.textContent);
+  total += km;
+  tramo.textContent = `${km} km`;
+  tramo.classList.toggle('largo', km > 10);
+}
+
+document.querySelector('#total').textContent = `${tramos.length} tramos, ${total} km`;
+```
+```pagina
+.km dicen "5 km", "12 km", "3 km"
+#total dice "3 tramos, 20 km"
+.largo dicen "12 km"
+```
+
+Se recorre con `for...of` y tiene `length`. Pero **la lista no es un elemento**: no puedes escribir `tramos.textContent`. Los cambios se hacen a cada uno, dentro del bucle.
+
+Si no hay ninguno que coincida, no entrega `null`, sino una lista vacía, y el bucle no da ninguna vuelta.
+
+### Para usar `map` y `filter`
+
+Lo que entrega `querySelectorAll` se parece a una lista, pero no tiene `map` ni `filter`. Conviértela con los tres puntos:
+
+```html
+<p class="persona">Rosa</p>
+<p class="persona">Teo</p>
+<p id="todos"></p>
+```
+```javascript
+const nombres = [...document.querySelectorAll('.persona')].map((p) => p.textContent);
+document.querySelector('#todos').textContent = `Van ${nombres.join(' y ')}.`;
+```
+```pagina
+#todos dice "Van Rosa y Teo."
+```
+
+### Los atributos también se cambian
+
+Casi todos los atributos del HTML son propiedades del elemento:
+
+```html
+<img src="imagenes/nevado.svg" alt="Un nevado" width="160">
+```
+```javascript
+const foto = document.querySelector('img');
+foto.src = 'imagenes/refugio.svg';
+foto.alt = 'Una cabaña de noche';
+```
+```pagina
+img tiene src "imagenes/refugio.svg"
+img tiene alt "Una cabaña de noche"
+```
+
+Con `enlace.href` cambias a dónde lleva un enlace, y con `boton.disabled = true` desactivas un botón.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué dice el último párrafo al final?"
+html = '''
+<p>a</p>
+<p>b</p>
+<p>c</p>
+'''
+codigo = '''
+let n = 1;
+for (const p of document.querySelectorAll('p')) {
+  p.textContent = n;
+  n++;
+}
+'''
+en = "p:last-child"
+respuesta = "3"
+explica = "El bucle pasa por los tres párrafos en orden y les pone 1, 2 y 3."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál pinta de gris todos los `.cerrado`, si la clase `gris` ya existe?"
+opciones = ["`for (const x of document.querySelectorAll('.cerrado')) x.classList.add('gris');`", "`document.querySelectorAll('.cerrado').classList.add('gris');`", "`document.querySelector('.cerrado').classList.add('gris');`", "`document.classList.add('.cerrado', 'gris');`"]
+correcta = 0
+explica = "La lista no tiene `classList`: hay que recorrerla. Y `querySelector` solo encuentra el primero."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En la página no hay ningún `.refugio`. ¿Qué entrega `document.querySelectorAll('.refugio')`?"
+opciones = ["Una lista vacía", "`null`", "`undefined`", "Un error"]
+correcta = 0
+explica = "`null` es de `querySelector`. Este entrega una lista, aunque esté vacía."
+
+[lecciones.reto]
+titulo = "La cuenta de la tienda"
+enunciado = '''
+La tienda de la vereda tiene los precios en el HTML, solo con números. Con JavaScript:
+
+- Cada `.precio` queda con el signo adelante: `$4500`.
+- Los que cuestan más de 10000 reciben la clase `caro`.
+- `#total` muestra la suma con el signo: `$34500`.
+'''
+pistas = [
+  "Dentro del bucle, primero guarda el número: `const valor = Number(precio.textContent);`. Después cambia el texto.",
+  "Suma cada valor en una variable `total` creada con `let` antes del bucle.",
+  "Entre comillas invertidas, el signo va antes de las llaves: `$${valor}`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Tienda La Esquina</h1>
+<ul>
+  <li>Panela: <span class="precio">4500</span></li>
+  <li>Linterna: <span class="precio">18000</span></li>
+  <li>Bocadillo: <span class="precio">2000</span></li>
+  <li>Café: <span class="precio">10000</span></li>
+</ul>
+<p>Total: <strong id="total">--</strong></p>
+'''
+css = '''
+.caro {
+  color: firebrick;
+  font-weight: bold;
+}
+'''
+js = '''
+const precios = document.querySelectorAll('.precio');
+
+'''
+
+[lecciones.reto.solucion]
+js = '''
+const precios = document.querySelectorAll('.precio');
+let total = 0;
+
+for (const precio of precios) {
+  const valor = Number(precio.textContent);
+  total += valor;
+  precio.textContent = `$${valor}`;
+  precio.classList.toggle('caro', valor > 10000);
+}
+
+document.querySelector('#total').textContent = `$${total}`;
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Todos los precios llevan el signo"
+pasos = '''
+.precio dicen "$4500", "$18000", "$2000", "$10000"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Solo se marcan los que pasan de 10000"
+pasos = '''
+.caro dicen "$18000"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El total es la suma"
+pasos = '''
+#total dice "$34500"
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Los precios se recorren, no se escriben uno por uno"
+codigo = "(usa('for') || metodo('forEach') > 0 || metodo('map') > 0) && !codigo.includes('34500')"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "js-dom-crear"
+titulo = "Crear elementos"
+teoria = '''
+Hasta aquí los elementos ya estaban en el HTML. También puedes crearlos. Son tres pasos:
+
+```html
+<h2>Van a la caminata</h2>
+<ul id="grupo">
+  <li>Ana</li>
+</ul>
+```
+```javascript
+const grupo = document.querySelector('#grupo');
+
+const nuevo = document.createElement('li');
+nuevo.textContent = 'Iván';
+grupo.append(nuevo);
+```
+```pagina
+#grupo li dicen "Ana", "Iván"
+```
+
+1. `document.createElement('li')` crea el elemento. Recibe solo el nombre de la etiqueta, sin `<` ni `>`.
+2. Lo preparas: su texto, sus clases, sus atributos.
+3. `append` lo pone en la página, al final de lo que tenga el otro elemento.
+
+Mientras no hagas el paso 3, el elemento existe, pero **no se ve**: no está en ninguna parte de la página.
+
+### Uno por cada dato
+
+Con una lista y un bucle, el HTML se escribe solo:
+
+```html
+<ol id="ruta"></ol>
+```
+```javascript
+const paradas = ['Portería', 'Quebrada', 'Mirador'];
+const ruta = document.querySelector('#ruta');
+
+for (const parada of paradas) {
+  const li = document.createElement('li');
+  li.textContent = parada;
+  ruta.append(li);
+}
+```
+```pagina
+#ruta li dicen "Portería", "Quebrada", "Mirador"
+```
+
+Si mañana hay diez paradas, solo cambia la lista.
+
+### Quitar
+
+- `elemento.remove()` saca un elemento de la página.
+- `lista.replaceChildren()` la deja vacía. Si le pasas elementos, los pone en lugar de los que había.
+
+```javascript
+const ruta = document.querySelector('#ruta');
+ruta.append('Una parada', document.createElement('hr'));
+ruta.replaceChildren();
+ruta.append('La ruta está en arreglo.');
+```
+```pagina
+#ruta dice "La ruta está en arreglo."
+```
+
+Como ves, `append` también acepta textos, y varias cosas a la vez.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "El programa no da error, pero el aviso no aparece. ¿Qué falta?"
+html = '''
+<main></main>
+'''
+codigo = '''
+const aviso = document.createElement('p');
+aviso.textContent = 'Sendero en arreglo';
+'''
+opciones = ["Ponerlo en la página con `append`", "Quitarle `hidden`", "Escribir `<p>` en vez de `p`", "Buscarlo con `querySelector`"]
+correcta = 0
+explica = "`createElement` lo crea, pero hay que ponerlo en alguna parte: `document.querySelector('main').append(aviso)`."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena el programa para que la lista muestre «1. Paz» y «2. Leo». El número sale de cuántos `<li>` hay ya en la página."
+html = '''
+<ul></ul>
+'''
+lineas = ["for (const nombre of ['Paz', 'Leo']) {", "  const li = document.createElement('li');", "  document.querySelector('ul').append(li);", "  li.textContent = `${document.querySelectorAll('li').length}. ${nombre}`;", "}"]
+pasos = '''
+li dicen "1. Paz", "2. Leo"
+'''
+explica = "En cada vuelta se crea el elemento y se pone en la lista. Como cuenta los que ya hay, el texto va después de agregarlo."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Cuántos `<li>` quedan? Escribe solo el número."
+html = '''
+<ul>
+  <li>Uno</li>
+  <li>Dos</li>
+  <li>Tres</li>
+</ul>
+<p></p>
+'''
+codigo = '''
+document.querySelector('li').remove();
+document.querySelector('ul').append(document.createElement('li'));
+document.querySelector('li').remove();
+document.querySelector('p').textContent = document.querySelectorAll('li').length;
+'''
+en = "p"
+respuesta = "2"
+explica = "Eran tres. Se quita el primero, se agrega uno vacío y se quita otra vez el primero: quedan «Tres» y el vacío."
+
+[lecciones.reto]
+titulo = "La lista de la expedición"
+enunciado = '''
+Tienes los nombres de la expedición en una lista de JavaScript. Muéstralos en la página:
+
+- Dentro de `#personas`, un `<li>` por cada nombre, en el mismo orden.
+- La primera persona es quien guía: su `<li>` lleva la clase `guia`.
+- `#cuantas` dice cuántas van: `Van 4 personas`.
+'''
+pistas = [
+  "Dentro del bucle: crear el `li`, ponerle el texto y agregarlo a `#personas`.",
+  "Para reconocer a la primera, compara: `nombre === expedicion[0]`. O busca el primer `li` al terminar.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Expedición</h1>
+<ul id="personas"></ul>
+<p id="cuantas"></p>
+'''
+css = '''
+.guia {
+  font-weight: bold;
+}
+'''
+js = '''
+const expedicion = ['Rosa', 'Teo', 'Luz', 'Iván'];
+
+'''
+
+[lecciones.reto.solucion]
+js = '''
+const expedicion = ['Rosa', 'Teo', 'Luz', 'Iván'];
+const personas = document.querySelector('#personas');
+
+for (const nombre of expedicion) {
+  const li = document.createElement('li');
+  li.textContent = nombre;
+  li.classList.toggle('guia', nombre === expedicion[0]);
+  personas.append(li);
+}
+
+document.querySelector('#cuantas').textContent = `Van ${expedicion.length} personas`;
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Están las cuatro personas, en orden"
+pasos = '''
+#personas > li dicen "Rosa", "Teo", "Luz", "Iván"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Solo Rosa está marcada como guía"
+pasos = '''
+.guia dicen "Rosa"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Dice cuántas personas van"
+pasos = '''
+#cuantas dice "Van 4 personas"
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Los `<li>` se crean recorriendo la lista"
+codigo = "usa('for') || metodo('forEach') > 0 || metodo('map') > 0"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "js-dom-datos"
+titulo = "De los datos a la pantalla"
+teoria = '''
+Las páginas de verdad muestran listas de cosas: productos, mensajes, canciones. Casi siempre son objetos en una lista, y cada uno se vuelve una tarjeta.
+
+### Una función que hace una tarjeta
+
+Crear una tarjeta toma varias líneas. Guárdalas en una función que recibe un dato y **entrega el elemento**:
+
+```html
+<h1>Refugios</h1>
+<div id="lista"></div>
+```
+```css
+.tarjeta {
+  padding: 4px 16px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  background-color: whitesmoke;
+}
+```
+```javascript
+const refugios = [
+  { nombre: 'La Niebla', camas: 12 },
+  { nombre: 'El Oso', camas: 6 },
+];
+
+function crearTarjeta(refugio) {
+  const tarjeta = document.createElement('article');
+  tarjeta.classList.add('tarjeta');
+
+  const titulo = document.createElement('h2');
+  titulo.textContent = refugio.nombre;
+
+  const camas = document.createElement('p');
+  camas.textContent = `${refugio.camas} camas`;
+
+  tarjeta.append(titulo, camas);
+  return tarjeta;
+}
+
+document.querySelector('#lista').append(...refugios.map(crearTarjeta));
+```
+```pagina
+.tarjeta h2 dicen "La Niebla", "El Oso"
+.tarjeta p dicen "12 camas", "6 camas"
+```
+
+La última línea junta lo que ya sabes: `map` convierte cada refugio en una tarjeta, y los tres puntos se las pasan todas a `append`.
+
+Separar así ayuda mucho: los datos por un lado, cómo se ve **uno** por otro, y al final una línea que los une.
+
+### El atajo peligroso
+
+Vas a ver mucho código con `innerHTML`, que recibe HTML escrito en un texto:
+
+```html
+<p id="saludo"></p>
+```
+```javascript
+const nombre = '<em>Teo</em>';
+document.querySelector('#saludo').innerHTML = `Hola, ${nombre}`;
+```
+```pagina
+#saludo em dice "Teo"
+```
+
+Es corto, pero fíjate: el nombre traía etiquetas y el navegador **las obedeció**. Si ese texto lo escribió otra persona, podría meter en tu página lo que quiera, hasta un programa que robe datos.
+
+Con `textContent` eso no pasa: las etiquetas se muestran como letras. Por eso aquí creamos los elementos.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué se ve en la página?"
+html = '''
+<p></p>
+'''
+codigo = '''
+document.querySelector('p').textContent = '<strong>Hola</strong>';
+'''
+en = "p"
+comprobar = true
+opciones = ["<strong>Hola</strong>", "Hola", "strong Hola", "Nada"]
+correcta = 0
+explica = "`textContent` trata todo como texto: las etiquetas se ven tal cual. `innerHTML` sí las habría obedecido."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué le falta a esta función para que funcione `lista.append(crearFila('Agua'))`?"
+html = '''
+<ul></ul>
+'''
+codigo = '''
+function crearFila(texto) {
+  const li = document.createElement('li');
+  li.textContent = texto;
+}
+'''
+opciones = ["`return li;`", "`li.append(texto);`", "`console.log(li);`", "`document.append(li);`"]
+correcta = 0
+explica = "Crea el elemento, pero no lo entrega. Sin `return`, `append` recibe `undefined` y escribe esa palabra."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué dice la lista? Los textos quedan pegados, sin espacios."
+html = '''
+<div id="lista"></div>
+'''
+codigo = '''
+const picos = [{ nombre: 'Alto' }, { nombre: 'Bajo' }, { nombre: 'Medio' }];
+const crear = (pico) => {
+  const span = document.createElement('span');
+  span.textContent = pico.nombre;
+  return span;
+};
+document.querySelector('#lista').append(...picos.slice(1).map(crear));
+'''
+en = "#lista"
+respuesta = "BajoMedio"
+explica = "`slice(1)` deja por fuera al primero. Los otros dos se convierten en `<span>` y quedan uno tras otro."
+
+[lecciones.reto]
+titulo = "La cartelera de senderos"
+enunciado = '''
+Cada sendero es un objeto. Convierte cada uno en una tarjeta dentro de `#cartelera`:
+
+- Un `<article class="sendero">` con un `<h2>` que tenga el nombre y un `<p>` que diga los kilómetros: `6 km`.
+- Si el sendero está cerrado, su `<article>` lleva también la clase `cerrado`.
+- `#resumen` dice cuántos están abiertos: `2 de 3 abiertos`.
+
+Hazlo con una función `crearSendero`, que reciba un sendero y entregue su tarjeta.
+'''
+pistas = [
+  "La función se parece mucho a `crearTarjeta`, la de la teoría. No olvides el `return`.",
+  "Para la clase: `tarjeta.classList.toggle('cerrado', !sendero.abierto)`.",
+  "Los abiertos se cuentan con `senderos.filter((s) => s.abierto).length`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Senderos</h1>
+<p id="resumen"></p>
+<div id="cartelera"></div>
+'''
+css = '''
+.sendero {
+  padding: 4px 16px;
+  margin-bottom: 12px;
+  border-left: 6px solid seagreen;
+  background-color: whitesmoke;
+}
+
+.cerrado {
+  border-color: firebrick;
+  color: gray;
+}
+'''
+js = '''
+const senderos = [
+  { nombre: 'Las Lajas', km: 6, abierto: true },
+  { nombre: 'Agua Clara', km: 11, abierto: false },
+  { nombre: 'El Cedro', km: 3, abierto: true },
+];
+
+function crearSendero(sendero) {
+
+}
+
+'''
+
+[lecciones.reto.solucion]
+js = '''
+const senderos = [
+  { nombre: 'Las Lajas', km: 6, abierto: true },
+  { nombre: 'Agua Clara', km: 11, abierto: false },
+  { nombre: 'El Cedro', km: 3, abierto: true },
+];
+
+function crearSendero(sendero) {
+  const tarjeta = document.createElement('article');
+  tarjeta.classList.add('sendero');
+  tarjeta.classList.toggle('cerrado', !sendero.abierto);
+
+  const titulo = document.createElement('h2');
+  titulo.textContent = sendero.nombre;
+
+  const largo = document.createElement('p');
+  largo.textContent = `${sendero.km} km`;
+
+  tarjeta.append(titulo, largo);
+  return tarjeta;
+}
+
+document.querySelector('#cartelera').append(...senderos.map(crearSendero));
+
+const abiertos = senderos.filter((s) => s.abierto).length;
+document.querySelector('#resumen').textContent = `${abiertos} de ${senderos.length} abiertos`;
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Cada sendero tiene su tarjeta"
+pasos = '''
+#cartelera article.sendero h2 dicen "Las Lajas", "Agua Clara", "El Cedro"
+#cartelera article.sendero p dicen "6 km", "11 km", "3 km"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Solo el cerrado está marcado"
+pasos = '''
+article.cerrado h2 dicen "Agua Clara"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El resumen cuenta los abiertos"
+pasos = '''
+#resumen dice "2 de 3 abiertos"
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "`crearSendero` entrega la tarjeta con `return`"
+codigo = "nodos.some((n) => n.type === 'FunctionDeclaration' && n.id.name === 'crearSendero' && /return/.test(codigo.slice(n.start, n.end)))"
+
+[lecciones.extra]
+titulo = "El podio"
+enunciado = '''
+En la carrera al mirador corrieron cinco personas. Muestra solo las **tres más rápidas** en `#podio`, de menor a mayor tiempo:
+
+- Cada una es un `<li>` que dice el nombre y los minutos: `Luz: 41 min`.
+- La ganadora lleva la clase `oro`.
+- `#diferencia` dice por cuántos minutos ganó a la segunda: `Ganó por 3 minutos`.
+
+La lista original no debe cambiar de orden.
+'''
+pistas = [
+  "`toSorted((a, b) => a.minutos - b.minutos)` entrega otra lista ordenada, sin cambiar la original.",
+  "Después de ordenar, `slice(0, 3)` se queda con las tres primeras.",
+  "`map` y `forEach` le pasan a tu función la posición como segundo dato: la ganadora es la 0.",
+]
+
+[lecciones.extra.inicial]
+html = '''
+<h1>Carrera al mirador</h1>
+<ol id="podio"></ol>
+<p id="diferencia"></p>
+'''
+css = '''
+.oro {
+  color: darkgoldenrod;
+  font-weight: bold;
+}
+'''
+js = '''
+const carrera = [
+  { nombre: 'Teo', minutos: 52 },
+  { nombre: 'Luz', minutos: 41 },
+  { nombre: 'Leo', minutos: 47 },
+  { nombre: 'Ana', minutos: 44 },
+  { nombre: 'Paz', minutos: 60 },
+];
+
+'''
+
+[lecciones.extra.solucion]
+js = '''
+const carrera = [
+  { nombre: 'Teo', minutos: 52 },
+  { nombre: 'Luz', minutos: 41 },
+  { nombre: 'Leo', minutos: 47 },
+  { nombre: 'Ana', minutos: 44 },
+  { nombre: 'Paz', minutos: 60 },
+];
+
+const podio = carrera.toSorted((a, b) => a.minutos - b.minutos).slice(0, 3);
+
+function crearPuesto(persona, posicion) {
+  const li = document.createElement('li');
+  li.textContent = `${persona.nombre}: ${persona.minutos} min`;
+  li.classList.toggle('oro', posicion === 0);
+  return li;
+}
+
+document.querySelector('#podio').append(...podio.map(crearPuesto));
+
+const diferencia = podio[1].minutos - podio[0].minutos;
+document.querySelector('#diferencia').textContent = `Ganó por ${diferencia} minutos`;
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "El podio tiene las tres más rápidas"
+pasos = '''
+#podio li dicen "Luz: 41 min", "Ana: 44 min", "Leo: 47 min"
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "La ganadora está marcada"
+pasos = '''
+.oro dicen "Luz: 41 min"
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Dice por cuánto ganó"
+pasos = '''
+#diferencia dice "Ganó por 3 minutos"
+'''
+
+[[lecciones.extra.revisiones]]
+texto = "La lista `carrera` conserva su orden: usa `toSorted`, o una copia"
+codigo = "!/carrera\\s*\\.sort\\(/.test(codigo)"

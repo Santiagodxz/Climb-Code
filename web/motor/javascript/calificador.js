@@ -21,7 +21,8 @@ export function recorrer(nodo, mirar) {
   }
 }
 
-function analizar(codigo) {
+/** Lee el programa sin ejecutarlo. Falla si está mal escrito. */
+export function analizar(codigo) {
   const comentarios = [];
   const arbol = parse(codigo, { ecmaVersion: 'latest', locations: true, onComment: (_, texto) => comentarios.push(texto.trim()) });
   const nodos = [];
@@ -32,7 +33,7 @@ function analizar(codigo) {
 const BUCLES = ['WhileStatement', 'DoWhileStatement', 'ForStatement', 'ForOfStatement', 'ForInStatement'];
 
 /** Agrega a cada bucle un aviso por vuelta, sin mover las líneas. Así se detiene el que no termina. */
-function vigilarBucles({ codigo, nodos }) {
+export function vigilarBucles({ codigo, nodos }) {
   const cambios = [];
   for (const { type, body, loc } of nodos) {
     if (!BUCLES.includes(type)) continue;
@@ -197,7 +198,7 @@ function nombreDe(n) {
 }
 
 /** Nombres disponibles en el campo `codigo` de cada revisión. */
-function ayudantes({ codigo, nodos, comentarios }, valor) {
+export function ayudantes({ codigo, nodos, comentarios }, valor) {
   const cuantos = (pieza) => nodos.filter(PIEZAS[pieza] ?? conSigno(pieza)).length;
   const llamados = nodos.filter((n) => n.type === 'CallExpression').map((n) => n.callee);
   return {
@@ -213,7 +214,7 @@ function ayudantes({ codigo, nodos, comentarios }, valor) {
   };
 }
 
-function cumple(revision, nombres) {
+export function cumple(revision, nombres) {
   try {
     return Boolean(new Function(...Object.keys(nombres), `return (${revision.codigo});`)(...Object.values(nombres)));
   } catch {

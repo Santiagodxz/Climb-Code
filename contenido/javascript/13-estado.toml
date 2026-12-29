@@ -1,0 +1,1397 @@
+id = "js-estado"
+titulo = "Páginas que recuerdan"
+resumen = "Datos primero y pantalla después: buscar, guardar y medir el tiempo."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "js-est-pintar"
+titulo = "Primero los datos"
+teoria = '''
+En la lista de empaque, los datos vivían **en la página**: para contar, había que buscar elementos. Funciona en algo pequeño. Cuando crece, es más fácil al revés: los datos viven en tus variables, y la página solo los muestra.
+
+A esos datos se les llama **estado**. El método tiene tres pasos:
+
+1. Guarda todo lo que puede cambiar en el estado.
+2. Escribe una función `pintar`, que muestra el estado completo.
+3. Cada acción **cambia el estado y llama a `pintar`**. Nada más.
+
+```html
+<h1>Turnos para la tirolesa</h1>
+<form>
+  <label for="nombre">Nombre</label>
+  <input id="nombre">
+  <button>Hacer fila</button>
+</form>
+<ol id="fila"></ol>
+<p id="cuantos"></p>
+```
+```javascript
+let fila = ['Ana', 'Leo'];
+
+function pintar() {
+  const elementos = fila.map((nombre) => {
+    const li = document.createElement('li');
+    li.textContent = nombre;
+    return li;
+  });
+  document.querySelector('#fila').replaceChildren(...elementos);
+  document.querySelector('#cuantos').textContent = `Hay ${fila.length} en la fila`;
+}
+
+document.querySelector('form').addEventListener('submit', (evento) => {
+  evento.preventDefault();
+  const campo = document.querySelector('#nombre');
+  fila.push(campo.value);
+  campo.value = '';
+  pintar();
+});
+
+pintar();
+```
+```pagina
+#fila li dicen "Ana", "Leo"
+escribe "Paz" en #nombre
+envía form
+#fila li dicen "Ana", "Leo", "Paz"
+#cuantos dice "Hay 3 en la fila"
+```
+
+`replaceChildren` quita lo que había y pone lo nuevo. Así `pintar` se puede llamar las veces que quieras: siempre deja la página igual a los datos.
+
+### Por qué vale la pena
+
+Mira la función del formulario: cambia una lista y ya. No crea elementos ni corrige la cuenta. Si mañana agregas un botón para atender a alguien, serán dos líneas:
+
+```javascript
+let fila = ['Ana', 'Leo', 'Paz'];
+
+const boton = document.createElement('button');
+boton.id = 'atender';
+boton.textContent = 'Atender';
+document.querySelector('form').after(boton);
+
+function pintar() {
+  document.querySelector('#fila').replaceChildren(...fila.map((nombre) => {
+    const li = document.createElement('li');
+    li.textContent = nombre;
+    return li;
+  }));
+}
+
+boton.addEventListener('click', () => {
+  fila.shift();
+  pintar();
+});
+
+pintar();
+```
+```pagina
+pulsa #atender
+#fila li dicen "Leo", "Paz"
+```
+
+La página y los datos no se pueden contradecir, porque la página sale de los datos.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué hace una acción, como un clic, con este método?"
+opciones = ["Cambia el estado y llama a `pintar`", "Cambia cada elemento de la página", "Lee la página para saber qué hay", "Recarga la página"]
+correcta = 0
+explica = "La acción solo toca los datos. Mostrar es trabajo de `pintar`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Se pulsa el botón una vez. ¿Qué dice el párrafo?"
+html = '''
+<button>Subir</button>
+<p></p>
+'''
+codigo = '''
+let nivel = 1;
+
+function pintar() {
+  document.querySelector('p').textContent = `Nivel ${nivel}`;
+}
+
+document.querySelector('button').addEventListener('click', () => {
+  nivel += 1;
+});
+
+pintar();
+'''
+pasos = '''
+pulsa button
+'''
+en = "p"
+respuesta = "Nivel 1"
+explica = "El dato cambió a 2, pero nadie llamó a `pintar` después: la página se quedó con lo de antes."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Cada vez que se pinta, la lista sale repetida. ¿Qué pasa?"
+codigo = '''
+function pintar() {
+  for (const nombre of fila) {
+    const li = document.createElement('li');
+    li.textContent = nombre;
+    lista.append(li);
+  }
+}
+'''
+opciones = ["Falta quitar lo anterior, con `replaceChildren`", "Falta un `return`", "`fila` tiene los nombres repetidos", "Sobra `createElement`"]
+correcta = 0
+explica = "`append` agrega al final de lo que ya había. Hay que vaciar la lista antes, o reemplazar todo de una vez."
+
+[lecciones.reto]
+titulo = "La fila del dentista"
+enunciado = '''
+El dentista visita la vereda una vez al mes y hay que llevar los turnos. El estado es la lista `fila`:
+
+- `#fila` muestra un `<li>` por persona, en orden.
+- `#sigue` dice a quién le toca: `Sigue: Rosa`. Si no hay nadie, dice `No hay nadie en la fila`.
+- El formulario agrega a alguien al final y deja el campo vacío.
+- `#atender` saca a la primera persona. Si no hay nadie, `#atender` está desactivado.
+'''
+pistas = [
+  "`pintar` hace cuatro cosas: los `<li>`, el texto de `#sigue`, y si el botón está activo: `atender.disabled = fila.length === 0`.",
+  "Las acciones son cortas: una hace `fila.push(...)` y otra `fila.shift()`. Las dos terminan con `pintar()`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Dentista</h1>
+<p id="sigue"></p>
+<button id="atender">Atender</button>
+<ol id="fila"></ol>
+<form id="formulario">
+  <label for="nombre">Nombre</label>
+  <input id="nombre" required>
+  <button>Pedir turno</button>
+</form>
+'''
+js = '''
+const atender = document.querySelector('#atender');
+const campo = document.querySelector('#nombre');
+let fila = ['Rosa', 'Iván'];
+
+function pintar() {
+
+}
+
+pintar();
+'''
+
+[lecciones.reto.solucion]
+js = '''
+const atender = document.querySelector('#atender');
+const campo = document.querySelector('#nombre');
+let fila = ['Rosa', 'Iván'];
+
+function pintar() {
+  const elementos = fila.map((nombre) => {
+    const li = document.createElement('li');
+    li.textContent = nombre;
+    return li;
+  });
+  document.querySelector('#fila').replaceChildren(...elementos);
+  document.querySelector('#sigue').textContent = fila.length > 0 ? `Sigue: ${fila[0]}` : 'No hay nadie en la fila';
+  atender.disabled = fila.length === 0;
+}
+
+document.querySelector('#formulario').addEventListener('submit', (evento) => {
+  evento.preventDefault();
+  fila.push(campo.value);
+  campo.value = '';
+  pintar();
+});
+
+atender.addEventListener('click', () => {
+  fila.shift();
+  pintar();
+});
+
+pintar();
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Al abrir, muestra la fila"
+pasos = '''
+#fila li dicen "Rosa", "Iván"
+#sigue dice "Sigue: Rosa"
+#atender está activo
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Las personas nuevas van al final"
+pasos = '''
+escribe "Luz" en #nombre
+envía #formulario
+#fila li dicen "Rosa", "Iván", "Luz"
+#sigue dice "Sigue: Rosa"
+#nombre dice ""
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Atender saca a la primera persona"
+pasos = '''
+pulsa #atender
+#fila li dicen "Iván"
+#sigue dice "Sigue: Iván"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Sin nadie en la fila, el botón se desactiva"
+pasos = '''
+pulsa #atender
+pulsa #atender
+no hay #fila li
+#sigue dice "No hay nadie en la fila"
+#atender está desactivado
+escribe "Luz" en #nombre
+envía #formulario
+#atender está activo
+#sigue dice "Sigue: Luz"
+'''
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "js-est-filtrar"
+titulo = "Buscar y filtrar"
+teoria = '''
+Un buscador parece difícil. Con el estado aparte, es un `filter` antes de pintar.
+
+```html
+<label for="buscar">Buscar vereda</label>
+<input id="buscar" type="search">
+<ul id="resultados"></ul>
+```
+```javascript
+const veredas = ['La Palma', 'El Roble', 'Palo Alto', 'San Juan'];
+let texto = '';
+
+function pintar() {
+  const visibles = veredas.filter((v) => v.toLowerCase().includes(texto.toLowerCase()));
+  document.querySelector('#resultados').replaceChildren(...visibles.map((v) => {
+    const li = document.createElement('li');
+    li.textContent = v;
+    return li;
+  }));
+}
+
+document.querySelector('#buscar').addEventListener('input', (evento) => {
+  texto = evento.target.value.trim();
+  pintar();
+});
+
+pintar();
+```
+```pagina
+hay 4 li
+escribe "pal" en #buscar
+li dicen "La Palma", "Palo Alto"
+escribe "" en #buscar
+hay 4 li
+```
+
+- El estado es **lo que la persona pidió**: el texto. Los resultados se calculan cada vez.
+- La lista original nunca cambia. Si borraras lo que no coincide, no habría cómo volver.
+- `toLowerCase` en los dos lados hace que `pal`, `Pal` y `PAL` encuentren lo mismo.
+- Con el texto vacío se ven todas, porque todo texto incluye `''`.
+
+### Varios filtros a la vez
+
+Cada filtro es una condición, y se unen con `&&`:
+
+```html
+<label for="maximo">Hasta cuántos km</label>
+<input id="maximo" type="number" value="20">
+<label><input id="agua" type="checkbox"> Con agua en el camino</label>
+<ul></ul>
+<p id="nada" hidden>Ninguna ruta cumple. Prueba con más kilómetros.</p>
+```
+```javascript
+const rutas = [
+  { nombre: 'Lajas', km: 6, agua: true },
+  { nombre: 'Filo', km: 9, agua: false },
+  { nombre: 'Laguna', km: 14, agua: true },
+];
+const maximo = document.querySelector('#maximo');
+const agua = document.querySelector('#agua');
+
+function pintar() {
+  const visibles = rutas.filter((r) => r.km <= Number(maximo.value) && (!agua.checked || r.agua));
+  document.querySelector('ul').replaceChildren(...visibles.map((r) => {
+    const li = document.createElement('li');
+    li.textContent = `${r.nombre}: ${r.km} km`;
+    return li;
+  }));
+  document.querySelector('#nada').hidden = visibles.length > 0;
+}
+
+maximo.addEventListener('input', pintar);
+agua.addEventListener('change', pintar);
+pintar();
+```
+```pagina
+escribe "10" en #maximo
+li dicen "Lajas: 6 km", "Filo: 9 km"
+pulsa #agua
+li dicen "Lajas: 6 km"
+escribe "3" en #maximo
+se ve #nada
+```
+
+`!agua.checked || r.agua` se lee así: si la casilla no está marcada, pasan todas; si está marcada, solo las que tienen agua.
+
+### Di cuando no hay nada
+
+Una lista vacía parece un error. Un mensaje que explique qué pasa, y qué hacer, cuesta una línea.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué no se quitan de la lista original los que no coinciden?"
+opciones = ["Porque al borrar el texto no se podrían recuperar", "Porque `filter` no funciona en listas", "Porque una lista `const` no se puede leer", "Porque la búsqueda sería más lenta"]
+correcta = 0
+explica = "Los datos se conservan completos. Lo que cambia es cuáles se muestran."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Se escribe `RO` en el campo. ¿Cuántos resultados se ven? Escribe solo el número."
+html = '''
+<input aria-label="Buscar">
+<p></p>
+'''
+codigo = '''
+const nombres = ['Roble', 'Arroyo', 'Cedro', 'Pino'];
+document.querySelector('input').addEventListener('input', (evento) => {
+  const texto = evento.target.value.toLowerCase();
+  const visibles = nombres.filter((n) => n.toLowerCase().includes(texto));
+  document.querySelector('p').textContent = visibles.length;
+});
+'''
+pasos = '''
+escribe "RO" en input
+'''
+en = "p"
+respuesta = "3"
+explica = "En minúsculas, `ro` está en «roble», «arroyo» y «cedro». `includes` busca en cualquier parte del texto."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "La casilla `soloLibres` no está marcada. ¿Cuáles pasan con esta condición: `!soloLibres.checked || cama.libre`?"
+opciones = ["Todas", "Solo las libres", "Solo las ocupadas", "Ninguna"]
+correcta = 0
+explica = "`!soloLibres.checked` es `true`, así que la condición se cumple sin mirar la cama."
+
+[lecciones.reto]
+titulo = "El herbario"
+enunciado = '''
+La escuela tiene un herbario y quiere un buscador. Cada planta tiene un `nombre` y un `lugar`:
+
+- `#plantas` muestra un `<li>` por planta visible, solo con el nombre.
+- `#buscar` filtra por el nombre, sin importar mayúsculas ni espacios en los extremos.
+- `#lugar` filtra por el lugar. Con el valor `todos`, muestra las de cualquier lugar.
+- Los dos filtros funcionan a la vez.
+- `#nada` se ve solo cuando ninguna planta coincide.
+'''
+pistas = [
+  "Son dos condiciones unidas con `&&`: una para el nombre y otra para el lugar.",
+  "La del lugar es `lugar.value === 'todos' || planta.lugar === lugar.value`. Ponla entre paréntesis.",
+  "Los dos campos llaman a `pintar`: uno con `input` y el otro con `change`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Herbario</h1>
+<label for="buscar">Nombre</label>
+<input id="buscar" type="search">
+<label for="lugar">Lugar</label>
+<select id="lugar">
+  <option value="todos">Todos</option>
+  <option value="páramo">Páramo</option>
+  <option value="bosque">Bosque</option>
+</select>
+<ul id="plantas"></ul>
+<p id="nada" hidden>No hay plantas con ese nombre en ese lugar.</p>
+'''
+js = '''
+const plantas = [
+  { nombre: 'Frailejón', lugar: 'páramo' },
+  { nombre: 'Orquídea', lugar: 'bosque' },
+  { nombre: 'Musgo', lugar: 'páramo' },
+  { nombre: 'Helecho', lugar: 'bosque' },
+  { nombre: 'Romero de páramo', lugar: 'páramo' },
+];
+const buscar = document.querySelector('#buscar');
+const lugar = document.querySelector('#lugar');
+
+function pintar() {
+
+}
+
+pintar();
+'''
+
+[lecciones.reto.solucion]
+js = '''
+const plantas = [
+  { nombre: 'Frailejón', lugar: 'páramo' },
+  { nombre: 'Orquídea', lugar: 'bosque' },
+  { nombre: 'Musgo', lugar: 'páramo' },
+  { nombre: 'Helecho', lugar: 'bosque' },
+  { nombre: 'Romero de páramo', lugar: 'páramo' },
+];
+const buscar = document.querySelector('#buscar');
+const lugar = document.querySelector('#lugar');
+
+function pintar() {
+  const texto = buscar.value.trim().toLowerCase();
+  const visibles = plantas.filter((planta) =>
+    planta.nombre.toLowerCase().includes(texto)
+    && (lugar.value === 'todos' || planta.lugar === lugar.value));
+
+  document.querySelector('#plantas').replaceChildren(...visibles.map((planta) => {
+    const li = document.createElement('li');
+    li.textContent = planta.nombre;
+    return li;
+  }));
+  document.querySelector('#nada').hidden = visibles.length > 0;
+}
+
+buscar.addEventListener('input', pintar);
+lugar.addEventListener('change', pintar);
+pintar();
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Al abrir, se ven todas"
+pasos = '''
+#plantas li dicen "Frailejón", "Orquídea", "Musgo", "Helecho", "Romero de páramo"
+no se ve #nada
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Busca por el nombre, de cualquier forma que se escriba"
+pasos = '''
+escribe " HELE " en #buscar
+#plantas li dicen "Helecho"
+escribe "ro" en #buscar
+#plantas li dicen "Romero de páramo"
+escribe "" en #buscar
+hay 5 #plantas li
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Filtra por el lugar"
+pasos = '''
+elige "bosque" en #lugar
+#plantas li dicen "Orquídea", "Helecho"
+elige "todos" en #lugar
+hay 5 #plantas li
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Los dos filtros van juntos, y avisa si no hay nada"
+pasos = '''
+escribe "r" en #buscar
+elige "páramo" en #lugar
+#plantas li dicen "Frailejón", "Romero de páramo"
+escribe "helecho" en #buscar
+no hay #plantas li
+se ve #nada
+elige "bosque" en #lugar
+#plantas li dicen "Helecho"
+no se ve #nada
+'''
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "js-est-guardar"
+titulo = "Recordar al volver"
+teoria = '''
+Las variables duran lo que dura la página abierta. Al cerrarla, todo se pierde. El navegador tiene una libreta para guardar cosas: `localStorage`.
+
+```html
+<p>Visitas: <strong></strong></p>
+```
+```javascript
+const antes = Number(localStorage.getItem('visitas') ?? 0);
+const visitas = antes + 1;
+
+localStorage.setItem('visitas', visitas);
+document.querySelector('strong').textContent = visitas;
+```
+```pagina
+strong dice "1"
+recarga
+strong dice "2"
+recarga
+strong dice "3"
+```
+
+Pulsa la flecha circular, arriba de la vista previa: abre la página de nuevo, y la cuenta sigue donde iba.
+
+- `setItem(clave, valor)` guarda.
+- `getItem(clave)` lee. Si no hay nada guardado, entrega `null`.
+- `removeItem(clave)` borra.
+
+Con `?? 0` decides qué usar la primera vez, cuando todavía no hay nada.
+
+### Solo guarda textos
+
+Una lista o un objeto se convierte primero en texto, con JSON:
+
+```html
+<form>
+  <label for="nota">Nota</label>
+  <input id="nota" required>
+  <button>Guardar</button>
+</form>
+<ul></ul>
+```
+```javascript
+let notas = JSON.parse(localStorage.getItem('notas') ?? '[]');
+
+function pintar() {
+  document.querySelector('ul').replaceChildren(...notas.map((nota) => {
+    const li = document.createElement('li');
+    li.textContent = nota;
+    return li;
+  }));
+}
+
+document.querySelector('form').addEventListener('submit', (evento) => {
+  evento.preventDefault();
+  notas.push(document.querySelector('#nota').value);
+  localStorage.setItem('notas', JSON.stringify(notas));
+  evento.target.reset();
+  pintar();
+});
+
+pintar();
+```
+```pagina
+escribe "Comprar cuerda" en #nota
+envía form
+recarga
+li dicen "Comprar cuerda"
+```
+
+- Al guardar: `JSON.stringify` convierte la lista en texto.
+- Al leer: `JSON.parse` la convierte de vuelta.
+- La primera vez no hay nada, y se usa `'[]'`: una lista vacía, escrita como texto.
+
+### Con el estado es fácil
+
+Se lee **una vez**, al comienzo. Se guarda cada vez que el estado cambia. Muchos programas ponen el `setItem` en la misma función que pinta, y así no se les olvida nunca.
+
+### Lo que no se guarda ahí
+
+Cada navegador tiene su propia libreta, y cualquiera que use ese computador la puede abrir. Sirve para una lista de tareas o el tema de colores. **Nunca para claves**.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Es la primera vez que se abre la página. ¿Qué entrega `localStorage.getItem('puntos')`?"
+opciones = ["`null`", "`0`", "`''`", "Un error"]
+correcta = 0
+explica = "Todavía no hay nada con esa clave. Por eso se usa `??` para dar un valor inicial."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Se abre la página, se vuelve a abrir y se vuelve a abrir otra vez. ¿Qué dice el párrafo?"
+html = '''
+<p></p>
+'''
+codigo = '''
+let n = localStorage.getItem('n') ?? '';
+n += 'x';
+localStorage.setItem('n', n);
+document.querySelector('p').textContent = n;
+'''
+pasos = '''
+recarga
+recarga
+'''
+en = "p"
+respuesta = "xxx"
+explica = "Se abre tres veces en total, y cada vez agrega una `x` a lo que estaba guardado."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres guardar esta lista: `['Rosa', 'Teo']`. ¿Cuál sirve?"
+opciones = ["`localStorage.setItem('grupo', JSON.stringify(grupo))`", "`localStorage.setItem('grupo', JSON.parse(grupo))`", "`localStorage.getItem('grupo', grupo)`", "`localStorage.setItem(JSON.stringify(grupo))`"]
+correcta = 0
+explica = "Se guarda con `setItem`, que recibe la clave y un texto. `stringify` convierte la lista en texto."
+
+[lecciones.reto]
+titulo = "Cumbres conquistadas"
+enunciado = '''
+Paz anota cada montaña que sube y quiere que la página las recuerde. Completa el programa:
+
+- El formulario agrega una cumbre a `cumbres` y deja el campo vacío.
+- `#cumbres` muestra un `<li>` por cada una, y `#cuantas` dice cuántas son: `Cumbres: 2`.
+- `#borrar` vacía la lista.
+- Al volver a abrir la página, todo está como se dejó. La clave se llama `cumbres`.
+'''
+pistas = [
+  "La primera línea lee lo guardado: `JSON.parse(localStorage.getItem('cumbres') ?? '[]')`.",
+  "Pon `localStorage.setItem('cumbres', JSON.stringify(cumbres))` dentro de `pintar`. Así se guarda con cada cambio.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Mis cumbres</h1>
+<form id="formulario">
+  <label for="cumbre">Subí a</label>
+  <input id="cumbre" required>
+  <button>Anotar</button>
+</form>
+<ul id="cumbres"></ul>
+<p id="cuantas"></p>
+<button id="borrar">Borrar todo</button>
+'''
+js = '''
+let cumbres = [];
+
+function pintar() {
+
+}
+
+pintar();
+'''
+
+[lecciones.reto.solucion]
+js = '''
+let cumbres = JSON.parse(localStorage.getItem('cumbres') ?? '[]');
+
+function pintar() {
+  document.querySelector('#cumbres').replaceChildren(...cumbres.map((nombre) => {
+    const li = document.createElement('li');
+    li.textContent = nombre;
+    return li;
+  }));
+  document.querySelector('#cuantas').textContent = `Cumbres: ${cumbres.length}`;
+  localStorage.setItem('cumbres', JSON.stringify(cumbres));
+}
+
+document.querySelector('#formulario').addEventListener('submit', (evento) => {
+  evento.preventDefault();
+  const campo = document.querySelector('#cumbre');
+  cumbres.push(campo.value);
+  campo.value = '';
+  pintar();
+});
+
+document.querySelector('#borrar').addEventListener('click', () => {
+  cumbres = [];
+  pintar();
+});
+
+pintar();
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La primera vez está vacía, y se puede anotar"
+pasos = '''
+no hay #cumbres li
+#cuantas dice "Cumbres: 0"
+escribe "Pan de Azúcar" en #cumbre
+envía #formulario
+escribe "Cerro Tusa" en #cumbre
+envía #formulario
+#cumbres li dicen "Pan de Azúcar", "Cerro Tusa"
+#cuantas dice "Cumbres: 2"
+#cumbre dice ""
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Al volver, las cumbres siguen ahí"
+pasos = '''
+escribe "Pan de Azúcar" en #cumbre
+envía #formulario
+recarga
+#cumbres li dicen "Pan de Azúcar"
+escribe "Cerro Tusa" en #cumbre
+envía #formulario
+recarga
+#cumbres li dicen "Pan de Azúcar", "Cerro Tusa"
+#cuantas dice "Cumbres: 2"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Lo borrado no vuelve"
+pasos = '''
+escribe "Pan de Azúcar" en #cumbre
+envía #formulario
+pulsa #borrar
+#cuantas dice "Cumbres: 0"
+recarga
+no hay #cumbres li
+'''
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "js-est-relojes"
+titulo = "El tiempo en pantalla"
+teoria = '''
+Ya conoces `setTimeout` y `setInterval`. En una página sirven para avisos que se van solos, cronómetros y animaciones sencillas.
+
+### Un aviso que desaparece
+
+```html
+<button>Guardar</button>
+<p id="aviso" hidden>Guardado.</p>
+```
+```javascript
+const aviso = document.querySelector('#aviso');
+
+document.querySelector('button').addEventListener('click', () => {
+  aviso.hidden = false;
+  setTimeout(() => {
+    aviso.hidden = true;
+  }, 2000);
+});
+```
+```pagina
+pulsa button
+se ve #aviso
+pasan 2 segundos
+no se ve #aviso
+```
+
+### Un cronómetro
+
+`setInterval` repite, y entrega un número que lo identifica. Con ese número, `clearInterval` lo detiene:
+
+```html
+<p>Tiempo: <strong id="segundos">0</strong> s</p>
+<button id="empezar">Empezar</button>
+<button id="parar">Parar</button>
+```
+```javascript
+let segundos = 0;
+let reloj = null;
+
+function empezar() {
+  if (reloj !== null) return;
+  reloj = setInterval(() => {
+    segundos++;
+    document.querySelector('#segundos').textContent = segundos;
+  }, 1000);
+}
+
+function parar() {
+  clearInterval(reloj);
+  reloj = null;
+}
+
+document.querySelector('#empezar').addEventListener('click', empezar);
+document.querySelector('#parar').addEventListener('click', parar);
+```
+```pagina
+pulsa #empezar
+pasan 3 segundos
+pulsa #empezar
+pasan 2 segundos
+#segundos dice "5"
+pulsa #parar
+pasan 4 segundos
+#segundos dice "5"
+```
+
+La primera línea de `empezar` evita un error muy común. Sin ella, pulsar dos veces pondría **dos relojes a la vez**: los segundos irían de a dos, y solo podrías parar el último.
+
+`reloj` guarda el número mientras corre, y `null` cuando está quieto. También es parte del estado.
+
+### Pedir una pausa entre teclas
+
+Otro uso: esperar a que la persona termine de escribir. Cada tecla cancela la espera anterior y empieza una nueva:
+
+```html
+<label for="texto">Escribe algo</label>
+<input id="texto">
+<p id="estado">Sin cambios</p>
+```
+```javascript
+let espera = null;
+
+document.querySelector('#texto').addEventListener('input', () => {
+  const estado = document.querySelector('#estado');
+  estado.textContent = 'Escribiendo...';
+  clearTimeout(espera);
+  espera = setTimeout(() => {
+    estado.textContent = 'Guardado';
+  }, 800);
+});
+```
+```pagina
+escribe "Ho" en #texto
+pasan 500 milisegundos
+escribe "Hola" en #texto
+pasan 500 milisegundos
+#estado dice "Escribiendo..."
+pasan 400 milisegundos
+#estado dice "Guardado"
+```
+
+Así se guarda una vez, y no con cada letra. La vista previa de ClimbCode funciona igual.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué detiene este reloj: `const reloj = setInterval(pintar, 1000);`?"
+opciones = ["`clearInterval(reloj)`", "`clearInterval(pintar)`", "`reloj.stop()`", "`reloj = null`"]
+correcta = 0
+explica = "`clearInterval` recibe el número que entregó `setInterval`. Cambiar la variable no detiene nada."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Se pulsa el botón dos veces seguidas y pasan 3 segundos. ¿Qué dice el párrafo?"
+html = '''
+<button>Empezar</button>
+<p>0</p>
+'''
+codigo = '''
+let n = 0;
+document.querySelector('button').addEventListener('click', () => {
+  setInterval(() => {
+    n++;
+    document.querySelector('p').textContent = n;
+  }, 1000);
+});
+'''
+pasos = '''
+pulsa button
+pulsa button
+pasan 3 segundos
+'''
+en = "p"
+respuesta = "6"
+explica = "Nada impide un segundo reloj. Cada uno suma 3, y entre los dos llegan a 6."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Pasan 5 segundos desde que se abre la página. ¿Qué dice el párrafo?"
+html = '''
+<p>3</p>
+'''
+codigo = '''
+let faltan = 3;
+const reloj = setInterval(() => {
+  faltan--;
+  document.querySelector('p').textContent = faltan;
+  if (faltan === 0) {
+    clearInterval(reloj);
+    document.querySelector('p').textContent = 'Ya';
+  }
+}, 1000);
+'''
+pasos = '''
+pasan 5 segundos
+'''
+en = "p"
+respuesta = "Ya"
+explica = "A los 3 segundos llega a 0, se detiene y escribe «Ya». Después no pasa nada más."
+
+[lecciones.reto]
+titulo = "Descanso de la caminata"
+enunciado = '''
+Haz un reloj para los descansos. Cuenta hacia atrás desde 30 segundos:
+
+- `#empezar` lo pone a andar: `#tiempo` baja uno por segundo.
+- `#pausa` lo detiene. Al pulsar `#empezar` otra vez, sigue desde donde iba.
+- Al llegar a 0 se detiene solo y `#mensaje` dice `¡A caminar!`.
+- Pulsar `#empezar` varias veces no lo hace ir más rápido.
+'''
+pistas = [
+  "Usa `let faltan = 30;` y `let reloj = null;`, como en el cronómetro de la teoría.",
+  "Escribe una función `parar`. La usan el botón de pausa y la cuenta, cuando llega a 0.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Descanso</h1>
+<p>Quedan: <strong id="tiempo">30</strong> s</p>
+<button id="empezar">Empezar</button>
+<button id="pausa">Pausa</button>
+<p id="mensaje"></p>
+'''
+js = '''
+let faltan = 30;
+let reloj = null;
+
+'''
+
+[lecciones.reto.solucion]
+js = '''
+let faltan = 30;
+let reloj = null;
+
+function parar() {
+  clearInterval(reloj);
+  reloj = null;
+}
+
+function empezar() {
+  if (reloj !== null || faltan === 0) return;
+  reloj = setInterval(() => {
+    faltan--;
+    document.querySelector('#tiempo').textContent = faltan;
+    if (faltan === 0) {
+      parar();
+      document.querySelector('#mensaje').textContent = '¡A caminar!';
+    }
+  }, 1000);
+}
+
+document.querySelector('#empezar').addEventListener('click', empezar);
+document.querySelector('#pausa').addEventListener('click', parar);
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Cuenta hacia atrás al pulsar Empezar"
+pasos = '''
+pasan 3 segundos
+#tiempo dice "30"
+pulsa #empezar
+pasan 4 segundos
+#tiempo dice "26"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La pausa lo detiene y después sigue"
+pasos = '''
+pulsa #empezar
+pasan 10 segundos
+pulsa #pausa
+pasan 5 segundos
+#tiempo dice "20"
+pulsa #empezar
+pasan 5 segundos
+#tiempo dice "15"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Termina en 0, con el mensaje"
+pasos = '''
+pulsa #empezar
+pasan 29 segundos
+#mensaje dice ""
+pasa 1 segundo
+#tiempo dice "0"
+#mensaje dice "¡A caminar!"
+pasan 5 segundos
+#tiempo dice "0"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Varios clics no lo aceleran"
+pasos = '''
+pulsa #empezar
+pulsa #empezar
+pulsa #empezar
+pasan 2 segundos
+#tiempo dice "28"
+'''
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "js-proyecto-diario"
+titulo = "Proyecto: diario de caminatas"
+teoria = '''
+Junta todo: un formulario, una lista que se guarda, cuentas y un botón para borrar. Es el mismo esqueleto de una aplicación de gastos, de tareas o de recetas.
+
+### El esqueleto
+
+Casi cualquier aplicación pequeña tiene esta forma:
+
+```html
+<form>
+  <label for="agua">Vasos de agua</label>
+  <input id="agua" type="number" min="1" required>
+  <button>Anotar</button>
+</form>
+<ul></ul>
+<p></p>
+```
+```javascript
+// 1. El estado
+let registros = JSON.parse(localStorage.getItem('agua') ?? '[]');
+
+// 2. Cambiarlo: guarda y pinta
+function cambiar(nuevos) {
+  registros = nuevos;
+  localStorage.setItem('agua', JSON.stringify(registros));
+  pintar();
+}
+
+// 3. Mostrarlo
+function pintar() {
+  document.querySelector('ul').replaceChildren(...registros.map((vasos, i) => {
+    const li = document.createElement('li');
+    const quitar = document.createElement('button');
+    quitar.textContent = 'Quitar';
+    quitar.dataset.posicion = i;
+    li.append(`Vasos: ${vasos} `, quitar);
+    return li;
+  }));
+  const total = registros.reduce((suma, vasos) => suma + vasos, 0);
+  document.querySelector('p').textContent = `Total: ${total}`;
+}
+
+// 4. Las acciones
+document.querySelector('form').addEventListener('submit', (evento) => {
+  evento.preventDefault();
+  cambiar([...registros, Number(document.querySelector('#agua').value)]);
+  evento.target.reset();
+});
+
+document.querySelector('ul').addEventListener('click', (evento) => {
+  const boton = evento.target.closest('button');
+  if (!boton) return;
+  const posicion = Number(boton.dataset.posicion);
+  cambiar(registros.filter((_, i) => i !== posicion));
+});
+
+pintar();
+```
+```pagina
+escribe "3" en #agua
+envía form
+escribe "2" en #agua
+envía form
+p dice "Total: 5"
+pulsa li:nth-child(1) button
+p dice "Total: 2"
+recarga
+p dice "Total: 2"
+```
+
+Fíjate en `cambiar`: es la **única** función que toca el estado. Por eso guardar y pintar ocurren siempre, sin que ninguna acción tenga que acordarse.
+
+### Quién es quién
+
+Cada botón guarda su posición en `data-posicion`, y al pulsarlo se crea una lista sin ese dato. En `filter`, el segundo dato que recibe tu función es la posición. El `_` es una forma de decir «este dato no lo uso».
+
+### Convierte al entrar
+
+El número se convierte **al guardarlo**, no al sumar. Si guardas textos, `reduce` termina pegando letras: `"32"` en vez de `5`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué ventaja tiene que solo `cambiar` toque el estado?"
+opciones = ["Guardar y pintar pasan siempre, sin repetirlos", "El programa ocupa menos memoria", "La lista queda ordenada", "No hace falta `preventDefault()`"]
+correcta = 0
+explica = "Todas las acciones pasan por ahí, así que ninguna puede olvidar guardar o pintar."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué dice el párrafo?"
+html = '''
+<p></p>
+'''
+codigo = '''
+const dias = ['lun', 'mar', 'mié'];
+const quedan = dias.filter((_, i) => i !== 1);
+document.querySelector('p').textContent = quedan.join('-');
+'''
+en = "p"
+respuesta = "lun-mié"
+explica = "Pasan los que no están en la posición 1. «mar» queda por fuera."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "El total de `['4', '6']` sale `046`. ¿Qué pasó?"
+opciones = ["Se guardaron textos y no números", "Falta ordenar la lista", "`reduce` empieza en 0 y no debería", "La lista está al revés"]
+correcta = 0
+explica = "`0 + '4'` une textos. Hay que convertir con `Number` al guardar el dato."
+
+[lecciones.reto]
+titulo = "Diario de caminatas"
+enunciado = '''
+Construye el diario completo. Cada caminata es un objeto con `lugar` y `km`:
+
+- El formulario agrega una caminata y queda vacío.
+- `#caminatas` muestra cada una en un `<li>` que empieza así: `Laguna: 8 km`, seguido de un botón `Borrar`.
+- `Borrar` quita solo esa caminata.
+- `#total` dice la suma: `12.5 km en total`.
+- `#larga` dice el lugar de la más larga: `La más larga: Laguna`. Sin caminatas, está vacío.
+- Todo se guarda con la clave `caminatas`.
+'''
+pistas = [
+  "Usa el mismo esqueleto de la teoría: `cambiar`, `pintar` y las dos acciones.",
+  "La más larga sale de ordenar: `caminatas.toSorted((a, b) => b.km - a.km)[0]`. Si no hay ninguna, entrega `undefined`.",
+  "Para el texto vacío: `larga ? 'La más larga: ...' : ''`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Diario de caminatas</h1>
+<form id="formulario">
+  <label for="lugar">Lugar</label>
+  <input id="lugar" required>
+  <label for="km">Kilómetros</label>
+  <input id="km" type="number" min="0" step="0.5" required>
+  <button>Anotar</button>
+</form>
+<ul id="caminatas"></ul>
+<p id="total"></p>
+<p id="larga"></p>
+'''
+css = '''
+form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+#km {
+  width: 80px;
+}
+'''
+js = '''
+let caminatas = [];
+
+function cambiar(nuevas) {
+
+}
+
+function pintar() {
+
+}
+
+pintar();
+'''
+
+[lecciones.reto.solucion]
+js = '''
+let caminatas = JSON.parse(localStorage.getItem('caminatas') ?? '[]');
+
+function cambiar(nuevas) {
+  caminatas = nuevas;
+  localStorage.setItem('caminatas', JSON.stringify(caminatas));
+  pintar();
+}
+
+function crearCaminata(caminata, posicion) {
+  const li = document.createElement('li');
+  const borrar = document.createElement('button');
+  borrar.textContent = 'Borrar';
+  borrar.setAttribute('aria-label', `Borrar ${caminata.lugar}`);
+  borrar.dataset.posicion = posicion;
+  li.append(`${caminata.lugar}: ${caminata.km} km `, borrar);
+  return li;
+}
+
+function pintar() {
+  document.querySelector('#caminatas').replaceChildren(...caminatas.map(crearCaminata));
+
+  const total = caminatas.reduce((suma, c) => suma + c.km, 0);
+  document.querySelector('#total').textContent = `${total} km en total`;
+
+  const larga = caminatas.toSorted((a, b) => b.km - a.km)[0];
+  document.querySelector('#larga').textContent = larga ? `La más larga: ${larga.lugar}` : '';
+}
+
+document.querySelector('#formulario').addEventListener('submit', (evento) => {
+  evento.preventDefault();
+  const lugar = document.querySelector('#lugar').value;
+  const km = Number(document.querySelector('#km').value);
+  cambiar([...caminatas, { lugar, km }]);
+  evento.target.reset();
+});
+
+document.querySelector('#caminatas').addEventListener('click', (evento) => {
+  const boton = evento.target.closest('button');
+  if (!boton) return;
+  const posicion = Number(boton.dataset.posicion);
+  cambiar(caminatas.filter((_, i) => i !== posicion));
+});
+
+pintar();
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Anota caminatas y suma los kilómetros"
+pasos = '''
+#total dice "0 km en total"
+#larga dice ""
+escribe "Laguna" en #lugar
+escribe "8" en #km
+envía #formulario
+escribe "Mirador" en #lugar
+escribe "4.5" en #km
+envía #formulario
+#caminatas li:nth-child(1) contiene "Laguna: 8 km"
+#caminatas li:nth-child(2) contiene "Mirador: 4.5 km"
+#total dice "12.5 km en total"
+#lugar dice ""
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Sabe cuál es la más larga"
+pasos = '''
+escribe "Mirador" en #lugar
+escribe "4.5" en #km
+envía #formulario
+#larga dice "La más larga: Mirador"
+escribe "Nevado" en #lugar
+escribe "21" en #km
+envía #formulario
+escribe "Laguna" en #lugar
+escribe "8" en #km
+envía #formulario
+#larga dice "La más larga: Nevado"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Borra solo la que se pide"
+pasos = '''
+escribe "Laguna" en #lugar
+escribe "8" en #km
+envía #formulario
+escribe "Mirador" en #lugar
+escribe "4" en #km
+envía #formulario
+escribe "Cueva" en #lugar
+escribe "3" en #km
+envía #formulario
+pulsa #caminatas li:nth-child(2) button
+hay 2 #caminatas li
+#caminatas li:nth-child(1) contiene "Laguna"
+#caminatas li:nth-child(2) contiene "Cueva"
+#total dice "11 km en total"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Al volver a abrirla, todo sigue ahí"
+pasos = '''
+escribe "Laguna" en #lugar
+escribe "8" en #km
+envía #formulario
+escribe "Mirador" en #lugar
+escribe "4" en #km
+envía #formulario
+pulsa #caminatas li:nth-child(1) button
+recarga
+hay 1 #caminatas li
+#caminatas li contiene "Mirador: 4 km"
+#total dice "4 km en total"
+'''
+
+[lecciones.extra]
+titulo = "Diario con metas"
+enunciado = '''
+Agrega una meta del mes al diario. Las caminatas ya están en el estado. Falta que:
+
+- `#meta` se pueda cambiar escribiendo en él, y se guarde con la clave `meta`. La primera vez vale 40.
+- `#barra` es un `<progress>`: su `max` es la meta y su `value`, los kilómetros caminados.
+- `#falta` dice `Faltan 13 km`. Si la meta se cumplió, dice `¡Meta cumplida!`.
+- `#sumar` anota 5 km más. También se guardan, con la clave `km`.
+
+Al volver a abrir la página, la meta y los kilómetros siguen ahí. Los kilómetros empiezan en 27.
+'''
+pistas = [
+  "El estado son dos números: `km` y `meta`. Los dos se leen de `localStorage` al comienzo, con `Number(... ?? ...)`.",
+  "En un `<progress>`, `barra.max` y `barra.value` son números que se pueden cambiar.",
+  "En `pintar`, cambia el valor de `#meta` solo al abrir la página: si lo haces con cada letra, molestas a quien escribe.",
+]
+
+[lecciones.extra.inicial]
+html = '''
+<h1>Meta del mes</h1>
+<label for="meta">Quiero caminar (km)</label>
+<input id="meta" type="number" min="1">
+<p><progress id="barra" aria-label="Avance del mes"></progress></p>
+<p id="falta"></p>
+<button id="sumar">Caminé 5 km</button>
+'''
+js = '''
+const campoMeta = document.querySelector('#meta');
+const barra = document.querySelector('#barra');
+
+let km = 27;
+let meta = 40;
+
+function pintar() {
+
+}
+
+pintar();
+'''
+
+[lecciones.extra.solucion]
+js = '''
+const campoMeta = document.querySelector('#meta');
+const barra = document.querySelector('#barra');
+
+let km = Number(localStorage.getItem('km') ?? 27);
+let meta = Number(localStorage.getItem('meta') ?? 40);
+
+function pintar() {
+  barra.max = meta;
+  barra.value = km;
+  document.querySelector('#falta').textContent = km >= meta ? '¡Meta cumplida!' : `Faltan ${meta - km} km`;
+  localStorage.setItem('km', km);
+  localStorage.setItem('meta', meta);
+}
+
+campoMeta.addEventListener('input', () => {
+  meta = Number(campoMeta.value);
+  pintar();
+});
+
+document.querySelector('#sumar').addEventListener('click', () => {
+  km += 5;
+  pintar();
+});
+
+campoMeta.value = meta;
+pintar();
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Al abrir muestra la meta y lo que falta"
+pasos = '''
+#meta dice "40"
+#barra tiene max "40"
+#barra tiene value "27"
+#falta dice "Faltan 13 km"
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Caminar acerca a la meta"
+pasos = '''
+pulsa #sumar
+#barra tiene value "32"
+#falta dice "Faltan 8 km"
+pulsa #sumar
+pulsa #sumar
+#falta dice "¡Meta cumplida!"
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "La meta se puede cambiar"
+pasos = '''
+escribe "60" en #meta
+#barra tiene max "60"
+#falta dice "Faltan 33 km"
+escribe "20" en #meta
+#falta dice "¡Meta cumplida!"
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Todo sigue ahí al volver"
+pasos = '''
+escribe "50" en #meta
+pulsa #sumar
+recarga
+#meta dice "50"
+#falta dice "Faltan 18 km"
+#barra tiene value "32"
+'''

@@ -1,0 +1,1366 @@
+id = "js-eventos"
+titulo = "Responder a la persona"
+resumen = "Clics, campos, formularios y teclado: la página escucha y contesta."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "js-ev-clic"
+titulo = "El primer clic"
+teoria = '''
+Hasta ahora el programa corre una vez, al abrir la página, y termina. Lo interesante empieza cuando se queda **esperando** a que alguien haga algo.
+
+```html
+<p>Pasos: <strong id="pasos">0</strong></p>
+<button id="caminar">Dar un paso</button>
+```
+```javascript
+const pasos = document.querySelector('#pasos');
+const caminar = document.querySelector('#caminar');
+let cuenta = 0;
+
+caminar.addEventListener('click', () => {
+  cuenta++;
+  pasos.textContent = cuenta;
+});
+```
+```pagina
+#pasos dice "0"
+pulsa #caminar
+pulsa #caminar
+#pasos dice "2"
+```
+
+Pulsa el botón de la vista previa. `addEventListener` recibe dos cosas:
+
+- **Qué esperar**: el nombre del evento, como `'click'`.
+- **Qué hacer**: una función, que se ejecuta cada vez que ocurre.
+
+### La función se entrega, no se llama
+
+Si la función ya tiene nombre, pásala **sin paréntesis**:
+
+```html
+<button>Saludar</button>
+<p></p>
+```
+```javascript
+function saludar() {
+  document.querySelector('p').textContent = 'Buen camino.';
+}
+
+document.querySelector('button').addEventListener('click', saludar);
+```
+```pagina
+p dice ""
+pulsa button
+p dice "Buen camino."
+```
+
+Con `saludar()` se ejecutaría de una vez, al abrir la página, y el botón no haría nada. Es como dar un número de teléfono: lo entregas para que llamen después.
+
+### Lo que cambia va afuera
+
+`cuenta` se crea **fuera** de la función. Si la crearas adentro, volvería a 0 en cada clic y nunca pasaría de 1.
+
+### Usa botones de verdad
+
+Cualquier elemento puede escuchar clics, pero `<button>` ya sabe funcionar con el teclado y los lectores de pantalla lo anuncian como botón. Si algo se pulsa, que sea un botón.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Se pulsa el botón tres veces. ¿Qué dice el párrafo?"
+html = '''
+<button>Más</button>
+<p>10</p>
+'''
+codigo = '''
+const p = document.querySelector('p');
+let n = 10;
+document.querySelector('button').addEventListener('click', () => {
+  n -= 2;
+  p.textContent = n;
+});
+'''
+pasos = '''
+pulsa button
+pulsa button
+pulsa button
+'''
+en = "p"
+respuesta = "4"
+explica = "Cada clic resta 2: 8, 6 y 4. `n` está afuera, así que recuerda su valor."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "El mensaje aparece al abrir la página y el botón no hace nada. ¿Qué pasa?"
+html = '''
+<button>Avisar</button>
+<p></p>
+'''
+codigo = '''
+function avisar() {
+  document.querySelector('p').textContent = 'Ya vamos.';
+}
+document.querySelector('button').addEventListener('click', avisar());
+'''
+opciones = ["Sobran los paréntesis en `avisar()`", "Falta `document` antes de `avisar`", "`'click'` se escribe `'onclick'`", "La función debe ir después"]
+correcta = 0
+explica = "Con paréntesis se llama de una vez. A `addEventListener` se le entrega la función: `avisar`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Se pulsa el botón dos veces. ¿Qué dice el párrafo?"
+html = '''
+<button>Contar</button>
+<p></p>
+'''
+codigo = '''
+document.querySelector('button').addEventListener('click', () => {
+  let veces = 0;
+  veces++;
+  document.querySelector('p').textContent = veces;
+});
+'''
+pasos = '''
+pulsa button
+pulsa button
+'''
+en = "p"
+respuesta = "1"
+explica = "`veces` se crea dentro de la función, así que cada clic empieza otra vez en 0."
+
+[lecciones.reto]
+titulo = "Cupos en el bus"
+enunciado = '''
+El bus de la vereda tiene 5 puestos. Haz que los botones funcionen:
+
+- `#subir` suma una persona y `#bajar` resta una.
+- `#personas` muestra cuántas van.
+- No pueden ir menos de 0 ni más de 5: en esos casos el botón no cambia nada.
+- Cuando el bus está lleno, `#lleno` se ve. Si alguien baja, se esconde otra vez.
+'''
+pistas = [
+  "Crea `let personas = 0;` fuera de las funciones, y pon un `addEventListener` en cada botón.",
+  "Escribe una función `mostrar` que cambie el texto y el aviso, y llámala en los dos botones.",
+  "El aviso se decide en una línea: `lleno.hidden = personas < 5;`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Bus de las 6</h1>
+<p>Van <strong id="personas">0</strong> de 5.</p>
+<button id="subir">Sube alguien</button>
+<button id="bajar">Baja alguien</button>
+<p id="lleno" hidden>¡Bus lleno! Sale ya.</p>
+'''
+js = '''
+const texto = document.querySelector('#personas');
+const lleno = document.querySelector('#lleno');
+let personas = 0;
+
+'''
+
+[lecciones.reto.solucion]
+js = '''
+const texto = document.querySelector('#personas');
+const lleno = document.querySelector('#lleno');
+let personas = 0;
+
+function mostrar() {
+  texto.textContent = personas;
+  lleno.hidden = personas < 5;
+}
+
+document.querySelector('#subir').addEventListener('click', () => {
+  if (personas < 5) personas++;
+  mostrar();
+});
+
+document.querySelector('#bajar').addEventListener('click', () => {
+  if (personas > 0) personas--;
+  mostrar();
+});
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Suben y bajan personas"
+pasos = '''
+pulsa #subir
+pulsa #subir
+pulsa #subir
+#personas dice "3"
+pulsa #bajar
+#personas dice "2"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Nunca baja de 0"
+pasos = '''
+pulsa #bajar
+#personas dice "0"
+pulsa #subir
+#personas dice "1"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Con 5 personas está lleno y no sube nadie más"
+pasos = '''
+pulsa #subir
+pulsa #subir
+pulsa #subir
+pulsa #subir
+no se ve #lleno
+pulsa #subir
+se ve #lleno
+pulsa #subir
+#personas dice "5"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Si alguien baja, el aviso se esconde"
+pasos = '''
+pulsa #subir
+pulsa #subir
+pulsa #subir
+pulsa #subir
+pulsa #subir
+pulsa #bajar
+#personas dice "4"
+no se ve #lleno
+'''
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "js-ev-campos"
+titulo = "Escribir y elegir"
+teoria = '''
+Una persona también escribe, marca y elige. Lo que pone en un campo se lee con `value`, y el evento `input` avisa con cada letra:
+
+```html
+<label for="nombre">¿Cómo te llamas?</label>
+<input id="nombre">
+<p id="saludo">Hola</p>
+```
+```javascript
+const nombre = document.querySelector('#nombre');
+const saludo = document.querySelector('#saludo');
+
+nombre.addEventListener('input', () => {
+  saludo.textContent = `Hola, ${nombre.value}`;
+});
+```
+```pagina
+escribe "Paz" en #nombre
+#saludo dice "Hola, Paz"
+```
+
+Dos detalles:
+
+- Se usa `value` y no `textContent`: lo escrito no es contenido del HTML, es el **valor** del campo.
+- El `<label>` dice para qué es el campo. Su `for` lleva el id del `<input>`. Así, al pulsar el texto se entra al campo, y un lector de pantalla lo lee.
+
+### Números
+
+Aunque el campo sea `type="number"`, `value` **es un texto**. Conviértelo:
+
+```html
+<label for="km">Kilómetros</label>
+<input id="km" type="number" value="0">
+<p id="tiempo">0 horas</p>
+```
+```javascript
+const km = document.querySelector('#km');
+
+km.addEventListener('input', () => {
+  const horas = Number(km.value) / 4;
+  document.querySelector('#tiempo').textContent = `${horas} horas`;
+});
+```
+```pagina
+escribe "10" en #km
+#tiempo dice "2.5 horas"
+```
+
+### Listas y casillas
+
+`<select>` deja elegir una opción, y también se lee con `value`. Una casilla se lee con `checked`, que vale `true` o `false`. En los dos, el evento es `change`:
+
+```html
+<label for="ruta">Ruta</label>
+<select id="ruta">
+  <option value="8000">Laguna</option>
+  <option value="15000">Nevado</option>
+</select>
+<label><input id="guia" type="checkbox"> Con guía</label>
+<p id="precio">$8000</p>
+```
+```javascript
+const ruta = document.querySelector('#ruta');
+const guia = document.querySelector('#guia');
+
+function calcular() {
+  let precio = Number(ruta.value);
+  if (guia.checked) precio += 5000;
+  document.querySelector('#precio').textContent = `$${precio}`;
+}
+
+ruta.addEventListener('change', calcular);
+guia.addEventListener('change', calcular);
+```
+```pagina
+elige "15000" en #ruta
+#precio dice "$15000"
+pulsa #guia
+#precio dice "$20000"
+```
+
+Los dos campos llaman a la misma función: ella lee todo de nuevo y muestra el resultado. Así no importa cuál cambió.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo se lee lo que alguien escribió en `campo`, un `<input>`?"
+opciones = ["`campo.value`", "`campo.textContent`", "`campo.text`", "`campo.checked`"]
+correcta = 0
+explica = "Lo escrito es el valor del campo: `value`. `checked` es para las casillas."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "En el campo se escribe `5`. ¿Qué dice el párrafo?"
+html = '''
+<label for="n">Número</label>
+<input id="n" type="number">
+<p></p>
+'''
+codigo = '''
+const n = document.querySelector('#n');
+n.addEventListener('input', () => {
+  document.querySelector('p').textContent = n.value + 1;
+});
+'''
+pasos = '''
+escribe "5" en #n
+'''
+en = "p"
+respuesta = "51"
+explica = "`value` siempre es texto, y `+` une textos. Para sumar: `Number(n.value) + 1`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Para qué sirve el `for` de un `<label>`?"
+opciones = ["Para decir de qué campo es ese texto", "Para repetir el texto varias veces", "Para que el campo sea obligatorio", "Para guardar lo que se escribe"]
+correcta = 0
+explica = "Lleva el id del campo. No tiene que ver con el `for` de los bucles."
+
+[lecciones.reto]
+titulo = "¿Cuánta agua llevo?"
+enunciado = '''
+Teo hizo una calculadora de agua para caminatas. Falta que funcione. `#litros` se actualiza cada vez que cambia cualquiera de los tres campos:
+
+- Se necesita **medio litro por hora y por persona**.
+- Si se marca `Hace calor`, es el **doble**.
+- Se muestra con una cifra decimal: `3.0 litros`.
+'''
+pistas = [
+  "Escribe una función `calcular` que lea los tres campos, haga la cuenta y cambie `#litros`.",
+  "La cuenta es `horas * personas * 0.5`, con los dos valores convertidos con `Number`.",
+  "Los campos de número avisan con `input` y la casilla, con `change`. Los tres llaman a `calcular`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Agua para el camino</h1>
+<p>
+  <label for="horas">Horas</label>
+  <input id="horas" type="number" value="4">
+</p>
+<p>
+  <label for="personas">Personas</label>
+  <input id="personas" type="number" value="1">
+</p>
+<p>
+  <label><input id="calor" type="checkbox"> Hace calor</label>
+</p>
+<p>Lleva <strong id="litros">2.0 litros</strong>.</p>
+'''
+js = '''
+const horas = document.querySelector('#horas');
+const personas = document.querySelector('#personas');
+const calor = document.querySelector('#calor');
+
+'''
+
+[lecciones.reto.solucion]
+js = '''
+const horas = document.querySelector('#horas');
+const personas = document.querySelector('#personas');
+const calor = document.querySelector('#calor');
+
+function calcular() {
+  let litros = Number(horas.value) * Number(personas.value) * 0.5;
+  if (calor.checked) litros *= 2;
+  document.querySelector('#litros').textContent = `${litros.toFixed(1)} litros`;
+}
+
+horas.addEventListener('input', calcular);
+personas.addEventListener('input', calcular);
+calor.addEventListener('change', calcular);
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Cambia con las horas y las personas"
+pasos = '''
+escribe "6" en #horas
+#litros dice "3.0 litros"
+escribe "3" en #personas
+#litros dice "9.0 litros"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Con calor es el doble, y sin calor vuelve"
+pasos = '''
+pulsa #calor
+#litros dice "4.0 litros"
+escribe "5" en #horas
+#litros dice "5.0 litros"
+pulsa #calor
+#litros dice "2.5 litros"
+'''
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "js-ev-formularios"
+titulo = "Formularios"
+teoria = '''
+Cuando hay que llenar varios datos y enviarlos juntos, se usa un `<form>`. Su ventaja: se envía con el botón **y también con Enter**, sin que hagas nada.
+
+El formulario avisa con el evento `submit`:
+
+```html
+<form id="registro">
+  <label for="nombre">Nombre</label>
+  <input id="nombre" required>
+  <button>Anotarme</button>
+</form>
+<ul id="lista"></ul>
+```
+```javascript
+const formulario = document.querySelector('#registro');
+const nombre = document.querySelector('#nombre');
+
+formulario.addEventListener('submit', (evento) => {
+  evento.preventDefault();
+
+  const li = document.createElement('li');
+  li.textContent = nombre.value;
+  document.querySelector('#lista').append(li);
+
+  formulario.reset();
+  nombre.focus();
+});
+```
+```pagina
+escribe "Leo" en #nombre
+envía #registro
+escribe "Ana" en #nombre
+tecla Enter en #nombre
+#lista li dicen "Leo", "Ana"
+#nombre dice ""
+#nombre está enfocado
+```
+
+### Lo primero: `preventDefault()`
+
+Los formularios son más viejos que JavaScript. Al enviarse, el navegador manda los datos y **vuelve a cargar la página**: tu lista desaparecería.
+
+La función recibe un objeto con información de lo que pasó, el **evento**. Su acción `preventDefault()` le dice al navegador: «no hagas lo de siempre, yo me encargo».
+
+Con **Probar**, borra esa línea y envía el formulario. Vas a ver qué pasa.
+
+### Lo que ayuda a quien escribe
+
+- `required` no deja enviar si el campo está vacío. El navegador muestra el aviso.
+- `formulario.reset()` deja los campos como al comienzo.
+- `nombre.focus()` pone el cursor en el campo, listo para el siguiente.
+
+### Cuando `required` no basta
+
+Un texto con solo espacios pasa por `required`. Límpialo con `trim()` y revisa tú:
+
+```html
+<form id="buzon">
+  <label for="mensaje">Mensaje</label>
+  <input id="mensaje">
+  <button>Enviar</button>
+</form>
+<p id="respuesta"></p>
+```
+```javascript
+document.querySelector('#buzon').addEventListener('submit', (evento) => {
+  evento.preventDefault();
+  const texto = document.querySelector('#mensaje').value.trim();
+  const respuesta = document.querySelector('#respuesta');
+
+  if (texto === '') {
+    respuesta.textContent = 'Escribe algo primero.';
+    return;
+  }
+  respuesta.textContent = `Recibimos ${texto.length} letras.`;
+});
+```
+```pagina
+escribe "   " en #mensaje
+envía #buzon
+#respuesta dice "Escribe algo primero."
+escribe " Hola " en #mensaje
+envía #buzon
+#respuesta dice "Recibimos 4 letras."
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Para qué sirve `evento.preventDefault()` en un `submit`?"
+opciones = ["Para que el navegador no recargue la página", "Para que el formulario no se pueda enviar dos veces", "Para borrar los campos", "Para que los campos sean obligatorios"]
+correcta = 0
+explica = "Impide lo que el navegador haría por su cuenta: enviar los datos y cargar la página de nuevo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué escuchar `submit` en el formulario, y no `click` en el botón?"
+opciones = ["Porque también funciona al pulsar Enter", "Porque `click` no sirve en los botones", "Porque es más rápido", "Porque así no hace falta `preventDefault()`"]
+correcta = 0
+explica = "`submit` ocurre siempre que se envía, sin importar cómo. Y respeta `required`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Se escribe `  Agua ` en el campo y se envía. ¿Qué dice el párrafo?"
+html = '''
+<form>
+  <label for="cosa">Cosa</label>
+  <input id="cosa">
+  <button>Agregar</button>
+</form>
+<p></p>
+'''
+codigo = '''
+document.querySelector('form').addEventListener('submit', (evento) => {
+  evento.preventDefault();
+  const cosa = document.querySelector('#cosa').value.trim();
+  document.querySelector('p').textContent = `[${cosa}]`;
+});
+'''
+pasos = '''
+escribe "  Agua " en #cosa
+envía form
+'''
+en = "p"
+respuesta = "[Agua]"
+explica = "`trim()` quita los espacios de los dos extremos."
+
+[lecciones.reto]
+titulo = "Libro de visitas"
+enunciado = '''
+Cada persona que llega al refugio deja su nombre y de dónde viene. Al enviar el formulario:
+
+- Se agrega un `<li>` a `#visitas`: `Paz, de Salento`.
+- Los dos campos quedan vacíos y el cursor vuelve a `#nombre`.
+- Si alguno de los dos tiene solo espacios, o nada, no se agrega: `#error` dice `Faltan datos.`
+- Cuando la visita sí se agrega, `#error` queda vacío.
+'''
+pistas = [
+  "Empieza con el `submit` y su `evento.preventDefault()`. Después guarda los dos valores con `trim()`.",
+  "Revisa los dos con una condición: `if (nombre === '' || lugar === '')`. Dentro, muestra el error y termina con `return`.",
+  "`formulario.reset()` limpia los campos y `focus()` pone el cursor.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Libro de visitas</h1>
+<form id="formulario">
+  <label for="nombre">Nombre</label>
+  <input id="nombre">
+  <label for="lugar">¿De dónde vienes?</label>
+  <input id="lugar">
+  <button>Firmar</button>
+</form>
+<p id="error"></p>
+<ul id="visitas"></ul>
+'''
+js = '''
+const formulario = document.querySelector('#formulario');
+const campoNombre = document.querySelector('#nombre');
+const campoLugar = document.querySelector('#lugar');
+const error = document.querySelector('#error');
+
+'''
+
+[lecciones.reto.solucion]
+js = '''
+const formulario = document.querySelector('#formulario');
+const campoNombre = document.querySelector('#nombre');
+const campoLugar = document.querySelector('#lugar');
+const error = document.querySelector('#error');
+
+formulario.addEventListener('submit', (evento) => {
+  evento.preventDefault();
+  const nombre = campoNombre.value.trim();
+  const lugar = campoLugar.value.trim();
+
+  if (nombre === '' || lugar === '') {
+    error.textContent = 'Faltan datos.';
+    return;
+  }
+
+  const li = document.createElement('li');
+  li.textContent = `${nombre}, de ${lugar}`;
+  document.querySelector('#visitas').append(li);
+
+  error.textContent = '';
+  formulario.reset();
+  campoNombre.focus();
+});
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Las visitas quedan en la lista"
+pasos = '''
+escribe "Paz" en #nombre
+escribe "Salento" en #lugar
+envía #formulario
+#visitas li dicen "Paz, de Salento"
+escribe "Leo" en #nombre
+escribe "Jardín" en #lugar
+envía #formulario
+#visitas li dicen "Paz, de Salento", "Leo, de Jardín"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Después de firmar, los campos quedan listos"
+pasos = '''
+escribe "Paz" en #nombre
+escribe "Salento" en #lugar
+envía #formulario
+#nombre dice ""
+#lugar dice ""
+#nombre está enfocado
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Si falta un dato, avisa y no agrega nada"
+pasos = '''
+escribe "   " en #nombre
+escribe "Salento" en #lugar
+envía #formulario
+#error dice "Faltan datos."
+no hay #visitas li
+escribe "Paz" en #nombre
+envía #formulario
+#visitas li dicen "Paz, de Salento"
+#error dice ""
+'''
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "js-ev-teclado"
+titulo = "El evento y el teclado"
+teoria = '''
+Tu función recibe un objeto con lo que pasó. Con `preventDefault()` ya lo usaste; también trae datos.
+
+### Qué tecla fue
+
+El evento `keydown` ocurre al pulsar una tecla, y `evento.key` dice cuál:
+
+```html
+<p>Pulsa aquí y usa las flechas.</p>
+<p>Altura: <strong id="altura">3000</strong> m</p>
+```
+```javascript
+const altura = document.querySelector('#altura');
+let metros = 3000;
+
+document.addEventListener('keydown', (evento) => {
+  if (evento.key === 'ArrowUp') metros += 100;
+  if (evento.key === 'ArrowDown') metros -= 100;
+  altura.textContent = metros;
+});
+```
+```pagina
+tecla ArrowUp
+tecla ArrowUp
+tecla ArrowDown
+tecla x
+#altura dice "3100"
+```
+
+Al escucharlo en `document`, sirve sin importar dónde esté el cursor. Los nombres más usados:
+
+- `ArrowUp`, `ArrowDown`, `ArrowLeft` y `ArrowRight`: las flechas.
+- `Enter`, `Escape` y `' '`, que es la barra de espacio.
+- Las letras y los números, tal como se escriben: `a`, `A`, `7`.
+
+### Quién lo recibió
+
+`evento.target` es el elemento donde ocurrió. Con él, una sola función sirve para varios botones:
+
+```html
+<button>Norte</button>
+<button>Sur</button>
+<button>Oriente</button>
+<p>¿Hacia dónde vamos?</p>
+```
+```javascript
+function elegir(evento) {
+  document.querySelector('p').textContent = `Vamos al ${evento.target.textContent}.`;
+}
+
+for (const boton of document.querySelectorAll('button')) {
+  boton.addEventListener('click', elegir);
+}
+```
+```pagina
+pulsa button:nth-of-type(2)
+p dice "Vamos al Sur."
+```
+
+### Que el teclado sea otra opción, no la única
+
+En un celular no hay flechas. Si algo se maneja con el teclado, ofrece también botones: es fácil si los dos llaman a la misma función.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué condición es cierta cuando se pulsa la barra de espacio?"
+opciones = ["`evento.key === ' '`", "`evento.key === 'Espacio'`", "`evento.target === ' '`", "`evento.key === 'click'`"]
+correcta = 0
+explica = "`key` trae lo que escribe la tecla, y la barra escribe un espacio."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Se pulsan, en orden, las teclas `a`, `Enter` y `b`. ¿Qué dice el párrafo?"
+html = '''
+<p></p>
+'''
+codigo = '''
+let texto = '';
+document.addEventListener('keydown', (evento) => {
+  if (evento.key === 'Enter') texto += '-';
+  else texto += evento.key;
+  document.querySelector('p').textContent = texto;
+});
+'''
+pasos = '''
+tecla a
+tecla Enter
+tecla b
+'''
+en = "p"
+respuesta = "a-b"
+explica = "Las letras se agregan tal cual, y `Enter` se cambia por un guion."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Hay diez botones con la misma función. ¿Cómo sabe ella cuál se pulsó?"
+opciones = ["Con `evento.target`", "Con `evento.key`", "Con `document.querySelector('button')`", "No puede saberlo"]
+correcta = 0
+explica = "`target` es el elemento donde ocurrió el evento. `querySelector` siempre daría el primer botón."
+
+[lecciones.reto]
+titulo = "Rumbo a la cima"
+enunciado = '''
+Mueve a quien camina por el sendero. La posición va de 0 a 6 y se muestra en `#posicion`:
+
+- La flecha derecha y el botón `#adelante` avanzan uno.
+- La flecha izquierda y el botón `#atras` retroceden uno.
+- No se puede bajar de 0 ni pasar de 6.
+- Al llegar a 6, `#mensaje` dice `¡Llegaste a la cima!`. En las demás posiciones está vacío.
+'''
+pistas = [
+  "Crea una función `mover(pasos)` que cambie la posición y la muestre. Los botones y las teclas la llaman con `1` o `-1`.",
+  "Para no salirte: `posicion = Math.min(6, Math.max(0, posicion + pasos));`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Sendero a la cima</h1>
+<p>Tramo <strong id="posicion">0</strong> de 6</p>
+<button id="atras">Atrás</button>
+<button id="adelante">Adelante</button>
+<p id="mensaje"></p>
+'''
+js = '''
+let posicion = 0;
+
+function mover(pasos) {
+
+}
+
+'''
+
+[lecciones.reto.solucion]
+js = '''
+let posicion = 0;
+
+function mover(pasos) {
+  posicion = Math.min(6, Math.max(0, posicion + pasos));
+  document.querySelector('#posicion').textContent = posicion;
+  document.querySelector('#mensaje').textContent = posicion === 6 ? '¡Llegaste a la cima!' : '';
+}
+
+document.querySelector('#adelante').addEventListener('click', () => mover(1));
+document.querySelector('#atras').addEventListener('click', () => mover(-1));
+
+document.addEventListener('keydown', (evento) => {
+  if (evento.key === 'ArrowRight') mover(1);
+  if (evento.key === 'ArrowLeft') mover(-1);
+});
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Las flechas mueven"
+pasos = '''
+tecla ArrowRight
+tecla ArrowRight
+tecla ArrowRight
+#posicion dice "3"
+tecla ArrowLeft
+#posicion dice "2"
+tecla ArrowUp
+#posicion dice "2"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Los botones también mueven"
+pasos = '''
+pulsa #adelante
+pulsa #adelante
+pulsa #atras
+#posicion dice "1"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "No se sale del sendero"
+pasos = '''
+tecla ArrowLeft
+#posicion dice "0"
+tecla ArrowRight
+tecla ArrowRight
+tecla ArrowRight
+tecla ArrowRight
+tecla ArrowRight
+#mensaje dice ""
+tecla ArrowRight
+tecla ArrowRight
+#posicion dice "6"
+#mensaje dice "¡Llegaste a la cima!"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Al alejarse de la cima, el mensaje se borra"
+pasos = '''
+pulsa #adelante
+pulsa #adelante
+pulsa #adelante
+pulsa #adelante
+pulsa #adelante
+pulsa #adelante
+pulsa #atras
+#mensaje dice ""
+#posicion dice "5"
+'''
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "js-ev-delegar"
+titulo = "Un solo oído para muchos"
+teoria = '''
+Imagina una lista donde se agregan y se quitan cosas, cada una con su botón. ¿Le pones un `addEventListener` a cada botón nuevo? Hay una forma más simple.
+
+### Los clics suben
+
+Cuando pulsas un botón, el evento también pasa por la lista que lo contiene, y por la página entera. Entonces basta con escuchar **en la lista**:
+
+```html
+<ul id="morral">
+  <li>Linterna <button>Quitar</button></li>
+  <li>Cobija <button>Quitar</button></li>
+  <li>Olla <button>Quitar</button></li>
+</ul>
+```
+```javascript
+const morral = document.querySelector('#morral');
+
+morral.addEventListener('click', (evento) => {
+  const boton = evento.target.closest('button');
+  if (!boton) return;
+  boton.closest('li').remove();
+});
+```
+```pagina
+pulsa li:nth-child(2) button
+hay 2 #morral li
+pulsa li:nth-child(1) button
+#morral li dicen "Olla Quitar"
+```
+
+`closest` busca **hacia afuera**: el mismo elemento o el más cercano que lo contiene y cumple el selector. Si no hay, entrega `null`.
+
+- `evento.target.closest('button')` responde: ¿el clic fue en un botón? Si fue en el texto, no hay botón y la función termina.
+- `boton.closest('li')` encuentra el elemento de la lista al que pertenece.
+
+Funciona también con los elementos que agregues después, porque quien escucha es la lista.
+
+### Datos en el HTML
+
+A veces un botón necesita recordar algo, como a quién se refiere. Para eso están los atributos que empiezan con `data-`, que se leen con `dataset`:
+
+```html
+<div id="mapa">
+  <button data-lugar="laguna" data-km="4">Laguna</button>
+  <button data-lugar="cueva" data-km="9">Cueva</button>
+</div>
+<p></p>
+```
+```javascript
+document.querySelector('#mapa').addEventListener('click', (evento) => {
+  const boton = evento.target.closest('button');
+  if (!boton) return;
+  const { lugar, km } = boton.dataset;
+  document.querySelector('p').textContent = `La ${lugar} queda a ${km} km.`;
+});
+```
+```pagina
+pulsa button:nth-child(2)
+p dice "La cueva queda a 9 km."
+```
+
+`data-lugar` se lee como `dataset.lugar`. Igual que en los campos, siempre es texto.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Pulsas el botón. ¿Qué entrega `evento.target.closest('li')`?"
+html = '''
+<ul>
+  <li class="sendero"><button>Ver</button></li>
+</ul>
+'''
+opciones = ["El `<li>` que contiene al botón", "El `<button>`", "El `<ul>`", "`null`"]
+correcta = 0
+explica = "Empieza en el botón y va hacia afuera hasta encontrar un `li`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué escuchar en la lista, y no en cada botón?"
+opciones = ["Porque sirve para los botones que se agreguen después", "Porque los botones no reciben clics dentro de una lista", "Porque así no hace falta una función", "Porque la lista se ve mejor"]
+correcta = 0
+explica = "La lista siempre está ahí. Los botones pueden aparecer y desaparecer."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Se pulsa `Dos` y después `Tres`. ¿Qué dice el párrafo?"
+html = '''
+<div>
+  <button data-puntos="2">Dos</button>
+  <button data-puntos="3">Tres</button>
+</div>
+<p></p>
+'''
+codigo = '''
+let suma = 0;
+document.querySelector('div').addEventListener('click', (evento) => {
+  const boton = evento.target.closest('button');
+  if (!boton) return;
+  suma += Number(boton.dataset.puntos);
+  document.querySelector('p').textContent = suma;
+});
+'''
+pasos = '''
+pulsa button:nth-child(1)
+pulsa button:nth-child(2)
+'''
+en = "p"
+respuesta = "5"
+explica = "Cada botón guarda sus puntos en `data-puntos`. Convertidos en número, 2 y 3 suman 5."
+
+[lecciones.reto]
+titulo = "El menú del refugio"
+enunciado = '''
+Cada plato tiene un botón con su nombre y su precio guardados en el HTML. Escucha los clics **una sola vez**, en `#menu`:
+
+- Cada clic agrega un `<li>` a `#pedido` con el nombre del plato y un botón `Quitar`.
+- `#total` muestra la suma de lo pedido: `$19000`.
+- `Quitar` saca ese plato del pedido y lo resta del total.
+
+En `#pedido` también basta con escuchar una vez.
+'''
+pistas = [
+  "Al crear el `<li>`, guarda también su precio: `li.dataset.precio = boton.dataset.precio;`. Así sabes cuánto restar.",
+  "El `<li>` lleva un texto y un botón: `li.append(nombre, ' ', quitar);`.",
+  "Para el total, una función que recorra los `<li>` de `#pedido` y sume sus precios evita errores.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Cocina del refugio</h1>
+<div id="menu">
+  <button data-nombre="Sancocho" data-precio="14000">Sancocho</button>
+  <button data-nombre="Arepa" data-precio="3000">Arepa</button>
+  <button data-nombre="Aguapanela" data-precio="2000">Aguapanela</button>
+</div>
+<ul id="pedido"></ul>
+<p>Total: <strong id="total">$0</strong></p>
+'''
+js = '''
+const menu = document.querySelector('#menu');
+const pedido = document.querySelector('#pedido');
+const total = document.querySelector('#total');
+
+'''
+
+[lecciones.reto.solucion]
+js = '''
+const menu = document.querySelector('#menu');
+const pedido = document.querySelector('#pedido');
+const total = document.querySelector('#total');
+
+function sumar() {
+  let suma = 0;
+  for (const li of pedido.querySelectorAll('li')) {
+    suma += Number(li.dataset.precio);
+  }
+  total.textContent = `$${suma}`;
+}
+
+menu.addEventListener('click', (evento) => {
+  const boton = evento.target.closest('button');
+  if (!boton) return;
+  const { nombre, precio } = boton.dataset;
+
+  const li = document.createElement('li');
+  li.dataset.precio = precio;
+  const quitar = document.createElement('button');
+  quitar.textContent = 'Quitar';
+  li.append(nombre, ' ', quitar);
+  pedido.append(li);
+  sumar();
+});
+
+pedido.addEventListener('click', (evento) => {
+  const boton = evento.target.closest('button');
+  if (!boton) return;
+  boton.closest('li').remove();
+  sumar();
+});
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Los platos se agregan y se suman"
+pasos = '''
+pulsa #menu button:nth-child(1)
+pulsa #menu button:nth-child(2)
+pulsa #menu button:nth-child(3)
+hay 3 #pedido li
+#pedido li:nth-child(1) contiene "Sancocho"
+#pedido li:nth-child(3) contiene "Aguapanela"
+#total dice "$19000"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El mismo plato se puede pedir dos veces"
+pasos = '''
+pulsa #menu button:nth-child(2)
+pulsa #menu button:nth-child(2)
+hay 2 #pedido li
+#total dice "$6000"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Quitar saca el plato y lo resta"
+pasos = '''
+pulsa #menu button:nth-child(1)
+pulsa #menu button:nth-child(2)
+pulsa #pedido li:nth-child(1) button
+hay 1 #pedido li
+#pedido li contiene "Arepa"
+#total dice "$3000"
+pulsa #pedido li:nth-child(1) button
+#total dice "$0"
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Hay dos `addEventListener`: uno en el menú y otro en el pedido"
+codigo = "metodo('addEventListener') === 2"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "js-proyecto-empaque"
+titulo = "Proyecto: la lista de empaque"
+teoria = '''
+Vas a construir una aplicación pequeña y completa: la lista de lo que hay que empacar. Se agregan cosas, se marcan cuando ya están en el morral y se borran.
+
+### Divide antes de escribir
+
+Una aplicación asusta menos si la separas en acciones. Esta tiene tres:
+
+1. **Agregar**: el formulario crea un elemento.
+2. **Marcar**: al pulsar una casilla, el elemento queda tachado.
+3. **Borrar**: un botón saca el elemento.
+
+Y algo que pasa siempre después: **contar** cuántas faltan. Si la cuenta es una función, las tres acciones la llaman.
+
+### Marcar con una casilla
+
+```html
+<ul id="lista">
+  <li><label><input type="checkbox"> Fósforos</label></li>
+  <li><label><input type="checkbox"> Cuerda</label></li>
+</ul>
+<p id="faltan"></p>
+```
+```css
+.empacada {
+  color: gray;
+  text-decoration: line-through;
+}
+```
+```javascript
+const lista = document.querySelector('#lista');
+
+function contar() {
+  const faltan = document.querySelectorAll('li:not(.empacada)').length;
+  document.querySelector('#faltan').textContent = `Por empacar: ${faltan}`;
+}
+
+lista.addEventListener('change', (evento) => {
+  evento.target.closest('li').classList.toggle('empacada', evento.target.checked);
+  contar();
+});
+
+contar();
+```
+```pagina
+#faltan dice "Por empacar: 2"
+pulsa li:nth-child(1) input
+li:nth-child(1) tiene la clase empacada
+#faltan dice "Por empacar: 1"
+pulsa li:nth-child(1) input
+#faltan dice "Por empacar: 2"
+```
+
+- El evento `change` de la casilla también sube, así que la lista lo escucha.
+- `toggle` con segundo dato copia el estado de la casilla: marcada, tachado.
+- El selector `:not(.empacada)` son los que **no** tienen esa clase.
+- `contar()` se llama también al final, para que la cuenta aparezca desde el comienzo.
+
+### Un botón para cada elemento
+
+Un botón que solo dice `Borrar` se repite muchas veces. Para quien no ve la pantalla, todos suenan igual. Con `aria-label` le das un nombre completo sin cambiar lo que se ve:
+
+```javascript
+const borrar = document.createElement('button');
+borrar.textContent = 'Borrar';
+borrar.setAttribute('aria-label', 'Borrar Cuerda');
+document.querySelector('#faltan').append(borrar);
+```
+```pagina
+button tiene aria-label "Borrar Cuerda"
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué encuentra `li:not(.hecho)`?"
+opciones = ["Los `<li>` que no tienen la clase `hecho`", "Los `<li>` que tienen la clase `hecho`", "Todo lo que no sea un `<li>`", "El primer `<li>` sin texto"]
+correcta = 0
+explica = "`:not(...)` deja por fuera lo que coincide con el selector de adentro."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Se pulsa la casilla del segundo. ¿Qué dice el párrafo?"
+html = '''
+<ul>
+  <li><input type="checkbox" checked aria-label="Pan"></li>
+  <li><input type="checkbox" aria-label="Sal"></li>
+  <li><input type="checkbox" aria-label="Té"></li>
+</ul>
+<p></p>
+'''
+codigo = '''
+document.querySelector('ul').addEventListener('change', () => {
+  const marcadas = document.querySelectorAll('input:checked').length;
+  document.querySelector('p').textContent = `${marcadas} de 3`;
+});
+'''
+pasos = '''
+pulsa li:nth-child(2) input
+'''
+en = "p"
+respuesta = "2 de 3"
+explica = "La primera ya estaba marcada, y ahora también la segunda. `:checked` encuentra las casillas marcadas."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Agregar, marcar y borrar deben actualizar la cuenta. ¿Qué conviene?"
+opciones = ["Una función `contar` que las tres llamen", "Copiar las líneas de la cuenta en las tres", "Contar solo al agregar", "Recargar la página después de cada acción"]
+correcta = 0
+explica = "Con una sola función, si la cuenta cambia, se corrige en un lugar."
+
+[lecciones.reto]
+titulo = "Lista de empaque"
+enunciado = '''
+Completa la aplicación. El HTML y el CSS ya están listos.
+
+- Al enviar `#formulario`, se agrega un `<li>` a `#lista` con una casilla, el texto y un botón `Borrar`. El campo queda vacío. Si solo tiene espacios, no se agrega nada.
+- Al marcar la casilla, el `<li>` recibe la clase `empacada`. Al desmarcarla, la pierde.
+- `Borrar` saca el `<li>`.
+- `#faltan` dice cuántas cosas faltan por empacar, desde el comienzo: `Por empacar: 0`.
+'''
+pistas = [
+  "Empieza por una función `crearCosa(texto)` que arme el `<li>` completo y lo entregue.",
+  "La casilla es un `input`: después de crearla, escribe `casilla.type = 'checkbox'`.",
+  "En `#lista` van dos eventos: `change` para las casillas y `click` para los botones.",
+  "Llama a `contar()` al final de cada acción y también al abrir la página.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Para el morral</h1>
+<form id="formulario">
+  <label for="cosa">¿Qué llevas?</label>
+  <input id="cosa">
+  <button>Agregar</button>
+</form>
+<ul id="lista"></ul>
+<p id="faltan"></p>
+'''
+css = '''
+.empacada {
+  color: gray;
+  text-decoration: line-through;
+}
+
+#lista {
+  padding: 0;
+  list-style: none;
+}
+'''
+js = '''
+const formulario = document.querySelector('#formulario');
+const campo = document.querySelector('#cosa');
+const lista = document.querySelector('#lista');
+
+function contar() {
+
+}
+
+function crearCosa(texto) {
+
+}
+
+'''
+
+[lecciones.reto.solucion]
+js = '''
+const formulario = document.querySelector('#formulario');
+const campo = document.querySelector('#cosa');
+const lista = document.querySelector('#lista');
+
+function contar() {
+  const faltan = lista.querySelectorAll('li:not(.empacada)').length;
+  document.querySelector('#faltan').textContent = `Por empacar: ${faltan}`;
+}
+
+function crearCosa(texto) {
+  const li = document.createElement('li');
+
+  const casilla = document.createElement('input');
+  casilla.type = 'checkbox';
+  const etiqueta = document.createElement('label');
+  etiqueta.append(casilla, ' ', texto);
+
+  const borrar = document.createElement('button');
+  borrar.textContent = 'Borrar';
+  borrar.setAttribute('aria-label', `Borrar ${texto}`);
+
+  li.append(etiqueta, ' ', borrar);
+  return li;
+}
+
+formulario.addEventListener('submit', (evento) => {
+  evento.preventDefault();
+  const texto = campo.value.trim();
+  if (texto === '') return;
+  lista.append(crearCosa(texto));
+  campo.value = '';
+  contar();
+});
+
+lista.addEventListener('change', (evento) => {
+  evento.target.closest('li').classList.toggle('empacada', evento.target.checked);
+  contar();
+});
+
+lista.addEventListener('click', (evento) => {
+  const boton = evento.target.closest('button');
+  if (!boton) return;
+  boton.closest('li').remove();
+  contar();
+});
+
+contar();
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Se agregan cosas y el campo queda vacío"
+pasos = '''
+#faltan dice "Por empacar: 0"
+escribe "Carpa" en #cosa
+envía #formulario
+#cosa dice ""
+escribe "Estufa" en #cosa
+envía #formulario
+hay 2 #lista li
+#lista li:nth-child(1) contiene "Carpa"
+#lista li:nth-child(2) contiene "Estufa"
+#faltan dice "Por empacar: 2"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "No agrega textos vacíos"
+pasos = '''
+escribe "   " en #cosa
+envía #formulario
+hay 0 #lista li
+#faltan dice "Por empacar: 0"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Las casillas marcan y desmarcan"
+pasos = '''
+escribe "Carpa" en #cosa
+envía #formulario
+escribe "Estufa" en #cosa
+envía #formulario
+pulsa #lista li:nth-child(1) input
+#lista li:nth-child(1) tiene la clase empacada
+#lista li:nth-child(2) no tiene la clase empacada
+#faltan dice "Por empacar: 1"
+pulsa #lista li:nth-child(1) input
+#lista li:nth-child(1) no tiene la clase empacada
+#faltan dice "Por empacar: 2"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Borrar saca la cosa y actualiza la cuenta"
+pasos = '''
+escribe "Carpa" en #cosa
+envía #formulario
+escribe "Estufa" en #cosa
+envía #formulario
+pulsa #lista li:nth-child(1) button
+hay 1 #lista li
+#lista li contiene "Estufa"
+#faltan dice "Por empacar: 1"
+'''

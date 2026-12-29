@@ -15,6 +15,8 @@ export function ver(dato, nivel = 0, padres = []) {
   if (dato instanceof Error) return `${dato.name}: ${dato.message}`;
   if (dato instanceof Date || dato instanceof RegExp) return String(dato);
   if (dato instanceof Promise) return 'Promise';
+  if (globalThis.Element && dato instanceof Element) return dato.cloneNode(false).outerHTML.replace(/<\/[^>]+>$/, '');
+  if (globalThis.NodeList && dato instanceof NodeList) return `NodeList(${dato.length}) ${ver([...dato], nivel, padres)}`;
   if (padres.includes(dato)) return '[Circular]';
 
   const lista = Array.isArray(dato);

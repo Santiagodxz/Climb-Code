@@ -1,5 +1,6 @@
 // Preguntas de los cuestionarios y del repaso.
 import { h, icono, enLinea, codigoPintado, archivo, mezclar } from './formato.js';
+import { partesPintadas } from './pagina.js';
 
 /**
  * Hace las preguntas una por una. Las que se fallan vuelven al final hasta
@@ -63,10 +64,15 @@ function tarjeta(pregunta, { alResponder, alSeguir, ultima }) {
   return h('section.pregunta', null,
     h('p.pregunta-enunciado', { tabindex: '-1' }, enLinea(pregunta.enunciado)),
     Object.entries(pregunta.archivos ?? {}).map(([nombre, texto]) => archivo(nombre, texto)),
-    pregunta.codigo && codigoPintado(pregunta.codigo.trimEnd(), pregunta.curso.id),
+    pregunta.html || pregunta.css
+      ? h('div.partes-pagina', null, partesPintadas({ html: pregunta.html, css: pregunta.css, js: pregunta.codigo }))
+      : pregunta.codigo && codigoPintado(pregunta.codigo.trimEnd(), lenguajeDe(pregunta)),
     cuerpo,
     pie);
 }
+
+/** Las preguntas sobre páginas también pueden mostrar HTML o CSS. */
+const lenguajeDe = (pregunta) => pregunta.lenguaje ?? pregunta.curso.id;
 
 const textoOpcion = (texto, literal) => (literal ? h('span.opcion-literal', null, texto) : h('span', null, enLinea(texto)));
 
@@ -126,7 +132,7 @@ const CUERPOS = {
             pintar({ i: i + paso, nombre });
           },
         }, icono(trazo));
-        return h('li', null, codigoPintado(linea, pregunta.curso.id), h('div.mover-botones', null, mover(-1, 'Subir', 'subir'), mover(1, 'Bajar', 'bajar')));
+        return h('li', null, codigoPintado(linea, lenguajeDe(pregunta)), h('div.mover-botones', null, mover(-1, 'Subir', 'subir'), mover(1, 'Bajar', 'bajar')));
       }));
       if (foco) {
         // El foco sigue a la línea movida; en los extremos pasa al otro botón.
@@ -141,7 +147,7 @@ const CUERPOS = {
       boton.remove();
       lista.classList.add(acierto ? 'correcta' : 'incorrecta');
       lista.querySelectorAll('.mover-botones').forEach((b) => b.remove());
-      responder(acierto, h('div', null, h('p', null, 'El orden correcto es:'), codigoPintado(pregunta.lineas.join('\n'), pregunta.curso.id)));
+      responder(acierto, h('div', null, h('p', null, 'El orden correcto es:'), codigoPintado(pregunta.lineas.join('\n'), lenguajeDe(pregunta))));
     }
 
     pintar();

@@ -11,7 +11,8 @@ export class BucleSinFin extends Error {
 
 // ------------------------------------------------------- mientras se ejecuta
 
-export function describirError(e, { nodos, archivo }) {
+/** En las páginas, `mirar` explica lo suyo y `conocidos` agrega nombres como document. */
+export function describirError(e, { nodos, archivo, conocidos = [], mirar = () => null }) {
   const lanzados = nodos.filter((n) => n.type === 'ThrowStatement').map((n) => n.loc);
   // throw "texto" no guarda dónde pasó; si hay un solo throw, fue ese.
   const linea = lineaDe(e, archivo) ?? (lanzados.length === 1 ? lanzados[0].start.line : null);
@@ -32,7 +33,9 @@ export function describirError(e, { nodos, archivo }) {
     tipo: esError ? e.name : 'Error',
     linea,
     detalle,
-    explicacion: propio ? 'Tu código lanzó este error con `throw` y ningún `catch` lo atrapó.' : explicar(e, detalle, nodos, linea),
+    explicacion: propio
+      ? 'Tu código lanzó este error con `throw` y ningún `catch` lo atrapó.'
+      : mirar(detalle, linea) ?? explicar(e, detalle, nodos, linea, conocidos),
   };
 }
 
@@ -42,9 +45,9 @@ function lineaDe(e, archivo) {
   return linea ? Number(linea) : null;
 }
 
-function explicar(e, detalle, nodos, linea) {
+function explicar(e, detalle, nodos, linea, conocidos) {
   if (e instanceof RangeError) return deRango(detalle);
-  if (e instanceof ReferenceError) return deNombre(detalle, nodos, linea);
+  if (e instanceof ReferenceError) return deNombre(detalle, nodos, linea, conocidos);
   for (const [patron, texto] of DE_TIPO) {
     const m = detalle.match(patron);
     if (m) return typeof texto === 'function' ? texto(...m.slice(1)) : texto;
@@ -78,7 +81,7 @@ const DE_PYTHON = {
 const CONOCIDOS = ['console', 'prompt', 'alert', 'Math', 'Number', 'String', 'Boolean', 'Array', 'Object', 'JSON', 'Date', 'Map', 'Set',
   'Error', 'Promise', 'parseInt', 'parseFloat', 'isNaN', 'true', 'false', 'null', 'undefined', 'NaN', 'Infinity', 'setTimeout', 'setInterval'];
 
-function deNombre(detalle, nodos, linea) {
+function deNombre(detalle, nodos, linea, conocidos) {
   const antes = detalle.match(/Cannot access '(.+?)' before|can't access lexical declaration '(.+?)'|Cannot access (uninitialized) variable/);
   if (antes) {
     const cual = antes[1] ?? antes[2];
@@ -92,7 +95,7 @@ function deNombre(detalle, nodos, linea) {
   if (!nombre) return 'Usas un nombre que JavaScript no conoce.';
   const asigna = nodos.some((n) => n.type === 'AssignmentExpression' && n.left.name === nombre);
   const suyos = nombresCreados(nodos);
-  const similar = parecido(nombre, [...suyos, ...CONOCIDOS]);
+  const similar = parecido(nombre, [...suyos, ...CONOCIDOS, ...conocidos]);
   if (Object.hasOwn(DE_PYTHON, nombre)) return DE_PYTHON[nombre];
   if (similar) return `JavaScript no conoce el nombre \`${nombre}\`. ¿Querías escribir \`${similar}\`?`;
   if (asigna) return `La variable \`${nombre}\` no existe todavía. Créala con \`let ${nombre} = ...\`.`;
@@ -175,7 +178,7 @@ export function describirSintaxis(e, codigo) {
   const linea = e.loc?.line ?? null;
   // Se muestra el mensaje del propio navegador, que es el que verá en otras páginas.
   let detalle = String(e.message).replace(/ \(\d+:\d+\)$/, '');
-  try { (0, eval)(`throw null;${codigo}`); } catch (propio) { if (propio instanceof SyntaxError) detalle = propio.message; }
+  try { (0, eval)(`'use strict';throw null;${codigo}`); } catch (propio) { if (propio instanceof SyntaxError) detalle = propio.message; }
   return { tipo: 'SyntaxError', linea: Math.min(linea ?? 1, codigo.trimEnd().split('\n').length), detalle, explicacion: explicarSintaxis(e, codigo) };
 }
 
@@ -193,11 +196,14 @@ function explicarSintaxis(e, codigo) {
   if (/^\s*#/.test(renglon)) return 'Los comentarios de JavaScript empiezan con `//`, no con `#`.';
   if (raro && /[“”‘’«»]/.test(raro)) return 'Esas comillas no sirven en el código. Usa las rectas: `"` o `\'`.';
   if (raro) return `JavaScript no entiende el signo \`${raro}\` en este lugar.`;
+  if (/\.style\.[a-z]+-[a-z]/.test(renglon)) return 'En JavaScript, los estilos con guion se escriben juntos y con mayúscula: `backgroundColor`.';
   if (/directly after number/.test(mensaje)) return 'Un nombre no puede empezar con un número.';
   if (/keyword '(.+?)' is reserved/.test(mensaje)) return `\`${mensaje.match(/keyword '(.+?)'/)[1]}\` es una palabra de JavaScript, así que no sirve como nombre.`;
   if (/Assigning to rvalue/.test(mensaje)) return 'A la izquierda del `=` va el nombre de una variable. Para comparar se usa `===`.';
   if (/'return' outside/.test(mensaje)) return '`return` solo sirve dentro de una función.';
   if (/Unsyntactic (break|continue)/.test(mensaje)) return `\`${mensaje.match(/Unsyntactic (\w+)/)[1]}\` solo sirve dentro de un bucle.`;
+
+  if (/\bawait\b/.test(renglon)) return '`await` solo sirve dentro de una función creada con `async`.';
 
   // Lo que se escribe distinto en Python o se olvida seguido.
   const reservada = renglon.match(/\b(?:let|const|function)\s+(class|new|return|if|else|for|while|function|const|switch|case|default|this|true|false|null|typeof|delete|in|do|try|catch|throw|import|export|var|with|enum|super|void)\b/)?.[1];

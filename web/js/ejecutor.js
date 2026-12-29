@@ -75,6 +75,17 @@ const MOTORES = {
 /** El motor de un curso. */
 export const motorDe = (curso) => MOTORES[curso.id];
 
+/** Las páginas necesitan la pantalla, así que su motor no va en un hilo aparte. Se carga al usarlo. */
+export async function motorDePaginas() {
+  try {
+    const motor = await import('../motor/paginas/paginas.js');
+    await motor.preparar();
+    return motor;
+  } catch (error) {
+    throw Object.assign(new SinMotor(error.message), { nombre: 'la vista previa' });
+  }
+}
+
 /** Explica en español por qué no se pudo ejecutar algo. */
 export function explicarFalla(error) {
   if (error instanceof TiempoAgotado) {

@@ -11,7 +11,7 @@ La conexión hace falta porque el navegador descarga de internet el motor de Pyt
 ## Los cursos
 
 - **Python**: 132 lecciones en tres partes, **Fundamentos**, **Datos y herramientas** y **Objetos y oficio**.
-- **JavaScript**: 51 lecciones de **Fundamentos**, desde la primera línea hasta listas, objetos y funciones que se llaman más tarde.
+- **JavaScript**: 81 lecciones en dos partes. **Fundamentos** va desde la primera línea hasta listas, objetos y funciones que se llaman más tarde. **Páginas web** sigue con HTML, CSS, clics, formularios y datos que llegan de afuera, y cada página se ve funcionando mientras la escribes.
 
 Se cambia de uno a otro arriba, en **Ruta**. La altura, la racha y el repaso son los mismos para los dos.
 
@@ -54,6 +54,33 @@ Solo en Python. Cada programa se ejecuta en una carpeta temporal propia, que se 
 - En una pregunta, un reto o una prueba, `archivos = { "notas.txt" = "..." }` dice qué hay en la carpeta al empezar. Lo de una prueba reemplaza lo del reto.
 - En una prueba, `quedan = { "notas.txt" = "..." }` dice cómo debe quedar un archivo. En los `.json` solo se comparan los datos, no los espacios.
 
+### Lecciones con páginas web
+
+Solo en JavaScript. Una página tiene hasta tres partes, `html`, `css` y `js`, y funciona en un marco aislado: no puede tocar ClimbCode ni tu progreso.
+
+- En la teoría, uno o varios bloques seguidos `html`, `css` y `javascript`, y después un bloque `pagina`, muestran la página funcionando. Si faltan el HTML o el CSS, usa los del ejemplo anterior. Dentro de `pagina` van los pasos que la comprueban.
+- Un bloque `archivo refugios.json` es lo que responde `fetch('refugios.json')` en los ejemplos que siguen. En preguntas, retos y pruebas se usa `archivos`, igual que en Python.
+- En una pregunta, `html` y `css` acompañan a `codigo`. Para `escribe`, `pasos` dice qué se hace en la página y `en`, el selector de lo que se lee al final.
+- En un reto, `[lecciones.reto.inicial]` y `[lecciones.reto.solucion]` tienen `html`, `css` y `js`. Solo se pueden editar las partes que están en la solución. Cada prueba lleva `texto` y `pasos`.
+- Las imágenes de `web/imagenes/` se usan así: `<img src="imagenes/nevado.svg" alt="...">`.
+
+Los pasos van uno por línea y se detienen en el primero que falle:
+
+| Hacer | Comprobar |
+| --- | --- |
+| `pulsa #enviar` | `#total dice "14"` |
+| `escribe "Paz" en #nombre` | `li dicen "Rosa", "Teo"` |
+| `elige "bosque" en #lugar` | `#ficha contiene "Laguna"`, `#ficha no contiene "Laguna"` |
+| `tecla Enter en #nombre`, `tecla ArrowUp` | `hay 3 li`, `no hay .error` |
+| `envía #formulario` | `se ve #aviso`, `no se ve #aviso` |
+| `pasan 2 segundos`, `pasan 400 milisegundos` | `#total tiene la clase alto`, `#total no tiene la clase alto` |
+| `recarga` | `#caja tiene el estilo color "red"` |
+| `sin conexión` | `img tiene alt "Un nevado"`, `img no tiene alt` |
+| | `#enviar está desactivado`, también `activo`, `marcado`, `sin marcar` y `enfocado` |
+| | `la consola dice "Listo"` |
+
+En las pruebas nadie espera de verdad: el tiempo solo avanza con `pasan`. Lo que responde `fetch` llega 400 milisegundos después.
+
 ### Revisar el código
 
 Un reto puede tener `revisiones`: condiciones sobre el código, escritas en el lenguaje del curso.
@@ -76,6 +103,7 @@ En **JavaScript**:
 - `llamadas('console.log') === 2` y `metodo('push') >= 1`: cuántas veces se llama a una función o a una acción de un dato.
 - `valor('total') === 14`: cuánto vale una variable al terminar la primera prueba. También sirve con funciones: `valor('doble')(4) === 8`.
 - `igual(valor('lista'), [1, 2])`: compara listas y objetos por sus datos.
+- En las páginas web no hay `valor`, pero sí `hay('main h1')`, cuántos elementos del HTML coinciden, y los textos `html` y `css`.
 
 No cambies el `id` de una lección que ya hayas hecho: tu progreso está guardado con ese nombre.
 
@@ -85,7 +113,8 @@ No cambies el `id` de una lección que ya hayas hecho: tu progreso está guardad
 - `contenido.py`: lee las lecciones.
 - `verificar.py` y `verificar.js`: comprueban las lecciones de cada curso.
 - `web/motor/python/` y `web/motor/javascript/`: ejecutan y califican el código.
-- `web/js/` y `web/css/`: la página.
+- `web/motor/paginas/`: abre, prueba y califica las páginas web de los ejercicios.
+- `web/js/`, `web/css/` y `web/imagenes/`: la plataforma y sus dibujos.
 
 ## Autor
 

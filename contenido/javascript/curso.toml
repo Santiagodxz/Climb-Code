@@ -18,3 +18,16 @@ capitulos = [
   "08-objetos",
   "09-la-cumbre",
 ]
+
+[[partes]]
+id = "js-paginas"
+titulo = "Páginas web"
+resumen = "Botones, formularios y datos: programas que se ven y se usan en el navegador."
+capitulos = [
+  "10-la-pagina",
+  "11-cambiar-la-pagina",
+  "12-eventos",
+  "13-estado",
+  "14-pedir-datos",
+  "15-la-cima",
+]

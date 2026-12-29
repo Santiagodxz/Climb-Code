@@ -1,15 +1,18 @@
 // Pantalla de un reto: enunciado, editor, pistas y resultado de las pruebas.
-import { h, icono, enLinea, formato, codigoPintado, salida, archivo, archivosQueQuedan, plural } from './formato.js';
+import { h, icono, enLinea, formato, codigoPintado, salida, archivo, archivosQueQuedan } from './formato.js';
 import { crearEditor } from './editor.js';
-import { motorDe, explicarFalla } from './ejecutor.js';
+import { motorDe, motorDePaginas, explicarFalla } from './ejecutor.js';
+import { alEjecutar, listaRevisiones, resumen, tarjetaAviso, tarjetaError, tarjetaPrueba, textoPruebas } from './mensajes.js';
+import { crearTaller, crearVisor, detallePagina, paginaCompleta, partesPintadas } from './pagina.js';
 import * as estado from './estado.js';
 import { ascensoCorto } from './montana.js';
 
 export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
   const reto = leccion[cual];
+  const { dePaginas } = leccion;
   const lenguaje = leccion.curso.id;
   const motor = motorDe(leccion.curso);
-  const inicial = reto.inicial.trimEnd() + '\n';
+  const terminado = (codigo) => `${codigo.trimEnd()}\n`;
   const guardado = estado.verReto(leccion.id, cual);
   const conDatos = reto.pruebas.some((p) => p.entrada);
   const archivos = { ...reto.archivos, ...reto.pruebas[0].archivos };
@@ -21,15 +24,25 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
 
   // ---- editor
   let espera;
-  const guardarCodigo = () => cambiar({ codigo: editor.leer() });
-  const editor = crearEditor({
-    valor: guardado.codigo ?? inicial,
-    lenguaje,
+  const guardarCodigo = () => cambiar({ codigo: dePaginas ? editor.leerCambios() : editor.leer() });
+  const opciones = {
     etiqueta: 'Tu código. Pulsa Escape para salir del editor.',
     alCambiar: () => { clearTimeout(espera); espera = setTimeout(guardarCodigo, 400); },
     alEnviar: () => comprobar(),
     alSalir: () => botonComprobar.focus(),
-  });
+  };
+  // En una página se edita lo que cambia la solución. Lo demás ya está hecho y solo se lee.
+  const inicial = dePaginas
+    ? paginaCompleta(Object.fromEntries(Object.entries(reto.inicial).map(([parte, codigo]) => [parte, terminado(codigo)])))
+    : terminado(reto.inicial);
+  const editor = dePaginas
+    ? crearTaller({
+      ...opciones,
+      pagina: { ...inicial, ...guardado.codigo },
+      editables: Object.keys(reto.solucion),
+      visor: crearVisor({ titulo: 'Tu página', archivos: reto.archivos, descarga: reto.titulo }),
+    })
+    : crearEditor({ ...opciones, valor: guardado.codigo ?? inicial, lenguaje });
 
   const resultado = h('div.resultado', { 'aria-live': 'polite' });
   const botonComprobar = h('button.boton.principal', { type: 'button', onclick: () => comprobar() }, 'Comprobar');
@@ -69,12 +82,14 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
   });
 
   const comprobar = () => trabajar(botonComprobar, async () => {
-    const informe = await motor.calificar(editor.leer(), reto);
+    const informe = dePaginas
+      ? await (await motorDePaginas()).calificarPagina(editor.leer(), reto)
+      : await motor.calificar(editor.leer(), reto);
     intentos++;
-    if (informe.ok) return celebrar(informe);
-    const conError = informe.error ?? informe.pruebas.find((p) => p.error)?.error;
+    const conError = informe.error ?? informe.pruebas.map((p) => p.error ?? p.fallo?.error).find(Boolean);
     editor.marcarLinea(conError?.linea);
-    resultado.replaceChildren(...detalleFallos(informe, conError, motor.nombre));
+    if (informe.ok) return celebrar(informe);
+    resultado.replaceChildren(...(dePaginas ? detallePagina(informe) : detalleFallos(informe, conError, motor.nombre)));
   });
 
   function celebrar(informe) {
@@ -116,7 +131,8 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
 
   function verSolucion(r) {
     if (r.solucion || r.hecho) {
-      return h('details.solucion', { open: r.solucion && !r.hecho }, h('summary', null, 'Una solución posible'), codigoPintado(reto.solucion.trim(), lenguaje));
+      return h('details.solucion', { open: r.solucion && !r.hecho }, h('summary', null, 'Una solución posible'),
+        dePaginas ? partesPintadas(reto.solucion) : codigoPintado(reto.solucion.trim(), lenguaje));
     }
     if (!preguntando) {
       return h('button.boton.discreto', { type: 'button', onclick: () => { preguntando = true; pintarAyudas('.confirmar button'); } }, 'Ver la solución');
@@ -128,10 +144,18 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
   }
   pintarAyudas();
 
+  /** La página de la solución funcionando, sin su código: vale más que describirla. */
+  function muestra() {
+    const visor = crearVisor({ titulo: 'Así debe quedar', archivos: reto.archivos, maximo: 340 });
+    visor.mostrar({ ...inicial, ...reto.solucion });
+    return visor.caja;
+  }
+
   function empezarDeNuevo() {
     editor.poner(inicial);
     clearTimeout(espera);
-    cambiar({ codigo: inicial, deNuevo: true });
+    guardarCodigo();
+    cambiar({ deNuevo: true });
     intentos = 0;
     resultado.replaceChildren(h('p.nota', null, 'Volviste al código inicial. Si fue sin querer, haz clic en el editor y pulsa Ctrl + Z.'));
   }
@@ -141,6 +165,7 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
       h('h2', null, reto.titulo),
       valor,
       formato(reto.enunciado),
+      dePaginas && muestra(),
       Object.keys(archivos).length > 0 && h('div.archivos', null,
         h('h3', null, 'Ya están en la carpeta'),
         Object.entries(archivos).map(([nombre, texto]) => archivo(nombre, texto || '(vacío)'))),
@@ -149,7 +174,7 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
     h('section.reto-trabajo', { 'aria-label': 'Editor y resultados' },
       editor.caja,
       h('div.acciones', null,
-        botonComprobar, botonEjecutar,
+        botonComprobar, !dePaginas && botonEjecutar,
         h('button.boton.discreto.al-final', { type: 'button', onclick: empezarDeNuevo }, 'Empezar de nuevo')),
       h('p.atajo', null, 'Ctrl + Enter comprueba. Tu código se guarda solo.'),
       conDatos && h('details.datos', null,
@@ -159,45 +184,18 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
       resultado));
 }
 
-const textoPruebas = (pruebas) => (pruebas.length === 1 ? 'Pasó la prueba.' : `Pasaron las ${pruebas.length} pruebas.`);
-
-/** Lo que hay que decir después de ejecutar: el error o un descuido que no da error. */
-export const alEjecutar = (r, lenguaje) =>
-  (r.error ? [tarjetaError(r.error, lenguaje)] : r.aviso ? [h('p.consejo', null, enLinea(r.aviso))] : []);
-
-function tarjetaError(error, lenguaje) {
-  const titulo = error.tipo === 'SalidaExcesiva' ? 'Demasiado texto' : error.tipo;
-  return h('div.veredicto.mal', null, icono('no'),
-    h('div', null,
-      h('p.veredicto-titulo', null, error.linea ? `${titulo} en la línea ${error.linea}` : titulo),
-      h('p', null, enLinea(error.explicacion)),
-      error.detalle && h('p.original', null, `${lenguaje} dice: `, h('code', { lang: 'en' }, error.detalle))));
-}
-
 function detalleFallos(informe, error, lenguaje) {
   const { pruebas, revisiones } = informe;
   if (informe.error) return [tarjetaError(informe.error, lenguaje)];
 
-  const pasan = pruebas.filter((p) => p.ok).length;
-  const pendientes = revisiones.filter((r) => !r.ok);
   const partes = [];
   if (error) partes.push(tarjetaError(error, lenguaje));
-  if (informe.aviso) partes.push(h('p.consejo', null, enLinea(informe.aviso)));
-
-  const resumen = pasan < pruebas.length
-    ? (pruebas.length === 1 ? 'El resultado todavía no es el esperado' : `Pasan ${pasan} de ${pruebas.length} pruebas`)
-    : `El resultado está bien, pero falta ${plural(pendientes.length, 'condición', 'condiciones')}`;
-  partes.push(h('h3.resumen', null, resumen));
-
-  if (pasan === pruebas.length) {
-    partes.push(h('ul.revisiones', null, revisiones.map((r) =>
-      h('li', { clase: r.ok ? 'bien' : 'mal' }, icono(r.ok ? 'listo' : 'no'), h('span', null, enLinea(r.texto), h('span.oculto', null, r.ok ? ' (cumplida)' : ' (falta)'))))));
-    return partes;
-  }
+  if (informe.aviso) partes.push(tarjetaAviso(informe.aviso));
+  partes.push(resumen(informe));
 
   const primera = pruebas.findIndex((p) => !p.ok);
-  partes.push(...pruebas.map((p, i) => h('details.prueba', { clase: p.ok ? 'bien' : 'mal', open: i === primera },
-    h('summary', null, icono(p.ok ? 'listo' : 'no'), pruebas.length === 1 ? 'Comparación' : `Prueba ${i + 1}`, h('span.oculto', null, p.ok ? ' (pasa)' : ' (no pasa)')),
+  if (primera < 0) return [...partes, listaRevisiones(revisiones)];
+  partes.push(...pruebas.map((p, i) => tarjetaPrueba({ ok: p.ok, titulo: pruebas.length === 1 ? 'Comparación' : `Prueba ${i + 1}`, abierta: i === primera },
     p.entrada && salida(p.entrada, 'Datos que recibe'),
     Object.entries(p.archivos).filter(([nombre]) => !nombre.endsWith('.py')).map(([nombre, texto]) => archivo(nombre, texto || '(vacío)', `${nombre} al empezar`)),
     (p.esperada || p.obtenida) && comparar(p, 'Se espera', 'Tu programa muestra'),

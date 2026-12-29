@@ -11,7 +11,7 @@ export async function cargarCursos() {
   cursos = (await respuesta.json()).cursos;
   lecciones = cursos.flatMap((curso) => curso.partes.flatMap((parte) => parte.capitulos.flatMap((capitulo) => {
     capitulo.parte = parte;
-    return capitulo.lecciones.map((leccion, i) => Object.assign(leccion, { curso, capitulo, numero: i + 1 }));
+    return capitulo.lecciones.map((leccion, i) => Object.assign(leccion, { curso, capitulo, numero: i + 1, dePaginas: typeof leccion.reto.inicial === 'object' }));
   })));
   for (const l of lecciones) for (const p of l.preguntas) p.curso = l.curso;
   preguntas = new Map(lecciones.flatMap((l) => l.preguntas.map((p, i) => [`${l.id}:${i}`, p])));

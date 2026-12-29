@@ -232,8 +232,53 @@ a.punto-enlace:hover .punto-texto { text-decoration: underline; text-underline-o
 
 .cm-string { color: var(--cod-texto); }
 .cm-number { color: var(--cod-numero); }
-.cm-keyword, .cm-builtin { font-weight: 600; }
+.cm-keyword, .cm-builtin, .cm-tag:not(.cm-bracket) { font-weight: 600; }
+.cm-m-css.cm-atom { color: var(--cod-texto); }
 .cm-comment { color: var(--cod-nota); }
+
+/* -------------------------------------------------------------- páginas web */
+
+.archivo-nombre { display: block; padding: 12px 20px 0; background: var(--suave); color: var(--tinta-suave); font-size: .9rem; }
+.archivo-nombre + .codigo { padding-top: 4px; border-top-left-radius: 0; border-top-right-radius: 0; }
+.ejemplo-codigo { position: relative; }
+.ejemplo-codigo .archivo + .archivo, .partes-pagina .archivo + .archivo { border-top: 1px solid var(--linea); }
+.partes-pagina { overflow: hidden; border-radius: var(--radio); }
+.partes-pagina .codigo { border-radius: 0; }
+
+/* Lo que se ve dentro es una página aparte: siempre clara, como cualquier página nueva. */
+.visor { border-top: 1px solid var(--linea); }
+.reto-enunciado > .visor { overflow: hidden; margin-top: 24px; border: 1px solid var(--linea); border-radius: 12px; }
+.visor-barra { display: flex; align-items: center; min-height: 44px; padding: 0 14px 0 20px; color: var(--tinta-suave); font-size: .9rem; }
+.visor-barra > span { margin-right: auto; }
+.visor-barra .boton-icono { margin: 0; }
+.visor-barra .boton-icono + .boton-icono { margin-right: -6px; }
+.visor-pagina { min-height: 48px; background: #fff; }
+.visor-pagina iframe { display: block; width: 100%; height: 48px; border: 0; }
+.visor-nota { padding: 10px 20px; border-top: 1px solid var(--linea); color: var(--tinta-suave); }
+.visor-nota:empty { display: none; }
+.visor-consola > * { border: 0; border-top: 1px solid var(--linea); border-radius: 0; }
+.visor-consola pre { overflow-y: auto; max-height: 220px; }
+
+.taller { overflow: hidden; border: 1px solid var(--linea); border-radius: 12px; }
+.reto-trabajo .taller:focus-within { border-color: var(--borde); }
+.taller .editor { border: 0; border-radius: 0; }
+.reto-trabajo .taller .editor :is(.CodeMirror, .CodeMirror-scroll) { min-height: 240px; }
+.ejemplo .taller { border: 0; border-radius: 0; }
+.pestanas { display: flex; background: var(--suave); box-shadow: inset 0 -1px var(--linea); }
+.pestana { min-height: 44px; padding: 0 16px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--tinta-suave); font-weight: 500; }
+.pestana:hover { color: var(--tinta); }
+.pestana:focus-visible { outline-offset: -4px; }
+.pestana[aria-selected="true"] { border-color: var(--tinta); color: var(--tinta); font-weight: 600; }
+.pestana-nota { margin-left: 7px; color: var(--tinta-suave); font-size: .82rem; font-weight: 400; }
+
+.pasos-prueba { display: grid; gap: 8px; padding: 0; list-style: none; }
+.pasos-prueba li { display: flex; gap: 9px; margin: 0 !important; }
+.pasos-prueba li > div { flex: 1; min-width: 0; }
+.pasos-prueba .icono { margin-top: .2em; stroke-width: 2.4; }
+.pasos-prueba .bien .icono { color: var(--bien); }
+.pasos-prueba .mal .icono { color: var(--mal); }
+.pasos-prueba .pendiente { color: var(--tinta-suave); }
+.paso-problema { display: grid; gap: 10px; margin: 8px 0; }
 
 /* --------------------------------------------------------------- preguntas */
 
@@ -437,6 +482,8 @@ input[role="switch"]:checked::before { background: var(--fondo); transform: tran
   .parte-avance { margin-top: 0; }
   .capitulo { padding-top: 48px; }
   .comparar { grid-template-columns: minmax(0, 1fr); }
+  .pestana { flex: 1; padding: 6px 4px; font-size: .95rem; }
+  .pestana-nota { display: block; margin: 0; }
   .pasos { justify-content: space-between; gap: 0 10px; }
   .pasos a { gap: 3px; font-size: 1rem; }
   .pasos::after { content: ""; }

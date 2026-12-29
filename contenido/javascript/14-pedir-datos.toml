@@ -1,0 +1,991 @@
+id = "js-pedir-datos"
+titulo = "Pedir datos"
+resumen = "Traer información de otro lugar, esperar sin detenerse y responder cuando algo falla."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "js-red-esperar"
+titulo = "Esperar sin detenerse"
+teoria = '''
+Algunas cosas toman tiempo: traer datos de internet, leer un archivo. Si JavaScript se quedara quieto esperando, la página entera se congelaría: ni un clic respondería.
+
+Por eso, lo que se demora entrega de inmediato una **promesa**: un objeto que dice «todavía no lo tengo, pero ya viene».
+
+### `async` y `await`
+
+Con `await` le dices a tu función que espere a que la promesa se cumpla. Solo se puede usar dentro de una función marcada con `async`:
+
+```html
+<button>Preparar café</button>
+<p></p>
+```
+```javascript
+const esperar = (ms) => new Promise((listo) => setTimeout(listo, ms));
+
+async function preparar() {
+  const texto = document.querySelector('p');
+  texto.textContent = 'Calentando el agua...';
+  await esperar(1000);
+  texto.textContent = 'Colando...';
+  await esperar(1000);
+  texto.textContent = 'Listo el café.';
+}
+
+document.querySelector('button').addEventListener('click', preparar);
+```
+```pagina
+pulsa button
+p dice "Calentando el agua..."
+pasa 1 segundo
+p dice "Colando..."
+pasa 1 segundo
+p dice "Listo el café."
+```
+
+`esperar` es una promesa hecha a mano: se cumple cuando `setTimeout` llama a `listo`. Casi nunca vas a crear promesas, pero esta sirve mucho para practicar.
+
+### Qué sigue y qué espera
+
+`await` detiene **solo a esa función**. El resto del programa sigue:
+
+```html
+<ol></ol>
+```
+```javascript
+const esperar = (ms) => new Promise((listo) => setTimeout(listo, ms));
+
+function anotar(texto) {
+  const li = document.createElement('li');
+  li.textContent = texto;
+  document.querySelector('ol').append(li);
+}
+
+async function subir() {
+  anotar('Empieza la subida');
+  await esperar(500);
+  anotar('Llega a la cima');
+}
+
+subir();
+anotar('Mientras tanto, alguien cocina');
+```
+```pagina
+pasa 1 segundo
+li dicen "Empieza la subida", "Mientras tanto, alguien cocina", "Llega a la cima"
+```
+
+Al llegar al primer `await`, `subir` queda en pausa y el programa continúa con la línea que sigue. Cuando la espera termina, `subir` retoma donde iba.
+
+### Una función `async` siempre entrega una promesa
+
+Si devuelve un dato, para obtenerlo también hace falta `await`:
+
+```html
+<p></p>
+```
+```javascript
+const esperar = (ms) => new Promise((listo) => setTimeout(listo, ms));
+
+async function medirTemperatura() {
+  await esperar(300);
+  return 8;
+}
+
+async function mostrar() {
+  const grados = await medirTemperatura();
+  document.querySelector('p').textContent = `${grados} grados`;
+}
+
+mostrar();
+```
+```pagina
+pasa 1 segundo
+p dice "8 grados"
+```
+
+Sin ese `await`, `grados` sería la promesa y no el número. En la página se leería `[object Promise] grados`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué detiene `await`?"
+opciones = ["Solo la función donde está", "Todo el programa", "La página, hasta que llegue el dato", "El reloj del computador"]
+correcta = 0
+explica = "El resto del programa sigue, y la página responde a los clics mientras tanto."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Pasa un segundo. ¿Qué dice el párrafo?"
+html = '''
+<p></p>
+'''
+codigo = '''
+const p = document.querySelector('p');
+const esperar = (ms) => new Promise((listo) => setTimeout(listo, ms));
+
+async function escribir() {
+  p.textContent += 'a';
+  await esperar(100);
+  p.textContent += 'b';
+}
+
+escribir();
+p.textContent += 'c';
+'''
+pasos = '''
+pasa 1 segundo
+'''
+en = "p"
+respuesta = "acb"
+explica = "Escribe `a`, se pone en pausa, el programa sigue y escribe `c`. Al terminar la espera, llega `b`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En la página se lee `[object Promise]`. ¿Qué falta casi siempre?"
+opciones = ["Un `await`", "Un `return`", "Un `Number(...)`", "Un `setTimeout`"]
+correcta = 0
+explica = "Eso es una promesa convertida en texto: nadie esperó a que se cumpliera."
+
+[lecciones.reto]
+titulo = "El semáforo del teleférico"
+enunciado = '''
+El teleférico avisa antes de salir. Al pulsar `#salir`, `#aviso` pasa por cuatro mensajes:
+
+- `Cierren las puertas`, de inmediato.
+- `3`, un segundo después; `2`, al siguiente; y `1`, al siguiente.
+- `¡Salimos!`, un segundo después del `1`.
+
+Mientras dura la cuenta, `#salir` está desactivado. Al terminar, se activa otra vez. La función `esperar` ya está lista.
+'''
+pistas = [
+  "Escribe una función `async` y ponla en el `click` del botón.",
+  "La cuenta cabe en un bucle: `for (let i = 3; i > 0; i--)`, con un `await esperar(1000)` adentro.",
+  "El botón se desactiva en la primera línea, con `disabled = true`, y se activa en la última.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Teleférico</h1>
+<button id="salir">Salir</button>
+<p id="aviso">Esperando pasajeros</p>
+'''
+js = '''
+const esperar = (ms) => new Promise((listo) => setTimeout(listo, ms));
+const salir = document.querySelector('#salir');
+const aviso = document.querySelector('#aviso');
+
+'''
+
+[lecciones.reto.solucion]
+js = '''
+const esperar = (ms) => new Promise((listo) => setTimeout(listo, ms));
+const salir = document.querySelector('#salir');
+const aviso = document.querySelector('#aviso');
+
+async function despegar() {
+  salir.disabled = true;
+  aviso.textContent = 'Cierren las puertas';
+  for (let i = 3; i > 0; i--) {
+    await esperar(1000);
+    aviso.textContent = i;
+  }
+  await esperar(1000);
+  aviso.textContent = '¡Salimos!';
+  salir.disabled = false;
+}
+
+salir.addEventListener('click', despegar);
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Los mensajes salen a su tiempo"
+pasos = '''
+#aviso dice "Esperando pasajeros"
+pulsa #salir
+#aviso dice "Cierren las puertas"
+pasa 1 segundo
+#aviso dice "3"
+pasa 1 segundo
+#aviso dice "2"
+pasa 1 segundo
+#aviso dice "1"
+pasa 1 segundo
+#aviso dice "¡Salimos!"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El botón se desactiva mientras cuenta"
+pasos = '''
+pulsa #salir
+#salir está desactivado
+pasan 3 segundos
+#salir está desactivado
+pasan 2 segundos
+#salir está activo
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Se puede volver a salir"
+pasos = '''
+pulsa #salir
+pasan 5 segundos
+pulsa #salir
+#aviso dice "Cierren las puertas"
+pasan 2 segundos
+#aviso dice "2"
+'''
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "js-red-fetch"
+titulo = "Traer datos"
+teoria = '''
+Hasta ahora los datos estaban escritos en el programa. En la vida real llegan de otra parte: un archivo, o un **servidor**, que es otro computador que responde cuando le preguntas.
+
+Este archivo está junto a la página:
+
+```archivo refugios.json
+[
+  { "nombre": "La Niebla", "camas": 12 },
+  { "nombre": "El Oso", "camas": 6 },
+  { "nombre": "Los Pinos", "camas": 20 }
+]
+```
+
+Se trae con `fetch`, en dos pasos, y los dos llevan `await`:
+
+```html
+<h1>Refugios</h1>
+<ul></ul>
+```
+```javascript
+async function cargar() {
+  const respuesta = await fetch('refugios.json');
+  const refugios = await respuesta.json();
+
+  document.querySelector('ul').replaceChildren(...refugios.map((refugio) => {
+    const li = document.createElement('li');
+    li.textContent = `${refugio.nombre}: ${refugio.camas} camas`;
+    return li;
+  }));
+}
+
+cargar();
+```
+```pagina
+no hay li
+pasa 1 segundo
+li dicen "La Niebla: 12 camas", "El Oso: 6 camas", "Los Pinos: 20 camas"
+```
+
+1. `fetch(direccion)` pide el archivo y entrega la **respuesta**.
+2. `respuesta.json()` lee su contenido y lo convierte en datos.
+
+Después, son listas y objetos como los de siempre.
+
+Pulsa la flecha circular de la vista previa y mira con atención: primero sale el título, y un momento después, la lista.
+
+### Mientras llega
+
+En una conexión lenta, ese momento puede durar varios segundos. Avísale a la persona:
+
+```html
+<p id="estado">Cargando refugios...</p>
+<p id="total"></p>
+```
+```javascript
+async function cargar() {
+  const respuesta = await fetch('refugios.json');
+  const refugios = await respuesta.json();
+  const camas = refugios.reduce((suma, r) => suma + r.camas, 0);
+
+  document.querySelector('#estado').hidden = true;
+  document.querySelector('#total').textContent = `Hay ${camas} camas en total.`;
+}
+
+cargar();
+```
+```pagina
+se ve #estado
+pasa 1 segundo
+no se ve #estado
+#total dice "Hay 38 camas en total."
+```
+
+El mensaje ya está en el HTML. El programa solo tiene que esconderlo cuando los datos lleguen.
+
+### Direcciones completas
+
+Aquí pedimos un archivo de la misma carpeta. Con una dirección que empiece por `https://` se le pregunta a un servidor de internet: así llegan el clima o los mapas a una página. Se usa exactamente igual.
+
+En ClimbCode, `fetch` responde solo con los archivos de cada ejercicio, y tarda un poco a propósito.
+'''
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena el programa para que, al pulsar el botón, muestre cuántas personas hay en `grupo.json`."
+html = '''
+<button>Contar</button>
+<p></p>
+'''
+lineas = ["document.querySelector('button').addEventListener('click', async () => {", "  const respuesta = await fetch('grupo.json');", "  const grupo = await respuesta.json();", "  document.querySelector('p').textContent = grupo.length;", "});"]
+pasos = '''
+pulsa button
+pasa 1 segundo
+p dice "3"
+'''
+explica = "Primero la respuesta, después sus datos y al final la pantalla. La función del clic es `async` porque adentro hay `await`."
+
+[lecciones.preguntas.archivos]
+"grupo.json" = '''
+["Rosa", "Teo", "Luz"]
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué hace `respuesta.json()`?"
+opciones = ["Lee el contenido y lo convierte en datos", "Guarda los datos en un archivo", "Convierte una lista en texto", "Pregunta si el archivo existe"]
+correcta = 0
+explica = "También toma tiempo, así que lleva `await`. Lo contrario, de datos a texto, es `JSON.stringify`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuándo se esconde el mensaje «Cargando...»?"
+opciones = ["Después de recibir los datos", "Antes de llamar a `fetch`", "Entre `fetch` y su `await`", "Nunca: el navegador lo quita solo"]
+correcta = 0
+explica = "Cuando los `await` terminaron, los datos ya están. Ahí se esconde el mensaje y se muestra lo demás."
+
+[lecciones.reto]
+titulo = "El clima de la semana"
+enunciado = '''
+La estación publica el pronóstico en `clima.json`. Tráelo y muéstralo:
+
+- Mientras llega, `#cargando` se ve. Después se esconde.
+- `#dias` tiene un `<li>` por día: `Lunes: 14 °C, sol`.
+- Los días con lluvia llevan la clase `lluvia`.
+- `#caliente` dice cuál es el día más caliente: `El más caliente: Miércoles`.
+'''
+pistas = [
+  "Son dos `await`: `await fetch('clima.json')` y `await respuesta.json()`.",
+  "Para la clase: `li.classList.toggle('lluvia', dia.cielo === 'lluvia')`.",
+  "El más caliente sale de `toSorted`, de mayor a menor, tomando el primero.",
+]
+
+[lecciones.reto.archivos]
+"clima.json" = '''
+[
+  { "nombre": "Lunes", "grados": 14, "cielo": "sol" },
+  { "nombre": "Martes", "grados": 11, "cielo": "lluvia" },
+  { "nombre": "Miércoles", "grados": 17, "cielo": "sol" },
+  { "nombre": "Jueves", "grados": 9, "cielo": "lluvia" }
+]
+'''
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Clima en la vereda</h1>
+<p id="cargando">Consultando la estación...</p>
+<ul id="dias"></ul>
+<p id="caliente"></p>
+'''
+css = '''
+.lluvia {
+  color: steelblue;
+}
+'''
+js = '''
+async function cargar() {
+
+}
+
+cargar();
+'''
+
+[lecciones.reto.solucion]
+js = '''
+async function cargar() {
+  const respuesta = await fetch('clima.json');
+  const dias = await respuesta.json();
+
+  document.querySelector('#cargando').hidden = true;
+  document.querySelector('#dias').replaceChildren(...dias.map((dia) => {
+    const li = document.createElement('li');
+    li.textContent = `${dia.nombre}: ${dia.grados} °C, ${dia.cielo}`;
+    li.classList.toggle('lluvia', dia.cielo === 'lluvia');
+    return li;
+  }));
+
+  const caliente = dias.toSorted((a, b) => b.grados - a.grados)[0];
+  document.querySelector('#caliente').textContent = `El más caliente: ${caliente.nombre}`;
+}
+
+cargar();
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Avisa mientras carga"
+pasos = '''
+se ve #cargando
+pasa 1 segundo
+no se ve #cargando
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Muestra los cuatro días"
+pasos = '''
+pasa 1 segundo
+#dias li dicen "Lunes: 14 °C, sol", "Martes: 11 °C, lluvia", "Miércoles: 17 °C, sol", "Jueves: 9 °C, lluvia"
+.lluvia dicen "Martes: 11 °C, lluvia", "Jueves: 9 °C, lluvia"
+#caliente dice "El más caliente: Miércoles"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Con el pronóstico de otra semana también funciona"
+pasos = '''
+pasa 1 segundo
+#dias li dicen "Viernes: 21 °C, sol", "Sábado: 20 °C, nubes"
+#caliente dice "El más caliente: Viernes"
+no hay .lluvia
+'''
+
+[lecciones.reto.pruebas.archivos]
+"clima.json" = '''
+[
+  { "nombre": "Viernes", "grados": 21, "cielo": "sol" },
+  { "nombre": "Sábado", "grados": 20, "cielo": "nubes" }
+]
+'''
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "js-red-fallas"
+titulo = "Cuando algo falla"
+teoria = '''
+Internet se cae, los archivos cambian de nombre, los servidores se cansan. Una página que solo funciona cuando todo sale bien no está terminada.
+
+Pueden fallar dos cosas distintas.
+
+### El servidor responde, pero con un «no»
+
+Si pides algo que no existe, `fetch` **no da error**: el servidor sí contestó. Hay que preguntarle a la respuesta si salió bien, con `ok`:
+
+```html
+<p>Buscando...</p>
+```
+```javascript
+async function cargar() {
+  const respuesta = await fetch('no-existe.json');
+  const texto = respuesta.ok ? 'Llegó.' : `Algo salió mal: ${respuesta.status}`;
+  document.querySelector('p').textContent = texto;
+}
+
+cargar();
+```
+```pagina
+pasa 1 segundo
+p dice "Algo salió mal: 404"
+```
+
+`status` es un número que explica qué pasó. El 200 es «todo bien» y el 404, «eso no existe»: seguro ya lo has visto.
+
+### Nadie responde
+
+Sin conexión, ahí sí `fetch` lanza un error, y se atrapa con `try` y `catch`. Lo práctico es juntar los dos casos: si la respuesta no es buena, **tú lanzas el error**, y un solo `catch` se encarga de todo.
+
+```archivo avisos.json
+["Puente cerrado", "Feria el domingo"]
+```
+
+```html
+<button>Ver avisos</button>
+<p></p>
+```
+```javascript
+const boton = document.querySelector('button');
+const texto = document.querySelector('p');
+
+async function cargar() {
+  boton.disabled = true;
+  texto.textContent = 'Buscando avisos...';
+  try {
+    const respuesta = await fetch('avisos.json');
+    if (!respuesta.ok) throw new Error('No se encontraron');
+    const avisos = await respuesta.json();
+    texto.textContent = avisos.join('. ');
+  } catch {
+    texto.textContent = 'No pudimos traer los avisos. Revisa tu conexión y vuelve a intentar.';
+  } finally {
+    boton.disabled = false;
+  }
+}
+
+boton.addEventListener('click', cargar);
+```
+```pagina
+pulsa button
+p dice "Buscando avisos..."
+button está desactivado
+pasa 1 segundo
+p dice "Puente cerrado. Feria el domingo"
+button está activo
+sin conexión
+pulsa button
+pasa 1 segundo
+p dice "No pudimos traer los avisos. Revisa tu conexión y vuelve a intentar."
+button está activo
+```
+
+`throw new Error('...')` lanza un error a propósito: el programa salta de inmediato al `catch`, sin pasar por las líneas que faltan del `try`.
+
+Lo que va en `finally` ocurre siempre, haya fallado o no. Por eso ahí se activa el botón: si solo lo hicieras al final del `try`, después de un error quedaría apagado para siempre.
+
+### Los tres estados
+
+Todo lo que se trae de otro lugar pasa por tres momentos, y cada uno se muestra:
+
+- **Cargando**: di qué está pasando.
+- **Listo**: muestra los datos.
+- **Falló**: explica qué pasó y **qué puede hacer** la persona. «Error 500» no ayuda a nadie; «vuelve a intentar», sí.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Pides un archivo que no existe. ¿Qué hace `fetch`?"
+opciones = ["Entrega una respuesta con `ok` en `false`", "Lanza un error que atrapa `catch`", "Entrega `null`", "Se queda esperando para siempre"]
+correcta = 0
+explica = "El servidor contestó, así que para `fetch` no hubo error. Solo lanza uno si no logra comunicarse."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "`datos.json` no existe. ¿Qué dice el párrafo al final?"
+html = '''
+<p></p>
+'''
+codigo = '''
+const p = document.querySelector('p');
+
+async function cargar() {
+  try {
+    const respuesta = await fetch('datos.json');
+    if (!respuesta.ok) throw new Error('falta');
+    p.textContent += 'a';
+  } catch {
+    p.textContent += 'b';
+  } finally {
+    p.textContent += 'c';
+  }
+}
+
+cargar();
+'''
+pasos = '''
+pasa 1 segundo
+'''
+en = "p"
+respuesta = "bc"
+explica = "`throw` salta al `catch`, así que `a` no se escribe. Después, `finally` ocurre siempre."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál mensaje ayuda más cuando algo falla?"
+opciones = ["No pudimos cargar el mapa. Revisa tu conexión y vuelve a intentar.", "Error 503", "Ups, algo salió mal.", "TypeError: Failed to fetch"]
+correcta = 0
+explica = "Dice qué falló y qué hacer. Los demás dejan a la persona igual que antes."
+
+[lecciones.reto]
+titulo = "Una página que no se rinde"
+enunciado = '''
+El pueblo publica los buses en `buses.json`. Completa `cargar`, que se ejecuta al abrir la página y también con el botón `#reintentar`:
+
+- Al empezar: `#estado` dice `Cargando...` y `#reintentar` se esconde.
+- Si todo sale bien: `#buses` muestra cada bus en un `<li>` y `#estado` queda vacío.
+- Si falla, por lo que sea: `#estado` dice `No pudimos cargar los buses.`, `#buses` queda vacío y `#reintentar` se ve.
+'''
+pistas = [
+  "Las dos primeras líneas de `cargar` son el estado inicial. Después va un `try` con su `catch`.",
+  "Dentro del `try`, revisa la respuesta: `if (!respuesta.ok) throw new Error('No hay buses');`.",
+  "En el `catch` van las tres cosas de cuando falla. Para vaciar la lista: `buses.replaceChildren()`.",
+]
+
+[lecciones.reto.archivos]
+"buses.json" = '''
+["6:00 a la laguna", "9:30 al pueblo", "15:00 a la laguna"]
+'''
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Buses de hoy</h1>
+<p id="estado"></p>
+<ul id="buses"></ul>
+<button id="reintentar" hidden>Volver a intentar</button>
+'''
+js = '''
+const estado = document.querySelector('#estado');
+const buses = document.querySelector('#buses');
+const reintentar = document.querySelector('#reintentar');
+
+async function cargar() {
+
+}
+
+reintentar.addEventListener('click', cargar);
+cargar();
+'''
+
+[lecciones.reto.solucion]
+js = '''
+const estado = document.querySelector('#estado');
+const buses = document.querySelector('#buses');
+const reintentar = document.querySelector('#reintentar');
+
+async function cargar() {
+  estado.textContent = 'Cargando...';
+  reintentar.hidden = true;
+  try {
+    const respuesta = await fetch('buses.json');
+    if (!respuesta.ok) throw new Error('No hay buses');
+    const lista = await respuesta.json();
+    buses.replaceChildren(...lista.map((bus) => {
+      const li = document.createElement('li');
+      li.textContent = bus;
+      return li;
+    }));
+    estado.textContent = '';
+  } catch {
+    estado.textContent = 'No pudimos cargar los buses.';
+    buses.replaceChildren();
+    reintentar.hidden = false;
+  }
+}
+
+reintentar.addEventListener('click', cargar);
+cargar();
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Si todo va bien, muestra los buses"
+pasos = '''
+#estado dice "Cargando..."
+pasa 1 segundo
+#buses li dicen "6:00 a la laguna", "9:30 al pueblo", "15:00 a la laguna"
+#estado dice ""
+no se ve #reintentar
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Sin conexión, avisa y deja reintentar"
+pasos = '''
+sin conexión
+pasa 1 segundo
+#estado dice "No pudimos cargar los buses."
+se ve #reintentar
+pulsa #reintentar
+#estado dice "Cargando..."
+no se ve #reintentar
+pasa 1 segundo
+#estado dice "No pudimos cargar los buses."
+se ve #reintentar
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Si lo que llega no son datos, también avisa"
+pasos = '''
+pasa 1 segundo
+#estado dice "No pudimos cargar los buses."
+no hay #buses li
+se ve #reintentar
+'''
+
+[lecciones.reto.pruebas.archivos]
+"buses.json" = '''
+Estamos en mantenimiento
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Revisa si la respuesta salió bien, con `ok`"
+codigo = "nodos.some((n) => n.type === 'MemberExpression' && n.property.name === 'ok')"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "js-proyecto-refugios"
+titulo = "Proyecto: buscador de refugios"
+teoria = '''
+Este proyecto une las tres piezas grandes: datos que llegan de afuera, un estado que los guarda y una página que se pinta según lo que pida la persona.
+
+### Traer una vez, filtrar muchas
+
+El error más común es pedir los datos con cada letra que se escribe. Los datos se traen **una sola vez** y se guardan en el estado. Los filtros trabajan sobre lo que ya está:
+
+```archivo plazas.json
+[
+  { "nombre": "Plaza Vieja", "puestos": 40 },
+  { "nombre": "Plaza del Río", "puestos": 15 },
+  { "nombre": "Mercado Alto", "puestos": 28 }
+]
+```
+
+```html
+<p id="estado">Cargando...</p>
+<label for="minimo">Mínimo de puestos</label>
+<input id="minimo" type="number" value="0" disabled>
+<ul></ul>
+```
+```javascript
+const minimo = document.querySelector('#minimo');
+let plazas = [];
+
+function pintar() {
+  const visibles = plazas.filter((p) => p.puestos >= Number(minimo.value));
+  document.querySelector('#estado').textContent = `Plazas: ${visibles.length}`;
+  document.querySelector('ul').replaceChildren(...visibles.map((p) => {
+    const li = document.createElement('li');
+    li.textContent = p.nombre;
+    return li;
+  }));
+}
+
+async function cargar() {
+  try {
+    const respuesta = await fetch('plazas.json');
+    if (!respuesta.ok) throw new Error('No hay datos');
+    plazas = await respuesta.json();
+    minimo.disabled = false;
+    pintar();
+  } catch {
+    document.querySelector('#estado').textContent = 'No pudimos cargar las plazas.';
+  }
+}
+
+minimo.addEventListener('input', pintar);
+cargar();
+```
+```pagina
+#minimo está desactivado
+pasa 1 segundo
+#estado dice "Plazas: 3"
+escribe "20" en #minimo
+li dicen "Plaza Vieja", "Mercado Alto"
+```
+
+- `plazas` empieza vacía y se llena cuando llegan los datos.
+- `cargar` y el filtro terminan en la misma función: `pintar`.
+- El campo empieza desactivado: no tiene sentido filtrar lo que todavía no llegó.
+
+### Pasos cortos
+
+No escribas todo de una vez. Este orden funciona bien:
+
+1. Trae los datos y muéstralos completos.
+2. Agrega un filtro y pruébalo.
+3. Agrega el segundo.
+4. Al final, el caso en que falla la conexión.
+
+En cada paso tienes algo que funciona. Si se daña, sabes qué línea fue.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuántas veces conviene llamar a `fetch` en un buscador que filtra una lista corta?"
+opciones = ["Una, al abrir la página", "Una por cada letra", "Una por cada resultado", "Una por cada filtro"]
+correcta = 0
+explica = "Los datos ya están en el estado. Filtrar ahí es inmediato y no gasta conexión."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué el campo empieza con `disabled`?"
+opciones = ["Porque todavía no hay datos para filtrar", "Porque los campos de número lo necesitan", "Para que se vea más claro", "Para que no se pueda enviar vacío"]
+correcta = 0
+explica = "Se activa cuando los datos llegan. Así nadie escribe y ve una lista vacía sin saber por qué."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Pasa un segundo y se escribe `2` en el campo. ¿Qué dice el párrafo?"
+html = '''
+<input type="number" value="0" aria-label="Mínimo">
+<p></p>
+'''
+codigo = '''
+let datos = [];
+const campo = document.querySelector('input');
+
+function pintar() {
+  document.querySelector('p').textContent = datos.filter((d) => d > Number(campo.value)).join('-');
+}
+
+async function cargar() {
+  const respuesta = await fetch('numeros.json');
+  datos = await respuesta.json();
+  pintar();
+}
+
+campo.addEventListener('input', pintar);
+cargar();
+'''
+pasos = '''
+pasa 1 segundo
+escribe "2" en input
+'''
+en = "p"
+respuesta = "5-3"
+explica = "Quedan los mayores que 2, en el orden en que venían."
+
+[lecciones.preguntas.archivos]
+"numeros.json" = '''
+[1, 5, 2, 3]
+'''
+
+[lecciones.reto]
+titulo = "Buscador de refugios"
+enunciado = '''
+Los refugios están en `refugios.json`. Cada uno tiene `nombre`, `precio` y `cocina`, que es `true` o `false`.
+
+- Al abrir, `#estado` dice `Cargando...`. Cuando llegan, dice cuántos se ven: `Refugios: 4`.
+- `#lista` muestra un `<li>` por refugio visible: `La Niebla: $30000`.
+- `#buscar` filtra por el nombre, sin importar mayúsculas.
+- `#cocina`, una casilla, deja solo los que tienen cocina.
+- `#orden` tiene dos valores: `nombre`, de la A a la Z, y `precio`, del más barato al más caro.
+- Si falla, `#estado` dice `No pudimos cargar los refugios.`
+'''
+pistas = [
+  "El estado es `let refugios = [];`. `cargar` lo llena y llama a `pintar`.",
+  "Primero filtra y después ordena: `refugios.filter(...).toSorted(comparar)`.",
+  "Para textos se compara con `a.nombre.localeCompare(b.nombre)`, y para números, con una resta.",
+  "Los tres campos llaman a `pintar`: el texto con `input`, y los otros dos con `change`.",
+]
+
+[lecciones.reto.archivos]
+"refugios.json" = '''
+[
+  { "nombre": "La Niebla", "precio": 30000, "cocina": true },
+  { "nombre": "El Oso", "precio": 45000, "cocina": false },
+  { "nombre": "Los Pinos", "precio": 25000, "cocina": true },
+  { "nombre": "Casa Blanca", "precio": 38000, "cocina": true }
+]
+'''
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Refugios</h1>
+<p>
+  <label for="buscar">Nombre</label>
+  <input id="buscar" type="search">
+</p>
+<p><label><input id="cocina" type="checkbox"> Con cocina</label></p>
+<p>
+  <label for="orden">Ordenar por</label>
+  <select id="orden">
+    <option value="nombre">Nombre</option>
+    <option value="precio">Precio</option>
+  </select>
+</p>
+<p id="estado">Cargando...</p>
+<ul id="lista"></ul>
+'''
+js = '''
+const buscar = document.querySelector('#buscar');
+const cocina = document.querySelector('#cocina');
+const orden = document.querySelector('#orden');
+const estado = document.querySelector('#estado');
+
+let refugios = [];
+
+function pintar() {
+
+}
+
+async function cargar() {
+
+}
+
+cargar();
+'''
+
+[lecciones.reto.solucion]
+js = '''
+const buscar = document.querySelector('#buscar');
+const cocina = document.querySelector('#cocina');
+const orden = document.querySelector('#orden');
+const estado = document.querySelector('#estado');
+
+let refugios = [];
+
+function comparar(a, b) {
+  if (orden.value === 'precio') return a.precio - b.precio;
+  return a.nombre.localeCompare(b.nombre);
+}
+
+function pintar() {
+  const texto = buscar.value.trim().toLowerCase();
+  const visibles = refugios
+    .filter((r) => r.nombre.toLowerCase().includes(texto) && (!cocina.checked || r.cocina))
+    .toSorted(comparar);
+
+  estado.textContent = `Refugios: ${visibles.length}`;
+  document.querySelector('#lista').replaceChildren(...visibles.map((r) => {
+    const li = document.createElement('li');
+    li.textContent = `${r.nombre}: $${r.precio}`;
+    return li;
+  }));
+}
+
+async function cargar() {
+  try {
+    const respuesta = await fetch('refugios.json');
+    if (!respuesta.ok) throw new Error('No hay datos');
+    refugios = await respuesta.json();
+    pintar();
+  } catch {
+    estado.textContent = 'No pudimos cargar los refugios.';
+  }
+}
+
+buscar.addEventListener('input', pintar);
+cocina.addEventListener('change', pintar);
+orden.addEventListener('change', pintar);
+cargar();
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Carga y muestra todos, por nombre"
+pasos = '''
+#estado dice "Cargando..."
+pasa 1 segundo
+#estado dice "Refugios: 4"
+#lista li dicen "Casa Blanca: $38000", "El Oso: $45000", "La Niebla: $30000", "Los Pinos: $25000"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Busca por nombre y filtra por cocina"
+pasos = '''
+pasa 1 segundo
+escribe "OS" en #buscar
+#lista li dicen "El Oso: $45000", "Los Pinos: $25000"
+pulsa #cocina
+#lista li dicen "Los Pinos: $25000"
+#estado dice "Refugios: 1"
+escribe "" en #buscar
+hay 3 #lista li
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Ordena por precio y vuelve al nombre"
+pasos = '''
+pasa 1 segundo
+elige "precio" en #orden
+#lista li dicen "Los Pinos: $25000", "La Niebla: $30000", "Casa Blanca: $38000", "El Oso: $45000"
+elige "nombre" en #orden
+#lista li:nth-child(1) dice "Casa Blanca: $38000"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Sin conexión, avisa"
+pasos = '''
+sin conexión
+pasa 1 segundo
+#estado dice "No pudimos cargar los refugios."
+no hay #lista li
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Los datos se piden una sola vez, no con cada filtro"
+codigo = "llamadas('fetch') === 1 && !nodos.some((n) => n.type === 'FunctionDeclaration' && n.id.name === 'pintar' && codigo.slice(n.start, n.end).includes('fetch'))"

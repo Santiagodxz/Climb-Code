@@ -1,0 +1,978 @@
+id = "js-cima"
+titulo = "La cima"
+resumen = "Dos juegos, una aplicación completa y tu página fuera de ClimbCode."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "js-fin-triqui"
+titulo = "Triqui"
+teoria = '''
+Ya escribiste la función que dice quién gana en el triqui. Ahora vas a jugarlo de verdad, con clics.
+
+### Una cuadrícula
+
+Para filas usas `flex`. Para filas y columnas a la vez está `grid`:
+
+```html
+<div class="tablero">
+  <button>1</button>
+  <button>2</button>
+  <button>3</button>
+  <button>4</button>
+  <button>5</button>
+  <button>6</button>
+</div>
+```
+```css
+.tablero {
+  display: grid;
+  grid-template-columns: repeat(3, 60px);
+  gap: 6px;
+}
+
+.tablero button {
+  height: 60px;
+}
+```
+```pagina
+.tablero tiene el estilo display "grid"
+hay 6 button
+```
+
+`repeat(3, 60px)` son tres columnas de 60 píxeles. Los elementos se acomodan solos: los tres primeros en una fila, los siguientes en la otra.
+
+### El tablero es una lista
+
+El estado del triqui es muy pequeño: nueve casillas y de quién es el turno. Al pintar, cada casilla se vuelve un botón que sabe su posición:
+
+```html
+<div class="tablero"></div>
+<p></p>
+```
+```javascript
+let casillas = Array(3).fill('');
+let turno = 'X';
+
+function pintar() {
+  document.querySelector('.tablero').replaceChildren(...casillas.map((marca, i) => {
+    const boton = document.createElement('button');
+    boton.textContent = marca;
+    boton.dataset.posicion = i;
+    boton.disabled = marca !== '';
+    boton.setAttribute('aria-label', `Casilla ${i + 1}: ${marca || 'vacía'}`);
+    return boton;
+  }));
+  document.querySelector('p').textContent = `Turno de ${turno}`;
+}
+
+document.querySelector('.tablero').addEventListener('click', (evento) => {
+  const boton = evento.target.closest('button');
+  if (!boton) return;
+  casillas[Number(boton.dataset.posicion)] = turno;
+  turno = turno === 'X' ? 'O' : 'X';
+  pintar();
+});
+
+pintar();
+```
+```pagina
+pulsa button:nth-child(2)
+button dicen "", "X", ""
+button:nth-child(2) está desactivado
+p dice "Turno de O"
+pulsa button:nth-child(1)
+button dicen "O", "X", ""
+```
+
+- `Array(3).fill('')` crea una lista de tres textos vacíos. Tu triqui necesita nueve.
+- Una casilla con marca queda desactivada: así nadie juega encima.
+- El `aria-label` dice qué hay en cada casilla, porque un botón vacío no dice nada.
+
+### Las reglas, aparte
+
+`ganador(casillas)` no sabe nada de botones: recibe una lista y responde. Por eso puedes traerla casi igual de los ejercicios de consola. Cuando las reglas y la pantalla están separadas, cada una se prueba y se cambia sin dañar la otra.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo quedan ocho cajas dentro de este contenedor?"
+css = '''
+.caja {
+  display: grid;
+  grid-template-columns: repeat(4, 80px);
+}
+'''
+html = '''
+<div class="caja"></div>
+'''
+opciones = ["En dos filas de cuatro", "En cuatro filas de dos", "En una fila de ocho", "Una debajo de otra"]
+correcta = 0
+explica = "Hay cuatro columnas. Las primeras cuatro cajas llenan una fila y las otras bajan a la siguiente."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Se pulsa el botón tres veces. ¿Qué dice el párrafo?"
+html = '''
+<button>Siguiente</button>
+<p>X</p>
+'''
+codigo = '''
+let turno = 'X';
+document.querySelector('button').addEventListener('click', () => {
+  turno = turno === 'X' ? 'O' : 'X';
+  document.querySelector('p').textContent = turno;
+});
+'''
+pasos = '''
+pulsa button
+pulsa button
+pulsa button
+'''
+en = "p"
+respuesta = "O"
+explica = "Cada clic cambia de un lado al otro: O, X y otra vez O."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo sabes que el tablero está lleno?"
+opciones = ["`casillas.every((c) => c !== '')`", "`casillas.some((c) => c !== '')`", "`casillas.length === 9`", "`casillas.includes('')`"]
+correcta = 0
+explica = "`every` exige que todas tengan marca. La lista siempre mide 9, aunque esté vacía."
+
+[lecciones.reto]
+titulo = "Triqui para dos"
+enunciado = '''
+Completa el triqui. La función `ganador` ya está lista: entrega `'X'`, `'O'` o `null`.
+
+- `#tablero` tiene nueve botones, uno por casilla, con su marca.
+- `#mensaje` dice `Turno de X` o `Turno de O`. Empieza X.
+- Si alguien gana, dice `Ganó X` o `Ganó O`, y ya no se puede jugar en ninguna casilla.
+- Si se llena sin ganador, dice `Empate`.
+- `#otra` empieza un juego nuevo.
+'''
+pistas = [
+  "El estado: `let casillas = Array(9).fill('');` y `let turno = 'X';`.",
+  "En `pintar`, calcula primero `const gana = ganador(casillas);`. Un botón está desactivado si `marca !== '' || gana !== null`.",
+  "El mensaje tiene tres casos: hay ganador, está lleno, o sigue el juego.",
+  "`#otra` vuelve a poner los dos datos del estado como al comienzo y llama a `pintar`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Triqui</h1>
+<p id="mensaje"></p>
+<div id="tablero"></div>
+<button id="otra">Jugar otra vez</button>
+'''
+css = '''
+#tablero {
+  display: grid;
+  grid-template-columns: repeat(3, 72px);
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+#tablero button {
+  height: 72px;
+  font-size: 28px;
+  font-weight: bold;
+}
+'''
+js = '''
+const LINEAS = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+
+function ganador(casillas) {
+  for (const [a, b, c] of LINEAS) {
+    if (casillas[a] !== '' && casillas[a] === casillas[b] && casillas[a] === casillas[c]) return casillas[a];
+  }
+  return null;
+}
+
+'''
+
+[lecciones.reto.solucion]
+js = '''
+const LINEAS = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+
+function ganador(casillas) {
+  for (const [a, b, c] of LINEAS) {
+    if (casillas[a] !== '' && casillas[a] === casillas[b] && casillas[a] === casillas[c]) return casillas[a];
+  }
+  return null;
+}
+
+const tablero = document.querySelector('#tablero');
+let casillas = Array(9).fill('');
+let turno = 'X';
+
+function mensaje(gana) {
+  if (gana !== null) return `Ganó ${gana}`;
+  if (casillas.every((c) => c !== '')) return 'Empate';
+  return `Turno de ${turno}`;
+}
+
+function pintar() {
+  const gana = ganador(casillas);
+  tablero.replaceChildren(...casillas.map((marca, i) => {
+    const boton = document.createElement('button');
+    boton.textContent = marca;
+    boton.dataset.posicion = i;
+    boton.disabled = marca !== '' || gana !== null;
+    boton.setAttribute('aria-label', `Casilla ${i + 1}: ${marca || 'vacía'}`);
+    return boton;
+  }));
+  document.querySelector('#mensaje').textContent = mensaje(gana);
+}
+
+tablero.addEventListener('click', (evento) => {
+  const boton = evento.target.closest('button');
+  if (!boton) return;
+  casillas[Number(boton.dataset.posicion)] = turno;
+  turno = turno === 'X' ? 'O' : 'X';
+  pintar();
+});
+
+document.querySelector('#otra').addEventListener('click', () => {
+  casillas = Array(9).fill('');
+  turno = 'X';
+  pintar();
+});
+
+pintar();
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Se juega por turnos"
+pasos = '''
+hay 9 #tablero button
+#mensaje dice "Turno de X"
+pulsa #tablero button:nth-child(5)
+#tablero button:nth-child(5) dice "X"
+#tablero button:nth-child(5) está desactivado
+#mensaje dice "Turno de O"
+pulsa #tablero button:nth-child(1)
+#tablero button:nth-child(1) dice "O"
+#mensaje dice "Turno de X"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Reconoce a quien gana y termina el juego"
+pasos = '''
+pulsa #tablero button:nth-child(1)
+pulsa #tablero button:nth-child(4)
+pulsa #tablero button:nth-child(2)
+pulsa #tablero button:nth-child(5)
+pulsa #tablero button:nth-child(3)
+#mensaje dice "Ganó X"
+#tablero button:nth-child(9) está desactivado
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Reconoce el empate"
+pasos = '''
+pulsa #tablero button:nth-child(1)
+pulsa #tablero button:nth-child(2)
+pulsa #tablero button:nth-child(3)
+pulsa #tablero button:nth-child(5)
+pulsa #tablero button:nth-child(4)
+pulsa #tablero button:nth-child(6)
+pulsa #tablero button:nth-child(8)
+pulsa #tablero button:nth-child(7)
+#mensaje dice "Turno de X"
+pulsa #tablero button:nth-child(9)
+#mensaje dice "Empate"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Se puede jugar otra vez"
+pasos = '''
+pulsa #tablero button:nth-child(5)
+pulsa #otra
+#mensaje dice "Turno de X"
+#tablero button:nth-child(5) dice ""
+#tablero button:nth-child(5) está activo
+pulsa #tablero button:nth-child(5)
+#tablero button:nth-child(5) dice "X"
+'''
+
+[lecciones.extra]
+titulo = "Deshacer"
+enunciado = '''
+Un cuaderno de dibujo que se puede deshacer. `#cuadros` tiene 16 botones en cuatro columnas:
+
+- Al pulsar uno, recibe la clase `pintado`. Si ya la tenía, la pierde.
+- `#deshacer` devuelve el último cambio, y el anterior, y así hasta el comienzo. Cuando no hay nada que deshacer, está desactivado.
+- `#cuantos` dice cuántos hay pintados: `Pintados: 3`.
+'''
+pistas = [
+  "El estado son 16 valores `true` o `false`, más una lista `historia` con los estados anteriores.",
+  "Antes de cada cambio: `historia.push([...cuadros])`. Los tres puntos hacen una copia.",
+  "Para deshacer: `cuadros = historia.pop();`.",
+]
+
+[lecciones.extra.inicial]
+html = '''
+<h1>Cuaderno</h1>
+<div id="cuadros"></div>
+<p id="cuantos"></p>
+<button id="deshacer">Deshacer</button>
+'''
+css = '''
+#cuadros {
+  display: grid;
+  grid-template-columns: repeat(4, 44px);
+  gap: 4px;
+}
+
+#cuadros button {
+  height: 44px;
+  border: 1px solid gray;
+  background-color: white;
+}
+
+#cuadros .pintado {
+  background-color: tomato;
+}
+'''
+js = '''
+let cuadros = Array(16).fill(false);
+let historia = [];
+
+function pintar() {
+
+}
+
+pintar();
+'''
+
+[lecciones.extra.solucion]
+js = '''
+let cuadros = Array(16).fill(false);
+let historia = [];
+
+function pintar() {
+  document.querySelector('#cuadros').replaceChildren(...cuadros.map((pintado, i) => {
+    const boton = document.createElement('button');
+    boton.dataset.posicion = i;
+    boton.classList.toggle('pintado', pintado);
+    boton.setAttribute('aria-label', `Cuadro ${i + 1}`);
+    return boton;
+  }));
+  document.querySelector('#cuantos').textContent = `Pintados: ${cuadros.filter((c) => c).length}`;
+  document.querySelector('#deshacer').disabled = historia.length === 0;
+}
+
+document.querySelector('#cuadros').addEventListener('click', (evento) => {
+  const boton = evento.target.closest('button');
+  if (!boton) return;
+  const i = Number(boton.dataset.posicion);
+  historia.push([...cuadros]);
+  cuadros[i] = !cuadros[i];
+  pintar();
+});
+
+document.querySelector('#deshacer').addEventListener('click', () => {
+  cuadros = historia.pop();
+  pintar();
+});
+
+pintar();
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Los cuadros se pintan y se despintan"
+pasos = '''
+hay 16 #cuadros button
+#cuantos dice "Pintados: 0"
+pulsa #cuadros button:nth-child(1)
+pulsa #cuadros button:nth-child(6)
+#cuadros button:nth-child(6) tiene la clase pintado
+#cuantos dice "Pintados: 2"
+pulsa #cuadros button:nth-child(1)
+#cuadros button:nth-child(1) no tiene la clase pintado
+#cuantos dice "Pintados: 1"
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Deshacer va hacia atrás, uno por uno"
+pasos = '''
+#deshacer está desactivado
+pulsa #cuadros button:nth-child(1)
+pulsa #cuadros button:nth-child(2)
+pulsa #cuadros button:nth-child(1)
+pulsa #deshacer
+#cuantos dice "Pintados: 2"
+pulsa #deshacer
+#cuadros button:nth-child(1) tiene la clase pintado
+#cuantos dice "Pintados: 1"
+pulsa #deshacer
+#cuantos dice "Pintados: 0"
+#deshacer está desactivado
+'''
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "js-fin-memoria"
+titulo = "Juego de memoria"
+teoria = '''
+En este juego hay cartas boca abajo y hay que encontrar las parejas. Es una buena prueba para el estado, porque tiene algo nuevo: **un momento en que hay que esperar**.
+
+### ¿Qué hay que recordar?
+
+Antes de escribir, haz la lista de lo que cambia:
+
+- Las cartas y su orden.
+- Cuáles están volteadas en este momento: ninguna, una o dos.
+- Cuáles ya tienen pareja.
+- Cuántos intentos van.
+
+Lo demás, como el mensaje de que ganaste, se calcula con eso.
+
+### Mezclar
+
+Para que cada juego sea distinto, las cartas se mezclan. Este bucle va de atrás hacia adelante y cambia cada carta con otra al azar:
+
+```javascript
+function mezclar(cartas) {
+  const copia = [...cartas];
+  for (let i = copia.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copia[i], copia[j]] = [copia[j], copia[i]];
+  }
+  return copia;
+}
+
+const mezcladas = mezclar(['sol', 'río', 'pino', 'sol', 'río', 'pino']);
+console.log(mezcladas.length);
+console.log(mezcladas.toSorted().join(' '));
+```
+```salida
+6
+pino pino río río sol sol
+```
+
+La línea de los corchetes intercambia dos datos sin usar una variable de más.
+
+### Mirar y volver a tapar
+
+Si las dos cartas son distintas, la persona necesita un momento para verlas. Durante esa pausa **no se puede voltear una tercera**:
+
+```html
+<div class="cartas">
+  <button data-cara="sol">?</button>
+  <button data-cara="río">?</button>
+  <button data-cara="nube">?</button>
+</div>
+```
+```css
+.cartas {
+  display: flex;
+  gap: 8px;
+}
+
+.cartas button {
+  width: 80px;
+  height: 80px;
+}
+```
+```javascript
+let abiertas = [];
+
+function tapar() {
+  for (const carta of abiertas) carta.textContent = '?';
+  abiertas = [];
+}
+
+document.querySelector('.cartas').addEventListener('click', (evento) => {
+  const carta = evento.target.closest('button');
+  if (!carta || abiertas.length === 2 || abiertas.includes(carta)) return;
+  carta.textContent = carta.dataset.cara;
+  abiertas.push(carta);
+  if (abiertas.length === 2) setTimeout(tapar, 1000);
+});
+```
+```pagina
+pulsa button:nth-child(1)
+pulsa button:nth-child(2)
+pulsa button:nth-child(3)
+button dicen "sol", "río", "?"
+pasa 1 segundo
+button dicen "?", "?", "?"
+```
+
+La línea del `if` protege tres casos: el clic fuera de una carta, el clic durante la pausa y el doble clic en la misma carta. Casi todos los errores de este juego están ahí.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué evita `abiertas.includes(carta)` en el juego?"
+opciones = ["Que una carta haga pareja consigo misma", "Que se repitan cartas en el tablero", "Que se volteen las cartas de otra persona", "Que el juego termine antes de tiempo"]
+correcta = 0
+explica = "Con dos clics en la misma carta habría dos caras iguales, y contaría como pareja."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué dice el párrafo?"
+html = '''
+<p></p>
+'''
+codigo = '''
+let a = 'luna';
+let b = 'sol';
+[a, b] = [b, a];
+document.querySelector('p').textContent = `${a} y ${b}`;
+'''
+en = "p"
+respuesta = "sol y luna"
+explica = "Los dos valores se intercambian en una sola línea."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué el mensaje «ganaste» no va en el estado?"
+opciones = ["Porque se calcula mirando si todas tienen pareja", "Porque es un texto", "Porque solo aparece una vez", "Porque el estado solo acepta listas"]
+correcta = 0
+explica = "Lo que se puede calcular no se guarda. Así no hay forma de que diga algo distinto a los datos."
+
+[lecciones.reto]
+titulo = "Parejas del bosque"
+enunciado = '''
+Hay seis cartas, siempre en el mismo orden para poder comprobarlas. Haz que el juego funcione:
+
+- `#cartas` tiene un botón por carta. Boca abajo dice `?` y volteada dice su palabra.
+- Si las dos volteadas son iguales, se quedan así y reciben la clase `pareja`.
+- Si son distintas, se tapan otra vez después de un segundo. Mientras tanto no se puede voltear otra.
+- `#intentos` cuenta cada vez que se voltean dos: `Intentos: 1`.
+- Al encontrar todas, `#final` dice `¡Encontraste todas!`.
+
+Cuando pase las pruebas, agrégale `mezclar` y juega de verdad.
+'''
+pistas = [
+  "El estado: `abiertas`, una lista con las posiciones volteadas; `parejas`, con las ya encontradas; e `intentos`.",
+  "Una carta se ve si `abiertas.includes(i) || parejas.includes(i)`. Con eso, `pintar` es una sola función para todo.",
+  "Al llegar a dos abiertas, suma un intento y compara `cartas[a] === cartas[b]`. Si son iguales, pasan a `parejas` y `abiertas` queda vacía.",
+  "Si son distintas: `setTimeout(() => { abiertas = []; pintar(); }, 1000);`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Parejas del bosque</h1>
+<div id="cartas"></div>
+<p id="intentos"></p>
+<p id="final"></p>
+'''
+css = '''
+#cartas {
+  display: grid;
+  grid-template-columns: repeat(3, 90px);
+  gap: 8px;
+}
+
+#cartas button {
+  height: 90px;
+}
+
+#cartas .pareja {
+  background-color: palegreen;
+}
+'''
+js = '''
+const cartas = ['pino', 'búho', 'río', 'búho', 'pino', 'río'];
+
+let abiertas = [];
+let parejas = [];
+let intentos = 0;
+
+function pintar() {
+
+}
+
+pintar();
+'''
+
+[lecciones.reto.solucion]
+js = '''
+const cartas = ['pino', 'búho', 'río', 'búho', 'pino', 'río'];
+
+let abiertas = [];
+let parejas = [];
+let intentos = 0;
+
+function pintar() {
+  document.querySelector('#cartas').replaceChildren(...cartas.map((cara, i) => {
+    const boton = document.createElement('button');
+    boton.dataset.posicion = i;
+    boton.textContent = abiertas.includes(i) || parejas.includes(i) ? cara : '?';
+    boton.classList.toggle('pareja', parejas.includes(i));
+    return boton;
+  }));
+  document.querySelector('#intentos').textContent = `Intentos: ${intentos}`;
+  document.querySelector('#final').textContent = parejas.length === cartas.length ? '¡Encontraste todas!' : '';
+}
+
+function revisar() {
+  const [a, b] = abiertas;
+  intentos++;
+  if (cartas[a] === cartas[b]) {
+    parejas.push(a, b);
+    abiertas = [];
+  } else {
+    setTimeout(() => {
+      abiertas = [];
+      pintar();
+    }, 1000);
+  }
+}
+
+document.querySelector('#cartas').addEventListener('click', (evento) => {
+  const boton = evento.target.closest('button');
+  if (!boton) return;
+  const i = Number(boton.dataset.posicion);
+  if (abiertas.length === 2 || abiertas.includes(i) || parejas.includes(i)) return;
+
+  abiertas.push(i);
+  if (abiertas.length === 2) revisar();
+  pintar();
+});
+
+pintar();
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Las cartas empiezan boca abajo y se voltean"
+pasos = '''
+#cartas button dicen "?", "?", "?", "?", "?", "?"
+#intentos dice "Intentos: 0"
+pulsa #cartas button:nth-child(2)
+#cartas button dicen "?", "búho", "?", "?", "?", "?"
+#intentos dice "Intentos: 0"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Dos iguales quedan como pareja"
+pasos = '''
+pulsa #cartas button:nth-child(2)
+pulsa #cartas button:nth-child(4)
+.pareja dicen "búho", "búho"
+#intentos dice "Intentos: 1"
+pasan 2 segundos
+#cartas button dicen "?", "búho", "?", "búho", "?", "?"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Dos distintas se tapan después de un segundo"
+pasos = '''
+pulsa #cartas button:nth-child(1)
+pulsa #cartas button:nth-child(2)
+#cartas button dicen "pino", "búho", "?", "?", "?", "?"
+pulsa #cartas button:nth-child(3)
+#cartas button:nth-child(3) dice "?"
+pasa 1 segundo
+#cartas button dicen "?", "?", "?", "?", "?", "?"
+#intentos dice "Intentos: 1"
+pulsa #cartas button:nth-child(3)
+#cartas button:nth-child(3) dice "río"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La misma carta dos veces no cuenta"
+pasos = '''
+pulsa #cartas button:nth-child(1)
+pulsa #cartas button:nth-child(1)
+#intentos dice "Intentos: 0"
+no hay .pareja
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Al encontrar todas, lo dice"
+pasos = '''
+pulsa #cartas button:nth-child(1)
+pulsa #cartas button:nth-child(5)
+pulsa #cartas button:nth-child(2)
+pulsa #cartas button:nth-child(4)
+#final dice ""
+pulsa #cartas button:nth-child(3)
+pulsa #cartas button:nth-child(6)
+#final dice "¡Encontraste todas!"
+#intentos dice "Intentos: 3"
+'''
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "js-fin-tu-pagina"
+titulo = "Tu página, fuera de aquí"
+teoria = '''
+Todo lo que hiciste funciona en cualquier navegador. Falta una cosa: sacarlo de ClimbCode.
+
+### Tres archivos en una carpeta
+
+ClimbCode te mostraba solo lo importante. Una página completa tiene un poco más. Este es un `index.html` de verdad:
+
+```html
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mi travesía</title>
+  <link rel="stylesheet" href="estilos.css">
+  <script src="programa.js" defer></script>
+</head>
+<body>
+  <h1>Mi travesía</h1>
+</body>
+</html>
+```
+
+- `<!doctype html>` va siempre en la primera línea.
+- `lang="es"` dice en qué idioma está. Un lector de pantalla lo necesita para pronunciar bien.
+- En `<head>` va lo que no se ve: `charset` para que funcionen las tildes, `viewport` para que se adapte a un celular y `<title>`, el nombre de la pestaña.
+- `<link>` trae tu CSS y `<script>`, tu JavaScript.
+- `defer` hace que el programa espere a que el HTML esté listo. Sin eso, `querySelector` no encontraría nada.
+- En `<body>` va lo que has escrito hasta ahora.
+
+### Hazlo ahora
+
+1. Crea una carpeta en tu computador, con esos tres archivos: `index.html`, `estilos.css` y `programa.js`. Cualquier editor de código sirve.
+2. Haz doble clic en `index.html`. Se abre en tu navegador: es tuya y no necesita internet.
+3. Si algo no funciona, pulsa la tecla `F12` y mira la pestaña **Consola**. Ahí están los errores, con su línea.
+
+También hay un atajo: en cualquier reto de esta parte, el botón de la flecha hacia abajo descarga tu página en un solo archivo, lista para abrir. Las imágenes van aparte: ponlas en la misma carpeta y con el mismo nombre.
+
+Una excepción: `fetch` no puede leer archivos en una página abierta con doble clic. Necesita que la entregue un servidor.
+
+### Que la vea alguien más
+
+Hay sitios que publican páginas gratis, como GitHub Pages. Subes la carpeta y te dan una dirección para compartir. Antes de hacerlo, revisa que no tenga claves ni datos de otras personas: **lo que se publica, lo puede leer cualquiera**, también el código.
+
+### El último reto
+
+Esta vez no hay teoría nueva. Hay una aplicación completa y todo lo que sabes. Ve por partes, prueba seguido y disfruta la subida.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Para qué sirve `defer` en `<script src=\"programa.js\" defer>`?"
+opciones = ["Para que el programa corra cuando el HTML ya esté listo", "Para que el programa corra más rápido", "Para esconder el código", "Para que funcione sin internet"]
+correcta = 0
+explica = "Sin `defer`, el programa correría antes de que existan los elementos, y `querySelector` entregaría `null`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Tu página no hace nada al pulsar un botón. ¿Dónde miras primero?"
+opciones = ["En la consola del navegador, con `F12`", "En el CSS", "En la configuración del computador", "En el `<title>`"]
+correcta = 0
+explica = "Si hubo un error, ahí está, con su mensaje y su línea."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Vas a publicar tu página. ¿Qué no puede ir en `programa.js`?"
+opciones = ["Una clave o una contraseña", "Una lista de senderos", "Un `addEventListener`", "Comentarios"]
+correcta = 0
+explica = "Cualquiera puede leer el código de una página publicada. Las claves nunca van ahí."
+
+[lecciones.reto]
+titulo = "La gran travesía"
+enunciado = '''
+Un grupo planea una travesía de varios días y necesita repartir los gastos. Tú decides el HTML de cada gasto y el orden de tus funciones:
+
+- El formulario agrega un gasto con `#concepto` y `#valor`, y queda vacío. Un concepto con solo espacios no se agrega.
+- `#gastos` muestra un `<li>` por gasto que empieza así: `Transporte: $80000`, con un botón `Quitar`.
+- `#total` muestra la suma: `$80000`.
+- `#cada` muestra cuánto pone cada persona, según `#personas`, redondeado con `Math.round`: `$26667`.
+- `#limite` es el presupuesto. Si el total lo pasa, se ve `#alerta`, que dice `Se pasaron por $5000`.
+- Los gastos y el número de personas se guardan. La clave de los gastos es `gastos` y la otra, `personas`.
+'''
+pistas = [
+  "Empieza por el estado y `pintar`: `let gastos = JSON.parse(localStorage.getItem('gastos') ?? '[]');`.",
+  "Agregar y quitar cambian `gastos`. `#personas` y `#limite` solo necesitan llamar a `pintar` cuando cambian.",
+  "Al abrir, si hay un número de personas guardado, ponlo en el campo antes de pintar.",
+  "La alerta sale de una resta: `const exceso = total - Number(limite.value);`. Se esconde si `exceso <= 0`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>La gran travesía</h1>
+<form id="formulario">
+  <label for="concepto">Gasto</label>
+  <input id="concepto" required>
+  <label for="valor">Valor</label>
+  <input id="valor" type="number" min="1" required>
+  <button>Agregar</button>
+</form>
+<p>
+  <label for="personas">Personas</label>
+  <input id="personas" type="number" min="1" value="3">
+  <label for="limite">Presupuesto</label>
+  <input id="limite" type="number" min="0" value="200000">
+</p>
+<ul id="gastos"></ul>
+<p>Total: <strong id="total"></strong></p>
+<p>Cada persona pone: <strong id="cada"></strong></p>
+<p id="alerta" hidden></p>
+'''
+css = '''
+form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+input {
+  width: 120px;
+}
+
+#alerta {
+  padding: 8px 12px;
+  border-radius: 6px;
+  background-color: mistyrose;
+  color: firebrick;
+}
+'''
+js = '''
+const personas = document.querySelector('#personas');
+const limite = document.querySelector('#limite');
+
+'''
+
+[lecciones.reto.solucion]
+js = '''
+const personas = document.querySelector('#personas');
+const limite = document.querySelector('#limite');
+
+let gastos = JSON.parse(localStorage.getItem('gastos') ?? '[]');
+personas.value = localStorage.getItem('personas') ?? personas.value;
+
+function crearGasto(gasto, posicion) {
+  const li = document.createElement('li');
+  const quitar = document.createElement('button');
+  quitar.textContent = 'Quitar';
+  quitar.setAttribute('aria-label', `Quitar ${gasto.concepto}`);
+  quitar.dataset.posicion = posicion;
+  li.append(`${gasto.concepto}: $${gasto.valor} `, quitar);
+  return li;
+}
+
+function pintar() {
+  const total = gastos.reduce((suma, g) => suma + g.valor, 0);
+  const exceso = total - Number(limite.value);
+  const alerta = document.querySelector('#alerta');
+
+  document.querySelector('#gastos').replaceChildren(...gastos.map(crearGasto));
+  document.querySelector('#total').textContent = `$${total}`;
+  document.querySelector('#cada').textContent = `$${Math.round(total / Number(personas.value))}`;
+  alerta.textContent = `Se pasaron por $${exceso}`;
+  alerta.hidden = exceso <= 0;
+}
+
+function cambiar(nuevos) {
+  gastos = nuevos;
+  localStorage.setItem('gastos', JSON.stringify(gastos));
+  pintar();
+}
+
+document.querySelector('#formulario').addEventListener('submit', (evento) => {
+  evento.preventDefault();
+  const concepto = document.querySelector('#concepto').value.trim();
+  const valor = Number(document.querySelector('#valor').value);
+  if (concepto === '') return;
+  cambiar([...gastos, { concepto, valor }]);
+  evento.target.reset();
+});
+
+document.querySelector('#gastos').addEventListener('click', (evento) => {
+  const boton = evento.target.closest('button');
+  if (!boton) return;
+  const posicion = Number(boton.dataset.posicion);
+  cambiar(gastos.filter((_, i) => i !== posicion));
+});
+
+personas.addEventListener('input', () => {
+  localStorage.setItem('personas', personas.value);
+  pintar();
+});
+
+limite.addEventListener('input', pintar);
+pintar();
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Agrega gastos, suma y reparte"
+pasos = '''
+#total dice "$0"
+escribe "Transporte" en #concepto
+escribe "80000" en #valor
+envía #formulario
+#gastos li contiene "Transporte: $80000"
+#total dice "$80000"
+#cada dice "$26667"
+#concepto dice ""
+escribe "Comida" en #concepto
+escribe "70000" en #valor
+envía #formulario
+hay 2 #gastos li
+#total dice "$150000"
+#cada dice "$50000"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Un concepto con solo espacios no se agrega"
+pasos = '''
+escribe "   " en #concepto
+escribe "500" en #valor
+envía #formulario
+no hay #gastos li
+#total dice "$0"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Cambiar las personas cambia el reparto"
+pasos = '''
+escribe "Guía" en #concepto
+escribe "100000" en #valor
+envía #formulario
+escribe "5" en #personas
+#cada dice "$20000"
+escribe "4" en #personas
+#cada dice "$25000"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Avisa cuando se pasan del presupuesto"
+pasos = '''
+no se ve #alerta
+escribe "Guía" en #concepto
+escribe "205000" en #valor
+envía #formulario
+se ve #alerta
+#alerta dice "Se pasaron por $5000"
+escribe "205000" en #limite
+no se ve #alerta
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Quitar saca solo ese gasto"
+pasos = '''
+escribe "Guía" en #concepto
+escribe "100000" en #valor
+envía #formulario
+escribe "Comida" en #concepto
+escribe "60000" en #valor
+envía #formulario
+pulsa #gastos li:nth-child(1) button
+hay 1 #gastos li
+#gastos li contiene "Comida"
+#total dice "$60000"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Al volver, los gastos y las personas siguen ahí"
+pasos = '''
+escribe "Guía" en #concepto
+escribe "100000" en #valor
+envía #formulario
+escribe "2" en #personas
+recarga
+#gastos li contiene "Guía: $100000"
+#personas dice "2"
+#cada dice "$50000"
+'''

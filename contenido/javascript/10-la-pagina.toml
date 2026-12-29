@@ -1,0 +1,1226 @@
+id = "js-la-pagina"
+titulo = "La página por dentro"
+resumen = "HTML para decir qué hay y CSS para decir cómo se ve."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "js-html-primero"
+titulo = "Tu primera página"
+teoria = '''
+Hasta ahora tus programas hablaban por la consola. Desde aquí van a hablar por una página web, como las que abres todos los días.
+
+Toda página empieza con **HTML**: un texto con etiquetas que dicen qué es cada cosa.
+
+```html
+<h1>Laguna Escondida</h1>
+<p>Se llega caminando en dos horas.</p>
+```
+```pagina
+h1 dice "Laguna Escondida"
+hay 1 p
+```
+
+Debajo del código ves la página funcionando. Pulsa **Probar** y cambia el texto: se actualiza sola mientras escribes.
+
+### Cómo se escribe una etiqueta
+
+- `<p>` abre un párrafo y `</p>` lo cierra. El cierre lleva una barra.
+- `<h1>` es el título principal. Para los subtítulos están `<h2>` y `<h3>`.
+- `<strong>` marca algo importante, y se ve en negrita.
+
+La etiqueta con su contenido se llama **elemento**.
+
+### Un elemento dentro de otro
+
+```html
+<p>El último tramo es <strong>muy empinado</strong>.</p>
+<p>Lleva agua.</p>
+```
+```pagina
+p strong dice "muy empinado"
+```
+
+Lo que se abre de último se cierra primero, como las llaves en JavaScript: `<strong>` empieza y termina dentro del párrafo.
+
+### El navegador adivina
+
+Los saltos de línea y los espacios de más no cambian nada: cada párrafo ocupa su propio renglón porque es un `<p>`, no porque lo escribas en otra línea.
+
+Y si olvidas un cierre, no hay error: el navegador adivina qué quisiste decir, y a veces adivina mal. Cuando compruebes tu reto, ClimbCode sí te va a avisar.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo se cierra un `<h2>`?"
+opciones = ["`</h2>`", "`<h2/>`", "`<h2>`", "`<cerrar h2>`"]
+correcta = 0
+explica = "El cierre repite el nombre de la etiqueta con una barra antes."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuántos párrafos se ven?"
+html = '''
+<h1>Aviso</h1>
+<p>Mañana no hay
+paso por el puente.</p>
+<p>Usa el <strong>desvío</strong>.</p>
+'''
+opciones = ["2", "3", "4", "1"]
+correcta = 0
+explica = "Hay dos `<p>`. El salto de línea dentro del primero no crea otro, y `<strong>` va dentro del segundo."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena las líneas para que el título quede arriba y solo «hoy» esté en negrita."
+lenguaje = "html"
+lineas = ["<h1>Refugio lleno</h1>", "<p>", "  Vuelve mañana: <strong>hoy</strong>", "  no hay camas.", "</p>"]
+pasos = '''
+h1 dice "Refugio lleno"
+p dice "Vuelve mañana: hoy no hay camas."
+hay 1 p
+h1:first-child dice "Refugio lleno"
+h1 + p dice "Vuelve mañana: hoy no hay camas."
+'''
+explica = "Primero el título completo. Después el párrafo: se abre, va su texto y se cierra."
+
+[lecciones.reto]
+titulo = "El letrero del refugio"
+enunciado = '''
+El refugio La Niebla quiere un letrero en internet. Escribe su página con:
+
+- El título principal `Refugio La Niebla`.
+- Un párrafo que diga `Abierto todo el año.`
+- Otro párrafo que diga `Hay agua caliente.`, con `agua caliente` en negrita.
+'''
+pistas = [
+  "Cada párrafo necesita su propia etiqueta `<p>`, con su cierre.",
+  "El segundo párrafo tiene un elemento adentro: `<p>Hay <strong>...</strong>.</p>`",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Refugio</h1>
+'''
+
+[lecciones.reto.solucion]
+html = '''
+<h1>Refugio La Niebla</h1>
+<p>Abierto todo el año.</p>
+<p>Hay <strong>agua caliente</strong>.</p>
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El título es el nombre del refugio"
+pasos = '''
+hay 1 h1
+h1 dice "Refugio La Niebla"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Los dos párrafos dicen lo que se pide"
+pasos = '''
+hay 2 p
+p dicen "Abierto todo el año.", "Hay agua caliente."
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "«agua caliente» está en negrita"
+pasos = '''
+hay 1 p strong
+p strong dice "agua caliente"
+'''
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "js-html-listas"
+titulo = "Listas y secciones"
+teoria = '''
+Una página larga necesita orden. HTML tiene etiquetas para las listas y para cada zona.
+
+### Dos clases de listas
+
+`<ul>` es una lista con puntos, para cosas sin orden. `<ol>` es una lista numerada, para pasos. En las dos, cada elemento va en un `<li>`.
+
+```html
+<h2>Para el morral</h2>
+<ul>
+  <li>Impermeable</li>
+  <li>Linterna</li>
+</ul>
+<h2>Al llegar</h2>
+<ol>
+  <li>Quítate las botas</li>
+  <li>Firma el libro</li>
+</ol>
+```
+```pagina
+ul li dicen "Impermeable", "Linterna"
+ol li dicen "Quítate las botas", "Firma el libro"
+```
+
+Los números de `<ol>` los pone el navegador. Si agregas un paso en la mitad, los demás se corren solos.
+
+### Las zonas de una página
+
+```html
+<header>
+  <h1>Vereda El Roble</h1>
+</header>
+<main>
+  <section>
+    <h2>Cómo llegar</h2>
+    <p>Toma el bus de las 6.</p>
+  </section>
+</main>
+<footer>
+  <p>Hecho por la escuela de la vereda.</p>
+</footer>
+```
+```pagina
+main section h2 dice "Cómo llegar"
+footer p dice "Hecho por la escuela de la vereda."
+```
+
+- `<header>` es la entrada de la página.
+- `<main>` es su contenido principal. Solo hay uno.
+- `<section>` agrupa un tema, con su propio título.
+- `<footer>` es el cierre.
+
+No cambian cómo se ve: dicen **qué es** cada zona. Así un lector de pantalla puede llevar a alguien que no ve directo a lo principal. Y a ti te sirven para encontrar cada cosa.
+
+Cuando solo quieres juntar elementos y ninguna de esas etiquetas encaja, está `<div>`, que no significa nada.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Vas a escribir los pasos para encender una fogata. ¿Qué etiqueta va por fuera?"
+opciones = ["`<ol>`", "`<ul>`", "`<li>`", "`<section>`"]
+correcta = 0
+explica = "El orden importa, así que va una lista numerada: `<ol>`. Cada paso es un `<li>` adentro."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Para qué sirve `<main>`?"
+opciones = ["Para decir cuál es el contenido principal", "Para poner el texto más grande", "Para crear el título de la página", "Para centrar lo que tiene adentro"]
+correcta = 0
+explica = "`<main>` dice qué es esa zona, pero no cambia cómo se ve."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Arma una lista con «Pan» y después «Queso». La despedida va debajo, fuera de la lista."
+lenguaje = "html"
+lineas = ["<ul>", "  <li>Pan</li>", "  <li>Queso</li>", "</ul>", "<p>Buen viaje.</p>"]
+pasos = '''
+ul > li dicen "Pan", "Queso"
+ul + p dice "Buen viaje."
+'''
+explica = "`<ul>` abre antes de los dos `<li>` y cierra después. Lo que va fuera se escribe tras el cierre."
+
+[lecciones.reto]
+titulo = "El plan del paseo"
+enunciado = '''
+Paz organiza un paseo y quiere mandar el plan en una página. Todo va dentro de un `<main>`:
+
+- El título principal `Paseo a la laguna`.
+- El subtítulo `Qué llevar`, con una lista de **puntos**: `Agua`, `Ruana` y `Almuerzo`.
+- El subtítulo `El camino`, con una lista **numerada**: `Cruzar el puente`, `Seguir la quebrada` y `Subir al mirador`.
+'''
+pistas = [
+  "Hay tres títulos: un `<h1>` y dos `<h2>`.",
+  "La primera lista es un `<ul>` y la segunda, un `<ol>`. Las dos llevan tres `<li>`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<main>
+  <h1>Paseo a la laguna</h1>
+
+</main>
+'''
+
+[lecciones.reto.solucion]
+html = '''
+<main>
+  <h1>Paseo a la laguna</h1>
+
+  <h2>Qué llevar</h2>
+  <ul>
+    <li>Agua</li>
+    <li>Ruana</li>
+    <li>Almuerzo</li>
+  </ul>
+
+  <h2>El camino</h2>
+  <ol>
+    <li>Cruzar el puente</li>
+    <li>Seguir la quebrada</li>
+    <li>Subir al mirador</li>
+  </ol>
+</main>
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Los títulos están y en orden"
+pasos = '''
+main h1 dice "Paseo a la laguna"
+main h2 dicen "Qué llevar", "El camino"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Lo que hay que llevar va con puntos"
+pasos = '''
+hay 1 main ul
+ul li dicen "Agua", "Ruana", "Almuerzo"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El camino va con números"
+pasos = '''
+hay 1 main ol
+ol li dicen "Cruzar el puente", "Seguir la quebrada", "Subir al mirador"
+'''
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "js-html-enlaces"
+titulo = "Enlaces e imágenes"
+teoria = '''
+Algunas etiquetas necesitan un dato más: a dónde lleva el enlace, qué archivo tiene la imagen. Ese dato es un **atributo** y va en la etiqueta que abre, con la forma `nombre="valor"`.
+
+### Enlaces
+
+```html
+<p>Mira el <a href="mapa.html">mapa del sendero</a>.</p>
+```
+```pagina
+a tiene href "mapa.html"
+a dice "mapa del sendero"
+```
+
+`href` dice a dónde lleva. Puede ser otra página tuya, como `mapa.html`, o una dirección completa que empiece por `https://`.
+
+El texto del enlace debe decir a dónde va. «Mapa del sendero» sirve; «clic aquí» no dice nada.
+
+Pulsa el enlace del ejemplo: la vista previa no sale de tu página, solo te cuenta a dónde llevaría.
+
+### Imágenes
+
+```html
+<img src="imagenes/nevado.svg" alt="Un nevado con el sol detrás">
+```
+```pagina
+img tiene src "imagenes/nevado.svg"
+```
+
+- `src` dice dónde está el archivo: aquí, en la carpeta `imagenes`.
+- `alt` cuenta con palabras lo que se ve. Lo lee en voz alta un lector de pantalla y aparece si la imagen no carga.
+
+`<img>` no tiene contenido, así que **no lleva cierre**. Otras etiquetas así son `<br>`, `<hr>` e `<input>`.
+
+### Varios atributos
+
+Se separan con espacios, en el orden que quieras:
+
+```html
+<img src="imagenes/refugio.svg" alt="Una cabaña de noche" width="200">
+```
+```pagina
+img tiene width "200"
+```
+
+El error más común es olvidar una comilla: el navegador se traga todo lo que sigue hasta encontrar otra.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿A dónde lleva este enlace?"
+html = '''
+<a href="refugios.html">Dónde dormir</a>
+'''
+opciones = ["A `refugios.html`", "A `Dónde dormir`", "A `href`", "A ninguna parte"]
+correcta = 0
+explica = "La dirección está en `href`. «Dónde dormir» es el texto que se ve y se pulsa."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Tienes la foto de un puente sobre un río. ¿Cuál `alt` sirve más?"
+opciones = ["`alt=\"Un puente de madera sobre un río crecido\"`", "`alt=\"imagen\"`", "`alt=\"puente.jpg\"`", "`alt=\"Foto número 3\"`"]
+correcta = 0
+explica = "`alt` reemplaza la imagen para quien no la ve: debe contar lo que muestra."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál está bien escrita?"
+opciones = ["`<img src=\"rio.svg\" alt=\"Un río\">`", "`<img>rio.svg</img>`", "`<img href=\"rio.svg\" alt=\"Un río\">`", "`<img src=\"rio.svg alt=\"Un río\">`"]
+correcta = 0
+explica = "La imagen va en `src`, cada valor entre sus comillas y sin cierre."
+
+[lecciones.reto]
+titulo = "La entrada de la reserva"
+enunciado = '''
+La reserva Los Frailejones necesita su página de entrada. Tiene, en este orden:
+
+- El título principal `Reserva Los Frailejones`.
+- La imagen `imagenes/frailejon.svg`, con un texto que cuente lo que se ve.
+- Un párrafo con un enlace que diga `Ver los senderos` y lleve a `senderos.html`.
+'''
+pistas = [
+  "La imagen lleva dos atributos: `src` con el archivo y `alt` con la descripción.",
+  "El enlace va dentro del párrafo: `<p><a href=\"...\">...</a></p>`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Reserva Los Frailejones</h1>
+'''
+
+[lecciones.reto.solucion]
+html = '''
+<h1>Reserva Los Frailejones</h1>
+<img src="imagenes/frailejon.svg" alt="Un frailejón florecido en el páramo">
+<p><a href="senderos.html">Ver los senderos</a></p>
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La imagen está después del título"
+pasos = '''
+hay 1 img
+img tiene src "imagenes/frailejon.svg"
+hay 1 h1 ~ img
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El enlace lleva a los senderos"
+pasos = '''
+p a dice "Ver los senderos"
+p a tiene href "senderos.html"
+pulsa a
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "El `alt` de la imagen cuenta lo que se ve, con dos palabras o más"
+codigo = '/alt\s*=\s*(["\x27])\s*\S+\s+\S[^>]*?\1/.test(html)'
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "js-css-primero"
+titulo = "Dar estilo"
+teoria = '''
+HTML dice qué hay. **CSS** dice cómo se ve: colores, tamaños, espacios. Va en otro archivo, `estilos.css`, y se escribe con reglas.
+
+```html
+<h1>Cerro Azul</h1>
+<p>Tres horas de subida.</p>
+<p>Media hora de bajada.</p>
+```
+```css
+h1 {
+  color: steelblue;
+}
+
+p {
+  font-size: 20px;
+}
+```
+```pagina
+h1 tiene el estilo color "steelblue"
+p tiene el estilo font-size "20px"
+```
+
+### Las partes de una regla
+
+- El **selector** dice a quién se aplica: `h1` son todos los `<h1>` y `p`, todos los párrafos.
+- Entre llaves van las **declaraciones**: `propiedad: valor;`.
+- Cada una termina con punto y coma.
+
+### Propiedades para empezar
+
+- `color`: el color del texto.
+- `background-color`: el color del fondo.
+- `font-size`: el tamaño de la letra. Lleva unidad: `20px`, no `20`.
+- `text-align`: `left`, `center` o `right`.
+
+### Los colores
+
+Hay nombres, siempre en inglés, como `tomato`, `seagreen` o `white`. Para un color exacto se usa un código que empieza con `#`, como `#1d3557`. Cualquier programa de dibujo te lo da.
+
+```css
+body {
+  background-color: #1d3557;
+  color: white;
+  text-align: center;
+}
+```
+```pagina
+body tiene el estilo background-color "#1d3557"
+h1 tiene el estilo color "white"
+```
+
+`body` es la página entera. El `<h1>` y los párrafos también quedan blancos y centrados: el color y la letra **se heredan** de quien los contiene, mientras no tengan su propia regla.
+
+### CSS tampoco se queja
+
+Si escribes mal una propiedad, el navegador se la salta y sigue. Cuando algo no cambie de aspecto, revisa el nombre, los dos puntos y el punto y coma de la línea anterior.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué hace esta regla?"
+css = '''
+p {
+  color: seagreen;
+}
+'''
+opciones = ["Pinta de verde el texto de todos los párrafos", "Pinta de verde el fondo de los párrafos", "Pinta de verde solo el primer párrafo", "Crea un párrafo verde"]
+correcta = 0
+explica = "El selector `p` alcanza a todos los párrafos, y `color` cambia el texto. El fondo es `background-color`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "El tamaño de la letra no cambió. ¿Por qué?"
+css = '''
+h1 {
+  font-size: 40;
+}
+'''
+opciones = ["Falta la unidad: `40px`", "Falta escribir `<h1>` en el selector", "`font-size` solo sirve en párrafos", "El valor va entre comillas"]
+correcta = 0
+explica = "Sin unidad, el navegador no entiende el valor y se salta la línea, sin avisar."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena la regla para que los títulos queden centrados y de color tomate."
+lenguaje = "css"
+html = '''
+<h2>Aviso</h2>
+'''
+lineas = ["h2 {", "  color: tomato;", "  text-align: center", "}"]
+pasos = '''
+h2 tiene el estilo color "tomato"
+h2 tiene el estilo text-align "center"
+'''
+explica = "Primero el selector y la llave. La línea sin punto y coma solo puede ir de última, justo antes de cerrar."
+
+[lecciones.reto]
+titulo = "De noche en el refugio"
+enunciado = '''
+La página del refugio se lee de noche y deslumbra. El HTML ya está listo. Escribe el CSS para que:
+
+- La página entera tenga fondo `#14213d` y letra de color `white`.
+- El título sea de color `orange` y mida `36px`.
+- Los párrafos midan `18px`.
+'''
+pistas = [
+  "Son tres reglas: `body`, `h1` y `p`.",
+  "En `body` van dos declaraciones: `background-color` y `color`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Buenas noches</h1>
+<p>La cocina cierra a las 8.</p>
+<p>El desayuno se sirve a las 5.</p>
+'''
+css = '''
+body {
+
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+body {
+  background-color: #14213d;
+  color: white;
+}
+
+h1 {
+  color: orange;
+  font-size: 36px;
+}
+
+p {
+  font-size: 18px;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La página es oscura, con letra blanca"
+pasos = '''
+body tiene el estilo background-color "#14213d"
+p tiene el estilo color "white"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El título es naranja y grande"
+pasos = '''
+h1 tiene el estilo color "orange"
+h1 tiene el estilo font-size "36px"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Los párrafos miden 18px"
+pasos = '''
+p tiene el estilo font-size "18px"
+p:last-child tiene el estilo font-size "18px"
+'''
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "js-css-clases"
+titulo = "Clases e ids"
+teoria = '''
+Con el selector `p` cambian todos los párrafos. ¿Y si solo quieres uno, o tres de ellos? Les pones nombre en el HTML.
+
+### Clases: para un grupo
+
+```html
+<h2>Senderos de hoy</h2>
+<ul>
+  <li class="abierto">Las Orquídeas</li>
+  <li class="cerrado">Peña Negra</li>
+  <li class="abierto">El Mirador</li>
+</ul>
+```
+```css
+.abierto {
+  color: seagreen;
+}
+
+.cerrado {
+  color: firebrick;
+  text-decoration: line-through;
+}
+```
+```pagina
+.abierto tiene el estilo color "seagreen"
+.cerrado tiene el estilo color "firebrick"
+hay 2 .abierto
+```
+
+El atributo `class` pone el nombre, y en CSS se busca **con un punto adelante**: `.abierto`. Muchos elementos pueden compartir una clase.
+
+Un elemento también puede tener varias, separadas por espacios: `class="abierto facil"`.
+
+### Ids: para uno solo
+
+```html
+<p id="aviso">Lleva impermeable.</p>
+<p>El resto del parte del día es normal.</p>
+```
+```css
+#aviso {
+  background-color: khaki;
+}
+```
+```pagina
+#aviso tiene el estilo background-color "khaki"
+```
+
+Un `id` no se repite en toda la página, y en CSS se busca con `#`. Casi siempre lo vas a usar para encontrar ese elemento desde JavaScript.
+
+### Cuál usar
+
+- Para el aspecto, clases: hoy es un elemento y mañana son diez.
+- Para señalar un elemento único, un id.
+- El nombre dice **qué es**, no cómo se ve: `cerrado` sirve aunque mañana lo pintes de gris; `rojo` no.
+
+### Buscar adentro
+
+Dos selectores separados por un espacio buscan uno dentro del otro: `.menu a` son los enlaces que están dentro de algo con la clase `menu`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué selector encuentra este párrafo por su clase?"
+html = '''
+<p id="clima" class="nota">Viento fuerte en la cima.</p>
+'''
+opciones = ["`.nota`", "`#nota`", "`nota`", "`.clima`"]
+correcta = 0
+explica = "Las clases se buscan con un punto. `#` es para los ids, y `nota` sin nada buscaría una etiqueta `<nota>`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuántos elementos quedan en negrita?"
+html = '''
+<p class="clave">Agua</p>
+<ul class="clave">
+  <li>Pan</li>
+  <li class="extra">Café</li>
+</ul>
+<p>Sal</p>
+'''
+css = '''
+.extra {
+  font-weight: bold;
+}
+'''
+opciones = ["1", "2", "3", "4"]
+correcta = 0
+explica = "La regla es solo para la clase `extra`, y la tiene un único elemento: «Café»."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Vas a marcar las cinco noticias nuevas de una página. ¿Qué les pones?"
+opciones = ["La misma clase a las cinco: `class=\"nueva\"`", "El mismo id a las cinco: `id=\"nueva\"`", "Una etiqueta nueva: `<nueva>`", "Un punto en el texto: `.nueva`"]
+correcta = 0
+explica = "Un id no se puede repetir. Para un grupo se usa una clase."
+
+[lecciones.reto]
+titulo = "Semáforo de senderos"
+enunciado = '''
+Luz publica cada mañana el estado de los senderos. Falta marcarlos:
+
+- En el HTML, pon la clase `abierto` a `La Cascada` y a `El Bosque`, y la clase `cerrado` a `Los Riscos`.
+- En el CSS, los abiertos van de color `green` y los cerrados, de color `gray`.
+- El párrafo de abajo ya tiene un id. Ponle fondo `gold`.
+'''
+pistas = [
+  "La clase va en la etiqueta que abre: `<li class=\"abierto\">La Cascada</li>`.",
+  "En el CSS, las clases empiezan con un punto y el id con `#`: `.abierto`, `.cerrado` y `#consejo`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Senderos</h1>
+<ul>
+  <li>La Cascada</li>
+  <li>Los Riscos</li>
+  <li>El Bosque</li>
+</ul>
+<p id="consejo">Empieza antes de las 9.</p>
+'''
+css = '''
+
+'''
+
+[lecciones.reto.solucion]
+html = '''
+<h1>Senderos</h1>
+<ul>
+  <li class="abierto">La Cascada</li>
+  <li class="cerrado">Los Riscos</li>
+  <li class="abierto">El Bosque</li>
+</ul>
+<p id="consejo">Empieza antes de las 9.</p>
+'''
+css = '''
+.abierto {
+  color: green;
+}
+
+.cerrado {
+  color: gray;
+}
+
+#consejo {
+  background-color: gold;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Cada sendero tiene su clase"
+pasos = '''
+li dicen "La Cascada", "Los Riscos", "El Bosque"
+.abierto dicen "La Cascada", "El Bosque"
+.cerrado dicen "Los Riscos"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Los abiertos son verdes y los cerrados, grises"
+pasos = '''
+li:nth-child(1) tiene el estilo color "green"
+li:nth-child(2) tiene el estilo color "gray"
+li:nth-child(3) tiene el estilo color "green"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El consejo tiene fondo dorado"
+pasos = '''
+#consejo tiene el estilo background-color "gold"
+'''
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "js-css-cajas"
+titulo = "Cajas y filas"
+teoria = '''
+Para el navegador, cada elemento es una caja. Casi todo el diseño de una página consiste en darles aire y acomodarlas.
+
+### El espacio de una caja
+
+```html
+<div class="tarjeta">
+  <h2>Mula Negra</h2>
+  <p>Refugio para doce personas.</p>
+</div>
+```
+```css
+.tarjeta {
+  padding: 16px;
+  border: 2px solid steelblue;
+  border-radius: 8px;
+  margin: 24px;
+}
+```
+```pagina
+.tarjeta tiene el estilo padding "16px"
+.tarjeta tiene el estilo border-radius "8px"
+```
+
+De adentro hacia afuera:
+
+- `padding`: el espacio entre el contenido y el borde.
+- `border`: el borde, con su grosor, su tipo y su color.
+- `margin`: el espacio por fuera, hasta las otras cajas.
+- `border-radius`: redondea las esquinas.
+
+Con **Probar**, cambia un número a la vez y mira qué se mueve.
+
+### Poner cajas en fila
+
+Las cajas van una debajo de otra. Para ponerlas en fila, le dices `display: flex` **a quien las contiene**:
+
+```html
+<div class="fila">
+  <div class="dia">Lunes</div>
+  <div class="dia">Martes</div>
+  <div class="dia">Miércoles</div>
+</div>
+```
+```css
+.fila {
+  display: flex;
+  gap: 12px;
+}
+
+.dia {
+  padding: 12px;
+  background-color: lightblue;
+}
+```
+```pagina
+.fila tiene el estilo display "flex"
+.fila tiene el estilo gap "12px"
+```
+
+- `gap` separa las cajas entre sí.
+- `flex-wrap: wrap` deja que bajen a otra línea cuando no caben, como en un celular.
+- `justify-content: space-between` las reparte de lado a lado.
+
+### Que no se estire de más
+
+En una pantalla ancha, un renglón larguísimo cansa. Con `max-width: 600px` una caja crece hasta ahí y se detiene.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "El texto de una tarjeta quedó pegado a su borde. ¿Qué propiedad lo separa?"
+opciones = ["`padding`", "`margin`", "`gap`", "`border`"]
+correcta = 0
+explica = "`padding` es el espacio de adentro, entre el contenido y el borde. `margin` es el de afuera."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres que las tres fotos queden en fila. ¿Dónde va `display: flex`?"
+html = '''
+<div class="galeria">
+  <img class="foto" src="imagenes/nevado.svg" alt="Un nevado">
+  <img class="foto" src="imagenes/refugio.svg" alt="Una cabaña">
+  <img class="foto" src="imagenes/frailejon.svg" alt="Un frailejón">
+</div>
+'''
+opciones = ["En `.galeria`", "En `.foto`", "En `img`", "En la primera `.foto`"]
+correcta = 0
+explica = "Se le pone a la caja que contiene a las demás. Ella acomoda a sus hijos."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuánto espacio queda entre las dos cajas?"
+html = '''
+<div class="fila">
+  <div>Uno</div>
+  <div>Dos</div>
+</div>
+'''
+css = '''
+.fila {
+  display: flex;
+  gap: 20px;
+  padding: 5px;
+}
+'''
+opciones = ["20px", "5px", "25px", "Ninguno"]
+correcta = 0
+explica = "`gap` es el espacio entre las cajas de la fila. El `padding` va por los lados de la fila entera."
+
+[lecciones.reto]
+titulo = "Tarjetas en fila"
+enunciado = '''
+Iván quiere mostrar tres miradores uno al lado del otro. El HTML está listo. En el CSS:
+
+- `.miradores` acomoda las tarjetas en fila, separadas `16px`.
+- Cada `.tarjeta` tiene un borde `1px solid gray`, esquinas redondeadas de `10px` y `20px` de espacio por dentro.
+- El título de cada tarjeta es de color `teal`.
+'''
+pistas = [
+  "La fila se crea en `.miradores`, con dos declaraciones: `display: flex` y `gap`.",
+  "El espacio por dentro es `padding`. Para el título puedes usar el selector `.tarjeta h2`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<div class="miradores">
+  <div class="tarjeta">
+    <h2>Alto</h2>
+    <p>Se ve el valle.</p>
+  </div>
+  <div class="tarjeta">
+    <h2>Medio</h2>
+    <p>Se ve el río.</p>
+  </div>
+  <div class="tarjeta">
+    <h2>Bajo</h2>
+    <p>Se ve el pueblo.</p>
+  </div>
+</div>
+'''
+css = '''
+.miradores {
+
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+.miradores {
+  display: flex;
+  gap: 16px;
+}
+
+.tarjeta {
+  border: 1px solid gray;
+  border-radius: 10px;
+  padding: 20px;
+}
+
+.tarjeta h2 {
+  color: teal;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Las tarjetas van en fila y separadas"
+pasos = '''
+.miradores tiene el estilo display "flex"
+.miradores tiene el estilo column-gap "16px"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Cada tarjeta tiene borde, esquinas y espacio"
+pasos = '''
+.tarjeta tiene el estilo border "1px solid gray"
+.tarjeta tiene el estilo border-radius "10px"
+.tarjeta tiene el estilo padding "20px"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Los títulos son de color teal"
+pasos = '''
+.tarjeta h2 tiene el estilo color "teal"
+.tarjeta p tiene el estilo color "#1c1f22"
+'''
+
+# ------------------------------------------------------------------ Lección 7
+[[lecciones]]
+id = "js-proyecto-ficha"
+titulo = "Proyecto: una ficha de montaña"
+teoria = '''
+Ya puedes armar una página completa. En este proyecto escribes los dos archivos: el HTML y el CSS.
+
+### Primero la estructura, después el aspecto
+
+Empieza por el HTML, sin pensar en colores. Pregúntate **qué es** cada cosa: ¿un título, un párrafo, una lista, una imagen?
+
+```html
+<article class="ficha">
+  <img src="imagenes/refugio.svg" alt="Una cabaña de noche">
+  <div class="datos">
+    <h2>Refugio del Oso</h2>
+    <p>Duerme en literas, a 3400 metros.</p>
+    <ul class="servicios">
+      <li>Cocina</li>
+      <li>Fogata</li>
+    </ul>
+  </div>
+</article>
+```
+```pagina
+.servicios li dicen "Cocina", "Fogata"
+```
+
+`<article>` es para algo que se entiende solo: una noticia, una receta, una ficha.
+
+Sin CSS se ve simple, pero ya se entiende. Esa es la señal de que el HTML está bien.
+
+### Después, una caja a la vez
+
+```css
+.ficha {
+  max-width: 320px;
+  border-radius: 12px;
+  overflow: hidden;
+  background-color: whitesmoke;
+}
+
+.ficha img {
+  width: 100%;
+}
+
+.datos {
+  padding: 16px;
+}
+
+.servicios {
+  display: flex;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.servicios li {
+  padding: 4px 10px;
+  border-radius: 20px;
+  background-color: lightsteelblue;
+}
+```
+```pagina
+.ficha tiene el estilo max-width "320px"
+.servicios tiene el estilo display "flex"
+```
+
+Tres cosas nuevas:
+
+- `overflow: hidden` recorta lo que se sale de la caja. Así la imagen también queda con las esquinas redondas.
+- `list-style: none` quita los puntos de una lista.
+- `padding: 4px 10px` son dos valores: arriba y abajo, y a los lados.
+
+`width: 100%` hace que la imagen ocupe todo el ancho de su caja, sin importar su tamaño original.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por dónde conviene empezar una página nueva?"
+opciones = ["Por el HTML, con lo que es cada cosa", "Por los colores", "Por el tamaño de las cajas", "Por todas las clases del CSS"]
+correcta = 0
+explica = "Si el HTML se entiende sin estilos, el CSS solo tiene que mejorarlo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuánto espacio hay arriba del texto del botón?"
+html = '''
+<button>Reservar</button>
+'''
+css = '''
+button {
+  padding: 8px 24px;
+}
+'''
+opciones = ["8px", "24px", "32px", "16px"]
+correcta = 0
+explica = "Con dos valores, el primero es para arriba y abajo, y el segundo para los lados."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una imagen de 900px se sale de su tarjeta. ¿Qué la ajusta al ancho de la caja?"
+opciones = ["`width: 100%`", "`gap: 100%`", "`padding: 0`", "`display: flex`"]
+correcta = 0
+explica = "`100%` se mide sobre la caja que la contiene, así que la imagen ocupa ese ancho y nada más."
+
+[lecciones.reto]
+titulo = "La ficha del nevado"
+enunciado = '''
+Arma la ficha del Nevado del Cóndor. En el HTML, un `<article class="ficha">` que tenga:
+
+- La imagen `imagenes/nevado.svg`, con su `alt`.
+- El título `Nevado del Cóndor` en un `<h2>`.
+- El párrafo `Dos días de ascenso con guía.`
+- Una lista `<ul class="etiquetas">` con `Glaciar`, `Difícil` y `Con guía`.
+
+En el CSS:
+
+- La `.ficha` mide como máximo `300px` y tiene fondo `aliceblue`.
+- La imagen ocupa todo el ancho de la ficha.
+- Las `.etiquetas` van en fila, separadas `8px` y sin puntos.
+'''
+pistas = [
+  "Escribe primero todo el HTML y mira la vista previa. Los cuatro elementos van dentro del `<article>`.",
+  "Son tres reglas: `.ficha`, `.ficha img` y `.etiquetas`.",
+  "Las etiquetas necesitan `display: flex`, `gap: 8px` y `list-style: none`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<article class="ficha">
+
+</article>
+'''
+css = '''
+.ficha {
+
+}
+'''
+
+[lecciones.reto.solucion]
+html = '''
+<article class="ficha">
+  <img src="imagenes/nevado.svg" alt="Un nevado con el sol detrás">
+  <h2>Nevado del Cóndor</h2>
+  <p>Dos días de ascenso con guía.</p>
+  <ul class="etiquetas">
+    <li>Glaciar</li>
+    <li>Difícil</li>
+    <li>Con guía</li>
+  </ul>
+</article>
+'''
+css = '''
+.ficha {
+  max-width: 300px;
+  background-color: aliceblue;
+}
+
+.ficha img {
+  width: 100%;
+}
+
+.etiquetas {
+  display: flex;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La ficha tiene todo su contenido"
+pasos = '''
+.ficha img tiene src "imagenes/nevado.svg"
+.ficha h2 dice "Nevado del Cóndor"
+.ficha p dice "Dos días de ascenso con guía."
+.ficha .etiquetas li dicen "Glaciar", "Difícil", "Con guía"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La ficha y su imagen tienen su tamaño"
+pasos = '''
+.ficha tiene el estilo max-width "300px"
+.ficha tiene el estilo background-color "aliceblue"
+.ficha img tiene el estilo width "100%"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Las etiquetas van en fila y sin puntos"
+pasos = '''
+.etiquetas tiene el estilo display "flex"
+.etiquetas tiene el estilo column-gap "8px"
+.etiquetas li tiene el estilo list-style-type "none"
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "La imagen tiene un `alt` que cuenta lo que se ve"
+codigo = '/alt\s*=\s*(["\x27])\s*\S+\s+\S[^>]*?\1/.test(html)'
+
+[lecciones.extra]
+titulo = "Tres fichas juntas"
+enunciado = '''
+Rosa quiere una página con las tres imágenes que tiene. Escribe un `<main class="galeria">` con tres `<article class="ficha">`. Cada ficha tiene una imagen con su `alt` y un `<h2>`, en este orden:
+
+- `imagenes/nevado.svg`, con el título `Nevado`.
+- `imagenes/frailejon.svg`, con el título `Páramo`.
+- `imagenes/refugio.svg`, con el título `Refugio`.
+
+En el CSS:
+
+- La `.galeria` va en fila, con `20px` entre las fichas, y deja que bajen de línea si no caben.
+- Cada `.ficha` mide `200px` de ancho y tiene el texto centrado.
+- Las imágenes ocupan todo el ancho de su ficha, con esquinas de `12px`.
+'''
+pistas = [
+  "Escribe una ficha completa y después cópiala dos veces.",
+  "Para que bajen de línea se usa `flex-wrap: wrap`.",
+  "Son tres reglas: `.galeria`, `.ficha` y `.ficha img`.",
+]
+
+[lecciones.extra.inicial]
+html = '''
+<main class="galeria">
+
+</main>
+'''
+css = '''
+
+'''
+
+[lecciones.extra.solucion]
+html = '''
+<main class="galeria">
+  <article class="ficha">
+    <img src="imagenes/nevado.svg" alt="Un nevado con el sol detrás">
+    <h2>Nevado</h2>
+  </article>
+  <article class="ficha">
+    <img src="imagenes/frailejon.svg" alt="Un frailejón florecido">
+    <h2>Páramo</h2>
+  </article>
+  <article class="ficha">
+    <img src="imagenes/refugio.svg" alt="Una cabaña de noche">
+    <h2>Refugio</h2>
+  </article>
+</main>
+'''
+css = '''
+.galeria {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.ficha {
+  width: 200px;
+  text-align: center;
+}
+
+.ficha img {
+  width: 100%;
+  border-radius: 12px;
+}
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Las tres fichas están completas y en orden"
+pasos = '''
+.galeria .ficha h2 dicen "Nevado", "Páramo", "Refugio"
+.ficha:nth-child(1) img tiene src "imagenes/nevado.svg"
+.ficha:nth-child(2) img tiene src "imagenes/frailejon.svg"
+.ficha:nth-child(3) img tiene src "imagenes/refugio.svg"
+hay 3 img[alt]
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "La galería va en fila y se acomoda"
+pasos = '''
+.galeria tiene el estilo display "flex"
+.galeria tiene el estilo flex-wrap "wrap"
+.galeria tiene el estilo column-gap "20px"
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Las fichas y sus imágenes tienen su aspecto"
+pasos = '''
+.ficha tiene el estilo width "200px"
+.ficha tiene el estilo text-align "center"
+.ficha img tiene el estilo width "100%"
+.ficha img tiene el estilo border-radius "12px"
+'''

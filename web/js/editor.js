@@ -1,18 +1,17 @@
 // Editor de código. Usa CodeMirror y, si no cargó, un cuadro de texto simple.
-import { h } from './formato.js';
+import { h, MODOS } from './formato.js';
 
-const SANGRIA = { python: 4, javascript: 2 };
-
-export function crearEditor({ valor, lenguaje, etiqueta, alCambiar, alEnviar, alSalir }) {
+export function crearEditor({ valor, lenguaje, etiqueta, soloLectura = false, alCambiar, alEnviar, alSalir }) {
   const caja = h('div.editor');
-  if (!window.CodeMirror) return editorSimple(caja, { valor, etiqueta, alCambiar, alEnviar });
+  if (!window.CodeMirror) return editorSimple(caja, { valor, etiqueta, soloLectura, alCambiar, alEnviar });
 
   const cm = window.CodeMirror(caja, {
     value: valor,
-    mode: lenguaje,
+    mode: MODOS[lenguaje] ?? lenguaje,
     theme: 'climbcode',
+    readOnly: soloLectura,
     lineNumbers: true,
-    indentUnit: SANGRIA[lenguaje],
+    indentUnit: lenguaje === 'python' ? 4 : 2,
     matchBrackets: true,
     autoCloseBrackets: true,
     lineWrapping: true,
@@ -44,6 +43,8 @@ export function crearEditor({ valor, lenguaje, etiqueta, alCambiar, alEnviar, al
     leer: () => cm.getValue(),
     poner: (texto) => cm.setValue(texto),
     enfocar: () => cm.focus(),
+    /** Hay que llamarlo si el editor estaba oculto: CodeMirror no puede medir lo que no se ve. */
+    refrescar: () => cm.refresh(),
     marcarLinea(n) {
       desmarcar();
       if (n && n <= cm.lineCount()) marcada = cm.addLineClass(n - 1, 'background', 'linea-con-error');
@@ -51,9 +52,9 @@ export function crearEditor({ valor, lenguaje, etiqueta, alCambiar, alEnviar, al
   };
 }
 
-function editorSimple(caja, { valor, etiqueta, alCambiar, alEnviar }) {
+function editorSimple(caja, { valor, etiqueta, soloLectura, alCambiar, alEnviar }) {
   const area = h('textarea.editor-simple', {
-    'aria-label': etiqueta, spellcheck: 'false', autocapitalize: 'off', rows: '14',
+    'aria-label': etiqueta, spellcheck: 'false', autocapitalize: 'off', rows: '14', readonly: soloLectura,
     oninput: () => alCambiar?.(area.value),
     onkeydown: (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); alEnviar?.(); } },
   });
@@ -64,6 +65,7 @@ function editorSimple(caja, { valor, etiqueta, alCambiar, alEnviar }) {
     leer: () => area.value,
     poner: (texto) => { area.value = texto; alCambiar?.(texto); },
     enfocar: () => area.focus(),
+    refrescar() {},
     marcarLinea() {},
   };
 }

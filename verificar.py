@@ -7,8 +7,8 @@ Ejecuta cada ejemplo, cada pregunta y cada solución, y confirma que:
 - cada solución pasa todas sus pruebas;
 - el código inicial de cada reto todavía NO las pasa.
 
-Las lecciones de JavaScript las revisa verificar.js en Chrome o Edge, sin abrir
-ninguna ventana.
+Las lecciones de JavaScript, con sus páginas web, las revisa verificar.js en
+Chrome o Edge, sin abrir ninguna ventana.
 """
 
 import json
@@ -164,10 +164,11 @@ def revisar_capitulo(capitulo):
 
 # ---------------------------------------------------------------- JavaScript
 
-PAGINA = """<!doctype html><meta charset="utf-8"><script>
-new Worker('/verificar.js', { type: 'module' }).onerror = (e) =>
-  fetch('/informe', { method: 'POST', body: JSON.stringify({ fallos: [`verificar.js, línea ${e.lineno}: ${e.message}`], cuenta: {} }) });
-</script>"""
+PAGINA = """<!doctype html><meta charset="utf-8"><body><script>
+const fallar = (m) => fetch('/informe', { method: 'POST', body: JSON.stringify({ fallos: [`verificar.js: ${m}`], cuenta: {} }) });
+addEventListener('error', (e) => fallar(e.message));
+addEventListener('unhandledrejection', (e) => fallar(e.reason?.stack ?? e.reason));
+</script><script type="module" src="/verificar.js"></script>"""
 
 
 def buscar_navegador():

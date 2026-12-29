@@ -1,0 +1,315 @@
+// Vive dentro del marco de cada página de práctica, separado de ClimbCode: por
+// eso el código de quien aprende no puede tocar su progreso. Habla con
+// paginas.js por mensajes. No es un módulo: paginas.js lo pega en el marco,
+// dentro de una función, después de consola.js, de donde sale `linea`.
+
+const MAX_VUELTAS = 200_000; // entre todos los bucles que se cumplen de una vez
+const MAX_CITAS = 5000; // funciones de setTimeout y setInterval que se atienden en una prueba
+const MAX_MOSTRADO = 4000; // letras de la consola que se ven debajo de la página
+const MAX_IMAGEN = 2000; // milisegundos que se espera a que cargue una imagen
+const DEMORA_RED = 400; // milisegundos que tarda en responder el servidor de práctica
+
+const avisar = (tipo, datos = {}) => parent.postMessage({ ...datos, tipo }, '*');
+const alTerminarTurno = window.setTimeout.bind(window);
+const definir = (nombre, value) => Object.defineProperty(window, nombre, { value, configurable: true, writable: true });
+
+// ------------------------------------------------------------------- errores
+
+class BucleSinFin extends Error {
+  constructor(linea = null) { super(); this.linea = linea; }
+}
+
+const errores = [];
+const perdidos = []; // lo que se buscó en la página y no estaba
+
+function fallar(e) {
+  const datos = e instanceof Error
+    ? { sinFin: e instanceof BucleSinFin, nombre: e.name, mensaje: e.message.replace(/^Failed to execute 'append' on 'Element': (?=Identifier)/, ''), pila: String(e.stack), linea: e.linea ?? null }
+    : { valor: linea([e]) };
+  const todos = [...document.querySelectorAll('*')];
+  const error = { ...datos, perdidos: [...perdidos], ids: todos.map((x) => x.id).filter(Boolean), clases: [...new Set(todos.flatMap((x) => [...x.classList]))] };
+  errores.push(error);
+  avisar('error', { error });
+}
+
+addEventListener('error', (evento) => {
+  if (!(evento instanceof ErrorEvent)) return;
+  evento.preventDefault();
+  fallar(evento.error ?? evento.message);
+});
+addEventListener('unhandledrejection', (evento) => { evento.preventDefault(); fallar(evento.reason); });
+
+let vueltas = 0;
+definir('__vuelta', (l) => {
+  if (!vueltas) alTerminarTurno(() => { vueltas = 0; });
+  if (++vueltas > MAX_VUELTAS) throw new BucleSinFin(l);
+});
+
+for (const [clase, metodo] of [[Document, 'querySelector'], [Element, 'querySelector'], [Document, 'getElementById']]) {
+  const original = clase.prototype[metodo];
+  clase.prototype[metodo] = function (buscado) {
+    const encontrado = original.call(this, buscado);
+    if (!encontrado) perdidos.push({ metodo, buscado: String(buscado) });
+    if (perdidos.length > 20) perdidos.shift();
+    return encontrado;
+  };
+}
+
+// ------------------------------------------- lo que cambia respecto a la web
+
+let consola = '';
+const escribir = (...datos) => {
+  // Un bucle sin fin puede escribir miles de líneas: con las primeras se entiende.
+  const cabia = consola.length < MAX_MOSTRADO;
+  if (consola.length < 20_000) consola += `${linea(datos)}\n`;
+  if (cabia) avisar('consola', { texto: consola.length < MAX_MOSTRADO ? linea(datos) : '… y sigue' });
+};
+for (const nombre of ['log', 'info', 'warn', 'error', 'debug', 'table']) console[nombre] = escribir;
+definir('alert', escribir);
+definir('confirm', () => true);
+definir('prompt', () => null);
+
+/** localStorage no funciona en un marco aislado. Este guarda lo mismo y se lo cuenta a paginas.js. */
+function crearAlmacen(datos, alCambiar) {
+  const mapa = new Map(Object.entries(datos));
+  const cambiar = (hacer) => { hacer(); alCambiar(Object.fromEntries(mapa)); };
+  return {
+    getItem: (clave) => mapa.get(String(clave)) ?? null,
+    setItem: (clave, valor) => cambiar(() => mapa.set(String(clave), String(valor))),
+    removeItem: (clave) => cambiar(() => mapa.delete(String(clave))),
+    clear: () => cambiar(() => mapa.clear()),
+    key: (i) => [...mapa.keys()][i] ?? null,
+    get length() { return mapa.size; },
+  };
+}
+
+let conectado = true;
+/** Un servidor de práctica: responde lo que diga la lección, con una pequeña demora. */
+const crearFetch = (servidor) => (direccion) => new Promise((resolver, rechazar) => {
+  const ruta = String(direccion?.url ?? direccion).replace(/^\.?\//, '');
+  const respuesta = Object.entries(servidor).find(([r]) => r.replace(/^\.?\//, '') === ruta)?.[1];
+  window.setTimeout(() => {
+    if (!conectado) { rechazar(new TypeError('Failed to fetch')); return; }
+    const existe = respuesta !== undefined;
+    const cuerpo = existe ? respuesta : 'No encontrado';
+    resolver({
+      ok: existe, status: existe ? 200 : 404, statusText: existe ? 'OK' : 'Not Found', url: ruta,
+      text: async () => cuerpo,
+      json: async () => JSON.parse(cuerpo),
+    });
+  }, DEMORA_RED);
+});
+
+let probando = false;
+let seRecargo = false;
+function recargar(motivo) {
+  if (probando) seRecargo = true;
+  else avisar('recarga', { motivo });
+}
+// Si la página no lo impide, un formulario la recarga y un enlace se va a otra parte.
+addEventListener('submit', (evento) => {
+  if (evento.defaultPrevented) return;
+  evento.preventDefault();
+  recargar('formulario');
+});
+addEventListener('click', (evento) => {
+  const destino = evento.target.closest?.('a[href]')?.getAttribute('href');
+  if (destino === undefined || evento.defaultPrevented) return;
+  evento.preventDefault();
+  if (destino.startsWith('#')) document.getElementById(destino.slice(1))?.scrollIntoView();
+  else avisar('enlace', { destino });
+});
+
+// -------------------------------------------------------- el reloj de prueba
+
+const canal = new MessageChannel();
+/** Deja que terminen las promesas que ya están listas. */
+const respirar = () => new Promise((seguir) => { canal.port1.onmessage = seguir; canal.port2.postMessage(0); });
+
+const citas = new Map();
+let ahora = 0;
+let atendidas = 0;
+let enfocado = null;
+
+/** En las pruebas nadie espera de verdad: el tiempo pasa cuando lo dice un paso. */
+function ponerReloj() {
+  let ultima = 0;
+  const citar = (repite) => (f, espera = 0, ...datos) => {
+    const cada = Math.max(Number(espera) || 0, repite ? 1 : 0);
+    citas.set(++ultima, { f, datos, cuando: ahora + cada, cada: repite ? cada : null });
+    return ultima;
+  };
+  const cancelar = (id) => { citas.delete(id); };
+  definir('setTimeout', citar(false));
+  definir('setInterval', citar(true));
+  definir('clearTimeout', cancelar);
+  definir('clearInterval', cancelar);
+  definir('requestAnimationFrame', (f) => window.setTimeout(() => f(ahora), 16));
+  definir('cancelAnimationFrame', cancelar);
+  const comienzo = new Date(2026, 5, 21, 6, 0).getTime();
+  const Original = Date;
+  definir('Date', class Date extends Original {
+    constructor(...datos) { super(...(datos.length ? datos : [comienzo + ahora])); }
+    static now() { return comienzo + ahora; }
+  });
+  performance.now = () => ahora;
+}
+
+async function pasar(ms) {
+  const hasta = ahora + ms;
+  await respirar();
+  for (;;) {
+    const [id, cita] = [...citas].filter(([, c]) => c.cuando <= hasta).reduce((a, b) => (!a || b[1].cuando < a[1].cuando ? b : a), null) ?? [];
+    if (!cita || errores.length) break;
+    if (++atendidas > MAX_CITAS) { fallar(new BucleSinFin()); break; }
+    ahora = Math.max(ahora, cita.cuando);
+    if (cita.cada === null) citas.delete(id);
+    else cita.cuando += cita.cada;
+    try { if (typeof cita.f === 'function') cita.f(...cita.datos); } catch (e) { fallar(e); }
+    await respirar();
+  }
+  ahora = hasta;
+  await respirar(); // el aviso de una promesa fallida llega un poco después
+}
+
+// ----------------------------------------------------------------- los pasos
+
+const limpio = (texto) => texto.replace(/\s+/g, ' ').trim();
+const textoDe = (el) => limpio(el.matches('input, textarea, select') ? el.value : el.textContent);
+const buscar = (selector) => [...document.querySelectorAll(selector)];
+const seVe = (el) => (el.checkVisibility ? el.checkVisibility({ visibilityProperty: true }) : el.offsetParent !== null);
+
+/** Hace algo con el primer elemento, o explica por qué no se puede. */
+const con = (accion) => (paso) => {
+  const [el] = buscar(paso.selector);
+  if (!el) return { mensaje: `No encontré \`${paso.selector}\` en la página.` };
+  return accion(el, paso);
+};
+/** Igual, pero con algo que una persona tocaría: debe verse y estar activo. */
+const tocar = (accion) => con((el, paso) => {
+  if (!seVe(el)) return { mensaje: `\`${paso.selector}\` está oculto, así que nadie podría usarlo.` };
+  if (el.disabled) return { mensaje: `\`${paso.selector}\` está desactivado, así que no se puede usar.` };
+  return accion(el, paso);
+});
+const comparar = (obtenido, esperado) => (obtenido === esperado ? null : { esperado, obtenido });
+/** Mientras una imagen no carga, su lugar mide lo que mide su texto alternativo. */
+const imagenLista = (img) => img.complete || new Promise((lista) => {
+  for (const tipo of ['load', 'error']) img.addEventListener(tipo, lista, { once: true });
+  alTerminarTurno(lista, MAX_IMAGEN);
+});
+const lanzar = (el, tipo) => el.dispatchEvent(new Event(tipo, { bubbles: true }));
+const escribirEn = (el, texto) => { el.value = texto; lanzar(el, 'input'); lanzar(el, 'change'); };
+
+const ESTADOS = {
+  desactivado: (el) => el.disabled,
+  activo: (el) => !el.disabled,
+  marcado: (el) => el.checked,
+  'sin marcar': (el) => !el.checked,
+  enfocado: (el) => el === enfocado,
+};
+
+const HACER = {
+  pulsa: tocar((el) => { el.click(); }),
+  escribe: tocar((el, { texto }) => escribirEn(el, texto)),
+  elige: tocar((el, { texto, selector }) => {
+    if (![...(el.options ?? [])].some((o) => o.value === texto)) return { mensaje: `\`${selector}\` no tiene ninguna opción con el valor «${texto}».` };
+    return escribirEn(el, texto);
+  }),
+  tecla({ tecla, selector }) {
+    const el = selector ? buscar(selector)[0] : document.body;
+    if (!el) return { mensaje: `No encontré \`${selector}\` en la página.` };
+    const datos = { key: tecla === 'Espacio' ? ' ' : tecla, bubbles: true, cancelable: true };
+    const sigue = el.dispatchEvent(new KeyboardEvent('keydown', datos));
+    el.dispatchEvent(new KeyboardEvent('keyup', datos));
+    if (sigue && tecla === 'Enter' && el.matches('input')) el.form?.requestSubmit();
+    if (sigue && ['Enter', 'Espacio'].includes(tecla) && el.matches('button')) el.click();
+    return null;
+  },
+  envia: con((el) => { el.requestSubmit(); }),
+  pasa: ({ ms }) => pasar(ms).then(() => null),
+  desconecta: () => { conectado = false; },
+
+  consola: ({ texto }) => comparar(limpio(consola), limpio(texto)),
+  hay: ({ selector, cuantos }) => comparar(String(buscar(selector).length), String(cuantos)),
+  seve({ selector, si }) {
+    const el = buscar(selector)[0];
+    if (!el) return si ? { mensaje: `No encontré \`${selector}\` en la página.` } : null;
+    return comparar(seVe(el) ? 'se ve' : 'está oculto', si ? 'se ve' : 'está oculto');
+  },
+  clase: con((el, { clase, si }) => (el.classList.contains(clase) === si ? null
+    : { esperado: `${si ? 'con' : 'sin'} la clase ${clase}`, obtenido: el.classList.length ? `clases: ${[...el.classList].join(', ')}` : 'sin clases' })),
+  estilo: con(async (el, { propiedad, texto }) => {
+    // El navegador escribe los colores a su manera, así que se compara con un elemento igual.
+    const modelo = el.parentElement.insertBefore(el.cloneNode(false), el);
+    modelo.style.setProperty(propiedad, texto, 'important');
+    await Promise.all(buscar('img').map(imagenLista));
+    const esperado = getComputedStyle(modelo).getPropertyValue(propiedad);
+    modelo.remove();
+    const obtenido = getComputedStyle(el).getPropertyValue(propiedad);
+    return obtenido === esperado ? null : { esperado: `${propiedad}: ${texto}`, obtenido: `${propiedad}: ${obtenido}` };
+  }),
+  atributo: con((el, { atributo, texto }) => (el.getAttribute(atributo) === texto ? null
+    : { esperado: texto === null ? `sin ${atributo}` : `${atributo}="${texto}"`, obtenido: el.hasAttribute(atributo) ? `${atributo}="${el.getAttribute(atributo)}"` : `sin ${atributo}` })),
+  esta: con((el, { como }) => (ESTADOS[como](el) ? null : { mensaje: `Debería estar ${como}.` })),
+  contiene: con((el, { texto, si }) => (textoDe(el).includes(limpio(texto)) === si ? null : { esperado: `${si ? 'algo con' : 'algo sin'} «${texto}»`, obtenido: textoDe(el) })),
+  dicen({ selector, textos }) {
+    const suyos = buscar(selector).map(textoDe);
+    return suyos.length ? comparar(suyos.join('\n'), textos.map(limpio).join('\n')) : { mensaje: `No encontré ningún \`${selector}\` en la página.` };
+  },
+  dice: con((el, { texto }) => comparar(textoDe(el), limpio(texto))),
+};
+
+/** Cumple los pasos en orden y se detiene en el primero que falle. Al final lee un elemento o la consola. */
+async function probar({ pasos, leer }) {
+  const detener = (paso) => {
+    if (errores.length) return { paso, error: errores[0] };
+    if (seRecargo) return { paso, mensaje: 'La página se recargó y perdió todo. Al enviar un formulario pasa eso, a menos que lo impidas con `evento.preventDefault()`.' };
+    return null;
+  };
+  await pasar(0);
+  let fallo = detener(-1);
+  for (let i = 0; i < pasos.length && !fallo; i++) {
+    vueltas = 0;
+    const problema = await HACER[pasos[i].tipo](pasos[i]);
+    await pasar(0);
+    fallo = detener(i) ?? (problema && { paso: i, ...problema });
+  }
+  const leido = leer ? buscar(leer)[0] : null;
+  return { fallo, texto: leer ? leido && textoDe(leido) : consola };
+}
+
+// ------------------------------------------------------------------- arranque
+
+function abrir({ html, css, js, servidor, guardado, enPrueba }) {
+  const agregarEstilos = (texto) => document.head.append(Object.assign(document.createElement('style'), { textContent: texto }));
+  probando = enPrueba;
+  if (enPrueba) {
+    ponerReloj();
+    // El foco se anota sin moverlo: si no, se lo quitaría al editor.
+    HTMLElement.prototype.focus = function () { enfocado = this; this.dispatchEvent(new Event('focus')); };
+    agregarEstilos('*, *::before, *::after { transition: none !important; animation: none !important; }');
+  }
+  definir('localStorage', crearAlmacen(guardado, (datos) => avisar('guardado', { datos })));
+  definir('sessionStorage', crearAlmacen({}, () => {}));
+  definir('fetch', crearFetch(servidor));
+
+  agregarEstilos(css);
+  document.body.innerHTML = html;
+  const programa = document.createElement('script');
+  programa.textContent = js;
+  document.head.append(programa); // se ejecuta aquí mismo
+  programa.remove();
+  document.dispatchEvent(new Event('DOMContentLoaded', { bubbles: true }));
+  dispatchEvent(new Event('load'));
+}
+
+const medir = () => avisar('alto', { alto: document.documentElement.offsetHeight });
+
+addEventListener('message', async ({ data, source }) => {
+  if (source !== parent) return;
+  if (data.tipo === 'abrir') {
+    abrir(data);
+    if (data.enPrueba) avisar('resultado', await probar(data));
+    else new ResizeObserver(medir).observe(document.documentElement);
+  }
+});

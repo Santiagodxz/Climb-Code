@@ -1,0 +1,36 @@
+// Tarjetas que cuentan cómo le fue a un programa o a una página.
+import { h, icono, enLinea, plural } from './formato.js';
+
+export function tarjetaError(error, lenguaje) {
+  const titulo = error.tipo === 'SalidaExcesiva' ? 'Demasiado texto' : error.tipo;
+  return h('div.veredicto.mal', null, icono('no'),
+    h('div', null,
+      h('p.veredicto-titulo', null, error.linea ? `${titulo} en la línea ${error.linea}` : titulo),
+      h('p', null, enLinea(error.explicacion)),
+      error.detalle && h('p.original', null, `${lenguaje} dice: `, h('code', { lang: 'en' }, error.detalle))));
+}
+
+/** Lo que hay que decir después de ejecutar: el error o un descuido que no da error. */
+export const alEjecutar = (r, lenguaje) =>
+  (r.error ? [tarjetaError(r.error, lenguaje)] : r.aviso ? [tarjetaAviso(r.aviso)] : []);
+
+export const tarjetaAviso = (texto) => h('p.consejo', null, enLinea(texto));
+
+export const textoPruebas = (pruebas) => (pruebas.length === 1 ? 'Pasó la prueba.' : `Pasaron las ${pruebas.length} pruebas.`);
+
+/** El título de un resultado que todavía no pasa. */
+export function resumen({ pruebas, revisiones }) {
+  const pasan = pruebas.filter((p) => p.ok).length;
+  const pendientes = revisiones.filter((r) => !r.ok).length;
+  return h('h3.resumen', null, pasan < pruebas.length
+    ? (pruebas.length === 1 ? 'El resultado todavía no es el esperado' : `Pasan ${pasan} de ${pruebas.length} pruebas`)
+    : `El resultado está bien, pero falta ${plural(pendientes, 'condición', 'condiciones')}`);
+}
+
+export const listaRevisiones = (revisiones) => h('ul.revisiones', null, revisiones.map((r) =>
+  h('li', { clase: r.ok ? 'bien' : 'mal' }, icono(r.ok ? 'listo' : 'no'), h('span', null, enLinea(r.texto), h('span.oculto', null, r.ok ? ' (cumplida)' : ' (falta)')))));
+
+/** Una prueba que se abre para ver el detalle. */
+export const tarjetaPrueba = ({ ok, titulo, abierta }, ...detalle) => h('details.prueba', { clase: ok ? 'bien' : 'mal', open: abierta },
+  h('summary', null, icono(ok ? 'listo' : 'no'), h('span', null, titulo, h('span.oculto', null, ok ? ' (pasa)' : ' (no pasa)'))),
+  ...detalle);

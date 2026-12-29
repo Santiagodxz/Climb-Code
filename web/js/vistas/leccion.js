@@ -1,9 +1,11 @@
 // Una lección: leer, comprobar y practicar.
 import { h, icono, formato, codigoPintado, salida, archivosQueQuedan } from '../formato.js';
 import { crearEditor } from '../editor.js';
-import { motorDe, explicarFalla } from '../ejecutor.js';
+import { motorDe, motorDePaginas, explicarFalla } from '../ejecutor.js';
+import { alEjecutar } from '../mensajes.js';
+import { crearTaller, crearVisor, partesPintadas } from '../pagina.js';
 import { sesion } from '../preguntas.js';
-import { vistaReto, alEjecutar } from '../reto.js';
+import { vistaReto } from '../reto.js';
 import * as estado from '../estado.js';
 import { buscar, despuesDe, elegirCurso, estaAbierta, preguntasDe } from '../datos.js';
 
@@ -14,7 +16,8 @@ export function vistaLeccion(id, paso = 'lee') {
   if (!leccion || !(paso in PASOS) || (paso === 'extra' && !leccion.extra)) return null;
   elegirCurso(leccion.curso);
   if (!estaAbierta(leccion)) return cerrada(leccion);
-  motorDe(leccion.curso).preparar().catch(() => {}); // se va cargando mientras la persona lee
+  // Se va cargando mientras la persona lee.
+  (leccion.dePaginas ? motorDePaginas() : motorDe(leccion.curso).preparar()).catch(() => {});
 
   return {
     titulo: leccion.titulo,
@@ -61,7 +64,7 @@ const actualizarPasos = (leccion, activo) => document.querySelector('.pasos')?.r
 
 const VISTAS = {
   lee: (leccion) => h('article.lectura', null,
-    formato(leccion.teoria, (datos) => ejemplo(datos, motorDe(leccion.curso))),
+    formato(leccion.teoria, { alPrograma: (datos) => ejemplo(datos, motorDe(leccion.curso)), alPagina: paginaDeEjemplo }),
     h('div.acciones', null, h('a.boton.principal', { href: ruta(leccion, 'comprueba') }, 'Comprobar lo que leí'), h('a.boton', { href: ruta(leccion, 'practica') }, 'Ir directo al reto'))),
 
   comprueba: (leccion) => sesion(preguntasDe(leccion), {
@@ -154,6 +157,24 @@ function ejemplo({ codigo, lenguaje, muestra, entrada, archivos, quedan }, motor
     ].filter(Boolean));
     editor.enfocar();
     correr();
+  }
+  return caja;
+}
+
+/** Una página de la teoría: se usa ahí mismo y también se puede modificar. */
+function paginaDeEjemplo({ pagina, mostradas, archivos }) {
+  const visor = crearVisor({ archivos });
+  const caja = h('div.ejemplo.de-pagina', null,
+    h('div.ejemplo-codigo', null,
+      partesPintadas(pagina, mostradas),
+      h('button.probar', { type: 'button', 'aria-label': 'Modificar este ejemplo', onclick: editar }, 'Probar')),
+    visor.caja);
+  visor.mostrar(pagina);
+
+  function editar() {
+    const taller = crearTaller({ pagina, visor, etiqueta: 'Ejemplo editable. Pulsa Escape para salir del editor.' });
+    caja.replaceChildren(taller.caja);
+    taller.enfocar();
   }
   return caja;
 }
