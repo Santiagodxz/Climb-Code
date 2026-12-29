@@ -1,7 +1,7 @@
 // Progreso: altura, resumen, ajustes y copia de seguridad.
 import { h, icono, plural } from '../formato.js';
 import * as estado from '../estado.js';
-import { todas } from '../datos.js';
+import { cursos, leccionesDe } from '../datos.js';
 import { escena } from '../montana.js';
 
 export function vistaProgreso() {
@@ -10,9 +10,7 @@ export function vistaProgreso() {
   return { titulo: 'Progreso', contenido: caja };
 
   function pintar() {
-    const lecciones = todas();
-    const hechas = lecciones.filter((l) => estado.estaHecha(l.id)).length;
-    const extras = lecciones.filter((l) => l.extra);
+    const extras = cursos.flatMap(leccionesDe).filter((l) => l.extra);
     const extrasHechos = extras.filter((l) => estado.verReto(l.id, 'extra').hecho).length;
     const aqui = estado.piso().numero;
 
@@ -25,7 +23,10 @@ export function vistaProgreso() {
             h('span.piso-nombre', null, p.nombre), h('span.piso-altura', null, i === aqui ? 'Estás aquí' : `${p.desde} m`))).reverse()),
         escena(estado.ascenso())),
       h('dl.cifras', null,
-        cifra('Lecciones', `${hechas} de ${lecciones.length}`),
+        cursos.map((curso) => {
+          const lecciones = leccionesDe(curso);
+          return cifra(`Lecciones de ${curso.titulo}`, `${lecciones.filter((l) => estado.estaHecha(l.id)).length} de ${lecciones.length}`);
+        }),
         cifra('Retos extra', `${extrasHechos} de ${extras.length}`),
         cifra('Racha', plural(estado.racha(), 'día', 'días'))),
       ajustes());

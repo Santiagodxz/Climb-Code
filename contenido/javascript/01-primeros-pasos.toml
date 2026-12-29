@@ -1,0 +1,445 @@
+id = "js-primeros-pasos"
+titulo = "Primeros pasos"
+resumen = "Escribe tus primeras instrucciones y aprende a leer lo que responde la consola."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "js-hola"
+titulo = "Tu primer mensaje"
+teoria = '''
+JavaScript es el lenguaje que entienden los navegadores. Cada vez que una página abre un menú, revisa un formulario o suma lo que llevas en el carrito, lo hace un programa de JavaScript.
+
+Un programa es una lista de instrucciones. La primera que vas a usar muestra un mensaje:
+
+```javascript
+console.log("Buenos días");
+console.log("Hoy subimos al páramo");
+```
+```salida
+Buenos días
+Hoy subimos al páramo
+```
+
+Las instrucciones se cumplen **de arriba hacia abajo**, una por una. Cada `console.log` escribe en su propia línea.
+
+### Cómo está hecha
+
+- `console` es la **consola**: el lugar donde un programa deja sus mensajes. Todos los navegadores tienen una; en casi todos se abre con F12.
+- `.log` le pide a la consola que escriba.
+- Entre paréntesis va lo que quieres mostrar.
+- El texto lleva comillas, dobles o sencillas. Usa las mismas para abrir y cerrar.
+
+### Las mayúsculas cuentan
+
+`console.log` va todo en minúsculas. Para JavaScript, `Console` y `console` son dos nombres distintos, y solo conoce el segundo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál de estas líneas muestra un saludo en la consola?"
+opciones = ['`console.log("Hola");`', '`Console.Log("Hola");`', '`console("Hola");`', '`log.console("Hola");`']
+correcta = 0
+explica = "Primero `console`, luego un punto y `log`. Todo en minúsculas."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+console.log("Uno");
+console.log("Dos");
+'''
+comprobar = true
+opciones = ["Uno\nDos", "Uno Dos", "Dos\nUno"]
+correcta = 0
+explica = "Cada `console.log` escribe en una línea nueva, en el orden en que aparece."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena las líneas para contar cómo se sale de viaje, desde despertarse hasta llegar."
+lineas = ['console.log("Me levanto");', 'console.log("Empaco");', 'console.log("Salgo");', 'console.log("Llego");']
+salida = "Me levanto\nEmpaco\nSalgo\nLlego"
+explica = "La primera instrucción del programa es la primera que aparece en la consola."
+
+[lecciones.reto]
+titulo = "El cartel de la entrada"
+enunciado = '''
+En la entrada del sendero falta un cartel. Escribe un programa que muestre estas tres líneas, tal cual:
+
+```salida
+Sendero La Laguna
+Distancia: 6 km
+Lleva agua
+```
+'''
+inicial = '''
+console.log("Sendero La Laguna");
+'''
+solucion = '''
+console.log("Sendero La Laguna");
+console.log("Distancia: 6 km");
+console.log("Lleva agua");
+'''
+pistas = [
+  "Necesitas una instrucción por cada línea del cartel.",
+  'La segunda es `console.log("Distancia: 6 km");`.',
+]
+
+[[lecciones.reto.pruebas]]
+salida = '''
+Sendero La Laguna
+Distancia: 6 km
+Lleva agua
+'''
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "js-notas"
+titulo = "Notas para personas"
+teoria = '''
+A veces quieres dejar una explicación en el código que JavaScript no debe leer. Eso es un **comentario**: empieza con `//` y llega hasta el final de la línea.
+
+```javascript
+// Mensaje para quien llega temprano
+console.log("Abrimos a las 6");
+
+console.log("Cerramos a las 5"); // los domingos, a las 3
+```
+```salida
+Abrimos a las 6
+Cerramos a las 5
+```
+
+Un comentario de varias líneas va entre `/*` y `*/`.
+
+### Apagar una línea
+
+Si pones `//` delante de una instrucción, deja de cumplirse. Sirve para probar el programa sin ella y sin borrarla:
+
+```javascript
+console.log("Primer aviso");
+// console.log("Segundo aviso");
+console.log("Tercer aviso");
+```
+```salida
+Primer aviso
+Tercer aviso
+```
+
+### El punto y coma
+
+Cada instrucción termina en `;`. Si se te olvida, JavaScript casi siempre adivina dónde iba, y el programa funciona igual. Pero en algunos casos adivina mal, así que la costumbre más segura es ponerlo siempre.
+
+### Una línea en blanco
+
+`console.log()`, sin nada adentro, deja una línea vacía.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+console.log("Sol");
+// console.log("Lluvia");
+console.log("Viento"); // fuerte
+'''
+comprobar = true
+opciones = ["Sol\nViento", "Sol\nLluvia\nViento", "Sol\nViento fuerte", "Sol"]
+correcta = 0
+explica = "Todo lo que va después de `//` se ignora, hasta el final de esa línea."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Para qué sirve un comentario?"
+opciones = ["Para explicarle algo a quien lea el código", "Para mostrar un texto más pequeño", "Para que el programa vaya más rápido", "Para guardar un dato"]
+correcta = 0
+explica = "JavaScript se salta los comentarios. Son para las personas, incluido quien escribió el código y vuelve meses después."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué pasa si olvidas el `;` al final de una instrucción?"
+opciones = ["Casi siempre funciona igual, pero conviene ponerlo", "El programa nunca funciona", "La instrucción se repite", "El mensaje sale sin punto"]
+correcta = 0
+explica = "JavaScript intenta adivinar dónde iba. Ponerlo siempre evita los casos en que adivina mal."
+
+[lecciones.reto]
+titulo = "Aviso sin errores de ayer"
+enunciado = '''
+Este aviso tiene una línea que ya no va: la del puente cerrado. **No la borres**, porque mañana puede hacer falta: conviértela en comentario.
+
+Además, deja una línea en blanco entre los dos mensajes que quedan:
+
+```salida
+Refugio abierto
+
+Hay chocolate caliente
+```
+'''
+inicial = '''
+console.log("Refugio abierto");
+console.log("El puente está cerrado");
+console.log("Hay chocolate caliente");
+'''
+solucion = '''
+console.log("Refugio abierto");
+// console.log("El puente está cerrado");
+console.log();
+console.log("Hay chocolate caliente");
+'''
+pistas = [
+  "Escribe `//` al comienzo de la línea del puente.",
+  "Para la línea en blanco usa `console.log();`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = '''
+Refugio abierto
+
+Hay chocolate caliente
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "La línea del puente sigue ahí, como comentario"
+codigo = "comentarios.some((c) => c.includes('puente'))"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "js-varios-datos"
+titulo = "Varios datos en una línea"
+teoria = '''
+`console.log` recibe varios datos, separados por comas. Los muestra en la misma línea, con un espacio entre uno y otro:
+
+```javascript
+console.log("Temperatura:", 14, "grados");
+```
+```salida
+Temperatura: 14 grados
+```
+
+El espacio lo pone JavaScript. No hace falta escribirlo dentro de las comillas.
+
+### Los números van sin comillas
+
+Con un número se puede calcular. Con un texto, no:
+
+```javascript
+console.log(7 + 5);
+console.log("7 + 5");
+```
+```salida
+12
+7 + 5
+```
+
+La primera línea hace la suma. La segunda muestra lo que hay entre comillas, letra por letra.
+
+### Mezclar texto y cuentas
+
+```javascript
+console.log("Subida y bajada:", 6 + 6, "km");
+console.log("Cada tramo:", 12 / 4, "km");
+```
+```salida
+Subida y bajada: 12 km
+Cada tramo: 3 km
+```
+
+Se multiplica con `*` y se divide con `/`. Los decimales se escriben con punto: `2.5`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+console.log("Total:", 3 * 4);
+'''
+respuesta = "Total: 12"
+explica = "Primero hace la multiplicación y luego muestra los dos datos, separados por un espacio."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+console.log("10 - 4", 10 - 4);
+'''
+comprobar = true
+opciones = ["10 - 4 6", "6 6", "10 - 4 10 - 4", "6 10 - 4"]
+correcta = 0
+explica = "Lo que está entre comillas se muestra tal cual. Lo que está sin comillas se calcula."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo se escribe «dos y medio» en JavaScript?"
+opciones = ["`2.5`", "`2,5`", "`\"2.5\"`", "`2 1/2`"]
+correcta = 0
+explica = "Los decimales llevan punto. La coma separa datos: `console.log(2,5)` muestra un 2 y un 5."
+
+[lecciones.reto]
+titulo = "Cuentas del refugio"
+enunciado = '''
+En el refugio hay 4 cuartos con 6 camas cada uno, y ya se ocuparon 9 camas. Muestra las camas totales y las libres.
+
+Que las cuentas las haga JavaScript, no tú:
+
+```salida
+Camas en total: 24
+Camas libres: 15
+```
+'''
+inicial = '''
+console.log("Camas en total:", 24);
+'''
+solucion = '''
+console.log("Camas en total:", 4 * 6);
+console.log("Camas libres:", 4 * 6 - 9);
+'''
+pistas = [
+  "Cambia el 24 por la cuenta: cuartos por camas.",
+  "Para las libres, a esa misma cuenta réstale 9.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = '''
+Camas en total: 24
+Camas libres: 15
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Multiplicas con `*`"
+codigo = "usa('*')"
+
+[[lecciones.reto.revisiones]]
+texto = "Restas con `-`"
+codigo = "usa('-')"
+
+[lecciones.extra]
+titulo = "Marco para el letrero"
+enunciado = '''
+Muestra este letrero. La línea del centro tiene un número que debe salir de multiplicar 850 por 3:
+
+```salida
+====================
+Altura: 2550 metros
+====================
+```
+
+Cada borde tiene 20 signos `=`.
+'''
+inicial = '''
+console.log("Altura:");
+'''
+solucion = '''
+console.log("====================");
+console.log("Altura:", 850 * 3, "metros");
+console.log("====================");
+'''
+pistas = [
+  "Son tres instrucciones: borde, altura y borde.",
+  'La del centro recibe tres datos: `"Altura:"`, la cuenta y `"metros"`.',
+]
+
+[[lecciones.extra.pruebas]]
+salida = '''
+====================
+Altura: 2550 metros
+====================
+'''
+
+[[lecciones.extra.revisiones]]
+texto = "La altura sale de una multiplicación"
+codigo = "usa('*')"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "js-errores"
+titulo = "Cuando algo falla"
+teoria = '''
+Equivocarse es parte del trabajo: todo el mundo ve errores a diario. Lo que se aprende es a leerlos.
+
+```javascript error
+console.log("Salimos a las 5");
+consle.log("Llegamos a las 9");
+```
+```salida
+Salimos a las 5
+```
+```error
+ReferenceError, línea 2: consle is not defined
+```
+
+El mensaje trae tres datos: **qué tipo** de error es, **en qué línea** pasó y **qué** lo causó. Aquí dice que `consle` no está definido, o sea, que JavaScript no conoce ese nombre. Sobra decir por qué: le falta una letra.
+
+La primera línea sí se cumplió. El programa se detiene justo donde falla.
+
+### Errores de escritura
+
+Si falta una comilla o un paréntesis, JavaScript no logra leer el programa y **no cumple ninguna** instrucción, ni siquiera las que están bien:
+
+```javascript error
+console.log("Salimos a las 5");
+console.log("Llegamos a las 9";
+```
+```error
+SyntaxError, línea 2: missing ) after argument list
+```
+
+En español: falta un `)` después de los datos.
+
+### El error más traicionero
+
+Es el que no avisa. JavaScript prefiere seguir adelante, y a veces el programa termina sin quejas pero con un resultado equivocado. Por eso, además de ver que funcione, compara lo que muestra con lo que esperabas.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un programa de 10 líneas dice `ReferenceError` en la línea 4. ¿Qué pasó con las líneas anteriores?"
+opciones = ["Se cumplieron", "No se cumplieron", "Se cumplieron, pero al revés", "Se borraron"]
+correcta = 0
+explica = "Este error aparece mientras el programa se ejecuta: todo lo que estaba antes ya se hizo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "A la última línea de un programa le falta cerrar las comillas. ¿Qué muestra?"
+opciones = ["Nada: solo el error", "Todo, menos esa línea", "Todo, y el texto queda abierto", "Solo la primera línea"]
+correcta = 0
+explica = "Es un error de escritura. JavaScript lee el programa completo antes de empezar y, si no lo entiende, no cumple nada."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "El mensaje dice `consola is not defined`. ¿Cuál es el problema?"
+opciones = ["JavaScript no conoce el nombre `consola`", "La consola del navegador está cerrada", "Falta un punto y coma", "El texto es muy largo"]
+correcta = 0
+explica = "`is not defined` quiere decir que ese nombre no existe. Aquí debía ser `console`."
+
+[lecciones.reto]
+titulo = "Tres errores en el parte del clima"
+enunciado = '''
+Este programa tiene **tres errores**. Pulsa «Comprobar», lee el mensaje, corrige y repite. El resultado debe ser:
+
+```salida
+Parte del clima
+Mañana: niebla
+Lluvia: 30 mm
+```
+'''
+inicial = '''
+console.log("Parte del clima);
+console.log("Mañana: niebla";
+console.lgo("Lluvia:", 30, "mm");
+'''
+solucion = '''
+console.log("Parte del clima");
+console.log("Mañana: niebla");
+console.log("Lluvia:", 30, "mm");
+'''
+pistas = [
+  "En la primera línea, el texto se abre pero no se cierra.",
+  "En la segunda falta un paréntesis.",
+  "En la tercera, dos letras están cambiadas de lugar.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = '''
+Parte del clima
+Mañana: niebla
+Lluvia: 30 mm
+'''

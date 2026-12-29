@@ -1,5 +1,4 @@
-app = "climbcode"
-titulo = "Python desde cero"
+titulo = "Python"
 
 # El curso tiene partes, y cada parte, capítulos.
 # Cada nombre corresponde a un archivo .toml de esta carpeta, en orden.

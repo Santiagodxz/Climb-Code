@@ -1,0 +1,700 @@
+id = "js-variables"
+titulo = "Variables y datos"
+resumen = "Ponles nombre a los datos, cámbialos y mézclalos con texto."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "js-let"
+titulo = "Guardar un dato"
+teoria = '''
+Una **variable** es un nombre para un dato. Se crea con `let`:
+
+```javascript
+let altura = 2600;
+console.log("Estamos a", altura, "metros");
+```
+```salida
+Estamos a 2600 metros
+```
+
+El `=` no pregunta si dos cosas son iguales: **guarda** lo que está a la derecha en el nombre de la izquierda.
+
+### Cambiar el dato
+
+Para cambiarlo, escribe el nombre **sin** `let`. La palabra `let` se usa una sola vez, al crear la variable:
+
+```javascript
+let altura = 2600;
+altura = 3100;
+console.log(altura);
+
+altura = altura + 200;
+console.log(altura);
+```
+```salida
+3100
+3300
+```
+
+En `altura = altura + 200`, JavaScript primero calcula la derecha con el dato que había, y luego guarda el resultado.
+
+### Cómo se nombran
+
+- Letras, números, `_` y `$`. No pueden empezar con un número ni tener espacios.
+- Si el nombre tiene varias palabras, se juntan y cada una, desde la segunda, empieza con mayúscula: `alturaMaxima`, `horaDeSalida`.
+- Un buen nombre dice qué guarda. `x` no dice nada; `kilometros`, sí.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+let pasos = 100;
+pasos = 250;
+console.log(pasos);
+'''
+respuesta = "250"
+explica = "La variable guarda un solo dato: el último. El 100 se perdió al guardar el 250."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Ya existe `let agua = 2;`. ¿Cómo la cambias a 5?"
+opciones = ["`agua = 5;`", "`let agua = 5;`", "`5 = agua;`", "`agua: 5;`"]
+correcta = 0
+explica = "`let` crea la variable. Si lo repites, JavaScript se queja de que ese nombre ya existe."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál nombre sigue la costumbre de JavaScript?"
+opciones = ["`horaDeSalida`", "`hora de salida`", "`2horas`", "`HORADESALIDA`"]
+correcta = 0
+explica = "Las palabras van pegadas y cada una, desde la segunda, empieza con mayúscula. Los espacios y los números al inicio dan error."
+
+[lecciones.reto]
+titulo = "El termo de Teo"
+enunciado = '''
+Teo sale con 1000 ml de agua en el termo. En la primera parada toma 250 y en la segunda, 400.
+
+Guarda el agua en una variable llamada `agua` y ve cambiándola. Muestra cuánto queda después de cada parada:
+
+```salida
+Salida: 1000
+Primera parada: 750
+Segunda parada: 350
+```
+'''
+inicial = '''
+let agua = 1000;
+console.log("Salida:", agua);
+'''
+solucion = '''
+let agua = 1000;
+console.log("Salida:", agua);
+agua = agua - 250;
+console.log("Primera parada:", agua);
+agua = agua - 400;
+console.log("Segunda parada:", agua);
+'''
+pistas = [
+  "Para restar del dato que ya hay: `agua = agua - 250;`.",
+  "Después de cada cambio, muestra la variable.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = '''
+Salida: 1000
+Primera parada: 750
+Segunda parada: 350
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "`agua` termina en 350"
+codigo = "valor('agua') === 350"
+
+[[lecciones.reto.revisiones]]
+texto = "Creas `agua` una sola vez, con `let`"
+codigo = "cuantos('let') === 1"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "js-const"
+titulo = "Datos que no cambian"
+teoria = '''
+Hay datos que no deben cambiar mientras el programa corre: el precio de una entrada, el nombre de quien juega. Esos se crean con `const`:
+
+```javascript
+const PRECIO = 12000;
+const visitantes = 3;
+console.log("Total:", PRECIO * visitantes);
+```
+```salida
+Total: 36000
+```
+
+Si por accidente intentas cambiarla, JavaScript te avisa:
+
+```javascript error
+const PRECIO = 12000;
+PRECIO = 15000;
+```
+```error
+TypeError, línea 2: Assignment to constant variable.
+```
+
+### ¿`let` o `const`?
+
+Empieza siempre con `const`. Si más adelante el programa necesita cambiar ese dato, pásalo a `let`. Así, quien lea el código sabe con solo ver la primera palabra si algo va a cambiar.
+
+Un `const` necesita su dato desde el principio. `const total;` da error.
+
+### ¿Y `var`?
+
+En páginas antiguas vas a ver variables creadas con `var`. Es la forma vieja y tiene reglas más enredadas. Reconócela, pero no la uses.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Vas a guardar la cantidad de vueltas que lleva alguien en una carrera. ¿Qué usas?"
+opciones = ["`let`, porque el dato va a cambiar", "`const`, porque es un número", "`var`, porque es una carrera", "Da igual"]
+correcta = 0
+explica = "Las vueltas aumentan durante el programa. `const` no dejaría cambiarlas."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué hace este programa?"
+codigo = '''
+const cupo = 20;
+cupo = cupo - 1;
+console.log(cupo);
+'''
+opciones = ["Da error en la línea 2", "Muestra 19", "Muestra 20", "No hace nada"]
+correcta = 0
+explica = "`cupo` se creó con `const`: no puede recibir otro dato. Si debe bajar, se crea con `let`."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena las líneas para que muestre 30."
+lineas = ["const ancho = 5;", "const largo = ancho + 1;", "const area = ancho * largo;", "console.log(area);"]
+salida = "30"
+explica = "Antes de usar un dato hay que crearlo: el largo sale del ancho, y el área, de los dos."
+
+[lecciones.reto]
+titulo = "La cuenta de la tienda"
+enunciado = '''
+Un bocadillo cuesta 1500 y un café, 2300. Llegó un grupo que pide 4 bocadillos y 3 cafés.
+
+Guarda los dos precios en `const` y calcula con ellos el total de cada producto y el de toda la cuenta:
+
+```salida
+Bocadillos: 6000
+Cafés: 6900
+Total: 12900
+```
+'''
+inicial = '''
+const bocadillo = 1500;
+'''
+solucion = '''
+const bocadillo = 1500;
+const cafe = 2300;
+const bocadillos = 4 * bocadillo;
+const cafes = 3 * cafe;
+console.log("Bocadillos:", bocadillos);
+console.log("Cafés:", cafes);
+console.log("Total:", bocadillos + cafes);
+'''
+pistas = [
+  "Crea también `const cafe = 2300;`.",
+  "Guarda el total de cada producto en otra variable. Así, la última línea solo tiene que sumar las dos.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = '''
+Bocadillos: 6000
+Cafés: 6900
+Total: 12900
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Usas `const` al menos dos veces"
+codigo = "cuantos('const') >= 2"
+
+[[lecciones.reto.revisiones]]
+texto = "Los totales salen de multiplicar"
+codigo = "cuantos('*') >= 2"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "js-numeros"
+titulo = "Cuentas con números"
+teoria = '''
+Además de `+`, `-`, `*` y `/`, hay dos operaciones muy útiles:
+
+```javascript
+console.log(17 % 5);
+console.log(2 ** 3);
+```
+```salida
+2
+8
+```
+
+- `%` da lo que **sobra** de una división: 17 entre 5 cabe 3 veces y sobran 2.
+- `**` es la potencia: 2 × 2 × 2.
+
+Con `%` se sabe si un número es par (`n % 2` da 0) o cuántos quedan sin grupo.
+
+### Primero la multiplicación
+
+`*`, `/` y `%` se hacen antes que `+` y `-`. Con paréntesis decides tú:
+
+```javascript
+console.log(2 + 3 * 4);
+console.log((2 + 3) * 4);
+```
+```salida
+14
+20
+```
+
+### Cambiar una variable con menos letras
+
+```javascript
+let puntos = 10;
+puntos += 5; // lo mismo que puntos = puntos + 5
+puntos *= 2;
+puntos++; // suma 1
+console.log(puntos);
+```
+```salida
+31
+```
+
+También existen `-=`, `/=` y `--`.
+
+### Un solo tipo de número
+
+JavaScript no separa enteros y decimales: `6 / 3` da `2` y `7 / 2` da `3.5`. Eso sí, los decimales a veces traen sorpresas:
+
+```javascript
+console.log(0.1 + 0.2);
+```
+```salida
+0.30000000000000004
+```
+
+Les pasa a casi todos los lenguajes, por la forma en que el computador guarda los decimales. Más adelante vas a redondear.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Hay 23 galletas para repartir en bolsas de 6. ¿Qué muestra este programa?"
+codigo = '''
+console.log(23 % 6);
+'''
+respuesta = "5"
+explica = "Se llenan 3 bolsas, que son 18 galletas. Sobran 5."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+let nivel = 4;
+nivel += 3;
+nivel--;
+console.log(nivel);
+'''
+respuesta = "6"
+explica = "Empieza en 4, sube a 7 con `+= 3` y baja 1 con `--`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál cuenta da el promedio de 8 y 4?"
+opciones = ["`(8 + 4) / 2`", "`8 + 4 / 2`", "`8 + 4 % 2`", "`(8 + 4) ** 2`"]
+correcta = 0
+explica = "Sin paréntesis, primero se haría `4 / 2` y el resultado sería 10."
+
+[lecciones.reto]
+titulo = "Huevos en cubetas"
+enunciado = '''
+En la granja recogieron 200 huevos y los empacan en cubetas de 30. Las cubetas incompletas no se venden: esos huevos van al desayuno.
+
+Calcula, a partir de la variable `huevos`, cuántos sobran y cuántas cubetas se llenan:
+
+```salida
+Sobran: 20
+Cubetas: 6
+```
+
+La cantidad de cubetas debe salir exacta, sin decimales: descuenta antes los que sobran.
+'''
+inicial = '''
+const huevos = 200;
+'''
+solucion = '''
+const huevos = 200;
+const sobran = huevos % 30;
+const cubetas = (huevos - sobran) / 30;
+console.log("Sobran:", sobran);
+console.log("Cubetas:", cubetas);
+'''
+pistas = [
+  "Los que sobran son `huevos % 30`.",
+  "Si a los huevos les quitas los que sobran, la división entre 30 da exacta. Usa paréntesis.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = '''
+Sobran: 20
+Cubetas: 6
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Usas `%` para saber cuántos sobran"
+codigo = "usa('%')"
+
+[lecciones.extra]
+titulo = "Un reloj de arena"
+enunciado = '''
+Una caminata duró 7384 segundos. Conviértelos en horas, minutos y segundos:
+
+```salida
+Horas: 2
+Minutos: 3
+Segundos: 4
+```
+
+Una hora tiene 3600 segundos y un minuto, 60. Todo debe salir de la variable `total`.
+'''
+inicial = '''
+const total = 7384;
+'''
+solucion = '''
+const total = 7384;
+const segundos = total % 60;
+const resto = total % 3600;
+const minutos = (resto - segundos) / 60;
+const horas = (total - resto) / 3600;
+console.log("Horas:", horas);
+console.log("Minutos:", minutos);
+console.log("Segundos:", segundos);
+'''
+pistas = [
+  "Los segundos sueltos son `total % 60`.",
+  "`total % 3600` es lo que queda después de sacar las horas completas.",
+  "Los minutos salen de ese resto, después de quitarle los segundos sueltos.",
+]
+
+[[lecciones.extra.pruebas]]
+salida = '''
+Horas: 2
+Minutos: 3
+Segundos: 4
+'''
+
+[[lecciones.extra.revisiones]]
+texto = "Usas `%`"
+codigo = "usa('%')"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "js-plantillas"
+titulo = "Textos con datos adentro"
+teoria = '''
+Hay un tercer tipo de comillas: las **invertidas**. Un texto entre ellas puede llevar datos adentro, dentro de `${ }`:
+
+```javascript
+const nombre = "Luz";
+const km = 14;
+console.log(`${nombre} caminó ${km} km.`);
+```
+```salida
+Luz caminó 14 km.
+```
+
+A estos textos se les llama **plantillas**. En la mayoría de teclados en español, la comilla invertida está junto a la `P` o se escribe con Alt + 96.
+
+### Adentro cabe cualquier cuenta
+
+```javascript
+const km = 14;
+console.log(`Ida y vuelta: ${km * 2} km`);
+```
+```salida
+Ida y vuelta: 28 km
+```
+
+### ¿Por qué no usar comas?
+
+La coma siempre pone un espacio. En una plantilla decides tú qué va pegado:
+
+```javascript
+const precio = 4500;
+console.log("Vale $", precio, ".");
+console.log(`Vale $${precio}.`);
+```
+```salida
+Vale $ 4500 .
+Vale $4500.
+```
+
+El primer `$` es un signo pesos cualquiera. El segundo, seguido de `{`, abre el espacio para el dato.
+
+### Solo con comillas invertidas
+
+Entre comillas normales, `${precio}` se muestra tal cual, letra por letra. Es uno de los descuidos más comunes.
+
+### Unir con `+`
+
+También puedes pegar textos con `+`: `"Hola, " + nombre`. Funciona, pero una plantilla se lee mejor.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const lugar = "Salento";
+console.log("Vamos a ${lugar}");
+'''
+comprobar = true
+opciones = ["Vamos a ${lugar}", "Vamos a Salento", "Vamos a lugar", "Vamos a"]
+correcta = 0
+explica = "Son comillas dobles, así que el texto sale tal cual. Con comillas invertidas diría «Vamos a Salento»."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const filas = 3;
+const sillas = 5;
+console.log(`Caben ${filas * sillas} personas`);
+'''
+respuesta = "Caben 15 personas"
+explica = "Primero calcula lo que hay dentro de `${ }` y pone el resultado en ese lugar del texto."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué ventaja tiene una plantilla sobre separar los datos con comas?"
+opciones = ["Tú decides dónde van los espacios", "Se ejecuta más rápido", "Permite mostrar más datos", "No necesita variables"]
+correcta = 0
+explica = "Entre comas siempre aparece un espacio. En una plantilla, el texto queda como lo escribes."
+
+[lecciones.reto]
+titulo = "La tarjeta del refugio"
+enunciado = '''
+Con las variables que ya están, muestra la tarjeta de reserva. Usa plantillas:
+
+```salida
+Reserva de Iván (3 noches)
+Total: $135000
+```
+
+El total son las noches por el precio. Fíjate en que `$` va pegado al número y los paréntesis, a las palabras.
+'''
+inicial = '''
+const nombre = "Iván";
+const noches = 3;
+const precio = 45000;
+'''
+solucion = '''
+const nombre = "Iván";
+const noches = 3;
+const precio = 45000;
+console.log(`Reserva de ${nombre} (${noches} noches)`);
+console.log(`Total: $${noches * precio}`);
+'''
+pistas = [
+  "Cada línea empieza y termina con comilla invertida.",
+  "Para que el signo pesos quede pegado escribe dos: el que se ve y el que abre `${ }`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = '''
+Reserva de Iván (3 noches)
+Total: $135000
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Usas plantillas, con comillas invertidas"
+codigo = "cuantos('`') >= 2"
+
+[[lecciones.reto.revisiones]]
+texto = "El total sale de multiplicar"
+codigo = "usa('*')"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "js-tipos"
+titulo = "Tipos de datos"
+teoria = '''
+Cada dato tiene un **tipo**, y de él depende lo que se puede hacer. `typeof` te dice cuál es:
+
+```javascript
+console.log(typeof "Paz");
+console.log(typeof 21);
+console.log(typeof true);
+```
+```salida
+string
+number
+boolean
+```
+
+- `string`: un texto.
+- `number`: un número, entero o decimal.
+- `boolean`: solo puede ser `true` (verdadero) o `false` (falso). Van sin comillas y en minúsculas.
+
+### Cuando no hay dato
+
+Una variable creada sin dato vale `undefined`, que quiere decir «sin definir»:
+
+```javascript
+let guia;
+console.log(guia);
+
+guia = "Ana";
+console.log(guia);
+```
+```salida
+undefined
+Ana
+```
+
+`undefined` lo pone JavaScript cuando falta algo. Si eres tú quien quiere decir «aquí no hay nada», se usa `null`.
+
+### El `+` y sus dos caras
+
+Con números suma. Si uno de los dos es un texto, **los pega**, sin avisar:
+
+```javascript
+console.log(5 + 3);
+console.log("5" + 3);
+```
+```salida
+8
+53
+```
+
+Es una de las causas más comunes de resultados raros. Cuando una suma salga enorme, sospecha que uno de los números es un texto.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+console.log("2" + 2);
+'''
+respuesta = "22"
+explica = "El primer 2 es un texto, por las comillas. Al sumar un texto y un número, JavaScript los pega."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+let clima;
+console.log(clima);
+'''
+comprobar = true
+opciones = ["undefined", "null", "clima", "0"]
+correcta = 0
+explica = "La variable existe, pero nadie le ha dado un dato. Eso es `undefined`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿De qué tipo es `\"false\"`, con comillas?"
+opciones = ["`string`", "`boolean`", "`number`", "`undefined`"]
+correcta = 0
+explica = "Lo que va entre comillas siempre es un texto, diga lo que diga. Sin comillas sí sería `boolean`."
+
+[lecciones.reto]
+titulo = "Ficha de la expedición"
+enunciado = '''
+Completa la ficha. Crea estas variables, cada una con el tipo que le corresponde:
+
+- `lugar`: el texto `Nevado del Tolima`
+- `altura`: el número 5215
+- `abierto`: `false`, sin comillas
+- `guia`: créala sin darle ningún dato
+
+Luego muestra cada una con su tipo:
+
+```salida
+Nevado del Tolima string
+5215 number
+false boolean
+undefined undefined
+```
+'''
+inicial = '''
+const lugar = "Nevado del Tolima";
+console.log(lugar, typeof lugar);
+'''
+solucion = '''
+const lugar = "Nevado del Tolima";
+const altura = 5215;
+const abierto = false;
+let guia;
+console.log(lugar, typeof lugar);
+console.log(altura, typeof altura);
+console.log(abierto, typeof abierto);
+console.log(guia, typeof guia);
+'''
+pistas = [
+  "Los números y `false` van sin comillas.",
+  "`guia` no puede ser `const`, porque no tiene dato: usa `let guia;`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = '''
+Nevado del Tolima string
+5215 number
+false boolean
+undefined undefined
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Las cuatro variables tienen el dato correcto"
+codigo = "valor('altura') === 5215 && valor('abierto') === false && valor('guia') === undefined && valor('lugar') === 'Nevado del Tolima'"
+
+[[lecciones.reto.revisiones]]
+texto = "Usas `typeof` cuatro veces"
+codigo = "cuantos('typeof') >= 4"
+
+[lecciones.extra]
+titulo = "La suma que salió mal"
+enunciado = '''
+Este programa debía mostrar 1500 metros de subida, pero muestra otra cosa. Uno de los datos tiene el tipo equivocado: encuéntralo y corrígelo **donde se crea**, sin tocar las demás líneas.
+
+```salida
+Subida total: 1500
+number
+```
+'''
+inicial = '''
+const manana = 900;
+const tarde = "600";
+const total = manana + tarde;
+console.log(`Subida total: ${total}`);
+console.log(typeof total);
+'''
+solucion = '''
+const manana = 900;
+const tarde = 600;
+const total = manana + tarde;
+console.log(`Subida total: ${total}`);
+console.log(typeof total);
+'''
+pistas = [
+  "Ejecuta el programa y mira de qué tipo es el total.",
+  "Un número entre comillas es un texto.",
+]
+
+[[lecciones.extra.pruebas]]
+salida = '''
+Subida total: 1500
+number
+'''
+
+[[lecciones.extra.revisiones]]
+texto = "`tarde` es un número"
+codigo = "typeof valor('tarde') === 'number'"

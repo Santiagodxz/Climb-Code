@@ -1,12 +1,19 @@
 # ClimbCode
 
-Plataforma para aprender Python paso a paso. Funciona en tu equipo, sin cuentas ni instalaciones: solo necesita Python 3.11 o superior y conexión a internet.
+Plataforma para aprender Python y JavaScript paso a paso. Funciona en tu equipo, sin cuentas ni instalaciones: solo necesita Python 3.11 o superior y conexión a internet.
 
 ## Abrirla
 
 Haz doble clic en `iniciar.bat`. Se abre en http://127.0.0.1:8420 y funciona mientras la ventana negra siga abierta.
 
-La conexión hace falta porque el navegador descarga de internet el motor de Python, el editor y la letra. Tu código no sale de tu equipo.
+La conexión hace falta porque el navegador descarga de internet el motor de Python, el lector de JavaScript, el editor y la letra. Tu código no sale de tu equipo.
+
+## Los cursos
+
+- **Python**: 132 lecciones en tres partes, **Fundamentos**, **Datos y herramientas** y **Objetos y oficio**.
+- **JavaScript**: 51 lecciones de **Fundamentos**, desde la primera línea hasta listas, objetos y funciones que se llaman más tarde.
+
+Se cambia de uno a otro arriba, en **Ruta**. La altura, la racha y el repaso son los mismos para los dos.
 
 ## Tu progreso
 
@@ -16,9 +23,9 @@ Si ya sabes parte de los temas, activa **Abrir todas las lecciones** en esa mism
 
 ## Cambiar o agregar lecciones
 
-Cada capítulo es un archivo de `contenido/`. Edítalo, guarda y recarga la página.
+Cada capítulo es un archivo de `contenido/python/` o de `contenido/javascript/`. Edítalo, guarda y recarga la página.
 
-El curso tiene tres partes: **Fundamentos**, **Datos y herramientas** y **Objetos y oficio**. Para agregar un capítulo, crea otro archivo con la misma forma y escribe su nombre en la parte que quieras de `contenido/curso.toml`.
+Para agregar un capítulo, crea otro archivo con la misma forma y escribe su nombre en la parte que quieras del `curso.toml` de esa carpeta.
 
 Después de cualquier cambio, comprueba que todo siga bien:
 
@@ -26,11 +33,11 @@ Después de cualquier cambio, comprueba que todo siga bien:
 python verificar.py
 ```
 
-Ejecuta cada ejemplo, pregunta y solución, y avisa si algo no coincide.
+Ejecuta cada ejemplo, pregunta y solución, y avisa si algo no coincide. Para las lecciones de JavaScript usa Chrome o Edge, sin abrir ninguna ventana.
 
 ### Partes de una lección
 
-- `teoria`: texto con párrafos, `### títulos`, listas y bloques de código. Un bloque `python` seguido de uno `salida` muestra un ejemplo con su resultado. Si el ejemplo debe fallar, usa `python error`. Si lee datos con `input()`, pon entre los dos un bloque `entrada` con un dato por línea.
+- `teoria`: texto con párrafos, `### títulos`, listas y bloques de código. Un bloque `python` o `javascript` seguido de uno `salida` muestra un ejemplo con su resultado. Si el ejemplo debe fallar, usa `python error` o `javascript error`. Si lee datos con `input()` o `prompt()`, pon entre los dos un bloque `entrada` con un dato por línea.
 - `preguntas`: hay tres tipos.
   - `opcion`: elegir. `correcta` es la posición de la respuesta, contando desde 0. La página las mezcla.
   - `escribe`: escribir lo que muestra un programa.
@@ -41,7 +48,7 @@ Ejecuta cada ejemplo, pregunta y solución, y avisa si algo no coincide.
 
 ### Lecciones con archivos
 
-Cada programa se ejecuta en una carpeta temporal propia, que se borra al terminar.
+Solo en Python. Cada programa se ejecuta en una carpeta temporal propia, que se borra al terminar.
 
 - En la teoría, un bloque `archivo notas.txt` crea ese archivo para los ejemplos que siguen. Un bloque `queda notas.txt`, después del ejemplo, muestra cómo quedó.
 - En una pregunta, un reto o una prueba, `archivos = { "notas.txt" = "..." }` dice qué hay en la carpeta al empezar. Lo de una prueba reemplaza lo del reto.
@@ -49,7 +56,9 @@ Cada programa se ejecuta en una carpeta temporal propia, que se borra al termina
 
 ### Revisar el código
 
-Un reto puede tener `revisiones`: condiciones sobre el código, escritas en Python. Estas son las que más se usan:
+Un reto puede tener `revisiones`: condiciones sobre el código, escritas en el lenguaje del curso.
+
+En **Python**, estas son las que más se usan:
 
 - `usa('+')`, `usa('for')`, `usa('f')`: hay ese operador, esa palabra o un texto con `f`. También `try`, `raise`, `with`, `class`, `lambda`, `assert` y `yield`. Con `usa('[for]')` pides una lista escrita en una línea.
 - `importa('math')`: el programa importa ese módulo.
@@ -60,14 +69,22 @@ Un reto puede tener `revisiones`: condiciones sobre el código, escritas en Pyth
 - `decora('property')`: hay algo decorado con ese nombre.
 - `recursiva()`: alguna función se llama a sí misma.
 
+En **JavaScript**:
+
+- `usa('for')`, `usa('+')`: hay esa palabra o ese operador. También `if`, `else`, `switch`, `while`, `for of`, `break`, `continue`, `let`, `const`, `function` y `return`. Con signos: `=>` es una flecha, `` ` `` una plantilla, `?:` la forma corta del `if`, `...` los tres puntos, `{}=` sacar varios datos a la vez y `[]` leer con corchetes.
+- `cuantos('if') <= 1`: cuántas veces aparece.
+- `llamadas('console.log') === 2` y `metodo('push') >= 1`: cuántas veces se llama a una función o a una acción de un dato.
+- `valor('total') === 14`: cuánto vale una variable al terminar la primera prueba. También sirve con funciones: `valor('doble')(4) === 8`.
+- `igual(valor('lista'), [1, 2])`: compara listas y objetos por sus datos.
+
 No cambies el `id` de una lección que ya hayas hecho: tu progreso está guardado con ese nombre.
 
 ## Archivos
 
 - `iniciar.py`: abre la plataforma.
 - `contenido.py`: lee las lecciones.
-- `verificar.py`: comprueba las lecciones.
-- `web/motor/`: ejecuta y califica el código.
+- `verificar.py` y `verificar.js`: comprueban las lecciones de cada curso.
+- `web/motor/python/` y `web/motor/javascript/`: ejecutan y califican el código.
 - `web/js/` y `web/css/`: la página.
 
 ## Autor

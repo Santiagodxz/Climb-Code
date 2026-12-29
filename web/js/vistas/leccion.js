@@ -1,19 +1,20 @@
 // Una lección: leer, comprobar y practicar.
 import { h, icono, formato, codigoPintado, salida, archivosQueQuedan } from '../formato.js';
 import { crearEditor } from '../editor.js';
-import { ejecutar, explicarFalla, preparar } from '../ejecutor.js';
+import { motorDe, explicarFalla } from '../ejecutor.js';
 import { sesion } from '../preguntas.js';
-import { vistaReto, tarjetaError } from '../reto.js';
+import { vistaReto, alEjecutar } from '../reto.js';
 import * as estado from '../estado.js';
-import { buscar, despuesDe, estaAbierta, preguntasDe } from '../datos.js';
+import { buscar, despuesDe, elegirCurso, estaAbierta, preguntasDe } from '../datos.js';
 
 const PASOS = { lee: 'Lee', comprueba: 'Comprueba', practica: 'Practica', extra: 'Extra' };
 
 export function vistaLeccion(id, paso = 'lee') {
   const leccion = buscar(id);
   if (!leccion || !(paso in PASOS) || (paso === 'extra' && !leccion.extra)) return null;
+  elegirCurso(leccion.curso);
   if (!estaAbierta(leccion)) return cerrada(leccion);
-  preparar().catch(() => {}); // Python se va cargando mientras la persona lee.
+  motorDe(leccion.curso).preparar().catch(() => {}); // se va cargando mientras la persona lee
 
   return {
     titulo: leccion.titulo,
@@ -60,7 +61,7 @@ const actualizarPasos = (leccion, activo) => document.querySelector('.pasos')?.r
 
 const VISTAS = {
   lee: (leccion) => h('article.lectura', null,
-    formato(leccion.teoria, ejemplo),
+    formato(leccion.teoria, (datos) => ejemplo(datos, motorDe(leccion.curso))),
     h('div.acciones', null, h('a.boton.principal', { href: ruta(leccion, 'comprueba') }, 'Comprobar lo que leí'), h('a.boton', { href: ruta(leccion, 'practica') }, 'Ir directo al reto'))),
 
   comprueba: (leccion) => sesion(preguntasDe(leccion), {
@@ -101,9 +102,9 @@ const VISTAS = {
 };
 
 /** Un ejemplo de la teoría que se puede modificar y ejecutar ahí mismo. */
-function ejemplo({ codigo, muestra, entrada, archivos, quedan }) {
+function ejemplo({ codigo, lenguaje, muestra, entrada, archivos, quedan }, motor) {
   const caja = h('div.ejemplo', null,
-    codigoPintado(codigo),
+    codigoPintado(codigo, lenguaje),
     h('button.probar', { type: 'button', 'aria-label': 'Probar este ejemplo', onclick: editar }, 'Probar'),
     entrada !== null && salida(entrada, 'Recibe'),
     muestra !== null && salida(muestra),
@@ -121,13 +122,13 @@ function ejemplo({ codigo, muestra, entrada, archivos, quedan }) {
     // Los archivos que usa el ejemplo también se pueden cambiar.
     const usados = Object.entries(archivos).filter(([nombre]) => codigo.includes(nombre.replace(/\.py$/, '')))
       .map(([nombre, texto]) => [nombre, campo(texto.replace(/\n$/, ''))]);
-    const editor = crearEditor({ valor: codigo, etiqueta: 'Ejemplo editable. Pulsa Escape para salir del editor.', alEnviar: correr, alSalir: () => boton.focus() });
+    const editor = crearEditor({ valor: codigo, lenguaje, etiqueta: 'Ejemplo editable. Pulsa Escape para salir del editor.', alEnviar: correr, alSalir: () => boton.focus() });
     async function correr() {
       if (boton.getAttribute('aria-busy')) return;
       boton.setAttribute('aria-busy', 'true');
-      const aviso = setTimeout(() => { boton.textContent = 'Preparando Python…'; }, 900);
+      const aviso = setTimeout(() => { boton.textContent = `Preparando ${motor.nombre}…`; }, 900);
       try {
-        const r = await ejecutar(editor.leer(), {
+        const r = await motor.ejecutar(editor.leer(), {
           entrada: datos ? datos.value : '',
           archivos: { ...archivos, ...Object.fromEntries(usados.map(([nombre, caja]) => [nombre, caja.value && `${caja.value}\n`])) },
         });
@@ -135,7 +136,7 @@ function ejemplo({ codigo, muestra, entrada, archivos, quedan }) {
         resultado.replaceChildren(
           salida(r.salida || '(nada)', 'Ahora muestra'),
           ...archivosQueQuedan(r.archivos),
-          ...(r.error ? [tarjetaError(r.error)] : []));
+          ...alEjecutar(r, motor.nombre));
       } catch (error) {
         resultado.replaceChildren(h('p.nota', null, explicarFalla(error)));
       } finally {

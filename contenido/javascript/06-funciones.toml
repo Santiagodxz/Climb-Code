@@ -1,0 +1,1038 @@
+id = "js-funciones"
+titulo = "Funciones"
+resumen = "Ponles nombre a tus instrucciones y úsalas cuantas veces quieras."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "js-crear-funciones"
+titulo = "Instrucciones con nombre"
+teoria = '''
+Una **función** es un grupo de instrucciones con nombre. Se escribe una vez y se usa donde haga falta:
+
+```javascript
+function saludar() {
+  console.log("Buenos días");
+  console.log("Bienvenidos al sendero");
+}
+
+saludar();
+console.log("---");
+saludar();
+```
+```salida
+Buenos días
+Bienvenidos al sendero
+---
+Buenos días
+Bienvenidos al sendero
+```
+
+- Crear la función **no la ejecuta**. Solo la deja lista.
+- Para ejecutarla se la **llama**: su nombre y unos paréntesis.
+
+Si escribes `saludar;` sin paréntesis, no pasa nada, y JavaScript tampoco te avisa.
+
+### Darle datos
+
+Entre los paréntesis se ponen los **parámetros**: variables que reciben su dato en cada llamada.
+
+```javascript
+function anunciar(lugar, km) {
+  console.log(`${lugar}: faltan ${km} km`);
+}
+
+anunciar("Mirador", 3);
+anunciar("Cascada", 7);
+```
+```salida
+Mirador: faltan 3 km
+Cascada: faltan 7 km
+```
+
+El primer dato va al primer parámetro y el segundo, al segundo. **El orden importa**.
+
+### Si falta un dato
+
+JavaScript no se queja: el parámetro queda en `undefined`. Si pasas de más, los que sobran se ignoran. Por eso, si ves un `undefined` en la pantalla, revisa las llamadas.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+function avisar() {
+  console.log("Cuidado");
+}
+console.log("Inicio");
+avisar();
+'''
+comprobar = true
+opciones = ["Inicio\nCuidado", "Cuidado\nInicio", "Cuidado\nInicio\nCuidado", "Inicio"]
+correcta = 0
+explica = "Crear la función no muestra nada. Se ejecuta cuando la llaman, después de «Inicio»."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+function sumar(a, b) {
+  console.log(a + b);
+}
+sumar(4, 9);
+'''
+respuesta = "13"
+explica = "`a` recibe el 4 y `b`, el 9."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+function presentar(nombre, ciudad) {
+  console.log(`${nombre} de ${ciudad}`);
+}
+presentar("Teo");
+'''
+comprobar = true
+opciones = ["Teo de undefined", "Teo de", "Teo de ciudad", "undefined de Teo"]
+correcta = 0
+explica = "Falta el segundo dato, así que `ciudad` vale `undefined`. No hay ningún error."
+
+[lecciones.reto]
+titulo = "Letreros del camino"
+enunciado = '''
+Crea una función `letrero` que reciba un **lugar** y su **altura**, y muestre un letrero de tres líneas. Los bordes tienen 18 guiones.
+
+Llámala dos veces: con `Laguna Verde` y `3800`, y con `Refugio` y `4100`.
+
+```salida
+------------------
+Laguna Verde
+3800 msnm
+------------------
+------------------
+Refugio
+4100 msnm
+------------------
+```
+'''
+inicial = '''
+function letrero(lugar, altura) {
+  console.log("-".repeat(18));
+}
+'''
+solucion = '''
+function letrero(lugar, altura) {
+  console.log("-".repeat(18));
+  console.log(lugar);
+  console.log(`${altura} msnm`);
+  console.log("-".repeat(18));
+}
+
+letrero("Laguna Verde", 3800);
+letrero("Refugio", 4100);
+'''
+pistas = [
+  "La función necesita cuatro `console.log`: borde, lugar, altura y borde.",
+  "Después de la llave que la cierra, llámala dos veces.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = '''
+------------------
+Laguna Verde
+3800 msnm
+------------------
+------------------
+Refugio
+4100 msnm
+------------------
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Llamas a `letrero` dos veces"
+codigo = "llamadas('letrero') === 2"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "js-return"
+titulo = "Entregar un resultado"
+teoria = '''
+Hasta ahora tus funciones muestran cosas. Casi siempre es mejor que **entreguen** un resultado, y que decida qué hacer con él quien la llamó. Para eso está `return`:
+
+```javascript
+function area(ancho, largo) {
+  return ancho * largo;
+}
+
+const carpa = area(2, 3);
+console.log(carpa);
+console.log(area(4, 5) + carpa);
+```
+```salida
+6
+26
+```
+
+La llamada `area(2, 3)` se reemplaza por lo que entrega: un 6. Se puede guardar, sumar o pasar a otra función.
+
+### `return` también termina
+
+Al llegar a un `return`, la función acaba. Lo que esté después no se cumple:
+
+```javascript
+function clasificar(altura) {
+  if (altura < 1000) {
+    return "bajo";
+  }
+  if (altura < 3000) {
+    return "medio";
+  }
+  return "alto";
+}
+
+console.log(clasificar(2600));
+```
+```salida
+medio
+```
+
+No hace falta `else`: si la función llegó hasta la segunda pregunta es porque no salió en la primera.
+
+### Mostrar no es entregar
+
+Una función sin `return` entrega `undefined`:
+
+```javascript
+function doble(n) {
+  console.log(n * 2);
+}
+
+const resultado = doble(4);
+console.log(resultado);
+```
+```salida
+8
+undefined
+```
+
+El 8 se vio en la pantalla, pero nadie lo puede usar.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+function mitad(n) {
+  return n / 2;
+}
+console.log(mitad(10) + mitad(6));
+'''
+respuesta = "8"
+explica = "Las llamadas entregan 5 y 3, y luego se suman."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+function triple(n) {
+  n * 3;
+}
+console.log(triple(2));
+'''
+comprobar = true
+opciones = ["undefined", "6", "2", "NaN"]
+correcta = 0
+explica = "La función calcula, pero no entrega nada: falta el `return`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué pasa con las líneas que van después de un `return` que sí se cumplió?"
+opciones = ["No se ejecutan", "Se ejecutan al final", "Se ejecutan antes", "Dan error"]
+correcta = 0
+explica = "`return` entrega el resultado y termina la función en ese momento."
+
+[lecciones.reto]
+titulo = "Tiempo de caminata"
+enunciado = '''
+Hay una regla para calcular cuánto dura una caminata: **una hora por cada 4 km**, más **una hora por cada 500 metros de subida**.
+
+Crea dos funciones que **entreguen** su resultado, sin mostrar nada:
+
+- `horas(km, subida)`: las horas, con decimales.
+- `esLarga(km, subida)`: `true` si la caminata dura más de 6 horas. Que use la otra función.
+
+El programa ya pide los datos y muestra. Con `12` y `1000`:
+
+```salida
+Horas: 5
+Larga: false
+```
+'''
+inicial = '''
+function horas(km, subida) {
+
+}
+
+const km = Number(prompt("Kilómetros:"));
+const subida = Number(prompt("Metros de subida:"));
+console.log(`Horas: ${horas(km, subida)}`);
+console.log(`Larga: ${esLarga(km, subida)}`);
+'''
+solucion = '''
+function horas(km, subida) {
+  return km / 4 + subida / 500;
+}
+
+function esLarga(km, subida) {
+  return horas(km, subida) > 6;
+}
+
+const km = Number(prompt("Kilómetros:"));
+const subida = Number(prompt("Metros de subida:"));
+console.log(`Horas: ${horas(km, subida)}`);
+console.log(`Larga: ${esLarga(km, subida)}`);
+'''
+pistas = [
+  "La primera es una sola línea: `return km / 4 + subida / 500;`.",
+  "Una comparación ya es `true` o `false`: puedes entregarla directamente con `return`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "12\n1000"
+salida = '''
+Horas: 5
+Larga: false
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "18\n900"
+salida = '''
+Horas: 6.3
+Larga: true
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "20\n500"
+salida = '''
+Horas: 6
+Larga: false
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "`horas` entrega el resultado con `return`"
+codigo = "valor('horas')(8, 250) === 2.5"
+
+[[lecciones.reto.revisiones]]
+texto = "`esLarga` usa la función `horas`"
+codigo = "llamadas('horas') >= 2 && valor('esLarga')(40, 0) === true"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "js-parametros"
+titulo = "Datos opcionales y de sobra"
+teoria = '''
+Un parámetro puede traer un **valor por defecto**, que se usa cuando no le pasan nada:
+
+```javascript
+function pedido(plato, cantidad = 1, picante = false) {
+  const aji = picante ? "con ají" : "sin ají";
+  return `${cantidad} x ${plato}, ${aji}`;
+}
+
+console.log(pedido("empanada"));
+console.log(pedido("empanada", 6));
+console.log(pedido("empanada", 6, true));
+```
+```salida
+1 x empanada, sin ají
+6 x empanada, sin ají
+6 x empanada, con ají
+```
+
+Los opcionales van al final, porque los datos se reparten en orden.
+
+### Los que lleguen
+
+Con `...`, un parámetro junta **todos** los datos que falten por repartir. Se recorren con `for...of`:
+
+```javascript
+function sumar(...numeros) {
+  let total = 0;
+  for (const n of numeros) {
+    total += n;
+  }
+  return total;
+}
+
+console.log(sumar(3, 4));
+console.log(sumar(1, 2, 3, 4, 5));
+```
+```salida
+7
+15
+```
+
+`numeros` es una lista. En el próximo capítulo vas a conocerlas a fondo.
+
+### Si vienes de Python
+
+En JavaScript no se puede llamar a una función con `cantidad=6` para saltarse un parámetro. Los datos van siempre por posición.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+function potencia(base, exponente = 2) {
+  return base ** exponente;
+}
+console.log(potencia(5));
+'''
+respuesta = "25"
+explica = "Como no le pasan el exponente, usa 2."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Dónde van los parámetros con valor por defecto?"
+opciones = ["Al final", "Al principio", "En cualquier parte, da igual", "Fuera de los paréntesis"]
+correcta = 0
+explica = "Los datos se reparten en orden. Si el opcional va primero, no hay cómo saltárselo."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+function contar(...cosas) {
+  return cosas.length;
+}
+console.log(contar("agua", "pan", "mapa"));
+'''
+respuesta = "3"
+explica = "`cosas` junta los tres datos en una lista, y `length` dice cuántos hay."
+
+[lecciones.reto]
+titulo = "La función que arma precios"
+enunciado = '''
+Crea dos funciones:
+
+- `precio(valor, moneda = "$", decimales = 0)`: entrega el texto con la moneda pegada al valor, y el valor con esos decimales.
+- `total(...valores)`: entrega la suma de todos los que reciba. Sin ninguno, 0.
+
+El programa ya las usa:
+
+```salida
+$4500
+€12.50
+$9000
+0
+```
+'''
+inicial = '''
+function precio(valor) {
+  return valor;
+}
+
+console.log(precio(4500));
+console.log(precio(12.5, "€", 2));
+console.log(precio(total(4000, 3500, 1500)));
+console.log(total());
+'''
+solucion = '''
+function precio(valor, moneda = "$", decimales = 0) {
+  return moneda + valor.toFixed(decimales);
+}
+
+function total(...valores) {
+  let suma = 0;
+  for (const valor of valores) {
+    suma += valor;
+  }
+  return suma;
+}
+
+console.log(precio(4500));
+console.log(precio(12.5, "€", 2));
+console.log(precio(total(4000, 3500, 1500)));
+console.log(total());
+'''
+pistas = [
+  "`valor.toFixed(decimales)` deja el número con esos decimales, ya como texto.",
+  "`total` junta los datos con `...valores` y los suma en un `for...of`.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = '''
+$4500
+€12.50
+$9000
+0
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "`precio` funciona con otros datos"
+codigo = "valor('precio')(7, 'S/', 1) === 'S/7.0' && valor('precio')(3) === '$3'"
+
+[[lecciones.reto.revisiones]]
+texto = "`total` recibe cualquier cantidad de datos"
+codigo = "valor('total')(1, 2, 3, 4) === 10 && usa('...')"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "js-flechas"
+titulo = "Funciones flecha"
+teoria = '''
+Hay una forma más corta de escribir funciones, que vas a ver en todas partes:
+
+```javascript
+const area = (ancho, largo) => {
+  return ancho * largo;
+};
+
+console.log(area(2, 3));
+```
+```salida
+6
+```
+
+Es una función sin nombre, guardada en una variable. La **flecha** `=>` separa los parámetros de las instrucciones.
+
+### Más corta todavía
+
+Si solo entrega un resultado, se quitan las llaves y el `return`:
+
+```javascript
+const area = (ancho, largo) => ancho * largo;
+const doble = (n) => n * 2;
+const saludo = () => "Hola";
+
+console.log(area(2, 3), doble(8), saludo());
+```
+```salida
+6 16 Hola
+```
+
+Fíjate: **sin llaves, entrega solo**. Con llaves, el `return` es obligatorio. Olvidarlo es un clásico, y el resultado es `undefined`.
+
+### Una función también es un dato
+
+Como está en una variable, se puede pasar a otra función:
+
+```javascript
+function repetir(veces, accion) {
+  for (let i = 1; i <= veces; i++) {
+    accion(i);
+  }
+}
+
+repetir(3, (n) => console.log(`Parada ${n}`));
+```
+```salida
+Parada 1
+Parada 2
+Parada 3
+```
+
+`repetir` no sabe qué va a pasar en cada vuelta: solo llama a la función que le dieron. Es la idea detrás de buena parte de JavaScript: «cuando alguien pulse este botón, llama a esta función».
+
+Al pasarla va **sin** paréntesis. Con ellos, pasarías su resultado.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál es lo mismo que `function mitad(n) { return n / 2; }`?"
+opciones = ["`const mitad = (n) => n / 2;`", "`const mitad = (n) => { n / 2; };`", "`const mitad => n / 2;`", "`mitad(n) => return n / 2;`"]
+correcta = 0
+explica = "Sin llaves, entrega el resultado solo. La segunda tiene llaves pero no `return`, así que entrega `undefined`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const sumarUno = (n) => n + 1;
+console.log(sumarUno(sumarUno(5)));
+'''
+respuesta = "7"
+explica = "La llamada de adentro entrega 6, y la de afuera le suma otro 1."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const aplicar = (n, f) => f(n);
+console.log(aplicar(4, (x) => x * x));
+'''
+comprobar = true
+opciones = ["16", "4", "8", "undefined"]
+correcta = 0
+explica = "`f` es la función que multiplica un número por sí mismo, y `aplicar` la llama con 4."
+
+[lecciones.reto]
+titulo = "Conversiones de viaje"
+enunciado = '''
+Escribe con **flechas de una línea**:
+
+- `aMillas`: recibe kilómetros y entrega `km / 1.6`.
+- `aFahrenheit`: recibe grados y entrega `grados * 1.8 + 32`.
+
+Luego completa `tabla`, que recibe un título, una función y tres números, y muestra el título y cada número convertido con esa función.
+
+```salida
+Millas
+8 -> 5
+16 -> 10
+80 -> 50
+Fahrenheit
+0 -> 32
+10 -> 50
+30 -> 86
+```
+'''
+inicial = '''
+function tabla(titulo, convertir, ...numeros) {
+  console.log(titulo);
+}
+
+tabla("Millas", aMillas, 8, 16, 80);
+tabla("Fahrenheit", aFahrenheit, 0, 10, 30);
+'''
+solucion = '''
+const aMillas = (km) => km / 1.6;
+const aFahrenheit = (grados) => grados * 1.8 + 32;
+
+function tabla(titulo, convertir, ...numeros) {
+  console.log(titulo);
+  for (const n of numeros) {
+    console.log(`${n} -> ${convertir(n)}`);
+  }
+}
+
+tabla("Millas", aMillas, 8, 16, 80);
+tabla("Fahrenheit", aFahrenheit, 0, 10, 30);
+'''
+pistas = [
+  "Las flechas van arriba: una variable `const` debe existir antes de usarla.",
+  "Dentro de `tabla`, `convertir` es una función: llámala con cada número.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = '''
+Millas
+8 -> 5
+16 -> 10
+80 -> 50
+Fahrenheit
+0 -> 32
+10 -> 50
+30 -> 86
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Las dos conversiones son funciones flecha"
+codigo = "cuantos('=>') >= 2 && valor('aMillas')(1.6) === 1 && valor('aFahrenheit')(100) === 212"
+
+[lecciones.extra]
+titulo = "Una función que fabrica funciones"
+enunciado = '''
+Una función puede **entregar otra función**. Crea `descuento`, que recibe un porcentaje y entrega una función que lo aplica a cualquier precio.
+
+El programa ya la usa:
+
+```salida
+9000
+7500
+20000
+```
+
+El primer resultado es 10000 con el 10 % de descuento; el segundo, con el 25 %; el tercero es 40000 con el 50 %.
+'''
+inicial = '''
+const diez = descuento(10);
+const veinticinco = descuento(25);
+
+console.log(diez(10000));
+console.log(veinticinco(10000));
+console.log(descuento(50)(40000));
+'''
+solucion = '''
+const descuento = (porcentaje) => (precio) => precio - (precio * porcentaje) / 100;
+
+const diez = descuento(10);
+const veinticinco = descuento(25);
+
+console.log(diez(10000));
+console.log(veinticinco(10000));
+console.log(descuento(50)(40000));
+'''
+pistas = [
+  "Una flecha puede entregar otra: `(a) => (b) => ...`.",
+  "La función de adentro recuerda el porcentaje con que la crearon.",
+]
+
+[[lecciones.extra.pruebas]]
+salida = '''
+9000
+7500
+20000
+'''
+
+[[lecciones.extra.revisiones]]
+texto = "`descuento` entrega una función"
+codigo = "typeof valor('descuento')(5) === 'function' && valor('descuento')(20)(500) === 400"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "js-alcance"
+titulo = "Dónde vive una variable"
+teoria = '''
+Una variable existe solo dentro de las **llaves** donde se creó:
+
+```javascript error
+const base = "Refugio";
+
+function preparar() {
+  const cena = "sopa";
+  console.log(base, cena);
+}
+
+preparar();
+console.log(cena);
+```
+```salida
+Refugio sopa
+```
+```error
+ReferenceError, línea 9: cena is not defined
+```
+
+Desde adentro se ve lo de afuera: `preparar` conoce `base`. Pero desde afuera no se ve lo de adentro.
+
+Vale para cualquier bloque, no solo para funciones: `if`, `for` y `while` también.
+
+### Si la necesitas después, créala antes
+
+```javascript
+const lluvia = 40;
+let consejo;
+
+if (lluvia > 30) {
+  consejo = "Lleva botas";
+} else {
+  consejo = "Lleva tenis";
+}
+console.log(consejo);
+```
+```salida
+Lleva botas
+```
+
+Dentro de las llaves va **sin** `let`. Si lo repites, creas otra variable con el mismo nombre, que desaparece al cerrar el bloque:
+
+```javascript
+let puntos = 10;
+if (puntos > 5) {
+  let puntos = 99;
+}
+console.log(puntos);
+```
+```salida
+10
+```
+
+### Mejor por la puerta
+
+Una función que usa y cambia variables de afuera es difícil de seguir. Es preferible que reciba lo que necesita por los parámetros y entregue el resultado con `return`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué hace este programa?"
+codigo = '''
+for (let i = 0; i < 3; i++) {
+  const doble = i * 2;
+}
+console.log(doble);
+'''
+opciones = ["Da error: `doble` no existe afuera", "Muestra 4", "Muestra 6", "Muestra undefined"]
+correcta = 0
+explica = "`doble` se creó dentro de las llaves del `for`, y desaparece en cada vuelta."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+let nivel = 1;
+function subir() {
+  nivel += 1;
+}
+subir();
+subir();
+console.log(nivel);
+'''
+respuesta = "3"
+explica = "La función ve la variable de afuera y la cambia de verdad, porque no creó una propia."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+let clima = "sol";
+if (true) {
+  let clima = "lluvia";
+}
+console.log(clima);
+'''
+respuesta = "sol"
+explica = "El segundo `let` crea otra variable, que solo existe dentro del bloque."
+
+[lecciones.reto]
+titulo = "El marcador que no se mueve"
+enunciado = '''
+Este programa debe contar los puntos de dos equipos, pero falla. Hay **tres** problemas y todos tienen que ver con dónde vive cada variable. Corrígelos de uno en uno, leyendo los mensajes.
+
+Cada letra que recibe es un punto: `r` para el rojo, `a` para el azul. Con `rarr`:
+
+```salida
+Rojo 3 - Azul 1
+Gana rojo
+```
+
+Si van iguales, dice `Gana nadie`.
+'''
+inicial = '''
+const jugadas = prompt("Jugadas:");
+let rojo = 0;
+let azul = 0;
+
+for (const letra of jugadas) {
+  if (letra === "r") {
+    let rojo = rojo + 1;
+  } else {
+    let azul = azul + 1;
+  }
+}
+
+if (rojo > azul) {
+  const ganador = "rojo";
+} else if (azul > rojo) {
+  const ganador = "azul";
+}
+
+console.log(`Rojo ${rojo} - Azul ${azul}`);
+console.log(`Gana ${ganador}`);
+'''
+solucion = '''
+const jugadas = prompt("Jugadas:");
+let rojo = 0;
+let azul = 0;
+
+for (const letra of jugadas) {
+  if (letra === "r") {
+    rojo = rojo + 1;
+  } else {
+    azul = azul + 1;
+  }
+}
+
+let ganador = "nadie";
+if (rojo > azul) {
+  ganador = "rojo";
+} else if (azul > rojo) {
+  ganador = "azul";
+}
+
+console.log(`Rojo ${rojo} - Azul ${azul}`);
+console.log(`Gana ${ganador}`);
+'''
+pistas = [
+  "Dentro del bucle, los `let` crean variables nuevas en vez de cambiar las de arriba.",
+  "`ganador` se crea dentro de unas llaves y se usa por fuera. Créala antes del `if`.",
+  "Si la creas con `let ganador = \"nadie\";`, el empate ya queda resuelto.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "rarr"
+salida = '''
+Rojo 3 - Azul 1
+Gana rojo
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "aara"
+salida = '''
+Rojo 1 - Azul 3
+Gana azul
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "raar"
+salida = '''
+Rojo 2 - Azul 2
+Gana nadie
+'''
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "js-proyecto-dados"
+titulo = "Proyecto: dados y suerte"
+teoria = '''
+`Math.random()` entrega un número al azar entre 0 y 1, sin llegar a 1: algo como `0.7253`. Con una cuenta se convierte en un dado:
+
+- `Math.random() * 6` va de 0 a 5.99.
+- `Math.floor(...)` lo baja al entero: de 0 a 5.
+- Sumándole 1, queda de 1 a 6.
+
+```javascript
+const dado = () => Math.floor(Math.random() * 6) + 1;
+
+const tiro = dado();
+console.log(tiro >= 1 && tiro <= 6);
+```
+```salida
+true
+```
+
+### Probar algo que cambia siempre
+
+Un programa con azar da un resultado distinto cada vez. ¿Cómo sabes si está bien? Separa **el azar** de **las reglas**: que las reglas reciban los dados ya lanzados. Así las puedes probar con los números que tú escojas.
+
+```javascript
+const sonIguales = (a, b) => a === b;
+
+console.log(sonIguales(4, 4));
+console.log(sonIguales(2, 5));
+```
+```salida
+true
+false
+```
+
+En el proyecto vas a escribir las reglas de un juego de esa forma.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Entre qué números puede salir `Math.floor(Math.random() * 10)`?"
+opciones = ["Entre 0 y 9", "Entre 1 y 10", "Entre 0 y 10", "Entre 1 y 9"]
+correcta = 0
+explica = "`Math.random()` nunca llega a 1, así que al multiplicar por 10 nunca llega a 10."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál cuenta simula lanzar una moneda, con 0 o 1?"
+opciones = ["`Math.floor(Math.random() * 2)`", "`Math.random(2)`", "`Math.round(2)`", "`Math.floor(Math.random()) * 2`"]
+correcta = 0
+explica = "Al multiplicar por 2 queda entre 0 y 1.99, y al bajar al entero, en 0 o 1. La última siempre da 0."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué conviene que las reglas reciban los dados como parámetros?"
+opciones = ["Para probarlas con números conocidos", "Para que el juego sea más rápido", "Porque `Math.random` no sirve en funciones", "Para que siempre gane quien programa"]
+correcta = 0
+explica = "Si la función lanza los dados por su cuenta, no hay forma de saber qué resultado esperar."
+
+[lecciones.reto]
+titulo = "Reglas del cacho"
+enunciado = '''
+En este juego se lanzan **tres dados**. Escribe dos funciones:
+
+- `puntos(a, b, c)` entrega los puntos de la jugada:
+  si los tres son iguales, 50; si solo dos son iguales, 20 más el dado que no se repite; si son todos distintos, la suma de los tres.
+- `jugada(a, b, c)` entrega un texto como `2-2-5: 25 puntos`.
+
+El programa recibe los dados de dos jugadoras y dice quién gana (`Ana`, `Luz` o `Empate`). Con `2 2 5` y `6 5 4`:
+
+```salida
+Ana 2-2-5: 25 puntos
+Luz 6-5-4: 15 puntos
+Gana: Ana
+```
+
+Los dados llegan uno por línea.
+'''
+inicial = '''
+function puntos(a, b, c) {
+
+}
+
+const pedir = () => Number(prompt("Dado:"));
+
+const a1 = pedir();
+const a2 = pedir();
+const a3 = pedir();
+const l1 = pedir();
+const l2 = pedir();
+const l3 = pedir();
+'''
+solucion = '''
+function puntos(a, b, c) {
+  if (a === b && b === c) {
+    return 50;
+  }
+  if (a === b) {
+    return 20 + c;
+  }
+  if (a === c) {
+    return 20 + b;
+  }
+  if (b === c) {
+    return 20 + a;
+  }
+  return a + b + c;
+}
+
+const jugada = (a, b, c) => `${a}-${b}-${c}: ${puntos(a, b, c)} puntos`;
+const pedir = () => Number(prompt("Dado:"));
+
+const a1 = pedir();
+const a2 = pedir();
+const a3 = pedir();
+const l1 = pedir();
+const l2 = pedir();
+const l3 = pedir();
+
+console.log(`Ana ${jugada(a1, a2, a3)}`);
+console.log(`Luz ${jugada(l1, l2, l3)}`);
+
+const deAna = puntos(a1, a2, a3);
+const deLuz = puntos(l1, l2, l3);
+let gana = "Empate";
+if (deAna > deLuz) {
+  gana = "Ana";
+} else if (deLuz > deAna) {
+  gana = "Luz";
+}
+console.log(`Gana: ${gana}`);
+'''
+pistas = [
+  "Pregunta primero por los tres iguales y termina ahí con `return`.",
+  "Hay tres formas de tener un par: `a` y `b`, `a` y `c`, `b` y `c`. En cada una sobra un dado distinto.",
+  "Si ninguna pregunta se cumplió, son todos distintos: entrega la suma.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "2\n2\n5\n6\n5\n4"
+salida = '''
+Ana 2-2-5: 25 puntos
+Luz 6-5-4: 15 puntos
+Gana: Ana
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "3\n6\n3\n1\n1\n1"
+salida = '''
+Ana 3-6-3: 26 puntos
+Luz 1-1-1: 50 puntos
+Gana: Luz
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "4\n5\n5\n5\n4\n5"
+salida = '''
+Ana 4-5-5: 24 puntos
+Luz 5-4-5: 24 puntos
+Gana: Empate
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "`puntos` entrega el número, sin mostrarlo"
+codigo = "valor('puntos')(6, 6, 6) === 50 && valor('puntos')(1, 2, 2) === 21 && valor('puntos')(1, 2, 3) === 6"

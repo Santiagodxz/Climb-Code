@@ -1,74 +1,87 @@
-// Habla con el hilo que ejecuta Python. Atiende una petición a la vez.
-const LIMITE_MS = 6000;
-
-let trabajador = null;
-let listo = null;
-let cola = Promise.resolve();
-let contador = 0;
-
+// Habla con los hilos que ejecutan código: uno por lenguaje.
 export class TiempoAgotado extends Error {}
-export class SinPython extends Error {}
+export class SinMotor extends Error {}
 
-/** Empieza a cargar Python; la primera vez descarga unos megas. */
-export function preparar() {
-  if (trabajador) return listo;
-  trabajador = new Worker('motor/trabajador.js');
-  const este = trabajador;
-  listo = new Promise((resolver, rechazar) => {
-    este.addEventListener('message', ({ data }) => {
-      if (data.tipo === 'listo') resolver();
-      if (data.tipo === 'fallo') rechazar(new SinPython(data.mensaje));
+/** Un motor atiende una petición a la vez. Si un programa no termina, se cierra su hilo y se abre otro. */
+function crearMotor(nombre, archivo, limite) {
+  let trabajador = null;
+  let listo = null;
+  let cola = Promise.resolve();
+  let contador = 0;
+
+  /** Empieza a cargar el lenguaje. Python descarga unos megas la primera vez. */
+  function preparar() {
+    if (trabajador) return listo;
+    trabajador = new Worker(archivo, { type: 'module' });
+    const este = trabajador;
+    listo = new Promise((resolver, rechazar) => {
+      const fallar = (mensaje) => rechazar(Object.assign(new SinMotor(mensaje), { nombre }));
+      este.addEventListener('message', ({ data }) => {
+        if (data.tipo === 'listo') resolver();
+        if (data.tipo === 'fallo') fallar(data.mensaje);
+      });
+      este.addEventListener('error', (e) => fallar(e.message));
     });
-    este.addEventListener('error', (e) => rechazar(new SinPython(e.message)));
-  });
-  listo.catch(() => { if (trabajador === este) apagar(); });
-  return listo;
-}
+    listo.catch(() => { if (trabajador === este) apagar(); });
+    return listo;
+  }
 
-function apagar() {
-  trabajador?.terminate();
-  trabajador = null;
-}
+  function apagar() {
+    trabajador?.terminate();
+    trabajador = null;
+  }
 
-export function pedir(peticion) {
-  const turno = cola.then(() => atender(peticion));
-  cola = turno.catch(() => {});
-  return turno;
-}
+  function pedir(peticion) {
+    const turno = cola.then(() => atender(peticion));
+    cola = turno.catch(() => {});
+    return turno;
+  }
 
-async function atender(peticion) {
-  await preparar();
-  const id = ++contador;
-  const actual = trabajador;
-  return new Promise((resolver, rechazar) => {
-    const reloj = setTimeout(() => {
-      apagar();
-      preparar().catch(() => {});
-      rechazar(new TiempoAgotado());
-    }, LIMITE_MS);
-    actual.addEventListener('message', function escuchar({ data }) {
-      if (data.id !== id) return;
-      clearTimeout(reloj);
-      actual.removeEventListener('message', escuchar);
-      if (data.falla) rechazar(new Error(data.falla));
-      else resolver(data.respuesta);
+  async function atender(peticion) {
+    await preparar();
+    const id = ++contador;
+    const actual = trabajador;
+    return new Promise((resolver, rechazar) => {
+      const reloj = setTimeout(() => {
+        apagar();
+        preparar().catch(() => {});
+        rechazar(new TiempoAgotado());
+      }, limite);
+      actual.addEventListener('message', function escuchar({ data }) {
+        if (data.id !== id) return;
+        clearTimeout(reloj);
+        actual.removeEventListener('message', escuchar);
+        if (data.falla) rechazar(new Error(data.falla));
+        else resolver(data.respuesta);
+      });
+      actual.postMessage({ id, peticion });
     });
-    actual.postMessage({ id, peticion });
-  });
+  }
+
+  return {
+    nombre,
+    preparar,
+    ejecutar: (codigo, { entrada = '', archivos = {} } = {}) => pedir({ tipo: 'ejecutar', codigo, entrada, archivos }),
+    calificar: (codigo, reto) =>
+      pedir({ tipo: 'calificar', codigo, pruebas: reto.pruebas, revisiones: reto.revisiones ?? [], archivos: reto.archivos ?? {} }),
+  };
 }
 
-export const ejecutar = (codigo, { entrada = '', archivos = {} } = {}) => pedir({ tipo: 'ejecutar', codigo, entrada, archivos });
+const MOTORES = {
+  python: crearMotor('Python', 'motor/python/trabajador.js', 6000),
+  javascript: crearMotor('JavaScript', 'motor/javascript/trabajador.js', 6000),
+};
 
-export const calificar = (codigo, reto) =>
-  pedir({ tipo: 'calificar', codigo, pruebas: reto.pruebas, revisiones: reto.revisiones ?? [], archivos: reto.archivos ?? {} });
+/** El motor de un curso. */
+export const motorDe = (curso) => MOTORES[curso.id];
 
 /** Explica en español por qué no se pudo ejecutar algo. */
 export function explicarFalla(error) {
   if (error instanceof TiempoAgotado) {
     return 'Tu programa tardó demasiado y lo detuve. ¿Hay algo que se repite sin parar?';
   }
-  if (error instanceof SinPython) {
-    return 'No pude cargar Python. Revisa tu conexión a internet y vuelve a intentarlo.';
+  if (error instanceof SinMotor) {
+    return `No pude cargar ${error.nombre}. Revisa tu conexión a internet y vuelve a intentarlo.`;
   }
   return `Algo falló al ejecutar el código: ${error.message}`;
 }

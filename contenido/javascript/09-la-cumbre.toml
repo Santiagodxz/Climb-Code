@@ -1,0 +1,1145 @@
+id = "js-cumbre"
+titulo = "La cumbre"
+resumen = "Cinco desafíos que juntan todo: errores, tiempo, acciones y juegos."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "js-encontrar-fallas"
+titulo = "Encontrar lo que falla"
+teoria = '''
+JavaScript se queja poco. Muchas veces no hay error: hay un `undefined`, un `NaN` o un resultado raro. Saber de dónde salen ahorra horas.
+
+### Lo que ves y lo que suele ser
+
+- `undefined`: una propiedad mal escrita, una posición que no existe, un dato que no pasaste o una función sin `return`.
+- `NaN`: una cuenta con `undefined` o con un texto que no es un número.
+- `"122"` donde esperabas `14`: sumaste textos. Falta un `Number(...)`.
+- `Cannot read properties of undefined`: leíste algo de un dato que no existe. **El problema está antes**, en la línea que debía traer ese dato.
+
+### Mira adentro
+
+No adivines: muestra. Un `console.log` con el dato y su tipo resuelve casi todo:
+
+```javascript
+const km = "12";
+console.log(km, typeof km);
+console.log(km + 2);
+```
+```salida
+12 string
+122
+```
+
+Si los pones entre llaves, sale también el nombre de cada variable:
+
+```javascript
+const largo = 5;
+const ancho = undefined;
+console.log({ largo, ancho });
+```
+```salida
+{largo: 5, ancho: undefined}
+```
+
+### De a uno
+
+Corrige **un** error, ejecuta, y mira qué cambió. Si cambias cinco cosas a la vez, no sabrás cuál sirvió ni cuál dañó otra.
+
+Y cuando termines, borra los `console.log` de prueba.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "El programa muestra `Total: NaN`. ¿Qué revisas primero?"
+opciones = ["Que todos los datos de la cuenta sean números", "Que el programa tenga suficientes `console.log`", "Que la variable se llame `total`", "Que haya internet"]
+correcta = 0
+explica = "`NaN` sale de una cuenta con algo que no es un número. Muestra cada dato con su `typeof`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "El error dice `Cannot read properties of undefined (reading 'km')`. ¿Qué significa?"
+opciones = ["Intentaste leer `.km` de algo que no existe", "La propiedad `km` vale 0", "Falta crear la variable `km`", "`km` es un texto"]
+correcta = 0
+explica = "Lo que está **antes** del punto es `undefined`. Busca por qué ese dato no llegó."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const litros = "3";
+console.log(litros * 2, litros + 2);
+'''
+comprobar = true
+opciones = ["6 32", "6 5", "32 32", "NaN 32"]
+correcta = 0
+explica = "`*` convierte el texto en número, pero `+` con un texto pega. Por eso hay que convertir desde el principio."
+
+[lecciones.reto]
+titulo = "El resumen dañado"
+enunciado = '''
+Este programa resume una salida al páramo, pero tiene **cuatro** errores. Solo uno lo detiene; los demás dan resultados equivocados. Encuéntralos y corrígelos.
+
+Lo que debe calcular:
+
+- la distancia: lo que se pide más 2 km de desvío;
+- cuántas personas son menores de 18;
+- el agua que llevan entre todos;
+- la persona de **más** edad.
+
+Con `12`:
+
+```salida
+Distancia: 14 km
+Menores: 1
+Agua: 6.5 litros
+Mayor: Rosa
+```
+'''
+inicial = '''
+const grupo = [
+  { nombre: "Ana", edad: 34, litros: 2 },
+  { nombre: "Teo", edad: 15, litros: 1.5 },
+  { nombre: "Rosa", edad: 61, litros: 3 },
+];
+
+const km = prompt("Kilómetros:");
+console.log(`Distancia: ${km + 2} km`);
+
+const menores = grupo.filter((p) => { p.edad < 18; });
+console.log(`Menores: ${menores.length}`);
+
+let agua = 0;
+for (let i = 0; i <= grupo.length; i++) {
+  agua += grupo[i].litros;
+}
+console.log(`Agua: ${agua} litros`);
+
+const porEdad = grupo.toSorted((a, b) => a.edad - b.edad);
+console.log(`Mayor: ${porEdad[0].nombre}`);
+'''
+solucion = '''
+const grupo = [
+  { nombre: "Ana", edad: 34, litros: 2 },
+  { nombre: "Teo", edad: 15, litros: 1.5 },
+  { nombre: "Rosa", edad: 61, litros: 3 },
+];
+
+const km = Number(prompt("Kilómetros:"));
+console.log(`Distancia: ${km + 2} km`);
+
+const menores = grupo.filter((p) => p.edad < 18);
+console.log(`Menores: ${menores.length}`);
+
+let agua = 0;
+for (let i = 0; i < grupo.length; i++) {
+  agua += grupo[i].litros;
+}
+console.log(`Agua: ${agua} litros`);
+
+const porEdad = grupo.toSorted((a, b) => b.edad - a.edad);
+console.log(`Mayor: ${porEdad[0].nombre}`);
+'''
+pistas = [
+  "Compara tu salida con la esperada, línea por línea. Cada línea equivocada te lleva a una parte del programa.",
+  "`prompt` siempre entrega un texto. Y una flecha con llaves necesita `return`.",
+  "El bucle da una vuelta de más: con 3 personas, la posición 3 no existe.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "12"
+salida = '''
+Distancia: 14 km
+Menores: 1
+Agua: 6.5 litros
+Mayor: Rosa
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "7.5"
+salida = '''
+Distancia: 9.5 km
+Menores: 1
+Agua: 6.5 litros
+Mayor: Rosa
+'''
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "js-tiempo"
+titulo = "Dejar algo para después"
+teoria = '''
+JavaScript no se queda quieto esperando. Cuando algo tarda, le dices **qué hacer cuando esté listo** y sigue con lo demás.
+
+`setTimeout` recibe una función y los milisegundos que debe esperar:
+
+```javascript
+console.log("Pongo el agua");
+setTimeout(() => console.log("¡Hirvió!"), 3000);
+console.log("Corto el pan");
+```
+```salida
+Pongo el agua
+Corto el pan
+¡Hirvió!
+```
+
+Mira el orden. `setTimeout` solo **deja la cita anotada**, y el programa continúa. La función se llama después, cuando todo lo demás terminó.
+
+Aquí nos saltamos la espera para no hacerte perder tiempo, pero el orden es el mismo.
+
+### Repetir cada tanto
+
+`setInterval` llama a la función una y otra vez. Para pararlo, se guarda lo que entrega y se le pasa a `clearInterval`:
+
+```javascript
+let faltan = 3;
+const reloj = setInterval(() => {
+  console.log(faltan);
+  faltan--;
+  if (faltan === 0) {
+    clearInterval(reloj);
+    console.log("¡Arrancan!");
+  }
+}, 1000);
+```
+```salida
+3
+2
+1
+¡Arrancan!
+```
+
+### Un descuido común
+
+Se pasa la función, no su resultado. `setTimeout(avisar(), 1000)` llama a `avisar` de una vez. Lo correcto es `setTimeout(avisar, 1000)`.
+
+Por esta forma de trabajar, una página puede cargar una foto, mover un dibujo y responder a tus clics al mismo tiempo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+setTimeout(() => console.log("A"), 100);
+console.log("B");
+setTimeout(() => console.log("C"), 50);
+'''
+comprobar = true
+opciones = ["B\nC\nA", "A\nB\nC", "B\nA\nC", "C\nA\nB"]
+correcta = 0
+explica = "Primero lo que no espera. Después, las citas: la de 50 milisegundos llega antes que la de 100."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuándo se llama la función de `setTimeout(f, 0)`?"
+opciones = ["Cuando termine el resto del programa", "Inmediatamente", "Nunca", "Antes que todo lo demás"]
+correcta = 0
+explica = "Aunque la espera sea 0, la cita se atiende cuando el programa queda libre."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres llamar a `sonar` dentro de dos segundos. ¿Cuál es correcta?"
+opciones = ["`setTimeout(sonar, 2000)`", "`setTimeout(sonar(), 2000)`", "`setTimeout(sonar, 2)`", "`setTimeout(2000, sonar)`"]
+correcta = 0
+explica = "La función va sin paréntesis, y el tiempo, en milisegundos: 2 segundos son 2000."
+
+[lecciones.reto]
+titulo = "La cocina del refugio"
+enunciado = '''
+Recibes los platos y sus minutos, separados por comas. Todos se ponen al fuego al tiempo. Usa un `setTimeout` por cada plato, con **1000 milisegundos por cada minuto**.
+
+- Apenas los pongas todos, muestra `Todo al fuego`.
+- Cuando uno esté, muestra su nombre y sus minutos.
+- Cuando esté el último, muestra `A comer`.
+
+Con `arroz 20,huevos 5,papas 15`:
+
+```salida
+Todo al fuego
+huevos (5 min)
+papas (15 min)
+arroz (20 min)
+A comer
+```
+
+No ordenes la lista: el tiempo ya se encarga.
+'''
+inicial = '''
+const platos = prompt("Platos:").split(",");
+'''
+solucion = '''
+const platos = prompt("Platos:").split(",");
+let faltan = platos.length;
+
+for (const plato of platos) {
+  const [nombre, minutos] = plato.split(" ");
+  setTimeout(() => {
+    console.log(`${nombre} (${minutos} min)`);
+    faltan--;
+    if (faltan === 0) {
+      console.log("A comer");
+    }
+  }, Number(minutos) * 1000);
+}
+
+console.log("Todo al fuego");
+'''
+pistas = [
+  "Dentro del bucle, separa el nombre y los minutos con `split(\" \")`, y deja una cita con `setTimeout`.",
+  "`Todo al fuego` va después del bucle. Aunque esté de último en el código, sale de primero.",
+  "Para saber cuál es el último, lleva una cuenta de los que faltan y réstale 1 en cada cita.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "arroz 20,huevos 5,papas 15"
+salida = '''
+Todo al fuego
+huevos (5 min)
+papas (15 min)
+arroz (20 min)
+A comer
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "sopa 40"
+salida = '''
+Todo al fuego
+sopa (40 min)
+A comer
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "yuca 30,carne 12,café 4,plátano 9"
+salida = '''
+Todo al fuego
+café (4 min)
+plátano (9 min)
+carne (12 min)
+yuca (30 min)
+A comer
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Usas `setTimeout` y no ordenas la lista"
+codigo = "llamadas('setTimeout') >= 1 && metodo('sort') + metodo('toSorted') === 0"
+
+[lecciones.extra]
+titulo = "El semáforo del túnel"
+enunciado = '''
+Un semáforo pasa por `verde` (3 segundos), `amarillo` (1) y `rojo` (2), y vuelve a empezar. Pide cuántos cambios mostrar. Cada línea lleva el segundo en que se encendió esa luz.
+
+Con `5`:
+
+```salida
+0 s: verde
+3 s: amarillo
+4 s: rojo
+6 s: verde
+9 s: amarillo
+```
+
+Hazlo con una función que muestra una luz y deja la cita para la siguiente con `setTimeout`.
+'''
+inicial = '''
+const cambios = Number(prompt("Cambios:"));
+const luces = [
+  { color: "verde", dura: 3 },
+  { color: "amarillo", dura: 1 },
+  { color: "rojo", dura: 2 },
+];
+'''
+solucion = '''
+const cambios = Number(prompt("Cambios:"));
+const luces = [
+  { color: "verde", dura: 3 },
+  { color: "amarillo", dura: 1 },
+  { color: "rojo", dura: 2 },
+];
+
+function encender(numero, segundo) {
+  if (numero === cambios) {
+    return;
+  }
+  const { color, dura } = luces[numero % luces.length];
+  console.log(`${segundo} s: ${color}`);
+  setTimeout(() => encender(numero + 1, segundo + dura), dura * 1000);
+}
+
+encender(0, 0);
+'''
+pistas = [
+  "La función puede recibir el número del cambio y el segundo en que va: `encender(numero, segundo)`.",
+  "Después del rojo vuelve el verde: `luces[numero % luces.length]`.",
+  "Al final, la función deja una cita para llamarse a sí misma con el siguiente número. Debe parar cuando ya mostró todos.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "5"
+salida = '''
+0 s: verde
+3 s: amarillo
+4 s: rojo
+6 s: verde
+9 s: amarillo
+'''
+
+[[lecciones.extra.pruebas]]
+entrada = "1"
+salida = "0 s: verde"
+
+[[lecciones.extra.pruebas]]
+entrada = "7"
+salida = '''
+0 s: verde
+3 s: amarillo
+4 s: rojo
+6 s: verde
+9 s: amarillo
+10 s: rojo
+12 s: verde
+'''
+
+[[lecciones.extra.revisiones]]
+texto = "Usas `setTimeout`"
+codigo = "llamadas('setTimeout') >= 1"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "js-estado-y-acciones"
+titulo = "Estado y acciones"
+teoria = '''
+Un carrito de compras, un reproductor de música, un juego: por dentro, casi todas las aplicaciones tienen tres partes.
+
+- El **estado**: un objeto con los datos de este momento.
+- Las **acciones**: funciones que cambian el estado.
+- Una función que **muestra** el estado.
+
+```javascript
+const estado = { personas: 0 };
+
+const acciones = {
+  entra: (n) => { estado.personas += n; },
+  sale: (n) => { estado.personas -= n; },
+};
+
+const mostrar = () => console.log(`Hay ${estado.personas}`);
+
+acciones.entra(5);
+mostrar();
+acciones.sale(2);
+mostrar();
+```
+```salida
+Hay 5
+Hay 3
+```
+
+### Escoger la acción por su nombre
+
+Como las funciones están en un objeto, puedes buscar la que toca, sin una fila de `else if`:
+
+```javascript
+const acciones = {
+  saludar: (nombre) => console.log(`Hola, ${nombre}`),
+  despedir: (nombre) => console.log(`Adiós, ${nombre}`),
+};
+
+const orden = "despedir Luz";
+const [accion, dato] = orden.split(" ");
+
+if (accion in acciones) {
+  acciones[accion](dato);
+} else {
+  console.log("No entiendo");
+}
+```
+```salida
+Adiós, Luz
+```
+
+`acciones[accion]` encuentra la función, y `(dato)` la llama. Para agregar una orden nueva basta con otra propiedad.
+
+### Una sola verdad
+
+No guardes en el estado lo que puedes calcular. Si guardas el total **y** los productos, tarde o temprano alguien cambia uno y olvida el otro.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const cuentas = {
+  doble: (n) => n * 2,
+  mitad: (n) => n / 2,
+};
+const cual = "mitad";
+console.log(cuentas[cual](10));
+'''
+respuesta = "5"
+explica = "`cuentas[\"mitad\"]` es una función, y se llama con 10."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un carrito guarda los productos y sus cantidades. ¿Qué conviene hacer con el total?"
+opciones = ["Calcularlo cada vez con los productos", "Guardarlo en el estado y actualizarlo en cada acción", "Guardarlo en dos variables", "Pedirlo con `prompt`"]
+correcta = 0
+explica = "Si se calcula, nunca puede quedar desactualizado."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué parte de una aplicación cambia los datos?"
+opciones = ["Las acciones", "El estado", "La función que muestra", "Las tres"]
+correcta = 0
+explica = "El estado guarda, las acciones cambian y la otra solo muestra. Si cada una hace lo suyo, es fácil encontrar un error."
+
+[lecciones.reto]
+titulo = "El carrito de la tienda"
+enunciado = '''
+Lee órdenes hasta `pagar`:
+
+- `agrega COSA`: suma una unidad. Si no está en `precios`, muestra `No vendemos COSA`.
+- `quita COSA`: resta una. Al llegar a 0, la cosa sale del carrito. Si no estaba, no hace nada.
+- `vacía`: deja el carrito vacío.
+- Cualquier otra: `No entiendo`.
+
+Después de **cada** orden, también de las que fallan, muestra el total. Al pagar, sale el recibo, en el orden en que las cosas entraron al carrito. Con `agrega gorro`, `agrega guantes`, `agrega gorro`, `quita guantes` y `pagar`:
+
+```salida
+Total: $25000
+Total: $43000
+Total: $68000
+Total: $50000
+2 x gorro = $50000
+Total: $50000
+```
+'''
+inicial = '''
+const precios = { gorro: 25000, guantes: 18000, poncho: 90000 };
+const carrito = {};
+'''
+solucion = '''
+const precios = { gorro: 25000, guantes: 18000, poncho: 90000 };
+const carrito = {};
+
+const acciones = {
+  agrega: (cosa) => {
+    if (cosa in precios) {
+      carrito[cosa] = (carrito[cosa] ?? 0) + 1;
+    } else {
+      console.log(`No vendemos ${cosa}`);
+    }
+  },
+  quita: (cosa) => {
+    if (cosa in carrito) {
+      carrito[cosa]--;
+      if (carrito[cosa] === 0) {
+        delete carrito[cosa];
+      }
+    }
+  },
+  vacía: () => {
+    for (const cosa of Object.keys(carrito)) {
+      delete carrito[cosa];
+    }
+  },
+};
+
+function mostrarTotal() {
+  const total = Object.entries(carrito).reduce((suma, [cosa, n]) => suma + precios[cosa] * n, 0);
+  console.log(`Total: $${total}`);
+}
+
+while (true) {
+  const orden = prompt("Orden:");
+  if (orden === "pagar") {
+    break;
+  }
+  const [accion, cosa] = orden.split(" ");
+  if (accion in acciones) {
+    acciones[accion](cosa);
+  } else {
+    console.log("No entiendo");
+  }
+  mostrarTotal();
+}
+
+for (const [cosa, n] of Object.entries(carrito)) {
+  console.log(`${n} x ${cosa} = $${precios[cosa] * n}`);
+}
+mostrarTotal();
+'''
+pistas = [
+  "Escribe primero la función que calcula y muestra el total: la vas a usar en dos sitios.",
+  "Guarda en el carrito solo las cantidades: `{ gorro: 2 }`. Los precios ya están en el otro objeto.",
+  "Puedes hacer un objeto `acciones` con una función por orden, o usar `if` y `else if`. Las dos formas sirven.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "agrega gorro\nagrega guantes\nagrega gorro\nquita guantes\npagar"
+salida = '''
+Total: $25000
+Total: $43000
+Total: $68000
+Total: $50000
+2 x gorro = $50000
+Total: $50000
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "agrega botas\nquita gorro\nagrega poncho\nregala poncho\npagar"
+salida = '''
+No vendemos botas
+Total: $0
+Total: $0
+Total: $90000
+No entiendo
+Total: $90000
+1 x poncho = $90000
+Total: $90000
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "agrega guantes\nagrega poncho\nvacía\nagrega gorro\nagrega guantes\npagar"
+salida = '''
+Total: $18000
+Total: $108000
+Total: $0
+Total: $25000
+Total: $43000
+1 x gorro = $25000
+1 x guantes = $18000
+Total: $43000
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "pagar"
+salida = "Total: $0"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "js-triqui"
+titulo = "Escribir las reglas de un juego"
+teoria = '''
+Antes de programar un juego hay que decidir **cómo se guarda**. Una buena decisión aquí deja el resto fácil.
+
+El triqui tiene 9 casillas. Se puede guardar como 3 listas de 3, pero también como **una sola lista de 9**:
+
+```javascript
+const casillas = ["X", "O", "X", ".", "X", ".", "O", ".", "."];
+
+for (let i = 0; i < 9; i += 3) {
+  console.log(casillas.slice(i, i + 3).join(" "));
+}
+```
+```salida
+X O X
+. X .
+O . .
+```
+
+### Las reglas también son datos
+
+¿Cuándo se gana? Con tres iguales en línea. Hay solo 8 líneas posibles, así que en vez de calcularlas, se escriben:
+
+```javascript
+const filas = [[0, 1, 2], [3, 4, 5], [6, 7, 8]];
+const casillas = ["X", "O", "X", "O", "O", "O", "X", ".", "."];
+
+const gana = (signo) => filas.some((linea) => linea.every((i) => casillas[i] === signo));
+
+console.log(gana("O"));
+console.log(gana("X"));
+```
+```salida
+true
+false
+```
+
+Léelo en voz alta: «¿**alguna** línea tiene **todas** sus casillas con este signo?». `some` y `every` dicen exactamente eso.
+
+Faltan las columnas y las diagonales. Esas te tocan a ti.
+
+### De quién es el turno
+
+`signo = signo === "X" ? "O" : "X";` cambia de una persona a la otra.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con las casillas numeradas de 0 a 8, ¿cuál de estas líneas es una **diagonal**?"
+opciones = ["`[2, 4, 6]`", "`[0, 3, 6]`", "`[3, 4, 5]`", "`[1, 4, 7]`"]
+correcta = 0
+explica = "Va de la esquina de arriba a la derecha hasta la de abajo a la izquierda. La segunda y la cuarta son columnas, y la tercera es una fila."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué pregunta `lista.some((x) => x === \".\")`?"
+opciones = ["Si queda algún punto en la lista", "Si todos son puntos", "Cuántos puntos hay", "En qué posición está el punto"]
+correcta = 0
+explica = "`some` responde `true` apenas uno cumpla. Aquí sirve para saber si quedan casillas libres."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+let turno = "O";
+turno = turno === "X" ? "O" : "X";
+console.log(turno);
+'''
+respuesta = "X"
+explica = "`turno` no era `\"X\"`, así que entrega lo que está después de los dos puntos."
+
+[lecciones.reto]
+titulo = "Triqui"
+enunciado = '''
+Recibes las jugadas de una partida: números del 1 al 9 separados por espacios, donde 1 es la primera casilla y 9, la última. Empieza `X` y se turnan.
+
+- Si la casilla está ocupada, muestra `Ocupada: N`. La jugada se pierde, pero **el turno sigue siendo de la misma persona**.
+- Si alguien completa una línea, la partida termina ahí, aunque haya más jugadas.
+
+Al final muestra el tablero, con `.` en las casillas vacías, y el resultado: `Gana X`, `Gana O`, `Empate` si se llenó, o `Sin terminar`.
+
+Con `5 1 5 3 9 7 8`:
+
+```salida
+Ocupada: 5
+O . X
+. X .
+X . O
+Gana X
+```
+'''
+inicial = '''
+const jugadas = prompt("Jugadas:").split(" ").map(Number);
+const casillas = Array(9).fill(".");
+const lineas = [
+  [0, 1, 2], [3, 4, 5], [6, 7, 8],
+];
+let signo = "X";
+'''
+solucion = '''
+const jugadas = prompt("Jugadas:").split(" ").map(Number);
+const casillas = Array(9).fill(".");
+const lineas = [
+  [0, 1, 2], [3, 4, 5], [6, 7, 8],
+  [0, 3, 6], [1, 4, 7], [2, 5, 8],
+  [0, 4, 8], [2, 4, 6],
+];
+let signo = "X";
+let resultado = "Sin terminar";
+
+const gana = (s) => lineas.some((linea) => linea.every((i) => casillas[i] === s));
+
+for (const n of jugadas) {
+  if (casillas[n - 1] !== ".") {
+    console.log(`Ocupada: ${n}`);
+    continue;
+  }
+  casillas[n - 1] = signo;
+  if (gana(signo)) {
+    resultado = `Gana ${signo}`;
+    break;
+  }
+  if (!casillas.includes(".")) {
+    resultado = "Empate";
+    break;
+  }
+  signo = signo === "X" ? "O" : "X";
+}
+
+for (let i = 0; i < 9; i += 3) {
+  console.log(casillas.slice(i, i + 3).join(" "));
+}
+console.log(resultado);
+'''
+pistas = [
+  "Las jugadas van de 1 a 9 y las posiciones de 0 a 8: la casilla es `n - 1`.",
+  "Completa `lineas` con las tres columnas y las dos diagonales.",
+  "Dentro del bucle, en este orden: ¿está ocupada?, poner el signo, ¿ganó?, ¿se llenó?, cambiar el turno.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "5 1 5 3 9 7 8"
+salida = '''
+Ocupada: 5
+O . X
+. X .
+X . O
+Gana X
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "1 4 2 5 9 6 3"
+salida = '''
+X X .
+O O O
+. . X
+Gana O
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "1 2 3 5 4 6 8 7 9"
+salida = '''
+X O X
+X O O
+O X X
+Empate
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "9 9 1"
+salida = '''
+Ocupada: 9
+O . .
+. . .
+. . X
+Sin terminar
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "2 1 5 3 8"
+salida = '''
+O X O
+. X .
+. X .
+Gana X
+'''
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "js-ultima-cumbre"
+titulo = "Última cumbre: una aventura"
+teoria = '''
+Vas a construir un juego de aventura: escribes `ir norte` o `tomar linterna`, y la historia avanza.
+
+La clave está en separar **el mundo** de **las reglas**. El mundo es un objeto:
+
+```javascript
+const mundo = {
+  playa: { texto: "Arena tibia.", salidas: { norte: "selva" } },
+  selva: { texto: "Todo es verde.", salidas: { sur: "playa" } },
+};
+
+let lugar = "playa";
+lugar = mundo[lugar].salidas["norte"];
+console.log(mundo[lugar].texto);
+```
+```salida
+Todo es verde.
+```
+
+`lugar` es solo un nombre, y con él se busca todo lo demás. Las reglas no mencionan ni la playa ni la selva: sirven para cualquier mundo. Para agregar un lugar no se toca el programa, solo los datos.
+
+### Ve por etapas
+
+1. Muestra dónde empieza.
+2. Haz que `ir` funcione, sin revisar nada más.
+3. Agrega `tomar` y `morral`.
+4. Revisa lo que cada lugar pide para entrar.
+5. Cuenta los pasos y termina al llegar a la cumbre.
+
+Ejecuta después de cada etapa.
+
+### Mira hasta dónde llegaste
+
+Sabes guardar datos, decidir, repetir, crear funciones y trabajar con listas y objetos. Con eso ya se escriben programas de verdad.
+
+Lo que le da fama a JavaScript viene después: usar todo esto **dentro de una página**, para que un clic llame a una función y el resultado aparezca en la pantalla. El estado, las acciones y las funciones que se llaman más tarde son justo lo que vas a necesitar.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué ventaja tiene guardar el mundo del juego en un objeto?"
+opciones = ["Se puede cambiar la historia sin tocar las reglas", "El programa ocupa menos memoria", "Evita usar funciones", "JavaScript lo exige"]
+correcta = 0
+explica = "Las reglas leen los datos, sin saber qué lugares existen."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Si `mundo[lugar].salidas` es `{ sur: \"playa\" }`, ¿qué entrega `mundo[lugar].salidas[\"este\"]`?"
+opciones = ["`undefined`", "`\"playa\"`", "Un error", "`null`"]
+correcta = 0
+explica = "Esa salida no existe. Así sabe tu programa que por ahí no se puede."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const cosas = ["mapa", "soga"];
+const morral = [];
+morral.push(...cosas.splice(0, 1));
+console.log(morral.length, cosas.length);
+'''
+respuesta = "1 1"
+explica = "`splice` saca `mapa` de una lista y lo entrega; `push` lo agrega a la otra. Queda una cosa en cada una."
+
+[lecciones.reto]
+titulo = "Camino a la cumbre"
+enunciado = '''
+El objeto `mundo` ya está listo. El juego empieza en `refugio` y recibe órdenes:
+
+- `ir RUMBO`: si no hay salida, `Por ahí no se puede`. Si el lugar pide algo que no llevas, `Necesitas: COSA`. Si no, te mueves y cuentas un paso.
+- `tomar COSA`: la pasa del lugar al morral y muestra `Tomas: COSA`. Si no está, `Aquí no hay eso`.
+- `morral`: muestra `Llevas: ` y las cosas separadas por comas, o `nada`.
+- Otra cosa: `No entiendo`.
+
+Al empezar, y cada vez que llegas a un lugar, muestra su texto y, si hay cosas, `Ves: ` con la lista separada por comas. Al llegar a `cumbre` muestra `Pasos: N` y el juego termina.
+
+Con `ir oeste`, `tomar linterna`, `ir norte`, `ir este`, `tomar cuerda`, `ir oeste`, `ir norte` e `ir norte`:
+
+```salida
+Un refugio de madera.
+Ves: linterna, mantas
+Por ahí no se puede
+Tomas: linterna
+Niebla entre los árboles.
+El agua baja helada.
+Ves: cuerda
+Tomas: cuerda
+Niebla entre los árboles.
+Se oye el viento al fondo.
+¡Llegaste! El valle entero está a tus pies.
+Pasos: 5
+```
+'''
+inicial = '''
+const mundo = {
+  refugio: {
+    texto: "Un refugio de madera.",
+    salidas: { norte: "bosque" },
+    cosas: ["linterna", "mantas"],
+  },
+  bosque: {
+    texto: "Niebla entre los árboles.",
+    salidas: { sur: "refugio", este: "río", norte: "cueva" },
+    cosas: [],
+  },
+  río: {
+    texto: "El agua baja helada.",
+    salidas: { oeste: "bosque" },
+    cosas: ["cuerda"],
+  },
+  cueva: {
+    texto: "Se oye el viento al fondo.",
+    salidas: { sur: "bosque", norte: "cumbre" },
+    cosas: [],
+    pide: "linterna",
+  },
+  cumbre: {
+    texto: "¡Llegaste! El valle entero está a tus pies.",
+    salidas: {},
+    cosas: [],
+    pide: "cuerda",
+  },
+};
+'''
+solucion = '''
+const mundo = {
+  refugio: {
+    texto: "Un refugio de madera.",
+    salidas: { norte: "bosque" },
+    cosas: ["linterna", "mantas"],
+  },
+  bosque: {
+    texto: "Niebla entre los árboles.",
+    salidas: { sur: "refugio", este: "río", norte: "cueva" },
+    cosas: [],
+  },
+  río: {
+    texto: "El agua baja helada.",
+    salidas: { oeste: "bosque" },
+    cosas: ["cuerda"],
+  },
+  cueva: {
+    texto: "Se oye el viento al fondo.",
+    salidas: { sur: "bosque", norte: "cumbre" },
+    cosas: [],
+    pide: "linterna",
+  },
+  cumbre: {
+    texto: "¡Llegaste! El valle entero está a tus pies.",
+    salidas: {},
+    cosas: [],
+    pide: "cuerda",
+  },
+};
+
+let lugar = "refugio";
+let pasos = 0;
+const morral = [];
+
+function describir() {
+  const { texto, cosas } = mundo[lugar];
+  console.log(texto);
+  if (cosas.length > 0) {
+    console.log(`Ves: ${cosas.join(", ")}`);
+  }
+}
+
+const acciones = {
+  ir: (rumbo) => {
+    const destino = mundo[lugar].salidas[rumbo];
+    if (!destino) {
+      console.log("Por ahí no se puede");
+      return;
+    }
+    const { pide } = mundo[destino];
+    if (pide && !morral.includes(pide)) {
+      console.log(`Necesitas: ${pide}`);
+      return;
+    }
+    lugar = destino;
+    pasos++;
+    describir();
+  },
+  tomar: (cosa) => {
+    const { cosas } = mundo[lugar];
+    const posicion = cosas.indexOf(cosa);
+    if (posicion === -1) {
+      console.log("Aquí no hay eso");
+      return;
+    }
+    morral.push(...cosas.splice(posicion, 1));
+    console.log(`Tomas: ${cosa}`);
+  },
+  morral: () => console.log(`Llevas: ${morral.join(", ") || "nada"}`),
+};
+
+describir();
+while (lugar !== "cumbre") {
+  const [accion, dato] = prompt("¿Qué haces?").split(" ");
+  if (accion in acciones) {
+    acciones[accion](dato);
+  } else {
+    console.log("No entiendo");
+  }
+}
+console.log(`Pasos: ${pasos}`);
+'''
+pistas = [
+  "Necesitas tres datos además del mundo: `lugar`, `morral` y `pasos`.",
+  "Escribe una función `describir` que muestre el lugar actual. La usas al empezar y después de cada movimiento.",
+  "Para `ir`: busca el destino en `mundo[lugar].salidas[rumbo]`. Con el destino, mira si `mundo[destino].pide` está en el morral.",
+  "Un texto vacío cuenta como falso, así que `morral.join(\", \") || \"nada\"` resuelve el caso del morral vacío.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "ir oeste\ntomar linterna\nir norte\nir este\ntomar cuerda\nir oeste\nir norte\nir norte"
+salida = '''
+Un refugio de madera.
+Ves: linterna, mantas
+Por ahí no se puede
+Tomas: linterna
+Niebla entre los árboles.
+El agua baja helada.
+Ves: cuerda
+Tomas: cuerda
+Niebla entre los árboles.
+Se oye el viento al fondo.
+¡Llegaste! El valle entero está a tus pies.
+Pasos: 5
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "morral\nir norte\nir norte\ntomar linterna\nir sur\ntomar linterna\ntomar linterna\nir norte\nir norte\nir norte\nmorral\nir sur\nir este\ntomar cuerda\nir oeste\nir norte\ncantar\nmorral\nir norte"
+salida = '''
+Un refugio de madera.
+Ves: linterna, mantas
+Llevas: nada
+Niebla entre los árboles.
+Necesitas: linterna
+Aquí no hay eso
+Un refugio de madera.
+Ves: linterna, mantas
+Tomas: linterna
+Aquí no hay eso
+Niebla entre los árboles.
+Se oye el viento al fondo.
+Necesitas: cuerda
+Llevas: linterna
+Niebla entre los árboles.
+El agua baja helada.
+Ves: cuerda
+Tomas: cuerda
+Niebla entre los árboles.
+Se oye el viento al fondo.
+No entiendo
+Llevas: linterna, cuerda
+¡Llegaste! El valle entero está a tus pies.
+Pasos: 9
+'''
+
+[lecciones.extra]
+titulo = "Revisar el mapa"
+enunciado = '''
+Quien inventa mundos se equivoca. Recibes un mundo en JSON: cada lugar con sus salidas. El juego empieza en el **primero**. Encuentra dos clases de problemas:
+
+1. salidas que llevan a un lugar que no existe: `Salida rota: LUGAR -> DESTINO`;
+2. lugares a los que no se puede llegar desde el comienzo: `Sin camino: LUGAR`.
+
+Muestra primero las salidas rotas y luego los lugares sin camino, en el orden del mapa. Si no hay ningún problema, `Mapa en orden`.
+
+Con `{"casa":{"norte":"río"},"río":{"sur":"casa","este":"mar"},"isla":{"sur":"río"}}`:
+
+```salida
+Salida rota: río -> mar
+Sin camino: isla
+```
+'''
+inicial = '''
+const mundo = JSON.parse(prompt("Mundo:"));
+'''
+solucion = '''
+const mundo = JSON.parse(prompt("Mundo:"));
+const lugares = Object.keys(mundo);
+const problemas = [];
+
+for (const [lugar, salidas] of Object.entries(mundo)) {
+  for (const destino of Object.values(salidas)) {
+    if (!(destino in mundo)) {
+      problemas.push(`Salida rota: ${lugar} -> ${destino}`);
+    }
+  }
+}
+
+const visitados = [lugares[0]];
+for (const lugar of visitados) {
+  for (const destino of Object.values(mundo[lugar])) {
+    if (destino in mundo && !visitados.includes(destino)) {
+      visitados.push(destino);
+    }
+  }
+}
+
+for (const lugar of lugares) {
+  if (!visitados.includes(lugar)) {
+    problemas.push(`Sin camino: ${lugar}`);
+  }
+}
+
+console.log(problemas.length > 0 ? problemas.join("\n") : "Mapa en orden");
+'''
+pistas = [
+  "Guarda los problemas en una lista y muéstralos al final.",
+  "Para saber a dónde se llega: empieza con una lista `visitados` que solo tiene el primer lugar. Por cada lugar de la lista, agrega sus destinos que no estén.",
+  "Un `for...of` también recorre lo que vayas agregando a la lista mientras avanza.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = '''{"casa":{"norte":"río"},"río":{"sur":"casa","este":"mar"},"isla":{"sur":"río"}}'''
+salida = '''
+Salida rota: río -> mar
+Sin camino: isla
+'''
+
+[[lecciones.extra.pruebas]]
+entrada = '''{"a":{"este":"b"},"b":{"este":"c"},"c":{"oeste":"a"}}'''
+salida = "Mapa en orden"
+
+[[lecciones.extra.pruebas]]
+entrada = '''{"faro":{},"muelle":{"norte":"faro"},"bote":{"norte":"muelle","sur":"nube"}}'''
+salida = '''
+Salida rota: bote -> nube
+Sin camino: muelle
+Sin camino: bote
+'''

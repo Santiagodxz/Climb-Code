@@ -128,6 +128,10 @@ button { cursor: pointer; }
 
 /* ------------------------------------------------------------------ inicio */
 
+.cursos { display: flex; gap: 28px; margin-bottom: 28px; }
+.curso-nombre { min-height: 44px; padding: 0; border: 0; background: none; color: var(--tinta-suave); font-family: var(--titulos); font-size: 1.15rem; font-weight: 600; }
+.curso-nombre:hover, .curso-nombre[aria-pressed="true"] { color: var(--tinta); }
+.curso-nombre[aria-pressed="true"] { text-decoration: underline 2px var(--cuerda); text-underline-offset: 7px; }
 .portada { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 32px 48px; align-items: center; padding-bottom: 24px; }
 .portada h1 { max-width: 15ch; font-size: clamp(2.4rem, 1.4rem + 4vw, 4.1rem); letter-spacing: -.04em; line-height: 1.02; }
 .portada-lugar { margin-bottom: 14px; color: var(--tinta-suave); }
@@ -367,7 +371,7 @@ summary { min-height: 44px; padding: 9px 0; cursor: pointer; font-weight: 500; }
 .pisos .aqui { color: var(--tinta); font-weight: 600; }
 .pisos .aqui::before { outline: 5px solid color-mix(in srgb, var(--cuerda) 20%, transparent); }
 .pisos :is(.aqui, .pasado):not(:last-child)::after { background: var(--cuerda); }
-.cifras { display: grid; grid-template-columns: repeat(3, 1fr); border-block: 1px solid var(--linea); padding: 24px 0; }
+.cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 20px; border-block: 1px solid var(--linea); padding: 24px 0; }
 .cifras dt { color: var(--tinta-suave); }
 .cifras dd { font-family: var(--titulos); font-size: 1.7rem; font-weight: 600; letter-spacing: -.025em; line-height: 1.25; }
 .ajustes { margin-top: 72px; }

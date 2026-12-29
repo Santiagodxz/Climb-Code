@@ -12,7 +12,7 @@ import webbrowser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from contenido import cargar_curso
+from contenido import cargar_cursos
 
 # El progreso se guarda por dirección: si cambias el puerto, empezará de cero.
 PUERTO = 8420
@@ -40,18 +40,21 @@ class Manejador(SimpleHTTPRequestHandler):
         super().__init__(*args, directory=str(WEB), **kwargs)
 
     def do_GET(self):
-        if self.path.split("?")[0] == "/curso.json":
-            self.enviar_curso()
+        if self.path.split("?")[0] == "/cursos.json":
+            self.enviar_cursos()
         else:
             super().do_GET()
 
-    def enviar_curso(self):
+    def enviar_cursos(self):
         try:
             estado, tipo = 200, "application/json"
-            cuerpo = json.dumps(cargar_curso(), ensure_ascii=False)
+            cuerpo = json.dumps({"app": "climbcode", "cursos": cargar_cursos()}, ensure_ascii=False)
         except (OSError, tomllib.TOMLDecodeError, KeyError) as error:
             estado, tipo = 500, "text/plain"
             cuerpo = f"{type(error).__name__}: {error}"
+        self.responder(estado, tipo, cuerpo)
+
+    def responder(self, estado, tipo, cuerpo):
         datos = cuerpo.encode("utf-8")
         self.send_response(estado)
         self.send_header("Content-Type", f"{tipo}; charset=utf-8")
@@ -69,7 +72,7 @@ class Manejador(SimpleHTTPRequestHandler):
 
 def ya_esta_abierta():
     try:
-        with urllib.request.urlopen(DIRECCION + "curso.json", timeout=3) as r:
+        with urllib.request.urlopen(DIRECCION + "cursos.json", timeout=3) as r:
             return json.load(r).get("app") == "climbcode"
     except (OSError, ValueError):
         return False

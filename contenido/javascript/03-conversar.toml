@@ -1,0 +1,708 @@
+id = "js-conversar"
+titulo = "Programas que preguntan"
+resumen = "Recibe datos, conviértelos y trabaja con números y textos por dentro."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "js-prompt"
+titulo = "Pedir un dato"
+teoria = '''
+`prompt` le hace una pregunta a quien usa el programa y entrega la respuesta:
+
+```javascript
+const nombre = prompt("¿Cómo te llamas?");
+console.log(`Hola, ${nombre}. Ya puedes pasar.`);
+```
+```entrada
+Ana
+```
+```salida
+Hola, Ana. Ya puedes pasar.
+```
+
+En una página web, `prompt` abre una ventanita con la pregunta y un espacio para escribir. El programa **espera** hasta que haya respuesta, y esa respuesta queda guardada en la variable.
+
+### Aquí no se abre ninguna ventana
+
+En estas lecciones, las respuestas ya están escritas: son los datos que ves en «Recibe», uno por línea. Cada `prompt` toma el siguiente.
+
+```javascript
+const origen = prompt("¿De dónde sales?");
+const destino = prompt("¿A dónde vas?");
+console.log(`Ruta: ${origen} - ${destino}`);
+```
+```entrada
+Jardín
+Jericó
+```
+```salida
+Ruta: Jardín - Jericó
+```
+
+La pregunta tampoco aparece en la consola. Sirve para que la persona sepa qué escribir.
+
+### Guarda la respuesta
+
+Si escribes `prompt("...")` sin guardar lo que entrega, el dato se pierde.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "El programa recibe `Leo`. ¿Qué muestra?"
+codigo = '''
+const quien = prompt("¿Quién va adelante?");
+console.log(`Va adelante: ${quien}`);
+'''
+entrada = "Leo"
+respuesta = "Va adelante: Leo"
+explica = "`prompt` entrega lo que escribió la persona, y queda guardado en `quien`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "El programa recibe `Mar` y luego `Sol`. ¿Qué muestra?"
+codigo = '''
+const a = prompt("Primera palabra");
+const b = prompt("Segunda palabra");
+console.log(`${b} y ${a}`);
+'''
+entrada = "Mar\nSol"
+comprobar = true
+opciones = ["Sol y Mar", "Mar y Sol", "b y a", "Mar y Mar"]
+correcta = 0
+explica = "El primer `prompt` toma `Mar` y el segundo, `Sol`. La plantilla muestra primero `b`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué problema tiene la línea `prompt(\"¿Tu edad?\");`?"
+opciones = ["Hace la pregunta, pero la respuesta se pierde", "Le falta un `console.log`", "No espera la respuesta", "Ninguno"]
+correcta = 0
+explica = "Hay que guardarla: `const edad = prompt(\"¿Tu edad?\");`."
+
+[lecciones.reto]
+titulo = "Etiqueta para el morral"
+enunciado = '''
+Pide el nombre de quien carga el morral y luego su teléfono. Muestra la etiqueta.
+
+Con `Rosa` y `3104567890`:
+
+```salida
+Morral de Rosa
+Si lo encuentras, llama al 3104567890
+```
+'''
+inicial = '''
+const nombre = prompt("Nombre:");
+'''
+solucion = '''
+const nombre = prompt("Nombre:");
+const telefono = prompt("Teléfono:");
+console.log(`Morral de ${nombre}`);
+console.log(`Si lo encuentras, llama al ${telefono}`);
+'''
+pistas = [
+  "Necesitas un segundo `prompt`, guardado en otra variable.",
+  "Usa plantillas para poner cada dato en su línea.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "Rosa\n3104567890"
+salida = '''
+Morral de Rosa
+Si lo encuentras, llama al 3104567890
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "Paz\n3009998877"
+salida = '''
+Morral de Paz
+Si lo encuentras, llama al 3009998877
+'''
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "js-number"
+titulo = "De texto a número"
+teoria = '''
+`prompt` **siempre** entrega un texto, aunque la persona escriba un número:
+
+```javascript
+const edad = prompt("¿Cuántos años tienes?");
+console.log(typeof edad);
+console.log(edad + 1);
+```
+```entrada
+30
+```
+```salida
+string
+301
+```
+
+No hubo suma: JavaScript pegó un `1` al texto. Para calcular, conviértelo con `Number`:
+
+```javascript
+const edad = Number(prompt("¿Cuántos años tienes?"));
+console.log(edad + 1);
+```
+```entrada
+30
+```
+```salida
+31
+```
+
+Primero se cumple `prompt`, que está adentro, y su respuesta pasa a `Number`.
+
+### Cuando no es un número
+
+Si el texto no se puede convertir, `Number` entrega `NaN`, que quiere decir «no es un número»:
+
+```javascript
+console.log(Number("doce"));
+console.log(Number("doce") + 5);
+```
+```salida
+NaN
+NaN
+```
+
+`NaN` se contagia: cualquier cuenta con él da `NaN`. Si lo ves en la pantalla, busca qué dato no se pudo convertir.
+
+### Otros casos
+
+- `Number("3.5")` da `3.5`, pero `Number("3,5")` da `NaN`: el decimal va con punto.
+- `Number("")` da `0`. Un espacio vacío cuenta como cero, así que revisa si de verdad había un dato.
+- Al revés, `String(25)` convierte un número en texto.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "El programa recibe `4`. ¿Qué muestra?"
+codigo = '''
+const cajas = prompt("¿Cuántas cajas?");
+console.log(cajas + 2);
+'''
+entrada = "4"
+respuesta = "42"
+explica = "`cajas` es un texto, así que `+` pega el 2 al final. Falta `Number(...)`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un programa muestra `Total: NaN`. ¿Qué pudo pasar?"
+opciones = ["Un dato de la cuenta no era un número", "El total es cero", "Falta un `console.log`", "El número es demasiado grande"]
+correcta = 0
+explica = "`NaN` aparece al calcular con algo que no se pudo convertir en número."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuánto da `Number(\"7\") + Number(\"3\")`?"
+opciones = ["10", "73", "NaN", "Error"]
+correcta = 0
+explica = "Los dos textos se convierten antes de sumar, así que es una suma de verdad."
+
+[lecciones.reto]
+titulo = "Transporte del grupo"
+enunciado = '''
+Pide cuántas personas viajan y cuánto cuesta cada pasaje. Muestra el total.
+
+Con `4` y `8500`:
+
+```salida
+4 pasajes: $34000
+Con guía: $64000
+```
+
+La segunda línea es el total más 30000, que cobra quien guía al grupo.
+'''
+inicial = '''
+const personas = prompt("¿Cuántas personas?");
+'''
+solucion = '''
+const personas = Number(prompt("¿Cuántas personas?"));
+const pasaje = Number(prompt("¿Cuánto cuesta el pasaje?"));
+const total = personas * pasaje;
+console.log(`${personas} pasajes: $${total}`);
+console.log(`Con guía: $${total + 30000}`);
+'''
+pistas = [
+  "Rodea cada `prompt(...)` con `Number(...)`.",
+  "Guarda el total en una variable: lo necesitas en las dos líneas.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "4\n8500"
+salida = '''
+4 pasajes: $34000
+Con guía: $64000
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "11\n4200"
+salida = '''
+11 pasajes: $46200
+Con guía: $76200
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Conviertes los datos con `Number`"
+codigo = "llamadas('Number') >= 2"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "js-math"
+titulo = "Redondear y comparar números"
+teoria = '''
+`Math` es una caja de herramientas para números que ya viene con JavaScript:
+
+```javascript
+console.log(Math.round(4.6));
+console.log(Math.floor(4.6));
+console.log(Math.ceil(4.2));
+```
+```salida
+5
+4
+5
+```
+
+- `Math.round` va al entero más cercano.
+- `Math.floor` baja al entero de abajo.
+- `Math.ceil` sube al de arriba.
+
+¿Cuál usar? Depende de la pregunta. Si 13 personas viajan en carros de 5, hacen falta `Math.ceil(13 / 5)`: 3 carros, aunque uno vaya casi vacío. Si tienes 13 huevos y cada torta lleva 5, alcanzan para `Math.floor(13 / 5)`: 2 tortas.
+
+### El mayor y el menor
+
+```javascript
+console.log(Math.max(8, 15, 3));
+console.log(Math.min(8, 15, 3));
+```
+```salida
+15
+3
+```
+
+### Mostrar con decimales
+
+`toFixed` deja un número con los decimales que pidas:
+
+```javascript
+const promedio = 10 / 3;
+console.log(promedio);
+console.log(promedio.toFixed(2));
+```
+```salida
+3.3333333333333335
+3.33
+```
+
+Ojo: `toFixed` entrega un **texto**, pensado para mostrar. Haz las cuentas antes y úsalo solo al final.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Hay 25 personas y en cada canoa caben 4. ¿Qué cuenta dice cuántas canoas alquilar?"
+opciones = ["`Math.ceil(25 / 4)`", "`Math.floor(25 / 4)`", "`Math.round(25 / 4)`", "`25 % 4`"]
+correcta = 0
+explica = "25 / 4 da 6.25. Con 6 canoas queda una persona en la orilla: hay que subir a 7."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+console.log(Math.floor(9.99));
+'''
+respuesta = "9"
+explica = "`Math.floor` siempre baja, aunque falte poquísimo para el siguiente."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const nota = 4.5;
+console.log(nota.toFixed(2));
+'''
+comprobar = true
+opciones = ["4.50", "4.5", "5", "4"]
+correcta = 0
+explica = "`toFixed(2)` siempre deja dos decimales, y completa con ceros si faltan."
+
+[lecciones.reto]
+titulo = "Repartir la cuenta"
+enunciado = '''
+Pide el valor total de la cuenta y cuántas personas la pagan. Muestra:
+
+1. Lo que le toca a cada una, con dos decimales.
+2. Lo que paga cada una si redondean **hacia arriba** al entero.
+3. Lo que sobra al pagar así, también con dos decimales.
+
+Con `100` y `3`:
+
+```salida
+Exacto: 33.33
+Cada quien paga: 34
+Sobra: 2.00
+```
+'''
+inicial = '''
+const cuenta = Number(prompt("Total:"));
+const personas = Number(prompt("Personas:"));
+'''
+solucion = '''
+const cuenta = Number(prompt("Total:"));
+const personas = Number(prompt("Personas:"));
+const exacto = cuenta / personas;
+const pago = Math.ceil(exacto);
+const sobra = pago * personas - cuenta;
+console.log(`Exacto: ${exacto.toFixed(2)}`);
+console.log(`Cada quien paga: ${pago}`);
+console.log(`Sobra: ${sobra.toFixed(2)}`);
+'''
+pistas = [
+  "Para subir al entero siguiente está `Math.ceil`.",
+  "Lo que sobra es el pago por las personas, menos la cuenta.",
+  "Dentro de la plantilla puedes escribir `${exacto.toFixed(2)}`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "100\n3"
+salida = '''
+Exacto: 33.33
+Cada quien paga: 34
+Sobra: 2.00
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "84.5\n4"
+salida = '''
+Exacto: 21.13
+Cada quien paga: 22
+Sobra: 3.50
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "60\n5"
+salida = '''
+Exacto: 12.00
+Cada quien paga: 12
+Sobra: 0.00
+'''
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "js-textos"
+titulo = "Textos por dentro"
+teoria = '''
+Un texto sabe cosas de sí mismo. Se las pides con un punto:
+
+```javascript
+const lugar = "Páramo de Ocetá";
+console.log(lugar.length);
+console.log(lugar.toUpperCase());
+console.log(lugar.includes("Ocetá"));
+```
+```salida
+15
+PÁRAMO DE OCETÁ
+true
+```
+
+- `length` es cuántas letras tiene, contando los espacios. Va **sin** paréntesis: es un dato, no una acción.
+- `toUpperCase()` y `toLowerCase()` entregan el texto en mayúsculas o en minúsculas.
+- `includes(...)` dice si contiene otro texto.
+
+### Letras y tramos
+
+Cada letra tiene una posición, y se cuenta **desde 0**:
+
+```javascript
+const palabra = "cumbre";
+console.log(palabra[0]);
+console.log(palabra.at(-1));
+console.log(palabra.slice(0, 3));
+```
+```salida
+c
+e
+cum
+```
+
+`slice(0, 3)` corta desde la posición 0 hasta **antes** de la 3. Con `at(-1)` se cuenta desde el final.
+
+### Limpiar y cambiar
+
+```javascript
+const escrito = "  rosa ";
+console.log(escrito.trim());
+console.log("sol y sol".replaceAll("sol", "luna"));
+```
+```salida
+rosa
+luna y luna
+```
+
+`trim` quita los espacios de los extremos: muy útil con lo que escriben las personas.
+
+### El original no cambia
+
+Todas estas acciones entregan un texto **nuevo**. Si quieres conservarlo, guárdalo: `nombre = nombre.trim();`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const rio = "Magdalena";
+console.log(rio.slice(0, 4));
+'''
+respuesta = "Magd"
+explica = "Toma las posiciones 0, 1, 2 y 3. La 4 queda por fuera."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const ave = "condor";
+ave.toUpperCase();
+console.log(ave);
+'''
+comprobar = true
+opciones = ["condor", "CONDOR", "Condor", "undefined"]
+correcta = 0
+explica = "`toUpperCase` entrega un texto nuevo, pero aquí nadie lo guarda. `ave` sigue igual."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo se lee la última letra de `nombre`?"
+opciones = ["`nombre.at(-1)`", "`nombre[length]`", "`nombre.last()`", "`nombre[0]`"]
+correcta = 0
+explica = "También sirve `nombre[nombre.length - 1]`: como se cuenta desde 0, la última posición es una menos que el tamaño."
+
+[lecciones.reto]
+titulo = "Nombres bien escritos"
+enunciado = '''
+Las personas escriben su nombre de cualquier manera. Pide uno y déjalo sin espacios a los lados, con la **primera letra en mayúscula y las demás en minúscula**. Muestra también cuántas letras tiene.
+
+Si recibe `  tEO `, con esos espacios:
+
+```salida
+Teo
+3 letras
+```
+'''
+inicial = '''
+const escrito = prompt("¿Cómo te llamas?");
+'''
+solucion = '''
+const escrito = prompt("¿Cómo te llamas?");
+const limpio = escrito.trim().toLowerCase();
+const nombre = limpio[0].toUpperCase() + limpio.slice(1);
+console.log(nombre);
+console.log(`${nombre.length} letras`);
+'''
+pistas = [
+  "Empieza por quitar los espacios con `trim()` y pasar todo a minúsculas. Puedes encadenarlos: `escrito.trim().toLowerCase()`.",
+  "La primera letra es `limpio[0]`. El resto es `limpio.slice(1)`, que va hasta el final.",
+  "Une las dos partes con `+`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "  tEO "
+salida = '''
+Teo
+3 letras
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "ROSALBA"
+salida = '''
+Rosalba
+7 letras
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = " paz"
+salida = '''
+Paz
+3 letras
+'''
+
+[lecciones.extra]
+titulo = "Código de reserva"
+enunciado = '''
+Cada reserva tiene un código: las **tres primeras letras** del lugar en mayúsculas, un guion, el día y la **última letra** del nombre en mayúscula.
+
+Pide el lugar, el día y el nombre. Con `Guatapé`, `17` y `Iván`:
+
+```salida
+GUA-17N
+```
+'''
+inicial = '''
+const lugar = prompt("Lugar:");
+'''
+solucion = '''
+const lugar = prompt("Lugar:");
+const dia = prompt("Día:");
+const nombre = prompt("Nombre:");
+const inicio = lugar.slice(0, 3).toUpperCase();
+const final = nombre.at(-1).toUpperCase();
+console.log(`${inicio}-${dia}${final}`);
+'''
+pistas = [
+  "Las tres primeras letras: `lugar.slice(0, 3)`.",
+  "Después de `slice(...)` puedes seguir con `.toUpperCase()`.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "Guatapé\n17\nIván"
+salida = "GUA-17N"
+
+[[lecciones.extra.pruebas]]
+entrada = "Jardín\n4\nLuz"
+salida = "JAR-4Z"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "js-proyecto-recibo"
+titulo = "Proyecto: el recibo"
+teoria = '''
+Es hora de juntar lo que sabes en un programa completo: pregunta, convierte, calcula y presenta.
+
+### Alinear columnas
+
+En un recibo, los números van alineados a la derecha. Para eso, un texto se puede **rellenar** hasta un tamaño:
+
+```javascript
+console.log("Pan".padEnd(10, ".") + "3500".padStart(6));
+console.log("Queso".padEnd(10, ".") + "12000".padStart(6));
+```
+```salida
+Pan.......  3500
+Queso..... 12000
+```
+
+- `padEnd(10, ".")` agrega puntos al **final** hasta completar 10 letras.
+- `padStart(6)` agrega espacios al **inicio** hasta completar 6.
+
+Las dos son acciones de los textos. Si tienes un número, conviértelo antes con `String(...)`:
+
+```javascript
+const precio = 3500;
+console.log(String(precio).padStart(8));
+```
+```salida
+    3500
+```
+
+### Repetir un texto
+
+```javascript
+console.log("-".repeat(16));
+```
+```salida
+----------------
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+console.log("7".padStart(3, "0"));
+'''
+respuesta = "007"
+explica = "Agrega ceros al inicio hasta que el texto tenga 3 letras."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "`total` guarda un número. ¿Por qué falla `total.padStart(8)`?"
+opciones = ["Solo los textos tienen `padStart`", "Falta decir con qué rellenar", "8 es muy poco", "`padStart` no existe"]
+correcta = 0
+explica = "Conviértelo primero: `String(total).padStart(8)`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+console.log("ja".repeat(3) + "!");
+'''
+respuesta = "jajaja!"
+explica = "Repite el texto tres veces, seguidas y sin espacios. Luego pega el signo."
+
+[lecciones.reto]
+titulo = "Recibo de la posada"
+enunciado = '''
+Pide el nombre de quien se hospeda, el precio de la noche y cuántas noches se queda. El desayuno cuesta 9000 por cada noche.
+
+Con `Luz`, `52000` y `3`:
+
+```salida
+POSADA LA NIEBLA
+Huésped: Luz
+--------------------
+Noches......  156000
+Desayunos...   27000
+--------------------
+TOTAL.......  183000
+```
+
+La línea tiene 20 guiones. Cada concepto se completa con puntos hasta 12 letras, y cada valor, con espacios hasta 8.
+'''
+inicial = '''
+const nombre = prompt("Nombre:");
+const precio = Number(prompt("Precio por noche:"));
+const noches = Number(prompt("Noches:"));
+
+console.log("POSADA LA NIEBLA");
+'''
+solucion = '''
+const nombre = prompt("Nombre:");
+const precio = Number(prompt("Precio por noche:"));
+const noches = Number(prompt("Noches:"));
+
+const hospedaje = precio * noches;
+const desayunos = 9000 * noches;
+const linea = "-".repeat(20);
+
+console.log("POSADA LA NIEBLA");
+console.log(`Huésped: ${nombre}`);
+console.log(linea);
+console.log("Noches".padEnd(12, ".") + String(hospedaje).padStart(8));
+console.log("Desayunos".padEnd(12, ".") + String(desayunos).padStart(8));
+console.log(linea);
+console.log("TOTAL".padEnd(12, ".") + String(hospedaje + desayunos).padStart(8));
+'''
+pistas = [
+  "Haz primero todas las cuentas y guárdalas en variables. Después, muestra.",
+  "Cada fila es `concepto.padEnd(12, \".\")` unido con `+` a `String(valor).padStart(8)`.",
+  "La línea de guiones se repite: guárdala en una variable.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "Luz\n52000\n3"
+salida = '''
+POSADA LA NIEBLA
+Huésped: Luz
+--------------------
+Noches......  156000
+Desayunos...   27000
+--------------------
+TOTAL.......  183000
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "Ana María\n380000\n5"
+salida = '''
+POSADA LA NIEBLA
+Huésped: Ana María
+--------------------
+Noches...... 1900000
+Desayunos...   45000
+--------------------
+TOTAL....... 1945000
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Usas `padEnd` y `padStart`"
+codigo = "metodo('padEnd') > 0 && metodo('padStart') > 0"

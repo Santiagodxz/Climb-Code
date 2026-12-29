@@ -1,7 +1,7 @@
 // Arranque, navegación y cabecera.
 import { h, icono, plural } from './formato.js';
 import * as estado from './estado.js';
-import { cargarCurso } from './datos.js';
+import { cargarCursos } from './datos.js';
 import { horizonte } from './montana.js';
 import { vistaMapa } from './vistas/mapa.js';
 import { vistaLeccion } from './vistas/leccion.js';
@@ -80,7 +80,7 @@ addEventListener('hashchange', () => mostrar());
 document.getElementById('saltar').addEventListener('click', () => principal.focus());
 
 try {
-  await cargarCurso();
+  await cargarCursos();
   mostrar({ mantenerFoco: true });
 } catch (error) {
   principal.replaceChildren(h('section.vacio', null,

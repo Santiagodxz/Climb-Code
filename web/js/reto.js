@@ -1,12 +1,14 @@
 // Pantalla de un reto: enunciado, editor, pistas y resultado de las pruebas.
 import { h, icono, enLinea, formato, codigoPintado, salida, archivo, archivosQueQuedan, plural } from './formato.js';
 import { crearEditor } from './editor.js';
-import { calificar, ejecutar, explicarFalla } from './ejecutor.js';
+import { motorDe, explicarFalla } from './ejecutor.js';
 import * as estado from './estado.js';
 import { ascensoCorto } from './montana.js';
 
 export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
   const reto = leccion[cual];
+  const lenguaje = leccion.curso.id;
+  const motor = motorDe(leccion.curso);
   const inicial = reto.inicial.trimEnd() + '\n';
   const guardado = estado.verReto(leccion.id, cual);
   const conDatos = reto.pruebas.some((p) => p.entrada);
@@ -22,6 +24,7 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
   const guardarCodigo = () => cambiar({ codigo: editor.leer() });
   const editor = crearEditor({
     valor: guardado.codigo ?? inicial,
+    lenguaje,
     etiqueta: 'Tu código. Pulsa Escape para salir del editor.',
     alCambiar: () => { clearTimeout(espera); espera = setTimeout(guardarCodigo, 400); },
     alEnviar: () => comprobar(),
@@ -41,8 +44,8 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
     guardarCodigo();
     const texto = boton.textContent;
     boton.setAttribute('aria-busy', 'true');
-    // La primera vez hay que descargar Python: conviene decirlo si se demora.
-    const aviso = setTimeout(() => { boton.textContent = 'Preparando Python…'; }, 900);
+    // La primera vez hay que descargar el lenguaje: conviene decirlo si se demora.
+    const aviso = setTimeout(() => { boton.textContent = `Preparando ${motor.nombre}…`; }, 900);
     try {
       await tarea();
     } catch (error) {
@@ -57,21 +60,21 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
   }
 
   const soloEjecutar = () => trabajar(botonEjecutar, async () => {
-    const r = await ejecutar(editor.leer(), { entrada: datos.value, archivos });
+    const r = await motor.ejecutar(editor.leer(), { entrada: datos.value, archivos });
     editor.marcarLinea(r.error?.linea);
     resultado.replaceChildren(
       salida(r.salida || '(nada todavía)', 'Tu programa muestra'),
       ...archivosQueQuedan(r.archivos),
-      ...(r.error ? [tarjetaError(r.error)] : []));
+      ...alEjecutar(r, motor.nombre));
   });
 
   const comprobar = () => trabajar(botonComprobar, async () => {
-    const informe = await calificar(editor.leer(), reto);
+    const informe = await motor.calificar(editor.leer(), reto);
     intentos++;
     if (informe.ok) return celebrar(informe);
     const conError = informe.error ?? informe.pruebas.find((p) => p.error)?.error;
     editor.marcarLinea(conError?.linea);
-    resultado.replaceChildren(...detalleFallos(informe, conError));
+    resultado.replaceChildren(...detalleFallos(informe, conError, motor.nombre));
   });
 
   function celebrar(informe) {
@@ -113,7 +116,7 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
 
   function verSolucion(r) {
     if (r.solucion || r.hecho) {
-      return h('details.solucion', { open: r.solucion && !r.hecho }, h('summary', null, 'Una solución posible'), codigoPintado(reto.solucion.trim()));
+      return h('details.solucion', { open: r.solucion && !r.hecho }, h('summary', null, 'Una solución posible'), codigoPintado(reto.solucion.trim(), lenguaje));
     }
     if (!preguntando) {
       return h('button.boton.discreto', { type: 'button', onclick: () => { preguntando = true; pintarAyudas('.confirmar button'); } }, 'Ver la solución');
@@ -158,23 +161,28 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
 
 const textoPruebas = (pruebas) => (pruebas.length === 1 ? 'Pasó la prueba.' : `Pasaron las ${pruebas.length} pruebas.`);
 
-export function tarjetaError(error) {
+/** Lo que hay que decir después de ejecutar: el error o un descuido que no da error. */
+export const alEjecutar = (r, lenguaje) =>
+  (r.error ? [tarjetaError(r.error, lenguaje)] : r.aviso ? [h('p.consejo', null, enLinea(r.aviso))] : []);
+
+function tarjetaError(error, lenguaje) {
   const titulo = error.tipo === 'SalidaExcesiva' ? 'Demasiado texto' : error.tipo;
   return h('div.veredicto.mal', null, icono('no'),
     h('div', null,
       h('p.veredicto-titulo', null, error.linea ? `${titulo} en la línea ${error.linea}` : titulo),
       h('p', null, enLinea(error.explicacion)),
-      error.detalle && h('p.original', null, 'Python dice: ', h('code', { lang: 'en' }, error.detalle))));
+      error.detalle && h('p.original', null, `${lenguaje} dice: `, h('code', { lang: 'en' }, error.detalle))));
 }
 
-function detalleFallos(informe, error) {
+function detalleFallos(informe, error, lenguaje) {
   const { pruebas, revisiones } = informe;
-  if (informe.error) return [tarjetaError(informe.error)];
+  if (informe.error) return [tarjetaError(informe.error, lenguaje)];
 
   const pasan = pruebas.filter((p) => p.ok).length;
   const pendientes = revisiones.filter((r) => !r.ok);
   const partes = [];
-  if (error) partes.push(tarjetaError(error));
+  if (error) partes.push(tarjetaError(error, lenguaje));
+  if (informe.aviso) partes.push(h('p.consejo', null, enLinea(informe.aviso)));
 
   const resumen = pasan < pruebas.length
     ? (pruebas.length === 1 ? 'El resultado todavía no es el esperado' : `Pasan ${pasan} de ${pruebas.length} pruebas`)
@@ -194,7 +202,7 @@ function detalleFallos(informe, error) {
     Object.entries(p.archivos).filter(([nombre]) => !nombre.endsWith('.py')).map(([nombre, texto]) => archivo(nombre, texto || '(vacío)', `${nombre} al empezar`)),
     (p.esperada || p.obtenida) && comparar(p, 'Se espera', 'Tu programa muestra'),
     p.quedan.map(parejo).map((q) => comparar(q, `Se espera en ${q.nombre}`, q.obtenida === null ? `${q.nombre} no existe` : `Tu programa deja en ${q.nombre}`)),
-    !p.ok && !p.error && consejo(p))));
+    !p.ok && !p.error && !informe.aviso && consejo(p, lenguaje))));
   return partes;
 }
 
@@ -230,15 +238,20 @@ function salidaMarcada(p, titulo) {
   return caja;
 }
 
-function consejo(prueba) {
+const MOSTRAR = { Python: 'print', JavaScript: 'console.log' };
+
+function consejo(prueba, lenguaje) {
   // Si la pantalla está bien, lo que falla es un archivo.
   const p = lineasDe(prueba.obtenida).join('\n') === lineasDe(prueba.esperada).join('\n') ? parejo(prueba.quedan.find((q) => !q.ok)) : prueba;
   if (p.obtenida === null) return h('p.consejo', null, enLinea(`Tu programa no creó \`${p.nombre}\`. Revisa el nombre y el modo con que lo abres.`));
   const una = lineasDe(p.obtenida);
   const otra = lineasDe(p.esperada);
   const junto = (l) => l.join('\n');
+  const sale = (palabra) => p.obtenida.includes(palabra) && !p.esperada.includes(palabra);
   let texto;
-  if (!p.obtenida.trim()) texto = p === prueba ? 'Tu programa no mostró nada. ¿Falta un `print`?' : `\`${p.nombre}\` quedó vacío. ¿Falta un \`write\`?`;
+  if (!p.obtenida.trim()) texto = p === prueba ? 'Tu programa no mostró nada. ¿Falta un `' + MOSTRAR[lenguaje] + '`?' : `\`${p.nombre}\` quedó vacío. ¿Falta un \`write\`?`;
+  else if (lenguaje === 'JavaScript' && sale('NaN')) texto = '`NaN` aparece al calcular con algo que no es un número. Revisa qué datos entran en la cuenta.';
+  else if (lenguaje === 'JavaScript' && sale('undefined')) texto = '`undefined` aparece donde no hay ningún dato. Revisa el nombre, la posición o si a una función le falta el `return`.';
   else if (junto(una).toLowerCase() === junto(otra).toLowerCase()) texto = 'Solo cambian las mayúsculas y minúsculas.';
   else if (junto(una).replace(/\s/g, '') === junto(otra).replace(/\s/g, '')) texto = 'Solo cambian los espacios o los saltos de línea.';
   else if (una.length < otra.length && una.every((l, i) => l === otra[i])) texto = 'Vas bien: faltan líneas al final.';

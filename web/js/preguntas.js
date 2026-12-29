@@ -7,6 +7,8 @@ import { h, icono, enLinea, codigoPintado, archivo, mezclar } from './formato.js
  */
 export function sesion(items, { alResponder, alTerminar }) {
   const caja = h('div.sesion');
+  // En el repaso pueden salir preguntas de varios cursos: ahí conviene decir de cuál es cada una.
+  const mezclados = new Set(items.map((i) => i.pregunta.curso)).size > 1;
   const cola = [...items];
   const falladas = new Set();
   let resueltas = 0;
@@ -22,7 +24,7 @@ export function sesion(items, { alResponder, alTerminar }) {
     const barra = h('div.barra', { 'aria-hidden': 'true' }, h('span', { estilo: { '--avance': resueltas / items.length } }));
     caja.replaceChildren(
       h('div.sesion-avance', null,
-        h('p', null, deNuevo ? 'Una que fallaste antes' : `Pregunta ${items.indexOf(item) + 1} de ${items.length}`), barra),
+        h('p', null, deNuevo ? 'Una que fallaste antes' : `Pregunta ${items.indexOf(item) + 1} de ${items.length}`, mezclados && `, de ${item.pregunta.curso.titulo}`), barra),
       tarjeta(item.pregunta, {
         alResponder(acierto) {
           // Solo cuenta la primera respuesta; las repeticiones son para practicar.
@@ -61,7 +63,7 @@ function tarjeta(pregunta, { alResponder, alSeguir, ultima }) {
   return h('section.pregunta', null,
     h('p.pregunta-enunciado', { tabindex: '-1' }, enLinea(pregunta.enunciado)),
     Object.entries(pregunta.archivos ?? {}).map(([nombre, texto]) => archivo(nombre, texto)),
-    pregunta.codigo && codigoPintado(pregunta.codigo.trimEnd()),
+    pregunta.codigo && codigoPintado(pregunta.codigo.trimEnd(), pregunta.curso.id),
     cuerpo,
     pie);
 }
@@ -124,7 +126,7 @@ const CUERPOS = {
             pintar({ i: i + paso, nombre });
           },
         }, icono(trazo));
-        return h('li', null, codigoPintado(linea), h('div.mover-botones', null, mover(-1, 'Subir', 'subir'), mover(1, 'Bajar', 'bajar')));
+        return h('li', null, codigoPintado(linea, pregunta.curso.id), h('div.mover-botones', null, mover(-1, 'Subir', 'subir'), mover(1, 'Bajar', 'bajar')));
       }));
       if (foco) {
         // El foco sigue a la línea movida; en los extremos pasa al otro botón.
@@ -139,7 +141,7 @@ const CUERPOS = {
       boton.remove();
       lista.classList.add(acierto ? 'correcta' : 'incorrecta');
       lista.querySelectorAll('.mover-botones').forEach((b) => b.remove());
-      responder(acierto, h('div', null, h('p', null, 'El orden correcto es:'), codigoPintado(pregunta.lineas.join('\n'))));
+      responder(acierto, h('div', null, h('p', null, 'El orden correcto es:'), codigoPintado(pregunta.lineas.join('\n'), pregunta.curso.id)));
     }
 
     pintar();

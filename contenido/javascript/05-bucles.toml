@@ -1,0 +1,1052 @@
+id = "js-bucles"
+titulo = "Repetir sin cansarse"
+resumen = "Haz que el programa repita pasos, cuente, sume y sepa cuándo parar."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "js-while"
+titulo = "Mientras se cumpla"
+teoria = '''
+Un **bucle** repite un bloque de instrucciones. `while` lo repite **mientras** la condición sea verdadera:
+
+```javascript
+let agua = 3;
+
+while (agua > 0) {
+  console.log(`Litros: ${agua}`);
+  agua--;
+}
+console.log("Hay que recargar");
+```
+```salida
+Litros: 3
+Litros: 2
+Litros: 1
+Hay que recargar
+```
+
+Antes de cada vuelta, JavaScript revisa la condición. Cuando es falsa, sigue con lo que está después de la llave.
+
+### Algo tiene que cambiar
+
+Fíjate en `agua--`. Sin esa línea, `agua` valdría 3 para siempre y el programa no terminaría nunca: sería un **bucle infinito**. En una página real, la pestaña se queda congelada. Aquí lo detenemos y te decimos en qué línea está.
+
+### Pedir hasta que sea válido
+
+`while` es ideal cuando no sabes cuántas vueltas van a ser:
+
+```javascript
+let clave = prompt("Clave:");
+
+while (clave !== "frailejón") {
+  console.log("Esa no es");
+  clave = prompt("Clave:");
+}
+console.log("Puedes pasar");
+```
+```entrada
+pino
+roble
+frailejón
+```
+```salida
+Esa no es
+Esa no es
+Puedes pasar
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+let n = 2;
+while (n < 5) {
+  console.log(n);
+  n += 2;
+}
+'''
+comprobar = true
+opciones = ["2\n4", "2\n4\n6", "2\n3\n4", "2\n4\n5"]
+correcta = 0
+explica = "Muestra 2 y 4. Luego `n` vale 6, que ya no es menor que 5, y el bucle termina."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuántas vueltas da este bucle?"
+codigo = '''
+let luz = 0;
+while (luz > 0) {
+  luz--;
+}
+'''
+opciones = ["Ninguna", "Una", "Infinitas", "Da error"]
+correcta = 0
+explica = "La condición se revisa antes de empezar. Como ya es falsa, el bloque no se cumple ni una vez."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena las líneas para que muestre 1, 2 y 3."
+lineas = ["let n = 0;", "while (n < 3) {", "  n++;", "  console.log(n);", "}"]
+salida = "1\n2\n3"
+explica = "Aquí `n` empieza en 0, así que primero sube y luego se muestra."
+
+[lecciones.reto]
+titulo = "La alcancía"
+enunciado = '''
+Quieres ahorrar para una carpa. Pide cuánto cuesta y luego los ahorros de cada semana, uno por uno, **hasta** completar el precio. Muestra lo acumulado cada semana y, al final, cuántas semanas fueron.
+
+Con `100`, `40`, `35` y `30`:
+
+```salida
+Semana 1: 40
+Semana 2: 75
+Semana 3: 105
+Lo lograste en 3 semanas
+```
+'''
+inicial = '''
+const precio = Number(prompt("¿Cuánto cuesta?"));
+let ahorrado = 0;
+let semanas = 0;
+'''
+solucion = '''
+const precio = Number(prompt("¿Cuánto cuesta?"));
+let ahorrado = 0;
+let semanas = 0;
+
+while (ahorrado < precio) {
+  ahorrado += Number(prompt("¿Cuánto ahorraste?"));
+  semanas++;
+  console.log(`Semana ${semanas}: ${ahorrado}`);
+}
+console.log(`Lo lograste en ${semanas} semanas`);
+'''
+pistas = [
+  "El bucle sigue mientras lo ahorrado sea menor que el precio.",
+  "En cada vuelta: pide un ahorro, súmalo, cuenta la semana y muestra.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "100\n40\n35\n30"
+salida = '''
+Semana 1: 40
+Semana 2: 75
+Semana 3: 105
+Lo lograste en 3 semanas
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "50\n25\n25"
+salida = '''
+Semana 1: 25
+Semana 2: 50
+Lo lograste en 2 semanas
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "30\n10\n0\n5\n15"
+salida = '''
+Semana 1: 10
+Semana 2: 10
+Semana 3: 15
+Semana 4: 30
+Lo lograste en 4 semanas
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Usas `while`"
+codigo = "usa('while')"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "js-for"
+titulo = "Repetir una cantidad de veces"
+teoria = '''
+Cuando sabes cuántas vueltas van a ser, `for` junta todo en una línea:
+
+```javascript
+for (let i = 1; i <= 3; i++) {
+  console.log(`Vuelta ${i}`);
+}
+```
+```salida
+Vuelta 1
+Vuelta 2
+Vuelta 3
+```
+
+Entre los paréntesis hay **tres partes**, separadas por `;`:
+
+- `let i = 1`: con qué empieza. Se cumple una sola vez.
+- `i <= 3`: mientras esto sea verdadero, sigue.
+- `i++`: lo que pasa **al final** de cada vuelta.
+
+Se usa `i` por costumbre, pero puedes ponerle el nombre que quieras.
+
+### Empezar en 0
+
+Lo más común en JavaScript es contar desde 0 y usar `<`:
+
+```javascript
+for (let i = 0; i < 3; i++) {
+  console.log(i);
+}
+```
+```salida
+0
+1
+2
+```
+
+También son 3 vueltas. Te conviene acostumbrarte, porque las posiciones de los textos y las listas empiezan en 0.
+
+### Hacia atrás o de a varios
+
+```javascript
+for (let i = 10; i > 0; i -= 4) {
+  console.log(i);
+}
+```
+```salida
+10
+6
+2
+```
+
+### Solo vive adentro
+
+La `i` creada en el `for` solo existe dentro del bucle. Al terminar, desaparece.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuántas vueltas da `for (let i = 0; i < 5; i++)`?"
+opciones = ["5", "4", "6", "Infinitas"]
+correcta = 0
+explica = "`i` vale 0, 1, 2, 3 y 4. Son cinco vueltas."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+for (let n = 3; n > 0; n--) {
+  console.log(n);
+}
+console.log("Ya");
+'''
+comprobar = true
+opciones = ["3\n2\n1\nYa", "3\n2\n1\n0\nYa", "1\n2\n3\nYa", "3\nYa\n2\nYa\n1\nYa"]
+correcta = 0
+explica = "Baja de 3 a 1. Con 0 la condición ya es falsa. «Ya» está fuera del bucle y sale una sola vez."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En `for (let i = 0; i < 10; i += 2)`, ¿cuándo se cumple `i += 2`?"
+opciones = ["Al final de cada vuelta", "Antes de la primera vuelta", "Una sola vez, al terminar", "Al comienzo de cada vuelta"]
+correcta = 0
+explica = "Primero se cumple el bloque y después se aumenta `i`."
+
+[lecciones.reto]
+titulo = "Tabla de porciones"
+enunciado = '''
+Para cocinar en el refugio hacen falta tantos gramos de arroz por persona. Pide los gramos por persona y la cantidad **máxima** de personas, y muestra una tabla.
+
+Con `80` y `4`:
+
+```salida
+1 persona: 80 g
+2 personas: 160 g
+3 personas: 240 g
+4 personas: 320 g
+```
+
+Con 1 va en singular.
+'''
+inicial = '''
+const gramos = Number(prompt("Gramos por persona:"));
+const maximo = Number(prompt("¿Hasta cuántas personas?"));
+'''
+solucion = '''
+const gramos = Number(prompt("Gramos por persona:"));
+const maximo = Number(prompt("¿Hasta cuántas personas?"));
+
+for (let i = 1; i <= maximo; i++) {
+  const palabra = i === 1 ? "persona" : "personas";
+  console.log(`${i} ${palabra}: ${i * gramos} g`);
+}
+'''
+pistas = [
+  "Empieza en 1 y sigue mientras `i <= maximo`.",
+  "Para escoger la palabra puedes usar `i === 1 ? \"persona\" : \"personas\"`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "80\n4"
+salida = '''
+1 persona: 80 g
+2 personas: 160 g
+3 personas: 240 g
+4 personas: 320 g
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "95\n2"
+salida = '''
+1 persona: 95 g
+2 personas: 190 g
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Usas `for`"
+codigo = "usa('for')"
+
+[lecciones.extra]
+titulo = "Cuenta regresiva de la carrera"
+enunciado = '''
+Pide desde qué número empieza la cuenta. Muestra los números hacia atrás, de uno en uno, hasta el 1. Los que sean **múltiplos de 5** llevan un aviso. Al final, `¡Ya!`.
+
+Con `6`:
+
+```salida
+6
+5 atención
+4
+3
+2
+1
+¡Ya!
+```
+'''
+inicial = '''
+const desde = Number(prompt("¿Desde cuánto?"));
+'''
+solucion = '''
+const desde = Number(prompt("¿Desde cuánto?"));
+
+for (let n = desde; n > 0; n--) {
+  if (n % 5 === 0) {
+    console.log(`${n} atención`);
+  } else {
+    console.log(n);
+  }
+}
+console.log("¡Ya!");
+'''
+pistas = [
+  "Hacia atrás: empieza en `desde` y usa `n--`.",
+  "Un número es múltiplo de 5 si `n % 5 === 0`.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "6"
+salida = '''
+6
+5 atención
+4
+3
+2
+1
+¡Ya!
+'''
+
+[[lecciones.extra.pruebas]]
+entrada = "10"
+salida = '''
+10 atención
+9
+8
+7
+6
+5 atención
+4
+3
+2
+1
+¡Ya!
+'''
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "js-acumular"
+titulo = "Sumar, contar y buscar el mayor"
+teoria = '''
+Muchos bucles hacen lo mismo: van guardando un resultado en una variable que se creó **antes** de empezar.
+
+### Sumar
+
+```javascript
+let total = 0;
+for (let i = 0; i < 3; i++) {
+  total += Number(prompt("Kilómetros del día:"));
+}
+console.log(`Total: ${total} km`);
+```
+```entrada
+8
+12
+5
+```
+```salida
+Total: 25 km
+```
+
+### Contar los que cumplen algo
+
+```javascript
+let pares = 0;
+for (let n = 1; n <= 9; n++) {
+  if (n % 2 === 0) {
+    pares++;
+  }
+}
+console.log(pares);
+```
+```salida
+4
+```
+
+### Quedarse con el mayor
+
+Se guarda el mejor que se ha visto. Si aparece uno que lo supera, toma su lugar:
+
+```javascript
+let mayor = -Infinity;
+for (let i = 0; i < 3; i++) {
+  const altura = Number(prompt("Altura:"));
+  if (altura > mayor) {
+    mayor = altura;
+  }
+}
+console.log(`La más alta: ${mayor}`);
+```
+```entrada
+3100
+4600
+2800
+```
+```salida
+La más alta: 4600
+```
+
+`-Infinity` es menor que cualquier número, así que el primero siempre lo reemplaza. Si empezaras en 0 y todos fueran negativos, la respuesta saldría mal.
+
+### Antes, no adentro
+
+Si creas `total` **dentro** del bucle, empieza de cero en cada vuelta y al final no queda nada.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+let suma = 0;
+for (let i = 1; i <= 4; i++) {
+  suma += i;
+}
+console.log(suma);
+'''
+respuesta = "10"
+explica = "Suma 1 + 2 + 3 + 4."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un programa suma cinco números, pero siempre muestra solo el último. ¿Qué pasó?"
+opciones = ["Usa `=` donde debía ir `+=`", "El bucle da muy pocas vueltas", "Falta un `const`", "Los números son textos"]
+correcta = 0
+explica = "`total = n` reemplaza lo que había. `total += n` lo agrega."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Vas a buscar la temperatura **más baja**. ¿Con qué dato empieza la variable `menor`?"
+opciones = ["`Infinity`", "`0`", "`-Infinity`", "`NaN`"]
+correcta = 0
+explica = "Debe ser un dato que cualquier temperatura mejore. Con 0, una de 14 grados nunca entraría."
+
+[lecciones.reto]
+titulo = "Diario de temperaturas"
+enunciado = '''
+Pide cuántas mediciones hay y luego cada temperatura. Muestra el promedio con un decimal, la más baja y cuántas estuvieron bajo cero.
+
+Con `4` y las temperaturas `6`, `-2`, `-5` y `3`:
+
+```salida
+Promedio: 0.5
+Más baja: -5
+Bajo cero: 2
+```
+'''
+inicial = '''
+const cantidad = Number(prompt("¿Cuántas mediciones?"));
+'''
+solucion = '''
+const cantidad = Number(prompt("¿Cuántas mediciones?"));
+let suma = 0;
+let menor = Infinity;
+let bajoCero = 0;
+
+for (let i = 0; i < cantidad; i++) {
+  const grados = Number(prompt("Temperatura:"));
+  suma += grados;
+  if (grados < menor) {
+    menor = grados;
+  }
+  if (grados < 0) {
+    bajoCero++;
+  }
+}
+
+console.log(`Promedio: ${(suma / cantidad).toFixed(1)}`);
+console.log(`Más baja: ${menor}`);
+console.log(`Bajo cero: ${bajoCero}`);
+'''
+pistas = [
+  "Necesitas tres variables antes del bucle: la suma, la menor y la cuenta.",
+  "Son dos `if` separados, porque una misma temperatura puede cumplir los dos.",
+  "El promedio se calcula después del bucle: `(suma / cantidad).toFixed(1)`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "4\n6\n-2\n-5\n3"
+salida = '''
+Promedio: 0.5
+Más baja: -5
+Bajo cero: 2
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "3\n14\n11\n17"
+salida = '''
+Promedio: 14.0
+Más baja: 11
+Bajo cero: 0
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "1\n-1"
+salida = '''
+Promedio: -1.0
+Más baja: -1
+Bajo cero: 1
+'''
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "js-for-of"
+titulo = "Letra por letra"
+teoria = '''
+`for...of` recorre algo **pieza por pieza**, sin contar posiciones. Con un texto, cada vuelta entrega una letra:
+
+```javascript
+for (const letra of "sol") {
+  console.log(letra);
+}
+```
+```salida
+s
+o
+l
+```
+
+Se lee: «para cada `letra` de `"sol"`». Lleva `const` porque en cada vuelta la variable se crea de nuevo.
+
+### Construir otro texto
+
+Se puede acumular en un texto, igual que en un número. Se empieza con uno vacío:
+
+```javascript
+let alReves = "";
+for (const letra of "roma") {
+  alReves = letra + alReves;
+}
+console.log(alReves);
+```
+```salida
+amor
+```
+
+Cada letra se pone **antes** de lo que ya había. Por eso queda al revés.
+
+### ¿Cuál `for` uso?
+
+- Si solo necesitas cada pieza: `for...of`. Es más corto y es difícil equivocarse.
+- Si también necesitas la posición: el `for` con `i`.
+
+```javascript
+const palabra = "río";
+for (let i = 0; i < palabra.length; i++) {
+  console.log(i, palabra[i]);
+}
+```
+```salida
+0 r
+1 í
+2 o
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+let cuenta = 0;
+for (const letra of "banana") {
+  if (letra === "a") cuenta++;
+}
+console.log(cuenta);
+'''
+respuesta = "3"
+explica = "Recorre las seis letras y cuenta las que son `a`. Si el bloque tiene una sola instrucción, las llaves se pueden omitir."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué bucle conviene para mostrar cada letra con su posición?"
+opciones = ["El `for` con `i`", "`for...of`", "`while (true)`", "Ninguno: hay que hacerlo a mano"]
+correcta = 0
+explica = "`for...of` da la letra, pero no dice en qué lugar está."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+let texto = "";
+for (const letra of "abc") {
+  texto += letra + "-";
+}
+console.log(texto);
+'''
+respuesta = "a-b-c-"
+explica = "En cada vuelta agrega la letra y un guion, también después de la última."
+
+[lecciones.reto]
+titulo = "Clave secreta"
+enunciado = '''
+Pide un mensaje y muéstralo en clave: cada vocal se cambia por un número. `a` por 4, `e` por 3, `i` por 1 y `o` por 0. La `u` y las demás letras quedan igual. Primero pasa todo a minúsculas.
+
+Muestra también cuántas letras cambiaste. Con `Nos vemos en la cima`:
+
+```salida
+n0s v3m0s 3n l4 c1m4
+Cambios: 7
+```
+'''
+inicial = '''
+const mensaje = prompt("Mensaje:").toLowerCase();
+'''
+solucion = '''
+const mensaje = prompt("Mensaje:").toLowerCase();
+let clave = "";
+let cambios = 0;
+
+for (const letra of mensaje) {
+  let nueva = letra;
+  if (letra === "a") {
+    nueva = "4";
+  } else if (letra === "e") {
+    nueva = "3";
+  } else if (letra === "i") {
+    nueva = "1";
+  } else if (letra === "o") {
+    nueva = "0";
+  }
+  if (nueva !== letra) {
+    cambios++;
+  }
+  clave += nueva;
+}
+
+console.log(clave);
+console.log(`Cambios: ${cambios}`);
+'''
+pistas = [
+  "Empieza con `let clave = \"\";` y agrégale una letra en cada vuelta.",
+  "Decide con `if` y `else if` qué letra agregar. Si no es ninguna de las cuatro, agrega la misma.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "Nos vemos en la cima"
+salida = '''
+n0s v3m0s 3n l4 c1m4
+Cambios: 7
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "LUZ"
+salida = '''
+luz
+Cambios: 0
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "Agua fría"
+salida = '''
+4gu4 frí4
+Cambios: 3
+'''
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "js-break"
+titulo = "Parar antes y saltar vueltas"
+teoria = '''
+Dos palabras cambian el rumbo de un bucle:
+
+- `break` lo **termina** ya mismo.
+- `continue` se salta lo que falta de **esta vuelta** y pasa a la siguiente.
+
+```javascript
+for (let dia = 1; dia <= 7; dia++) {
+  if (dia === 3) {
+    continue;
+  }
+  if (dia === 6) {
+    break;
+  }
+  console.log(`Día ${dia}`);
+}
+```
+```salida
+Día 1
+Día 2
+Día 4
+Día 5
+```
+
+El 3 se saltó. Al llegar al 6, el bucle terminó, así que el 7 ni se revisó.
+
+### Hasta que alguien diga «fin»
+
+`while (true)` repite para siempre. Tiene sentido solo si adentro hay un `break`:
+
+```javascript
+let total = 0;
+while (true) {
+  const dato = prompt("Gasto (o fin):");
+  if (dato === "fin") {
+    break;
+  }
+  total += Number(dato);
+}
+console.log(`Gastos: ${total}`);
+```
+```entrada
+3000
+4500
+fin
+```
+```salida
+Gastos: 7500
+```
+
+Primero se revisa si el dato es la palabra que termina, y **después** se convierte en número.
+
+### Buscar y parar
+
+Si solo quieres saber si algo está, para apenas lo encuentres. No hace falta seguir mirando.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+for (const letra of "camino") {
+  if (letra === "i") break;
+  console.log(letra);
+}
+'''
+comprobar = true
+opciones = ["c\na\nm", "c\na\nm\ni", "c\na\nm\nn\no", "i"]
+correcta = 0
+explica = "Al llegar a la `i`, `break` termina el bucle antes de mostrarla."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué hace `continue`?"
+opciones = ["Pasa a la siguiente vuelta", "Termina el bucle", "Repite la misma vuelta", "Termina el programa"]
+correcta = 0
+explica = "Lo que falta del bloque se salta, pero el bucle sigue."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un `while (true)` no tiene `break`. ¿Qué pasa?"
+opciones = ["No termina nunca", "Da una sola vuelta", "JavaScript le agrega uno", "Da error antes de empezar"]
+correcta = 0
+explica = "La condición siempre es verdadera. Sin `break`, nada lo detiene."
+
+[lecciones.reto]
+titulo = "Lista de peso"
+enunciado = '''
+El morral aguanta 12 kg. Pide el peso de cada cosa hasta que escriban `fin`:
+
+- Si el dato **no es un número**, muestra `No entiendo` y pide el siguiente.
+- Si con esa cosa se pasaría de 12, muestra `No cabe` seguido del peso y **deja de pedir**.
+- Si cabe, súmala.
+
+Al final muestra el peso del morral. Con `4`, `carpa`, `5.5`, `3` y `1`:
+
+```salida
+No entiendo
+No cabe 3
+Morral: 9.5 kg
+```
+
+El `1` ya no se pide.
+'''
+inicial = '''
+let peso = 0;
+'''
+solucion = '''
+let peso = 0;
+
+while (true) {
+  const dato = prompt("Peso (o fin):");
+  if (dato === "fin") {
+    break;
+  }
+  const kilos = Number(dato);
+  if (Number.isNaN(kilos)) {
+    console.log("No entiendo");
+    continue;
+  }
+  if (peso + kilos > 12) {
+    console.log(`No cabe ${kilos}`);
+    break;
+  }
+  peso += kilos;
+}
+
+console.log(`Morral: ${peso} kg`);
+'''
+pistas = [
+  "Usa `while (true)` y dos salidas con `break`: cuando dicen `fin` y cuando algo no cabe.",
+  "`Number.isNaN(kilos)` dice si el dato no era un número. En ese caso, `continue`.",
+  "Revisa si cabe **antes** de sumarlo: `peso + kilos > 12`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "4\ncarpa\n5.5\n3\n1"
+salida = '''
+No entiendo
+No cabe 3
+Morral: 9.5 kg
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "6\n6\nfin"
+salida = "Morral: 12 kg"
+
+[[lecciones.reto.pruebas]]
+entrada = "fin"
+salida = "Morral: 0 kg"
+
+[[lecciones.reto.pruebas]]
+entrada = "13\n2\nfin"
+salida = '''
+No cabe 13
+Morral: 0 kg
+'''
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "js-proyecto-paisaje"
+titulo = "Proyecto: dibujar el paisaje"
+teoria = '''
+Un bucle puede ir **dentro** de otro. El de adentro se cumple completo en cada vuelta del de afuera:
+
+```javascript
+for (let fila = 1; fila <= 2; fila++) {
+  for (let silla = 1; silla <= 3; silla++) {
+    console.log(`Fila ${fila}, silla ${silla}`);
+  }
+}
+```
+```salida
+Fila 1, silla 1
+Fila 1, silla 2
+Fila 1, silla 3
+Fila 2, silla 1
+Fila 2, silla 2
+Fila 2, silla 3
+```
+
+Son 2 × 3 = 6 vueltas en total.
+
+### Armar una línea y mostrarla
+
+`console.log` siempre salta de línea. Para dibujar, arma primero la fila completa en un texto:
+
+```javascript
+for (let fila = 0; fila < 3; fila++) {
+  let linea = "";
+  for (let col = 0; col < 6; col++) {
+    linea += (fila + col) % 2 === 0 ? "#" : ".";
+  }
+  console.log(linea);
+}
+```
+```salida
+#.#.#.
+.#.#.#
+#.#.#.
+```
+
+`linea` se crea dentro del primer bucle, porque cada fila empieza vacía.
+
+### Sin segundo bucle
+
+Si toda la fila repite el mismo signo, basta con `repeat`: `"#".repeat(6)`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuántas veces se muestra «Hola»?"
+codigo = '''
+for (let a = 0; a < 4; a++) {
+  for (let b = 0; b < 5; b++) {
+    console.log("Hola");
+  }
+}
+'''
+opciones = ["20", "9", "5", "4"]
+correcta = 0
+explica = "Por cada una de las 4 vueltas de afuera, el de adentro da 5."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+for (let i = 1; i <= 3; i++) {
+  console.log("*".repeat(i));
+}
+'''
+comprobar = true
+opciones = ["*\n**\n***", "***\n***\n***", "***\n**\n*", "* ** ***"]
+correcta = 0
+explica = "En cada vuelta se repite el signo `i` veces: 1, 2 y 3."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Al dibujar una cuadrícula, ¿por qué `let linea = \"\"` va dentro del primer bucle?"
+opciones = ["Para que cada fila empiece vacía", "Para que el programa sea más rápido", "Porque `let` solo sirve en bucles", "Da igual dónde vaya"]
+correcta = 0
+explica = "Si se crea una sola vez, afuera, cada fila arrastra lo dibujado en las anteriores."
+
+[lecciones.reto]
+titulo = "La montaña"
+enunciado = '''
+Pide la altura de la montaña y dibújala. Las primeras **dos** filas llevan nieve, hecha con `*`; las demás, roca, hecha con `^`. Abajo va el suelo, hecho con `=`, tan ancho como la última fila.
+
+Con `4`:
+
+```salida
+   *
+  ***
+ ^^^^^
+^^^^^^^
+=======
+```
+
+La fila 1 tiene 1 signo, la 2 tiene 3, la 3 tiene 5... No importan los espacios al final de cada línea.
+'''
+inicial = '''
+const altura = Number(prompt("Altura:"));
+'''
+solucion = '''
+const altura = Number(prompt("Altura:"));
+
+for (let fila = 1; fila <= altura; fila++) {
+  const signo = fila <= 2 ? "*" : "^";
+  console.log(" ".repeat(altura - fila) + signo.repeat(2 * fila - 1));
+}
+console.log("=".repeat(2 * altura - 1));
+'''
+pistas = [
+  "La fila `fila` tiene `2 * fila - 1` signos.",
+  "Antes de los signos van `altura - fila` espacios.",
+  "`repeat` sirve tanto para los espacios como para los signos.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "4"
+salida = '''
+   *
+  ***
+ ^^^^^
+^^^^^^^
+=======
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "2"
+salida = '''
+ *
+***
+===
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "6"
+salida = '''
+     *
+    ***
+   ^^^^^
+  ^^^^^^^
+ ^^^^^^^^^
+^^^^^^^^^^^
+===========
+'''
+
+[lecciones.extra]
+titulo = "Tabla de distancias"
+enunciado = '''
+Entre paradas del camino hay siempre la misma distancia. Pide cuántas paradas hay y cuántos kilómetros separan a una de la siguiente. Muestra una tabla con la distancia entre cada par: cada número ocupa 4 espacios, alineado a la derecha.
+
+Con `4` y `5`:
+
+```salida
+   0   5  10  15
+   5   0   5  10
+  10   5   0   5
+  15  10   5   0
+```
+
+`Math.abs` te da un número sin su signo: `Math.abs(-3)` es 3.
+'''
+inicial = '''
+const paradas = Number(prompt("Paradas:"));
+const km = Number(prompt("Kilómetros entre una y otra:"));
+'''
+solucion = '''
+const paradas = Number(prompt("Paradas:"));
+const km = Number(prompt("Kilómetros entre una y otra:"));
+
+for (let desde = 0; desde < paradas; desde++) {
+  let linea = "";
+  for (let hasta = 0; hasta < paradas; hasta++) {
+    const distancia = Math.abs(desde - hasta) * km;
+    linea += String(distancia).padStart(4);
+  }
+  console.log(linea);
+}
+'''
+pistas = [
+  "La distancia entre dos paradas es la diferencia de sus posiciones, sin signo, por los kilómetros.",
+  "Convierte cada distancia en texto y complétala: `String(distancia).padStart(4)`.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "4\n5"
+salida = '''
+   0   5  10  15
+   5   0   5  10
+  10   5   0   5
+  15  10   5   0
+'''
+
+[[lecciones.extra.pruebas]]
+entrada = "3\n12"
+salida = '''
+   0  12  24
+  12   0  12
+  24  12   0
+'''

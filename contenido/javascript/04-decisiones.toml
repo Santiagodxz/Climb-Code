@@ -1,0 +1,936 @@
+id = "js-decisiones"
+titulo = "Tomar decisiones"
+resumen = "Compara datos y haz que el programa siga un camino u otro."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "js-comparar"
+titulo = "Preguntas de sí o no"
+teoria = '''
+Una comparación es una pregunta que JavaScript responde con `true` o `false`:
+
+```javascript
+const altura = 3200;
+console.log(altura > 3000);
+console.log(altura === 2600);
+console.log(altura !== 2600);
+```
+```salida
+true
+false
+true
+```
+
+Los signos son:
+
+- `===` es igual, `!==` es distinto.
+- `>` mayor, `<` menor.
+- `>=` mayor o igual, `<=` menor o igual.
+
+### Tres iguales, no uno ni dos
+
+- `=` **guarda** un dato.
+- `===` **compara**, y pide que también el tipo sea el mismo.
+- `==` compara, pero antes convierte los datos por su cuenta. Eso trae sorpresas:
+
+```javascript
+console.log(5 == "5");
+console.log(5 === "5");
+console.log("" == 0);
+```
+```salida
+true
+false
+true
+```
+
+Usa siempre `===` y `!==`. Así, un número nunca se confunde con un texto.
+
+### Comparar textos
+
+Dos textos son iguales si tienen las mismas letras, con las mismas mayúsculas. Con `<` y `>` se comparan en orden alfabético:
+
+```javascript
+console.log("Paz" === "paz");
+console.log("arepa" < "queso");
+```
+```salida
+false
+true
+```
+
+La respuesta se puede guardar como cualquier otro dato: `const hayCupo = personas < 12;`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál línea pregunta si `clima` es igual a `\"sol\"`?"
+opciones = ['`clima === "sol"`', '`clima = "sol"`', '`clima => "sol"`', '`clima equals "sol"`']
+correcta = 0
+explica = "Tres iguales comparan. Uno solo guardaría `\"sol\"` en la variable."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const cupo = "10";
+console.log(cupo === 10);
+'''
+respuesta = "false"
+explica = "`cupo` es un texto y el otro 10 es un número. `===` pide el mismo tipo."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const edad = 18;
+console.log(edad >= 18);
+'''
+respuesta = "true"
+explica = "`>=` también acepta el caso en que son iguales."
+
+[lecciones.reto]
+titulo = "Control del sendero"
+enunciado = '''
+Pide la edad de quien quiere entrar y la hora de llegada, en números. Muestra tres respuestas:
+
+- si es mayor de edad: 18 o más;
+- si llegó antes de las 10;
+- si llegó justo a las 6.
+
+Con `15` y `6`:
+
+```salida
+Mayor de edad: false
+Llegó temprano: true
+Llegó a las 6: true
+```
+'''
+inicial = '''
+const edad = Number(prompt("Edad:"));
+const hora = Number(prompt("Hora de llegada:"));
+'''
+solucion = '''
+const edad = Number(prompt("Edad:"));
+const hora = Number(prompt("Hora de llegada:"));
+console.log(`Mayor de edad: ${edad >= 18}`);
+console.log(`Llegó temprano: ${hora < 10}`);
+console.log(`Llegó a las 6: ${hora === 6}`);
+'''
+pistas = [
+  "La comparación puede ir dentro de la plantilla: `${edad >= 18}`.",
+  "Para «justo a las 6» se usa `===`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "15\n6"
+salida = '''
+Mayor de edad: false
+Llegó temprano: true
+Llegó a las 6: true
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "18\n10"
+salida = '''
+Mayor de edad: true
+Llegó temprano: false
+Llegó a las 6: false
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "40\n9"
+salida = '''
+Mayor de edad: true
+Llegó temprano: true
+Llegó a las 6: false
+'''
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "js-if"
+titulo = "Si pasa esto, haz aquello"
+teoria = '''
+`if` cumple unas instrucciones **solo si** la condición es verdadera:
+
+```javascript
+const lluvia = 45;
+
+if (lluvia > 30) {
+  console.log("Lleva impermeable.");
+}
+console.log("Buen viaje.");
+```
+```salida
+Lleva impermeable.
+Buen viaje.
+```
+
+- La condición va entre **paréntesis**.
+- Las instrucciones van entre **llaves** `{ }`. A eso se le llama un **bloque**.
+- Lo que está después de la llave que cierra se cumple siempre.
+
+El espacio al comienzo de las líneas del bloque no es obligatorio, pero ayuda muchísimo a ver qué va adentro. La costumbre son dos espacios.
+
+### El otro camino
+
+`else` dice qué hacer cuando la condición es falsa:
+
+```javascript
+const personas = 9;
+
+if (personas <= 6) {
+  console.log("Caben en una sola lancha.");
+} else {
+  console.log("Hacen falta dos lanchas.");
+}
+```
+```salida
+Hacen falta dos lanchas.
+```
+
+Siempre se cumple uno de los dos bloques, nunca ambos.
+
+### Cuidado con el punto y coma
+
+No pongas `;` después de los paréntesis del `if`. Lo cierra ahí mismo, y el bloque se cumple siempre.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const bateria = 80;
+if (bateria < 20) {
+  console.log("Carga el celular");
+}
+console.log("Listo");
+'''
+comprobar = true
+opciones = ["Listo", "Carga el celular\nListo", "Carga el celular", "false\nListo"]
+correcta = 0
+explica = "80 no es menor que 20, así que el bloque se salta. La última línea está fuera de las llaves."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál está bien escrito?"
+opciones = ["`if (frio) { abrigo(); }`", "`if frio { abrigo(); }`", "`if (frio): abrigo();`", "`if { frio } (abrigo();)`"]
+correcta = 0
+explica = "Condición entre paréntesis, instrucciones entre llaves."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const hora = 18;
+if (hora < 18) {
+  console.log("Abierto");
+} else {
+  console.log("Cerrado");
+}
+'''
+respuesta = "Cerrado"
+explica = "18 no es menor que 18: son iguales. Se cumple el bloque del `else`."
+
+[lecciones.reto]
+titulo = "El puente colgante"
+enunciado = '''
+El puente aguanta 300 kg. Pide el peso de quien va a cruzar y el de su carga, súmalos y decide:
+
+Con `70` y `25`:
+
+```salida
+Peso total: 95 kg
+Puede cruzar
+```
+
+Si pasa de 300, la segunda línea dice `Debe cruzar por partes`. Con 300 exactos sí se puede.
+'''
+inicial = '''
+const persona = Number(prompt("Peso de la persona:"));
+const carga = Number(prompt("Peso de la carga:"));
+'''
+solucion = '''
+const persona = Number(prompt("Peso de la persona:"));
+const carga = Number(prompt("Peso de la carga:"));
+const total = persona + carga;
+console.log(`Peso total: ${total} kg`);
+if (total <= 300) {
+  console.log("Puede cruzar");
+} else {
+  console.log("Debe cruzar por partes");
+}
+'''
+pistas = [
+  "Guarda la suma en una variable: la usas en el mensaje y en la condición.",
+  "Para que 300 exactos pueda cruzar usa `<=`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "70\n25"
+salida = '''
+Peso total: 95 kg
+Puede cruzar
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "80\n220"
+salida = '''
+Peso total: 300 kg
+Puede cruzar
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "81\n220"
+salida = '''
+Peso total: 301 kg
+Debe cruzar por partes
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Usas `if` y `else`"
+codigo = "usa('else')"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "js-else-if"
+titulo = "Más de dos caminos"
+teoria = '''
+Cuando hay varias posibilidades, se encadenan con `else if`:
+
+```javascript
+const altura = 2900;
+
+if (altura >= 3500) {
+  console.log("Páramo");
+} else if (altura >= 2000) {
+  console.log("Bosque de niebla");
+} else if (altura >= 1000) {
+  console.log("Clima templado");
+} else {
+  console.log("Tierra caliente");
+}
+```
+```salida
+Bosque de niebla
+```
+
+JavaScript revisa las condiciones de arriba hacia abajo y se queda con la **primera** que se cumpla. Las demás ni las mira.
+
+### El orden importa
+
+2900 también es mayor que 1000, pero esa condición nunca se revisó. Si pusieras `altura >= 1000` de primera, todo lo que pase de 1000 quedaría como «Clima templado».
+
+La regla práctica: con `>=`, empieza por el número más grande. Con `<=`, por el más pequeño.
+
+### El último `else`
+
+Recoge todo lo que no entró en los anteriores. No es obligatorio, pero sirve para no dejar casos sin respuesta.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const puntos = 95;
+if (puntos > 50) {
+  console.log("Bien");
+} else if (puntos > 90) {
+  console.log("Excelente");
+} else {
+  console.log("Sigue");
+}
+'''
+comprobar = true
+opciones = ["Bien", "Excelente", "Bien\nExcelente", "Sigue"]
+correcta = 0
+explica = "95 cumple la primera condición y ahí se queda. Para llegar a «Excelente», esa debería ir antes."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En una cadena de `if`, `else if` y `else`, ¿cuántos bloques se cumplen?"
+opciones = ["Uno solo", "Todos los que sean verdaderos", "Siempre dos", "Ninguno, si hay `else`"]
+correcta = 0
+explica = "Se cumple el primero que acierte. Y si ninguno acierta, el `else`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres separar edades: menos de 5, menos de 18 y el resto. ¿Qué condición va de primera?"
+opciones = ["`edad < 5`", "`edad < 18`", "`edad >= 18`", "Cualquiera de las dos primeras"]
+correcta = 0
+explica = "Si va antes `edad < 18`, alguien de 3 años entraría ahí y nunca llegaría a la otra."
+
+[lecciones.reto]
+titulo = "Dificultad de la ruta"
+enunciado = '''
+Pide los kilómetros de una ruta y muestra su dificultad:
+
+- menos de 5: `Fácil`
+- desde 5 y menos de 12: `Moderada`
+- desde 12 y menos de 20: `Difícil`
+- 20 o más: `Extrema`
+
+Con `12`:
+
+```salida
+Dificultad: Difícil
+```
+'''
+inicial = '''
+const km = Number(prompt("Kilómetros:"));
+'''
+solucion = '''
+const km = Number(prompt("Kilómetros:"));
+let dificultad = "Extrema";
+if (km < 5) {
+  dificultad = "Fácil";
+} else if (km < 12) {
+  dificultad = "Moderada";
+} else if (km < 20) {
+  dificultad = "Difícil";
+}
+console.log(`Dificultad: ${dificultad}`);
+'''
+pistas = [
+  "Con `<`, empieza por el número más pequeño.",
+  "Cuando llegas a `km < 12` ya sabes que no es menor que 5: no hace falta preguntarlo otra vez.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "12"
+salida = "Dificultad: Difícil"
+
+[[lecciones.reto.pruebas]]
+entrada = "4.9"
+salida = "Dificultad: Fácil"
+
+[[lecciones.reto.pruebas]]
+entrada = "5"
+salida = "Dificultad: Moderada"
+
+[[lecciones.reto.pruebas]]
+entrada = "20"
+salida = "Dificultad: Extrema"
+
+[[lecciones.reto.pruebas]]
+entrada = "19.5"
+salida = "Dificultad: Difícil"
+
+[lecciones.extra]
+titulo = "Tarifa de la lancha"
+enunciado = '''
+La lancha cobra según la edad: hasta 3 años no se paga; hasta 11, 6000; hasta 59, 15000; de 60 en adelante, 9000.
+
+Pide las edades de **dos** personas y muestra el total. Con `35` y `8`:
+
+```salida
+Total: 21000
+```
+
+Vas a necesitar dos cadenas de condiciones. En el capítulo de funciones verás cómo evitar esa repetición.
+'''
+inicial = '''
+const una = Number(prompt("Primera edad:"));
+const otra = Number(prompt("Segunda edad:"));
+let total = 0;
+'''
+solucion = '''
+const una = Number(prompt("Primera edad:"));
+const otra = Number(prompt("Segunda edad:"));
+let total = 0;
+
+if (una >= 60) {
+  total += 9000;
+} else if (una >= 12) {
+  total += 15000;
+} else if (una >= 4) {
+  total += 6000;
+}
+
+if (otra >= 60) {
+  total += 9000;
+} else if (otra >= 12) {
+  total += 15000;
+} else if (otra >= 4) {
+  total += 6000;
+}
+
+console.log(`Total: ${total}`);
+'''
+pistas = [
+  "Cada persona suma a `total` lo suyo: `total += 15000;`.",
+  "Quien no paga no suma nada, así que ese caso no necesita bloque.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "35\n8"
+salida = "Total: 21000"
+
+[[lecciones.extra.pruebas]]
+entrada = "3\n60"
+salida = "Total: 9000"
+
+[[lecciones.extra.pruebas]]
+entrada = "11\n12"
+salida = "Total: 21000"
+
+[[lecciones.extra.pruebas]]
+entrada = "59\n4"
+salida = "Total: 21000"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "js-logica"
+titulo = "Juntar condiciones"
+teoria = '''
+A veces una sola pregunta no basta. Tres signos permiten combinarlas:
+
+- `&&` se lee **y**: verdadero si **las dos** lo son.
+- `||` se lee **o**: verdadero si **al menos una** lo es.
+- `!` se lee **no**: le da la vuelta a la respuesta.
+
+```javascript
+const hora = 7;
+const llueve = false;
+
+console.log(hora >= 6 && hora <= 17);
+console.log(hora < 6 || llueve);
+console.log(!llueve);
+```
+```salida
+true
+false
+true
+```
+
+### Cada lado va completo
+
+En matemáticas se escribe 6 ≤ hora ≤ 17. En JavaScript hay que hacer las dos preguntas:
+
+```javascript
+const hora = 20;
+
+if (hora >= 6 && hora <= 17) {
+  console.log("Es de día");
+} else {
+  console.log("Es de noche");
+}
+```
+```salida
+Es de noche
+```
+
+`6 <= hora <= 17` no da error, pero responde cualquier cosa. Es de los descuidos que JavaScript no avisa.
+
+### Paréntesis para no dudar
+
+`&&` se revisa antes que `||`. Si mezclas los dos, pon paréntesis: `(esDomingo || esFestivo) && !llueve`. Quien lea no tendrá que recordar la regla.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Para entrar hay que tener boleta **y** ser mayor de 12. ¿Cuál condición sirve?"
+opciones = ["`tieneBoleta && edad > 12`", "`tieneBoleta || edad > 12`", "`!tieneBoleta && edad > 12`", "`tieneBoleta > 12`"]
+correcta = 0
+explica = "`&&` exige que se cumplan las dos cosas."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const frio = true;
+const viento = false;
+console.log(frio && !viento);
+'''
+respuesta = "true"
+explica = "`!viento` es `true`, porque `viento` es `false`. Las dos partes son verdaderas."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál condición dice «el día es sábado o domingo»?"
+opciones = ['`dia === "sábado" || dia === "domingo"`', '`dia === "sábado" || "domingo"`', '`dia === "sábado" && dia === "domingo"`', '`dia === ("sábado", "domingo")`']
+correcta = 0
+explica = "Cada lado de `||` debe ser una pregunta completa. La segunda opción siempre da verdadero, sin importar el día."
+
+[lecciones.reto]
+titulo = "¿Salimos o no?"
+enunciado = '''
+Para salir se deben cumplir estas reglas:
+
+- la hora está entre las 5 y las 9, ambas incluidas;
+- hay 20 mm de lluvia o menos;
+- van al menos 2 personas, **o** va una persona guía.
+
+Pide la hora, la lluvia, las personas y si hay guía (`sí` o `no`). Con `6`, `10`, `1` y `sí`:
+
+```salida
+Salimos
+```
+
+Si no se cumplen, muestra `Hoy no salimos`.
+'''
+inicial = '''
+const hora = Number(prompt("Hora:"));
+const lluvia = Number(prompt("Lluvia en mm:"));
+const personas = Number(prompt("Personas:"));
+const hayGuia = prompt("¿Hay guía?") === "sí";
+'''
+solucion = '''
+const hora = Number(prompt("Hora:"));
+const lluvia = Number(prompt("Lluvia en mm:"));
+const personas = Number(prompt("Personas:"));
+const hayGuia = prompt("¿Hay guía?") === "sí";
+
+const buenaHora = hora >= 5 && hora <= 9;
+const buenGrupo = personas >= 2 || hayGuia;
+
+if (buenaHora && lluvia <= 20 && buenGrupo) {
+  console.log("Salimos");
+} else {
+  console.log("Hoy no salimos");
+}
+'''
+pistas = [
+  "Guarda cada regla en su propia variable. La condición final se lee mucho mejor.",
+  "La del grupo usa `||`; las demás, `&&`.",
+  "`hayGuia` ya es `true` o `false`: no hace falta compararla con nada.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "6\n10\n1\nsí"
+salida = "Salimos"
+
+[[lecciones.reto.pruebas]]
+entrada = "9\n20\n2\nno"
+salida = "Salimos"
+
+[[lecciones.reto.pruebas]]
+entrada = "6\n10\n1\nno"
+salida = "Hoy no salimos"
+
+[[lecciones.reto.pruebas]]
+entrada = "4\n0\n5\nsí"
+salida = "Hoy no salimos"
+
+[[lecciones.reto.pruebas]]
+entrada = "7\n21\n3\nsí"
+salida = "Hoy no salimos"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "js-vacios"
+titulo = "Lo que cuenta como falso"
+teoria = '''
+En un `if` puedes poner cualquier dato, no solo una comparación. JavaScript decide si cuenta como verdadero o como falso.
+
+Cuentan como **falso**: `0`, `""` (un texto vacío), `null`, `undefined`, `NaN` y, claro, `false`. **Todo lo demás** cuenta como verdadero.
+
+```javascript
+const apodo = "";
+
+if (apodo) {
+  console.log(`Le dicen ${apodo}`);
+} else {
+  console.log("No tiene apodo");
+}
+```
+```salida
+No tiene apodo
+```
+
+Es una forma corta de preguntar «¿hay algo aquí?». Eso sí: `"0"` y `"false"` son textos con letras, así que cuentan como verdaderos.
+
+### Un dato de repuesto
+
+`||` hace algo más que juntar condiciones: entrega el primero de los dos que cuente como verdadero. Se usa para poner un valor por si falta el otro:
+
+```javascript
+const escrito = "";
+const nombre = escrito || "Visitante";
+console.log(nombre);
+```
+```salida
+Visitante
+```
+
+Si `0` es una respuesta válida, usa `??` en vez de `||`. Solo cambia el dato cuando es `null` o `undefined`:
+
+```javascript
+const hijos = 0;
+console.log(hijos || "sin respuesta");
+console.log(hijos ?? "sin respuesta");
+```
+```salida
+sin respuesta
+0
+```
+
+### Escoger entre dos datos
+
+Cuando el `if` solo sirve para elegir un valor, hay una forma de una línea:
+
+```javascript
+const cupos = 1;
+const palabra = cupos === 1 ? "cupo" : "cupos";
+console.log(`Queda ${cupos} ${palabra}`);
+```
+```salida
+Queda 1 cupo
+```
+
+Se lee: ¿es 1? Entonces `"cupo"`; si no, `"cupos"`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál de estos datos cuenta como **verdadero** en un `if`?"
+opciones = ['`"0"`', "`0`", '`""`', "`undefined`"]
+correcta = 0
+explica = "`\"0\"` es un texto con una letra adentro. Solo el texto vacío cuenta como falso."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const edad = 9;
+console.log(edad >= 18 ? "Adulto" : "Menor");
+'''
+respuesta = "Menor"
+explica = "La condición es falsa, así que entrega lo que está después de los dos puntos."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const ciudad = "" || "Pasto";
+console.log(ciudad);
+'''
+respuesta = "Pasto"
+explica = "El texto vacío cuenta como falso, así que `||` entrega el segundo dato."
+
+[lecciones.reto]
+titulo = "Resumen del chat"
+enunciado = '''
+Una aplicación muestra cuántos mensajes hay sin leer. Pide el nombre de quien escribe (puede venir **vacío**) y la cantidad de mensajes.
+
+- Si el nombre está vacío, usa `Alguien`.
+- Con 1 mensaje va en singular: `1 mensaje`. Con los demás, en plural.
+- Con 0, muestra `No hay mensajes de ...`.
+
+Con `Paz` y `3`:
+
+```salida
+Paz te envió 3 mensajes
+```
+'''
+inicial = '''
+const escrito = prompt("¿Quién escribe?");
+const cantidad = Number(prompt("¿Cuántos mensajes?"));
+'''
+solucion = '''
+const escrito = prompt("¿Quién escribe?");
+const cantidad = Number(prompt("¿Cuántos mensajes?"));
+const nombre = escrito || "Alguien";
+const palabra = cantidad === 1 ? "mensaje" : "mensajes";
+
+if (cantidad) {
+  console.log(`${nombre} te envió ${cantidad} ${palabra}`);
+} else {
+  console.log(`No hay mensajes de ${nombre}`);
+}
+'''
+pistas = [
+  "El nombre: `const nombre = escrito || \"Alguien\";`.",
+  "Para el singular y el plural usa `cantidad === 1 ? ... : ...`.",
+  "El 0 cuenta como falso: basta con `if (cantidad)`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "Paz\n3"
+salida = "Paz te envió 3 mensajes"
+
+[[lecciones.reto.pruebas]]
+entrada = "Leo\n1"
+salida = "Leo te envió 1 mensaje"
+
+[[lecciones.reto.pruebas]]
+entrada = "\n2"
+salida = "Alguien te envió 2 mensajes"
+
+[[lecciones.reto.pruebas]]
+entrada = "Ana\n0"
+salida = "No hay mensajes de Ana"
+
+[[lecciones.reto.revisiones]]
+texto = "Usas la forma corta con `?` y `:`"
+codigo = "usa('?:')"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "js-proyecto-caseta"
+titulo = "Proyecto: la caseta de peaje"
+teoria = '''
+Cuando todas las condiciones comparan **la misma variable** con datos fijos, `switch` lo dice más claro:
+
+```javascript
+const dia = "sábado";
+
+switch (dia) {
+  case "sábado":
+  case "domingo":
+    console.log("Abrimos de 7 a 5");
+    break;
+  case "lunes":
+    console.log("Cerrado");
+    break;
+  default:
+    console.log("Abrimos de 8 a 4");
+}
+```
+```salida
+Abrimos de 7 a 5
+```
+
+- Compara `dia` con cada `case`, usando `===`.
+- `break` termina. **Si lo olvidas, sigue de largo** y cumple también el siguiente caso.
+- Dos `case` seguidos comparten las mismas instrucciones.
+- `default` es el «ninguno de los anteriores».
+
+### Si algo no es válido
+
+Un programa que recibe datos debe pensar en los que no sirven. `Number.isNaN(...)` dice si una conversión falló:
+
+```javascript
+const peso = Number("mucho");
+if (Number.isNaN(peso)) {
+  console.log("Eso no es un número");
+}
+```
+```salida
+Eso no es un número
+```
+
+No sirve preguntar `peso === NaN`: siempre da falso, porque `NaN` no es igual a nada, ni a sí mismo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const color = "verde";
+switch (color) {
+  case "verde":
+    console.log("Sigue");
+  case "rojo":
+    console.log("Para");
+}
+'''
+comprobar = true
+opciones = ["Sigue\nPara", "Sigue", "Para", "verde"]
+correcta = 0
+explica = "Falta el `break`: después de «Sigue» entra también en el caso de abajo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuándo conviene un `switch` en vez de varios `else if`?"
+opciones = ["Al comparar una misma variable con varios datos fijos", "Al preguntar por rangos, como `edad > 18`", "Siempre", "Cuando hay solo dos caminos"]
+correcta = 0
+explica = "`switch` compara igualdad. Para rangos o condiciones distintas, `else if` es lo indicado."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo se sabe si `n` es `NaN`?"
+opciones = ["`Number.isNaN(n)`", "`n === NaN`", "`n === \"NaN\"`", "`n = NaN`"]
+correcta = 0
+explica = "`NaN` no es igual a nada, ni siquiera a otro `NaN`. Por eso existe esa función."
+
+[lecciones.reto]
+titulo = "Caseta de peaje"
+enunciado = '''
+Pide el tipo de vehículo, la cantidad de ejes y si es festivo (`sí` o `no`). Las tarifas son:
+
+- `moto`: no paga
+- `carro` y `campero`: 11000
+- `bus`: 14000
+- `camión`: 9000 **por cada eje**
+
+En festivo, los carros, camperos y buses pagan 2000 más.
+
+Con `camión`, `4` y `no`:
+
+```salida
+Tarifa: $36000
+```
+
+Otros casos:
+
+- Moto: `Pasa sin pagar`.
+- Un vehículo que no está en la lista: `Vehículo desconocido`.
+- Un camión con ejes que no son un número: `Revisa los ejes`.
+'''
+inicial = '''
+const vehiculo = prompt("Vehículo:");
+const ejes = Number(prompt("Ejes:"));
+const festivo = prompt("¿Es festivo?") === "sí";
+'''
+solucion = '''
+const vehiculo = prompt("Vehículo:");
+const ejes = Number(prompt("Ejes:"));
+const festivo = prompt("¿Es festivo?") === "sí";
+const recargo = festivo ? 2000 : 0;
+
+switch (vehiculo) {
+  case "moto":
+    console.log("Pasa sin pagar");
+    break;
+  case "carro":
+  case "campero":
+    console.log(`Tarifa: $${11000 + recargo}`);
+    break;
+  case "bus":
+    console.log(`Tarifa: $${14000 + recargo}`);
+    break;
+  case "camión":
+    if (Number.isNaN(ejes)) {
+      console.log("Revisa los ejes");
+    } else {
+      console.log(`Tarifa: $${9000 * ejes}`);
+    }
+    break;
+  default:
+    console.log("Vehículo desconocido");
+}
+'''
+pistas = [
+  "Calcula primero el recargo: 2000 si es festivo, 0 si no.",
+  "`carro` y `campero` pueden ser dos `case` seguidos con las mismas instrucciones.",
+  "Dentro del caso `camión` cabe un `if` que revise los ejes con `Number.isNaN(ejes)`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "camión\n4\nno"
+salida = "Tarifa: $36000"
+
+[[lecciones.reto.pruebas]]
+entrada = "campero\n2\nsí"
+salida = "Tarifa: $13000"
+
+[[lecciones.reto.pruebas]]
+entrada = "bus\n2\nno"
+salida = "Tarifa: $14000"
+
+[[lecciones.reto.pruebas]]
+entrada = "moto\n2\nsí"
+salida = "Pasa sin pagar"
+
+[[lecciones.reto.pruebas]]
+entrada = "camión\nmuchos\nsí"
+salida = "Revisa los ejes"
+
+[[lecciones.reto.pruebas]]
+entrada = "camión\n3\nsí"
+salida = "Tarifa: $27000"
+
+[[lecciones.reto.pruebas]]
+entrada = "tractor\n2\nno"
+salida = "Vehículo desconocido"

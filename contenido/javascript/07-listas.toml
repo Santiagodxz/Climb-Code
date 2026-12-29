@@ -1,0 +1,1329 @@
+id = "js-listas"
+titulo = "Listas"
+resumen = "Guarda muchos datos juntos y transfórmalos con muy pocas líneas."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "js-crear-listas"
+titulo = "Muchos datos, un nombre"
+teoria = '''
+Una **lista** guarda varios datos en orden. Se escribe entre corchetes, con comas:
+
+```javascript
+const paradas = ["Terminal", "Puente", "Mirador", "Refugio"];
+console.log(paradas);
+console.log(paradas.length);
+```
+```salida
+['Terminal', 'Puente', 'Mirador', 'Refugio']
+4
+```
+
+En inglés se llaman *arrays*, y en muchos textos en español, *arreglos*.
+
+### Leer por posición
+
+Igual que en los textos, se cuenta desde **0**:
+
+```javascript
+const paradas = ["Terminal", "Puente", "Mirador", "Refugio"];
+console.log(paradas[0]);
+console.log(paradas.at(-1));
+console.log(paradas.slice(1, 3));
+```
+```salida
+Terminal
+Refugio
+['Puente', 'Mirador']
+```
+
+### Una posición que no existe
+
+No da error. Entrega `undefined`:
+
+```javascript
+const paradas = ["Terminal", "Puente"];
+console.log(paradas[7]);
+```
+```salida
+undefined
+```
+
+El problema aparece después, cuando intentas usar ese dato. Si un mensaje dice `Cannot read properties of undefined`, revisa si te pasaste del final.
+
+### Preguntar si está
+
+```javascript
+const paradas = ["Terminal", "Puente", "Mirador"];
+console.log(paradas.includes("Puente"));
+console.log(paradas.indexOf("Mirador"));
+console.log(paradas.indexOf("Playa"));
+```
+```salida
+true
+2
+-1
+```
+
+`indexOf` dice en qué posición está. Un `-1` quiere decir que no está.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const frutas = ["mora", "lulo", "uchuva"];
+console.log(frutas[1]);
+'''
+respuesta = "lulo"
+explica = "La posición 0 es `mora`, así que la 1 es la segunda."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una lista tiene 5 datos. ¿Cuál es la posición del último?"
+opciones = ["4", "5", "-1", "6"]
+correcta = 0
+explica = "Van de 0 a 4. También puedes pedirlo con `.at(-1)`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const dias = ["lunes", "martes"];
+console.log(dias[2]);
+'''
+comprobar = true
+opciones = ["undefined", "martes", "null", "-1"]
+correcta = 0
+explica = "La posición 2 no existe. JavaScript entrega `undefined` en vez de quejarse."
+
+[lecciones.reto]
+titulo = "Tablero de salidas"
+enunciado = '''
+El programa tiene la lista de destinos del día. Pide uno y responde:
+
+- si está, su lugar en el tablero (el primero es el **1**) y cuántos hay después;
+- si no está, `No sale hoy`.
+
+Con `Pijao`:
+
+```salida
+Primera salida: Salento
+Última salida: Génova
+Pijao: puesto 3
+Salidas después: 1
+```
+
+Las dos primeras líneas salen siempre.
+'''
+inicial = '''
+const destinos = ["Salento", "Filandia", "Pijao", "Génova"];
+const buscado = prompt("¿A dónde vas?");
+'''
+solucion = '''
+const destinos = ["Salento", "Filandia", "Pijao", "Génova"];
+const buscado = prompt("¿A dónde vas?");
+
+console.log(`Primera salida: ${destinos[0]}`);
+console.log(`Última salida: ${destinos.at(-1)}`);
+
+const posicion = destinos.indexOf(buscado);
+if (posicion === -1) {
+  console.log("No sale hoy");
+} else {
+  console.log(`${buscado}: puesto ${posicion + 1}`);
+  console.log(`Salidas después: ${destinos.length - posicion - 1}`);
+}
+'''
+pistas = [
+  "`indexOf` entrega la posición, o -1 si no está.",
+  "El puesto es la posición más 1, porque las posiciones empiezan en 0.",
+  "Después quedan `destinos.length - posicion - 1`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "Pijao"
+salida = '''
+Primera salida: Salento
+Última salida: Génova
+Pijao: puesto 3
+Salidas después: 1
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "Salento"
+salida = '''
+Primera salida: Salento
+Última salida: Génova
+Salento: puesto 1
+Salidas después: 3
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "Cartagena"
+salida = '''
+Primera salida: Salento
+Última salida: Génova
+No sale hoy
+'''
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "js-cambiar-listas"
+titulo = "Agregar y quitar"
+teoria = '''
+Las listas se pueden cambiar:
+
+```javascript
+const fila = ["Ana", "Leo"];
+fila.push("Paz");
+fila[1] = "Teo";
+console.log(fila);
+```
+```salida
+['Ana', 'Teo', 'Paz']
+```
+
+`push` agrega al final. Con corchetes y `=` se reemplaza un dato.
+
+### Quitar
+
+```javascript
+const fila = ["Ana", "Teo", "Paz"];
+const primera = fila.shift();
+const ultima = fila.pop();
+console.log(primera, ultima);
+console.log(fila);
+```
+```salida
+Ana Paz
+['Teo']
+```
+
+- `shift` quita el **primero** y te lo entrega.
+- `pop` quita el **último** y te lo entrega.
+- `unshift` agrega al principio.
+
+### Quitar uno del medio
+
+`splice(posición, cuántos)` quita desde esa posición:
+
+```javascript
+const cosas = ["mapa", "piedra", "agua"];
+cosas.splice(cosas.indexOf("piedra"), 1);
+console.log(cosas);
+```
+```salida
+['mapa', 'agua']
+```
+
+Revisa antes que esté: con -1, `splice` quitaría el último.
+
+### ¿No era `const`?
+
+`const` impide que la variable apunte a **otra** lista, pero no que cambie lo que hay adentro. Por eso `fila.push(...)` funciona y `fila = []` da error.
+
+### Dos nombres, una lista
+
+`const copia = fila;` **no copia nada**: son dos nombres para la misma lista, y lo que cambies en una se ve en la otra. Para una copia de verdad: `const copia = [...fila];`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const a = [1, 2];
+const b = a;
+b.push(3);
+console.log(a.length);
+'''
+comprobar = true
+opciones = ["3", "2", "1", "undefined"]
+correcta = 0
+explica = "`a` y `b` son la misma lista con dos nombres. Para copiarla se usa `[...a]`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué acción quita el primer dato de la lista y te lo entrega?"
+opciones = ["`shift`", "`pop`", "`push`", "`unshift`"]
+correcta = 0
+explica = "`shift` saca del principio y `pop`, del final. Los otros dos agregan."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena las líneas para que muestre «pan y café»."
+lineas = ['const mesa = ["pan"];', 'mesa.push("café", "sal");', "mesa.pop();", 'console.log(mesa.join(" y "));']
+salida = "pan y café"
+explica = "Se agregan dos cosas, se quita la última y se muestra. `join` une los datos con lo que le digas en medio."
+
+[lecciones.reto]
+titulo = "La fila del teleférico"
+enunciado = '''
+Lee instrucciones hasta que digan `cerrar`:
+
+- `llega NOMBRE`: se pone al final de la fila.
+- `sube`: sale quien va de primero. Muestra `Sube NOMBRE`, o `No hay nadie` si la fila está vacía.
+- `se va NOMBRE`: esa persona deja la fila, esté donde esté. Si no estaba, no pasa nada.
+
+Al final muestra cuántas personas quedaron esperando. Con `llega Ana`, `llega Leo`, `llega Paz`, `se va Leo`, `sube` y `cerrar`:
+
+```salida
+Sube Ana
+En la fila: 1
+```
+
+`startsWith` dice si un texto empieza con otro: `orden.startsWith("llega ")`.
+'''
+inicial = '''
+const fila = [];
+
+while (true) {
+  const orden = prompt("Orden:");
+  if (orden === "cerrar") {
+    break;
+  }
+}
+'''
+solucion = '''
+const fila = [];
+
+while (true) {
+  const orden = prompt("Orden:");
+  if (orden === "cerrar") {
+    break;
+  }
+  if (orden === "sube") {
+    console.log(fila.length === 0 ? "No hay nadie" : `Sube ${fila.shift()}`);
+  } else if (orden.startsWith("llega ")) {
+    fila.push(orden.slice(6));
+  } else if (orden.startsWith("se va ")) {
+    const posicion = fila.indexOf(orden.slice(6));
+    if (posicion !== -1) {
+      fila.splice(posicion, 1);
+    }
+  }
+}
+
+console.log(`En la fila: ${fila.length}`);
+'''
+pistas = [
+  "El nombre es lo que queda después de `llega `, que tiene 6 letras: `orden.slice(6)`.",
+  "`se va ` también tiene 6 letras, contando los espacios.",
+  "Antes de usar `splice`, revisa que `indexOf` no sea -1.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "llega Ana\nllega Leo\nllega Paz\nse va Leo\nsube\ncerrar"
+salida = '''
+Sube Ana
+En la fila: 1
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "sube\nllega Rosa\nsube\nsube\ncerrar"
+salida = '''
+No hay nadie
+Sube Rosa
+No hay nadie
+En la fila: 0
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "llega Luz\nllega Teo\nse va Iván\ncerrar"
+salida = "En la fila: 2"
+
+[[lecciones.reto.pruebas]]
+entrada = "llega Ana María\nllega Leo\nse va Ana María\nsube\ncerrar"
+salida = '''
+Sube Leo
+En la fila: 0
+'''
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "js-recorrer-listas"
+titulo = "Pasar por cada dato"
+teoria = '''
+`for...of` también recorre listas, dato por dato:
+
+```javascript
+const distancias = [4, 7, 3];
+let total = 0;
+for (const km of distancias) {
+  total += km;
+}
+console.log(total);
+```
+```salida
+14
+```
+
+### Con la posición
+
+`entries()` entrega cada dato junto con su posición:
+
+```javascript
+const equipo = ["carpa", "linterna"];
+for (const [i, cosa] of equipo.entries()) {
+  console.log(`${i + 1}. ${cosa}`);
+}
+```
+```salida
+1. carpa
+2. linterna
+```
+
+`[i, cosa]` saca los dos datos de una vez y le da nombre a cada uno.
+
+### `forEach`
+
+Las listas tienen su propia forma de recorrerse. Le pasas una función, y la lista la llama con cada dato:
+
+```javascript
+const equipo = ["carpa", "linterna"];
+equipo.forEach((cosa, i) => {
+  console.log(i, cosa);
+});
+```
+```salida
+0 carpa
+1 linterna
+```
+
+Hace casi lo mismo que un `for...of`, pero ahí no sirven `break` ni `continue`. Si necesitas parar antes, usa `for...of`.
+
+### Un descuido común
+
+Para listas usa `of`, no `in`. `for (const x in lista)` entrega las **posiciones**, y además como textos.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const notas = [5, 3];
+for (const x in notas) {
+  console.log(x);
+}
+'''
+comprobar = true
+opciones = ["0\n1", "5\n3", "1\n2", "notas\nnotas"]
+correcta = 0
+explica = "`in` recorre las posiciones. Para los datos se usa `of`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+let mayor = 0;
+for (const n of [12, 40, 25]) {
+  if (n > mayor) mayor = n;
+}
+console.log(mayor);
+'''
+respuesta = "40"
+explica = "Se queda con el mayor que va encontrando. El 25 no supera al 40."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres detener el recorrido apenas encuentres un dato. ¿Qué usas?"
+opciones = ["`for...of` con `break`", "`forEach` con `break`", "`forEach` con `return`", "No se puede"]
+correcta = 0
+explica = "`forEach` siempre llega hasta el final. En él, `return` solo termina la vuelta actual."
+
+[lecciones.reto]
+titulo = "Perfil de la etapa"
+enunciado = '''
+La lista `alturas` tiene los metros sobre el nivel del mar medidos en cada kilómetro. Muestra cada tramo entre una medición y la siguiente: si sube, baja o sigue plano, y cuánto. Al final, el total **subido** (sin restar las bajadas).
+
+```salida
+Km 1: sube 150
+Km 2: baja 60
+Km 3: plano
+Km 4: sube 310
+Total subido: 460
+```
+
+El programa se prueba con otras alturas, que llegan en un solo dato separadas por espacios. La línea que las convierte en lista ya está hecha.
+'''
+inicial = '''
+const alturas = prompt("Alturas:").split(" ").map(Number);
+'''
+solucion = '''
+const alturas = prompt("Alturas:").split(" ").map(Number);
+let subido = 0;
+
+for (let i = 1; i < alturas.length; i++) {
+  const cambio = alturas[i] - alturas[i - 1];
+  if (cambio > 0) {
+    subido += cambio;
+    console.log(`Km ${i}: sube ${cambio}`);
+  } else if (cambio < 0) {
+    console.log(`Km ${i}: baja ${-cambio}`);
+  } else {
+    console.log(`Km ${i}: plano`);
+  }
+}
+
+console.log(`Total subido: ${subido}`);
+'''
+pistas = [
+  "Necesitas comparar cada dato con el anterior, así que aquí conviene el `for` con `i`, empezando en 1.",
+  "El cambio es `alturas[i] - alturas[i - 1]`.",
+  "Para mostrar una bajada sin el signo menos: `-cambio`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "2600 2750 2690 2690 3000"
+salida = '''
+Km 1: sube 150
+Km 2: baja 60
+Km 3: plano
+Km 4: sube 310
+Total subido: 460
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "900 850"
+salida = '''
+Km 1: baja 50
+Total subido: 0
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "100 200 300"
+salida = '''
+Km 1: sube 100
+Km 2: sube 100
+Total subido: 200
+'''
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "js-map"
+titulo = "Transformar una lista completa"
+teoria = '''
+`map` crea una lista **nueva** pasando cada dato por una función:
+
+```javascript
+const precios = [2000, 3500, 800];
+const dobles = precios.map((p) => p * 2);
+console.log(dobles);
+console.log(precios);
+```
+```salida
+[4000, 7000, 1600]
+[2000, 3500, 800]
+```
+
+La lista original queda igual. La nueva tiene siempre la **misma cantidad** de datos.
+
+### Hace lo mismo que este bucle
+
+```javascript
+const precios = [2000, 3500, 800];
+const dobles = [];
+for (const p of precios) {
+  dobles.push(p * 2);
+}
+console.log(dobles);
+```
+```salida
+[4000, 7000, 1600]
+```
+
+Con `map` dices **qué** quieres y no **cómo** armarlo.
+
+### El resultado puede ser de otro tipo
+
+```javascript
+const nombres = ["ana", "teo"];
+const saludos = nombres.map((n, i) => `${i + 1}. Hola, ${n}`);
+console.log(saludos);
+```
+```salida
+['1. Hola, ana', '2. Hola, teo']
+```
+
+La función también puede recibir la posición, como en `forEach`.
+
+### De texto a lista, y al revés
+
+`split` corta un texto en una lista, y `join` la une en un texto. Con `map` en medio se hace mucho con poco:
+
+```javascript
+const linea = "3,8,5";
+const numeros = linea.split(",").map(Number);
+console.log(numeros);
+console.log(numeros.join(" - "));
+```
+```salida
+[3, 8, 5]
+3 - 8 - 5
+```
+
+`Number` ya es una función, así que se puede pasar tal cual, sin paréntesis.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const n = [1, 2, 3].map((x) => x * 10);
+console.log(n.join("+"));
+'''
+respuesta = "10+20+30"
+explica = "`map` multiplica cada dato, y `join` los une con un `+` en medio."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const x = [4, 6].map((n) => { n / 2; });
+console.log(x);
+'''
+comprobar = true
+opciones = ["[undefined, undefined]", "[2, 3]", "[4, 6]", "[]"]
+correcta = 0
+explica = "La flecha tiene llaves y no tiene `return`, así que entrega `undefined` por cada dato."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una lista tiene 8 datos. ¿Cuántos tiene la que entrega `map`?"
+opciones = ["8", "Depende de la función", "8 o menos", "1"]
+correcta = 0
+explica = "Siempre uno por cada dato. Para quedarte con algunos se usa `filter`, que es la próxima lección."
+
+[lecciones.reto]
+titulo = "Etiquetas de la tienda"
+enunciado = '''
+Recibes los nombres de los productos separados por comas, y luego sus precios, también separados por comas. Crea con `map` las etiquetas, con el nombre en mayúsculas y el precio con un **19 % de impuesto**, redondeado con `Math.round`.
+
+Con `café,panela,queso` y `10000,4200,15500`:
+
+```salida
+CAFÉ $11900
+PANELA $4998
+QUESO $18445
+```
+'''
+inicial = '''
+const productos = prompt("Productos:").split(",");
+const precios = prompt("Precios:").split(",").map(Number);
+'''
+solucion = '''
+const productos = prompt("Productos:").split(",");
+const precios = prompt("Precios:").split(",").map(Number);
+const etiquetas = productos.map((nombre, i) => `${nombre.toUpperCase()} $${Math.round(precios[i] * 1.19)}`);
+console.log(etiquetas.join("\n"));
+'''
+pistas = [
+  "La función de `map` puede recibir la posición: `(nombre, i) => ...`. Con ella lees `precios[i]`.",
+  "Para sumar el 19 % multiplica por 1.19.",
+  "Un texto con saltos de línea se arma con `join(\"\\n\")`. También sirve recorrer las etiquetas y mostrarlas una por una.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "café,panela,queso\n10000,4200,15500"
+salida = '''
+CAFÉ $11900
+PANELA $4998
+QUESO $18445
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "sal\n1000"
+salida = "SAL $1190"
+
+[[lecciones.reto.revisiones]]
+texto = "Usas `map` para crear las etiquetas"
+codigo = "metodo('map') >= 2"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "js-filter"
+titulo = "Escoger y buscar"
+teoria = '''
+`filter` crea una lista nueva **solo con los datos que cumplen** una condición:
+
+```javascript
+const alturas = [3100, 1800, 4200, 2500];
+const altas = alturas.filter((a) => a > 3000);
+console.log(altas);
+```
+```salida
+[3100, 4200]
+```
+
+La función responde una pregunta con `true` o `false`. Si ninguno cumple, la lista queda vacía: `[]`.
+
+### Encadenar
+
+Como `filter` y `map` entregan listas, se puede poner uno tras otro:
+
+```javascript
+const alturas = [3100, 1800, 4200];
+const textos = alturas
+  .filter((a) => a > 3000)
+  .map((a) => `${a} m`);
+console.log(textos);
+```
+```salida
+['3100 m', '4200 m']
+```
+
+Se lee en orden: primero escoge, luego transforma.
+
+### Buscar uno
+
+`find` entrega el **primer** dato que cumple. Si no hay, `undefined`:
+
+```javascript
+const nombres = ["Leo", "Rosa", "Luz", "Paz"];
+console.log(nombres.find((n) => n.length === 3));
+console.log(nombres.find((n) => n.length > 5));
+```
+```salida
+Leo
+undefined
+```
+
+### Preguntas sobre toda la lista
+
+```javascript
+const edades = [12, 34, 51];
+console.log(edades.some((e) => e < 18));
+console.log(edades.every((e) => e < 18));
+```
+```salida
+true
+false
+```
+
+- `some`: ¿**alguno** cumple?
+- `every`: ¿cumplen **todos**?
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const n = [5, 8, 11, 14];
+console.log(n.filter((x) => x % 2 === 0).length);
+'''
+respuesta = "2"
+explica = "Solo 8 y 14 son pares. `filter(...).length` es una forma rápida de contar."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres saber si **todas** las personas del grupo tienen seguro. ¿Qué usas?"
+opciones = ["`every`", "`some`", "`find`", "`map`"]
+correcta = 0
+explica = "`every` responde `true` solo si no falla ninguna."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué diferencia hay entre `find` y `filter`?"
+opciones = ["`find` entrega un dato y `filter`, una lista", "Ninguna", "`find` busca solo textos", "`filter` cambia la lista original"]
+correcta = 0
+explica = "`find` para en el primero que cumple. `filter` los reúne a todos, aunque sea uno solo."
+
+[lecciones.reto]
+titulo = "Inscripciones a la travesía"
+enunciado = '''
+Recibes las edades de quienes se inscribieron, separadas por espacios. Muestra:
+
+1. las edades aceptadas, de **14 a 70** años, unidas con `, `;
+2. cuántas quedaron por fuera;
+3. si hay alguien menor de 18 **entre los aceptados**: `sí` o `no`;
+4. la primera edad aceptada que pase de 60, o `ninguna`.
+
+Con `12 25 68 17 81 63`:
+
+```salida
+Aceptados: 25, 68, 17, 63
+Por fuera: 2
+Hay menores: sí
+Primera mayor de 60: 68
+```
+'''
+inicial = '''
+const edades = prompt("Edades:").split(" ").map(Number);
+'''
+solucion = '''
+const edades = prompt("Edades:").split(" ").map(Number);
+const aceptados = edades.filter((e) => e >= 14 && e <= 70);
+const hayMenores = aceptados.some((e) => e < 18);
+const mayor = aceptados.find((e) => e > 60);
+
+console.log(`Aceptados: ${aceptados.join(", ")}`);
+console.log(`Por fuera: ${edades.length - aceptados.length}`);
+console.log(`Hay menores: ${hayMenores ? "sí" : "no"}`);
+console.log(`Primera mayor de 60: ${mayor ?? "ninguna"}`);
+'''
+pistas = [
+  "Empieza por crear la lista `aceptados` con `filter`. Las demás preguntas se responden sobre ella.",
+  "`some` responde si hay menores. `find` busca la primera que pase de 60.",
+  "Si `find` no encuentra nada entrega `undefined`: ahí sirve `mayor ?? \"ninguna\"`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "12 25 68 17 81 63"
+salida = '''
+Aceptados: 25, 68, 17, 63
+Por fuera: 2
+Hay menores: sí
+Primera mayor de 60: 68
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "30 45 14 70"
+salida = '''
+Aceptados: 30, 45, 14, 70
+Por fuera: 0
+Hay menores: sí
+Primera mayor de 60: 70
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "13 18 40"
+salida = '''
+Aceptados: 18, 40
+Por fuera: 1
+Hay menores: no
+Primera mayor de 60: ninguna
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Usas `filter`"
+codigo = "metodo('filter') >= 1"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "js-ordenar"
+titulo = "Ordenar"
+teoria = '''
+`sort` ordena una lista. Con textos funciona como esperas; con números, no:
+
+```javascript
+console.log(["pino", "aliso", "cedro"].sort());
+console.log([100, 25, 9].sort());
+```
+```salida
+['aliso', 'cedro', 'pino']
+[100, 25, 9]
+```
+
+¿Qué pasó con los números? `sort` los compara **como textos**, letra por letra. Y `"100"` va antes que `"25"` porque `1` va antes que `2`.
+
+### Decir cómo comparar
+
+Pásale una función que recibe dos datos y responde con un número:
+
+- **negativo**: `a` va primero;
+- **positivo**: `b` va primero;
+- **cero**: da igual.
+
+Con números basta una resta:
+
+```javascript
+const pesos = [100, 25, 9];
+console.log(pesos.toSorted((a, b) => a - b));
+console.log(pesos.toSorted((a, b) => b - a));
+```
+```salida
+[9, 25, 100]
+[100, 25, 9]
+```
+
+`a - b` va de menor a mayor; `b - a`, de mayor a menor.
+
+### `sort` cambia la original
+
+Después de `sort`, el orden que tenía tu lista se pierde. Si lo quieres conservar, usa `toSorted`, que hace lo mismo pero entrega una lista nueva. Igual con `reverse` y `toReversed`.
+
+### Textos con tildes
+
+Para el alfabeto en español está `localeCompare`:
+
+```javascript
+const lugares = ["Útica", "Zipa", "Ábrego"];
+console.log(lugares.toSorted());
+console.log(lugares.toSorted((a, b) => a.localeCompare(b)));
+```
+```salida
+['Zipa', 'Ábrego', 'Útica']
+['Ábrego', 'Útica', 'Zipa']
+```
+
+Sin él, las letras con tilde quedan después de la `z`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+console.log([8, 30, 4].sort());
+'''
+comprobar = true
+opciones = ["[30, 4, 8]", "[4, 8, 30]", "[30, 8, 4]", "[8, 30, 4]"]
+correcta = 0
+explica = "Sin función, los compara como textos: `\"30\"` empieza con 3, que va antes que 4 y 8."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const t = [7, 2, 9].toSorted((a, b) => b - a);
+console.log(t[0]);
+'''
+respuesta = "9"
+explica = "`b - a` ordena de mayor a menor, así que el primero es el más grande."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué diferencia hay entre `sort` y `toSorted`?"
+opciones = ["`toSorted` deja quieta la lista original", "`toSorted` ordena al revés", "`sort` solo sirve con textos", "Ninguna"]
+correcta = 0
+explica = "`sort` cambia la lista. `toSorted` entrega una copia ordenada."
+
+[lecciones.reto]
+titulo = "Podio de la carrera"
+enunciado = '''
+Recibes los nombres separados por comas y luego sus tiempos en segundos, en el mismo orden. Muestra el podio, con los **tres mejores tiempos** y su nombre, y al final todos los nombres en orden alfabético.
+
+Con `Rosa,Teo,Ángela,Leo` y `340,295,1010,301`:
+
+```salida
+1. Teo (295 s)
+2. Leo (301 s)
+3. Rosa (340 s)
+Ángela, Leo, Rosa, Teo
+```
+
+No hay tiempos repetidos. Si corrieron menos de tres personas, el podio es más corto.
+'''
+inicial = '''
+const nombres = prompt("Nombres:").split(",");
+const tiempos = prompt("Tiempos:").split(",").map(Number);
+'''
+solucion = '''
+const nombres = prompt("Nombres:").split(",");
+const tiempos = prompt("Tiempos:").split(",").map(Number);
+
+const mejores = tiempos.toSorted((a, b) => a - b).slice(0, 3);
+mejores.forEach((tiempo, i) => {
+  const nombre = nombres[tiempos.indexOf(tiempo)];
+  console.log(`${i + 1}. ${nombre} (${tiempo} s)`);
+});
+
+console.log(nombres.toSorted((a, b) => a.localeCompare(b)).join(", "));
+'''
+pistas = [
+  "Ordena los tiempos en una lista **nueva** con `toSorted`, y toma los tres primeros con `slice(0, 3)`.",
+  "Para saber de quién es un tiempo, busca su posición en la lista original con `indexOf` y usa la misma posición en `nombres`.",
+  "Para el orden alfabético usa `localeCompare`: hay nombres con tilde.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "Rosa,Teo,Ángela,Leo\n340,295,1010,301"
+salida = '''
+1. Teo (295 s)
+2. Leo (301 s)
+3. Rosa (340 s)
+Ángela, Leo, Rosa, Teo
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "Paz,Iván\n98,120"
+salida = '''
+1. Paz (98 s)
+2. Iván (120 s)
+Iván, Paz
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "Zoe,Óscar,Ana,Nico,Luz\n1000,99,250,87,600"
+salida = '''
+1. Nico (87 s)
+2. Óscar (99 s)
+3. Ana (250 s)
+Ana, Luz, Nico, Óscar, Zoe
+'''
+
+# ------------------------------------------------------------------ Lección 7
+[[lecciones]]
+id = "js-reduce"
+titulo = "De una lista a un solo dato"
+teoria = '''
+`reduce` recorre la lista **llevando un resultado** de una vuelta a la siguiente:
+
+```javascript
+const gastos = [3000, 4500, 1200];
+const total = gastos.reduce((suma, g) => suma + g, 0);
+console.log(total);
+```
+```salida
+8700
+```
+
+- El `0` del final es con qué empieza.
+- `suma` es lo que se lleva hasta ahora; `g`, el dato de esta vuelta.
+- Lo que entrega la función es el `suma` de la próxima vuelta.
+
+Paso a paso: 0 + 3000, luego 3000 + 4500, luego 7500 + 1200.
+
+### Es el bucle de acumular
+
+```javascript
+const gastos = [3000, 4500, 1200];
+let suma = 0;
+for (const g of gastos) {
+  suma = suma + g;
+}
+console.log(suma);
+```
+```salida
+8700
+```
+
+Con sumas y productos, `reduce` es cómodo. Si la función se complica, el bucle se entiende mejor: no hay que usar `reduce` para todo.
+
+### No olvides el inicio
+
+Sin él, `reduce` empieza con el primer dato. Funciona hasta el día en que la lista llega vacía:
+
+```javascript error
+const gastos = [];
+console.log(gastos.reduce((a, b) => a + b));
+```
+```error
+TypeError, línea 2: Reduce of empty array with no initial value
+```
+
+### El mayor, sin `reduce`
+
+`Math.max` recibe datos sueltos, no una lista. Con `...` la abres:
+
+```javascript
+const alturas = [3100, 4200, 2500];
+console.log(Math.max(...alturas));
+```
+```salida
+4200
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const r = [2, 3, 4].reduce((a, b) => a * b, 1);
+console.log(r);
+'''
+respuesta = "24"
+explica = "Empieza en 1 y va multiplicando: 1 × 2 × 3 × 4."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En `lista.reduce((a, b) => a + b, 100)`, ¿qué hace el 100?"
+opciones = ["Es el resultado con el que empieza", "Es el máximo de vueltas", "Se suma a cada dato", "Es la posición inicial"]
+correcta = 0
+explica = "La primera vez, `a` vale 100."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const n = [3, 9];
+console.log(Math.max(n));
+'''
+comprobar = true
+opciones = ["NaN", "9", "3", "[3, 9]"]
+correcta = 0
+explica = "`Math.max` espera números, no una lista. Falta abrirla con `...`: `Math.max(...n)`."
+
+[lecciones.reto]
+titulo = "Resumen de la semana"
+enunciado = '''
+Recibes los kilómetros de cada día, separados por espacios. Muestra el total, el promedio con un decimal, el mejor día y su número (el primero es el 1), y cuántos días superaron el promedio.
+
+Con `5 12 0 8 20`:
+
+```salida
+Total: 45
+Promedio: 9.0
+Mejor día: 5 (20 km)
+Sobre el promedio: 2
+```
+
+Si dos días empatan como mejores, vale el primero. No uses bucles.
+'''
+inicial = '''
+const dias = prompt("Kilómetros:").split(" ").map(Number);
+'''
+solucion = '''
+const dias = prompt("Kilómetros:").split(" ").map(Number);
+const total = dias.reduce((suma, km) => suma + km, 0);
+const promedio = total / dias.length;
+const mejor = Math.max(...dias);
+
+console.log(`Total: ${total}`);
+console.log(`Promedio: ${promedio.toFixed(1)}`);
+console.log(`Mejor día: ${dias.indexOf(mejor) + 1} (${mejor} km)`);
+console.log(`Sobre el promedio: ${dias.filter((km) => km > promedio).length}`);
+'''
+pistas = [
+  "El total sale con `reduce`, empezando en 0.",
+  "El mejor es `Math.max(...dias)`, y su posición la da `indexOf`.",
+  "Para contar los que superan el promedio: `filter(...)` y luego `.length`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "5 12 0 8 20"
+salida = '''
+Total: 45
+Promedio: 9.0
+Mejor día: 5 (20 km)
+Sobre el promedio: 2
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "7"
+salida = '''
+Total: 7
+Promedio: 7.0
+Mejor día: 1 (7 km)
+Sobre el promedio: 0
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "3 10 10 4"
+salida = '''
+Total: 27
+Promedio: 6.8
+Mejor día: 2 (10 km)
+Sobre el promedio: 2
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Usas `reduce`"
+codigo = "metodo('reduce') >= 1"
+
+[[lecciones.reto.revisiones]]
+texto = "No usas `for` ni `while`"
+codigo = "!usa('for') && !usa('while')"
+
+[lecciones.extra]
+titulo = "Racha de sol"
+enunciado = '''
+Recibes el clima de varios días, con una letra por día: `s` si hizo sol y `n` si estuvo nublado. Muestra la racha más larga de días seguidos con sol.
+
+Con `ssnsssns`:
+
+```salida
+Racha: 3
+```
+
+Hay una solución muy corta: ¿qué queda si cortas el texto por las `n`?
+'''
+inicial = '''
+const clima = prompt("Clima:");
+'''
+solucion = '''
+const clima = prompt("Clima:");
+const rachas = clima.split("n").map((tramo) => tramo.length);
+console.log(`Racha: ${Math.max(...rachas)}`);
+'''
+pistas = [
+  "`clima.split(\"n\")` entrega los tramos de sol, como `[\"ss\", \"sss\", \"s\"]`.",
+  "La racha más larga es el tamaño del tramo más largo.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "ssnsssns"
+salida = "Racha: 3"
+
+[[lecciones.extra.pruebas]]
+entrada = "nnn"
+salida = "Racha: 0"
+
+[[lecciones.extra.pruebas]]
+entrada = "sssss"
+salida = "Racha: 5"
+
+# ------------------------------------------------------------------ Lección 8
+[[lecciones]]
+id = "js-proyecto-mapa"
+titulo = "Proyecto: mapa del bosque"
+teoria = '''
+Los datos de una lista pueden ser **otras listas**. Así se representa una cuadrícula: una lista de filas, y cada fila, una lista de casillas.
+
+```javascript
+const mapa = [
+  [".", "A", "."],
+  ["A", "A", "."],
+];
+console.log(mapa[1][0]);
+console.log(mapa.length, mapa[0].length);
+```
+```salida
+A
+2 3
+```
+
+`mapa[1]` es la segunda fila, y `mapa[1][0]`, la primera casilla de esa fila. Primero la fila, después la columna.
+
+### Recorrerla toda
+
+```javascript
+const mapa = [
+  [".", "A", "."],
+  ["A", "A", "."],
+];
+let arboles = 0;
+for (const fila of mapa) {
+  for (const casilla of fila) {
+    if (casilla === "A") {
+      arboles++;
+    }
+  }
+}
+console.log(arboles);
+```
+```salida
+3
+```
+
+### Salirse del mapa
+
+`mapa[9]` vale `undefined`, y `mapa[9][0]` da error, porque se intenta leer algo de `undefined`. Con `?.` la lectura se detiene sin error:
+
+```javascript
+const mapa = [["A", "."]];
+console.log(mapa[9]?.[0]);
+```
+```salida
+undefined
+```
+
+Es muy útil al mirar las casillas vecinas: las del borde no tienen vecinas por todos los lados.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const t = [[1, 2, 3], [4, 5, 6]];
+console.log(t[0][2]);
+'''
+respuesta = "3"
+explica = "La primera fila es `[1, 2, 3]`, y su posición 2 es el 3."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué entrega `mapa[20]?.[0]` si el mapa tiene 5 filas?"
+opciones = ["`undefined`, sin error", "Un error", "La última casilla", "`-1`"]
+correcta = 0
+explica = "`?.` se detiene al ver que `mapa[20]` no existe."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En una cuadrícula hecha con listas, ¿cómo se lee la casilla de la fila 3 y la columna 1?"
+opciones = ["`mapa[3][1]`", "`mapa[1][3]`", "`mapa[3, 1]`", "`mapa[3 + 1]`"]
+correcta = 0
+explica = "La lista de afuera tiene las filas. Una vez escogida la fila, se escoge la columna."
+
+[lecciones.reto]
+titulo = "Claros del bosque"
+enunciado = '''
+Recibes cuántas filas tiene el mapa y luego cada fila. `A` es un árbol, y `.`, terreno libre.
+
+Una casilla libre es **buen sitio para acampar** si no tiene ningún árbol arriba, abajo, a la izquierda ni a la derecha. Muestra el mapa marcando esos sitios con `x`, y cuántos hay.
+
+Con `3`, `...A`, `....` y `A...`:
+
+```salida
+xx.A
+.xx.
+A.xx
+Sitios: 6
+```
+
+Las casillas del borde tienen menos vecinas: lo que queda fuera del mapa no cuenta como árbol.
+'''
+inicial = '''
+const filas = Number(prompt("Filas:"));
+const mapa = [];
+for (let i = 0; i < filas; i++) {
+  mapa.push(prompt("Fila:").split(""));
+}
+'''
+solucion = '''
+const filas = Number(prompt("Filas:"));
+const mapa = [];
+for (let i = 0; i < filas; i++) {
+  mapa.push(prompt("Fila:").split(""));
+}
+
+const esArbol = (f, c) => mapa[f]?.[c] === "A";
+const sirve = (f, c) =>
+  mapa[f][c] === "." &&
+  !esArbol(f - 1, c) &&
+  !esArbol(f + 1, c) &&
+  !esArbol(f, c - 1) &&
+  !esArbol(f, c + 1);
+
+let sitios = 0;
+for (let f = 0; f < filas; f++) {
+  let linea = "";
+  for (let c = 0; c < mapa[f].length; c++) {
+    if (sirve(f, c)) {
+      linea += "x";
+      sitios++;
+    } else {
+      linea += mapa[f][c];
+    }
+  }
+  console.log(linea);
+}
+console.log(`Sitios: ${sitios}`);
+'''
+pistas = [
+  "Escribe primero una función que diga si hay un árbol en una fila y una columna: `mapa[f]?.[c] === \"A\"`. Con `?.` no falla en los bordes.",
+  "Las vecinas de `(f, c)` son `(f - 1, c)`, `(f + 1, c)`, `(f, c - 1)` y `(f, c + 1)`.",
+  "No cambies el mapa mientras lo recorres: arma cada línea en un texto aparte.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "3\n...A\n....\nA..."
+salida = '''
+xx.A
+.xx.
+A.xx
+Sitios: 6
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "2\nAA\nAA"
+salida = '''
+AA
+AA
+Sitios: 0
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "3\n.....\n..A..\n....."
+salida = '''
+xx.xx
+x.A.x
+xx.xx
+Sitios: 10
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "1\n..A...."
+salida = '''
+x.A.xxx
+Sitios: 4
+'''

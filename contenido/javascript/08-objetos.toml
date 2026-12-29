@@ -1,0 +1,1062 @@
+id = "js-objetos"
+titulo = "Objetos"
+resumen = "Junta los datos de una misma cosa y ponle nombre a cada uno."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "js-crear-objetos"
+titulo = "Datos con nombre"
+teoria = '''
+En una lista, los datos se buscan por su posición. En un **objeto**, por su **nombre**:
+
+```javascript
+const refugio = {
+  nombre: "El Cóndor",
+  altura: 4100,
+  abierto: true,
+};
+
+console.log(refugio.nombre);
+console.log(refugio.altura + 100);
+```
+```salida
+El Cóndor
+4200
+```
+
+- Va entre llaves `{ }`.
+- Cada dato es una pareja `nombre: valor`, separada de la siguiente por una coma.
+- Cada pareja se llama **propiedad**, y se lee con un punto.
+
+### Con corchetes
+
+Si el nombre está guardado en una variable, o tiene espacios, se usan corchetes:
+
+```javascript
+const precios = { sopa: 9000, "jugo de mora": 5000 };
+const pedido = "sopa";
+
+console.log(precios[pedido]);
+console.log(precios["jugo de mora"]);
+```
+```salida
+9000
+5000
+```
+
+`precios.pedido` buscaría una propiedad que se llame, literalmente, «pedido». No existe, así que daría `undefined`.
+
+### Lo que no está
+
+Igual que en las listas, leer una propiedad que no existe entrega `undefined`, sin error. Un nombre mal escrito pasa en silencio:
+
+```javascript
+const refugio = { nombre: "El Cóndor" };
+console.log(refugio.nonbre);
+```
+```salida
+undefined
+```
+
+### Un objeto dentro de otro
+
+```javascript
+const ruta = { km: 14, guia: { nombre: "Rosa", edad: 41 } };
+console.log(ruta.guia.nombre);
+```
+```salida
+Rosa
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const ave = { nombre: "colibrí", peso: 5 };
+console.log(ave.peso * 2);
+'''
+respuesta = "10"
+explica = "`ave.peso` entrega el 5, y luego se multiplica."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "La variable `dato` guarda `\"altura\"`. ¿Cómo lees la altura de `cerro` usando `dato`?"
+opciones = ["`cerro[dato]`", "`cerro.dato`", "`cerro.\"dato\"`", "`cerro(dato)`"]
+correcta = 0
+explica = "Los corchetes usan lo que hay en la variable. El punto busca una propiedad llamada «dato»."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const flor = { color: "amarillo" };
+console.log(flor.tamaño);
+'''
+comprobar = true
+opciones = ["undefined", "null", "amarillo", "tamaño"]
+correcta = 0
+explica = "La propiedad no existe. JavaScript entrega `undefined` y sigue."
+
+[lecciones.reto]
+titulo = "Menú de la fonda"
+enunciado = '''
+El programa tiene el menú en un objeto. Pide un plato y una cantidad:
+
+- si el plato está, muestra el total;
+- si no, `Eso no lo tenemos`.
+
+Con `ajiaco` y `2`:
+
+```salida
+2 x ajiaco = $44000
+```
+
+Debe funcionar también con `jugo de lulo`, que tiene espacios.
+'''
+inicial = '''
+const menu = {
+  ajiaco: 22000,
+  trucha: 28000,
+  "jugo de lulo": 6000,
+};
+const plato = prompt("Plato:");
+const cantidad = Number(prompt("Cantidad:"));
+'''
+solucion = '''
+const menu = {
+  ajiaco: 22000,
+  trucha: 28000,
+  "jugo de lulo": 6000,
+};
+const plato = prompt("Plato:");
+const cantidad = Number(prompt("Cantidad:"));
+const precio = menu[plato];
+
+if (precio === undefined) {
+  console.log("Eso no lo tenemos");
+} else {
+  console.log(`${cantidad} x ${plato} = $${precio * cantidad}`);
+}
+'''
+pistas = [
+  "El nombre del plato está en una variable, así que se lee con corchetes: `menu[plato]`.",
+  "Si el plato no existe, `menu[plato]` vale `undefined`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "ajiaco\n2"
+salida = "2 x ajiaco = $44000"
+
+[[lecciones.reto.pruebas]]
+entrada = "jugo de lulo\n3"
+salida = "3 x jugo de lulo = $18000"
+
+[[lecciones.reto.pruebas]]
+entrada = "pizza\n1"
+salida = "Eso no lo tenemos"
+
+[[lecciones.reto.revisiones]]
+texto = "Lees el precio del objeto, sin escribir un `if` por cada plato"
+codigo = "cuantos('if') <= 1 && !usa('switch')"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "js-cambiar-objetos"
+titulo = "Cambiar, agregar y borrar"
+teoria = '''
+Con `=` se cambia una propiedad. Y si no existía, **se crea**:
+
+```javascript
+const morral = { color: "verde", litros: 40 };
+morral.litros = 55;
+morral.marca = "Páramo";
+console.log(morral);
+```
+```salida
+{color: 'verde', litros: 55, marca: 'Páramo'}
+```
+
+Como con las listas, `const` no lo impide: la variable sigue apuntando al mismo objeto.
+
+### Borrar y preguntar
+
+```javascript
+const morral = { color: "verde", litros: 40 };
+delete morral.color;
+console.log("color" in morral);
+console.log("litros" in morral);
+```
+```salida
+false
+true
+```
+
+`in` pregunta si la propiedad existe. El nombre va como texto, entre comillas.
+
+### Leer sin miedo
+
+Si una propiedad puede faltar, leer algo de ella da error. Con `?.` la lectura se detiene, y con `??` pones un repuesto:
+
+```javascript
+const ruta = { nombre: "La Peña" };
+console.log(ruta.guia?.nombre);
+console.log(ruta.guia?.nombre ?? "sin guía");
+```
+```salida
+undefined
+sin guía
+```
+
+Sin el `?`, `ruta.guia.nombre` daría un `TypeError`: se intenta leer `nombre` de `undefined`. Es, de lejos, el error más común de JavaScript.
+
+### Dos nombres, un objeto
+
+`const otro = morral;` no copia. Y `===` entre objetos pregunta si son **el mismo**, no si tienen los mismos datos:
+
+```javascript
+console.log({ a: 1 } === { a: 1 });
+```
+```salida
+false
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const a = { km: 5 };
+const b = a;
+b.km = 9;
+console.log(a.km);
+'''
+comprobar = true
+opciones = ["9", "5", "undefined", "14"]
+correcta = 0
+explica = "`a` y `b` son el mismo objeto con dos nombres."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo se pregunta si `perro` tiene una propiedad llamada `raza`?"
+opciones = ['`"raza" in perro`', "`raza in perro`", "`perro in raza`", "`perro.has(raza)`"]
+correcta = 0
+explica = "El nombre va como texto. Sin comillas, JavaScript buscaría una variable llamada `raza`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const casa = { cuartos: 3 };
+console.log(casa.jardin?.arboles ?? 0);
+'''
+respuesta = "0"
+explica = "`casa.jardin` no existe, así que `?.` entrega `undefined` y `??` lo cambia por 0."
+
+[lecciones.reto]
+titulo = "Inventario del refugio"
+enunciado = '''
+`inventario` guarda cuántas unidades hay de cada cosa. Lee órdenes hasta `fin`:
+
+- `entra COSA N`: suma N unidades. Si la cosa no existía, la crea.
+- `sale COSA N`: resta N. Si no alcanza, o no existe, muestra `No alcanza COSA` y no cambia nada. Si queda en 0, **borra** la propiedad.
+
+Al final muestra el objeto con `console.log(inventario)`. Con `entra velas 4`, `sale sal 2`, `sale mantas 9` y `fin`:
+
+```salida
+No alcanza mantas
+{mantas: 6, velas: 4}
+```
+
+Cada orden ya viene separada en tres variables.
+'''
+inicial = '''
+const inventario = { sal: 2, mantas: 6 };
+
+while (true) {
+  const orden = prompt("Orden:");
+  if (orden === "fin") {
+    break;
+  }
+  const [accion, cosa, texto] = orden.split(" ");
+  const cantidad = Number(texto);
+
+}
+
+console.log(inventario);
+'''
+solucion = '''
+const inventario = { sal: 2, mantas: 6 };
+
+while (true) {
+  const orden = prompt("Orden:");
+  if (orden === "fin") {
+    break;
+  }
+  const [accion, cosa, texto] = orden.split(" ");
+  const cantidad = Number(texto);
+  const hay = inventario[cosa] ?? 0;
+
+  if (accion === "entra") {
+    inventario[cosa] = hay + cantidad;
+  } else if (hay < cantidad) {
+    console.log(`No alcanza ${cosa}`);
+  } else {
+    inventario[cosa] = hay - cantidad;
+    if (inventario[cosa] === 0) {
+      delete inventario[cosa];
+    }
+  }
+}
+
+console.log(inventario);
+'''
+pistas = [
+  "Empieza por saber cuánto hay, aunque la cosa no exista: `inventario[cosa] ?? 0`.",
+  "Con ese dato, «no alcanza» y «no existe» son la misma pregunta: `hay < cantidad`.",
+  "`delete inventario[cosa];` borra la propiedad.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "entra velas 4\nsale sal 2\nsale mantas 9\nfin"
+salida = '''
+No alcanza mantas
+{mantas: 6, velas: 4}
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "sale cuerda 1\nentra sal 3\nfin"
+salida = '''
+No alcanza cuerda
+{sal: 5, mantas: 6}
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "sale sal 2\nsale mantas 6\nfin"
+salida = "{}"
+
+[[lecciones.reto.pruebas]]
+entrada = "fin"
+salida = "{sal: 2, mantas: 6}"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "js-recorrer-objetos"
+titulo = "Recorrer y contar"
+teoria = '''
+Tres funciones convierten un objeto en una lista, para poder recorrerlo:
+
+```javascript
+const distancias = { mirador: 3, laguna: 8 };
+console.log(Object.keys(distancias));
+console.log(Object.values(distancias));
+console.log(Object.entries(distancias));
+```
+```salida
+['mirador', 'laguna']
+[3, 8]
+[['mirador', 3], ['laguna', 8]]
+```
+
+- `keys`: los nombres.
+- `values`: los valores.
+- `entries`: las parejas.
+
+Con `entries` se recorre todo de una vez:
+
+```javascript
+const distancias = { mirador: 3, laguna: 8 };
+for (const [lugar, km] of Object.entries(distancias)) {
+  console.log(`${lugar}: ${km} km`);
+}
+```
+```salida
+mirador: 3 km
+laguna: 8 km
+```
+
+Para saber cuántas propiedades hay: `Object.keys(distancias).length`. Los objetos no tienen `length`.
+
+### Contar cuántas veces aparece algo
+
+Un objeto es perfecto para llevar cuentas: el nombre es la cosa, y el valor, cuántas van.
+
+```javascript
+const vistos = ["mirla", "tingua", "mirla", "mirla"];
+const cuenta = {};
+
+for (const ave of vistos) {
+  cuenta[ave] = (cuenta[ave] ?? 0) + 1;
+}
+console.log(cuenta);
+```
+```salida
+{mirla: 3, tingua: 1}
+```
+
+La primera vez que aparece un ave, `cuenta[ave]` es `undefined`, y `?? 0` lo cambia por 0. Sin eso, `undefined + 1` da `NaN`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const t = { lun: 14, mar: 9 };
+console.log(Object.values(t));
+'''
+comprobar = true
+opciones = ["[14, 9]", "['lun', 'mar']", "[['lun', 14], ['mar', 9]]", "14 9"]
+correcta = 0
+explica = "`values` entrega solo los valores, en una lista."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo se sabe cuántas propiedades tiene el objeto `datos`?"
+opciones = ["`Object.keys(datos).length`", "`datos.length`", "`datos.size`", "`Object.length(datos)`"]
+correcta = 0
+explica = "Los objetos no tienen `length`: se cuentan sus nombres."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const c = {};
+for (const letra of "oso") {
+  c[letra] = (c[letra] ?? 0) + 1;
+}
+console.log(c.o);
+'''
+respuesta = "2"
+explica = "La `o` aparece dos veces en «oso»."
+
+[lecciones.reto]
+titulo = "Votación del destino"
+enunciado = '''
+El grupo vota a dónde ir. Recibes los votos separados por comas. Muestra cuántos tuvo cada lugar, en el orden en que aparecieron, y el ganador. Si hay empate, gana el que apareció primero.
+
+Con `nevado,laguna,nevado,playa,laguna,nevado`:
+
+```salida
+nevado: 3
+laguna: 2
+playa: 1
+Gana nevado
+```
+'''
+inicial = '''
+const votos = prompt("Votos:").split(",");
+const cuenta = {};
+'''
+solucion = '''
+const votos = prompt("Votos:").split(",");
+const cuenta = {};
+
+for (const lugar of votos) {
+  cuenta[lugar] = (cuenta[lugar] ?? 0) + 1;
+}
+
+let ganador = "";
+let mayor = 0;
+for (const [lugar, total] of Object.entries(cuenta)) {
+  console.log(`${lugar}: ${total}`);
+  if (total > mayor) {
+    mayor = total;
+    ganador = lugar;
+  }
+}
+console.log(`Gana ${ganador}`);
+'''
+pistas = [
+  "Primero cuenta los votos en un objeto, como en el ejemplo de las aves.",
+  "Luego recorre `Object.entries(cuenta)` y quédate con el mayor.",
+  "Con `>` y no `>=`, un empate no le quita el lugar al primero.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "nevado,laguna,nevado,playa,laguna,nevado"
+salida = '''
+nevado: 3
+laguna: 2
+playa: 1
+Gana nevado
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "desierto,selva,selva,desierto"
+salida = '''
+desierto: 2
+selva: 2
+Gana desierto
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "isla,cañón,cañón"
+salida = '''
+isla: 1
+cañón: 2
+Gana cañón
+'''
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "js-listas-de-objetos"
+titulo = "Listas de objetos"
+teoria = '''
+Casi todos los datos del mundo real se guardan así: una **lista**, y en cada posición, un **objeto** con la misma forma.
+
+```javascript
+const rutas = [
+  { nombre: "La Peña", km: 7, dificil: false },
+  { nombre: "El Volcán", km: 18, dificil: true },
+  { nombre: "Dos Aguas", km: 11, dificil: false },
+];
+
+console.log(rutas[1].nombre);
+console.log(rutas.length);
+```
+```salida
+El Volcán
+3
+```
+
+Una tabla, los mensajes de un chat o los productos de una tienda tienen esa forma.
+
+### Todo lo que sabes de listas sirve
+
+```javascript
+const rutas = [
+  { nombre: "La Peña", km: 7, dificil: false },
+  { nombre: "El Volcán", km: 18, dificil: true },
+  { nombre: "Dos Aguas", km: 11, dificil: false },
+];
+
+const faciles = rutas.filter((r) => !r.dificil);
+console.log(faciles.map((r) => r.nombre));
+
+const total = rutas.reduce((suma, r) => suma + r.km, 0);
+console.log(total);
+
+const porKm = rutas.toSorted((a, b) => b.km - a.km);
+console.log(porKm[0].nombre);
+```
+```salida
+['La Peña', 'Dos Aguas']
+36
+El Volcán
+```
+
+Lo único nuevo es que dentro de la función escoges la propiedad: `r.km`.
+
+### Buscar y cambiar
+
+`find` entrega el objeto mismo, no una copia. Si lo cambias, cambia en la lista:
+
+```javascript
+const rutas = [{ nombre: "La Peña", km: 7 }];
+const ruta = rutas.find((r) => r.nombre === "La Peña");
+ruta.km = 8;
+console.log(rutas[0].km);
+```
+```salida
+8
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const gente = [{ n: "Ana", e: 30 }, { n: "Teo", e: 12 }];
+console.log(gente.find((p) => p.e < 18).n);
+'''
+respuesta = "Teo"
+explica = "`find` entrega el primer objeto que cumple, y de ahí se lee `n`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "`rutas` es una lista de objetos. ¿Cómo se obtiene una lista con solo los nombres?"
+opciones = ["`rutas.map((r) => r.nombre)`", "`rutas.nombre`", "`rutas.filter((r) => r.nombre)`", "`rutas.find(\"nombre\")`"]
+correcta = 0
+explica = "`map` cambia cada objeto por lo que entregue la función: aquí, su nombre."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo se ordena una lista de objetos por `edad`, de menor a mayor?"
+opciones = ["`lista.toSorted((a, b) => a.edad - b.edad)`", "`lista.toSorted(\"edad\")`", "`lista.edad.toSorted()`", "`lista.toSorted((a, b) => a - b)`"]
+correcta = 0
+explica = "Se restan las edades. Restar los objetos completos da `NaN`, y la lista quedaría igual."
+
+[lecciones.reto]
+titulo = "Catálogo de cabañas"
+enunciado = '''
+Pide para cuántas personas y cuánto es lo máximo que se puede pagar. Muestra las cabañas donde quepan todos y que no pasen de ese precio, **de la más barata a la más cara**. Al final, cuántas opciones hay.
+
+Con `4` y `200000`:
+
+```salida
+La Loma - 4 personas - $120000
+El Arrayán - 6 personas - $180000
+Opciones: 2
+```
+
+Si no hay ninguna, solo sale `Opciones: 0`.
+'''
+inicial = '''
+const cabanas = [
+  { nombre: "El Arrayán", cupo: 6, precio: 180000 },
+  { nombre: "Nido", cupo: 2, precio: 90000 },
+  { nombre: "La Loma", cupo: 4, precio: 120000 },
+  { nombre: "Casa Grande", cupo: 10, precio: 350000 },
+];
+const personas = Number(prompt("Personas:"));
+const maximo = Number(prompt("Precio máximo:"));
+'''
+solucion = '''
+const cabanas = [
+  { nombre: "El Arrayán", cupo: 6, precio: 180000 },
+  { nombre: "Nido", cupo: 2, precio: 90000 },
+  { nombre: "La Loma", cupo: 4, precio: 120000 },
+  { nombre: "Casa Grande", cupo: 10, precio: 350000 },
+];
+const personas = Number(prompt("Personas:"));
+const maximo = Number(prompt("Precio máximo:"));
+
+const opciones = cabanas
+  .filter((c) => c.cupo >= personas && c.precio <= maximo)
+  .toSorted((a, b) => a.precio - b.precio);
+
+for (const c of opciones) {
+  console.log(`${c.nombre} - ${c.cupo} personas - $${c.precio}`);
+}
+console.log(`Opciones: ${opciones.length}`);
+'''
+pistas = [
+  "Filtra con dos condiciones: `c.cupo >= personas && c.precio <= maximo`.",
+  "Ordena lo que quedó con `toSorted((a, b) => a.precio - b.precio)`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "4\n200000"
+salida = '''
+La Loma - 4 personas - $120000
+El Arrayán - 6 personas - $180000
+Opciones: 2
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "1\n400000"
+salida = '''
+Nido - 2 personas - $90000
+La Loma - 4 personas - $120000
+El Arrayán - 6 personas - $180000
+Casa Grande - 10 personas - $350000
+Opciones: 4
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = "12\n900000"
+salida = "Opciones: 0"
+
+[lecciones.extra]
+titulo = "Agrupar por región"
+enunciado = '''
+Recibes varios lugares en un solo dato, con la forma `nombre:región`, separados por comas. Agrúpalos: crea un objeto con cada región y la lista de sus lugares. Muéstralo ordenado por región, con los lugares en el orden en que llegaron.
+
+Con `Barichara:Andes,Mompox:Caribe,Villa de Leyva:Andes`:
+
+```salida
+Andes: Barichara, Villa de Leyva
+Caribe: Mompox
+```
+'''
+inicial = '''
+const lugares = prompt("Lugares:").split(",");
+const grupos = {};
+'''
+solucion = '''
+const lugares = prompt("Lugares:").split(",");
+const grupos = {};
+
+for (const lugar of lugares) {
+  const [nombre, region] = lugar.split(":");
+  grupos[region] ??= [];
+  grupos[region].push(nombre);
+}
+
+for (const region of Object.keys(grupos).sort()) {
+  console.log(`${region}: ${grupos[region].join(", ")}`);
+}
+'''
+pistas = [
+  "Si la región todavía no está en el objeto, créala con una lista vacía. Una forma corta: `grupos[region] ??= [];`.",
+  "Para recorrerlas en orden: `Object.keys(grupos).sort()`.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "Barichara:Andes,Mompox:Caribe,Villa de Leyva:Andes"
+salida = '''
+Andes: Barichara, Villa de Leyva
+Caribe: Mompox
+'''
+
+[[lecciones.extra.pruebas]]
+entrada = "Nuquí:Pacífico,Leticia:Amazonas,Guapi:Pacífico,Inírida:Amazonas"
+salida = '''
+Amazonas: Leticia, Inírida
+Pacífico: Nuquí, Guapi
+'''
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "js-desestructurar"
+titulo = "Sacar y juntar datos"
+teoria = '''
+Para no repetir `ruta.` una y otra vez, saca varias propiedades en una sola línea:
+
+```javascript
+const ruta = { nombre: "La Peña", km: 7, altura: 2900 };
+const { nombre, km } = ruta;
+console.log(nombre, km);
+```
+```salida
+La Peña 7
+```
+
+Las variables quedan con el **mismo nombre** de las propiedades. A esto se le llama **desestructurar**.
+
+Se usa mucho en los parámetros de una función:
+
+```javascript
+const describir = ({ nombre, km, guia = "sin guía" }) => `${nombre}: ${km} km, ${guia}`;
+
+console.log(describir({ nombre: "Dos Aguas", km: 11 }));
+```
+```salida
+Dos Aguas: 11 km, sin guía
+```
+
+La función recibe un objeto y toma solo lo que necesita. El orden ya no importa, y puede haber valores por defecto.
+
+### Al revés: juntar
+
+Si la variable se llama igual que la propiedad, no hace falta escribirla dos veces:
+
+```javascript
+const nombre = "Paz";
+const edad = 16;
+console.log({ nombre, edad });
+```
+```salida
+{nombre: 'Paz', edad: 16}
+```
+
+### Copiar con cambios
+
+`...` copia en un objeto nuevo todo lo que tiene otro. Lo que escribas después reemplaza:
+
+```javascript
+const base = { talla: "M", color: "gris" };
+const mia = { ...base, color: "azul" };
+console.log(mia);
+console.log(base.color);
+```
+```salida
+{talla: 'M', color: 'azul'}
+gris
+```
+
+El original no cambia. También sirve con listas: `[...una, ...otra]` las une.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const { km } = { nombre: "Sur", km: 21 };
+console.log(km);
+'''
+respuesta = "21"
+explica = "Saca solo la propiedad `km` y crea una variable con ese nombre."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+const a = { x: 1, y: 2 };
+console.log({ ...a, y: 5 });
+'''
+comprobar = true
+opciones = ["{x: 1, y: 5}", "{x: 1, y: 2}", "{y: 5}", "{x: 1, y: 2, y: 5}"]
+correcta = 0
+explica = "Copia `a` y luego la segunda `y` reemplaza a la primera."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Tienes `const ciudad = \"Tunja\";`. ¿Qué crea `{ ciudad }`?"
+opciones = ['Lo mismo que `{ ciudad: "Tunja" }`', 'Lo mismo que `{ Tunja: "ciudad" }`', "Una lista con un dato", "Un error"]
+correcta = 0
+explica = "Es la forma corta: el nombre de la variable se vuelve el de la propiedad."
+
+[lecciones.reto]
+titulo = "Fichas sin tocar el original"
+enunciado = '''
+Escribe dos funciones:
+
+- `ficha({ nombre, km, estado = "abierta" })`: recibe una ruta y entrega un texto como `La Peña (7 km) - abierta`.
+- `cerrar(ruta)`: entrega una **copia** de la ruta con `estado` en `"cerrada"`. La original no debe cambiar.
+
+El programa ya las usa:
+
+```salida
+La Peña (7 km) - abierta
+La Peña (7 km) - cerrada
+{nombre: 'La Peña', km: 7}
+```
+'''
+inicial = '''
+const ruta = { nombre: "La Peña", km: 7 };
+
+console.log(ficha(ruta));
+console.log(ficha(cerrar(ruta)));
+console.log(ruta);
+'''
+solucion = '''
+const ficha = ({ nombre, km, estado = "abierta" }) => `${nombre} (${km} km) - ${estado}`;
+const cerrar = (ruta) => ({ ...ruta, estado: "cerrada" });
+
+const ruta = { nombre: "La Peña", km: 7 };
+
+console.log(ficha(ruta));
+console.log(ficha(cerrar(ruta)));
+console.log(ruta);
+'''
+pistas = [
+  "En `ficha`, los parámetros van entre `({` y `})`, con el valor por defecto incluido.",
+  "La copia con un cambio: `{ ...ruta, estado: \"cerrada\" }`.",
+  "Si una flecha entrega un objeto sin usar `return`, ponlo entre paréntesis: `=> ({ ... })`. Si no, JavaScript cree que esas llaves son las del bloque.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = '''
+La Peña (7 km) - abierta
+La Peña (7 km) - cerrada
+{nombre: 'La Peña', km: 7}
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "`ficha` funciona con otras rutas"
+codigo = "valor('ficha')({ km: 3, estado: 'en obra', nombre: 'Sur' }) === 'Sur (3 km) - en obra'"
+
+[[lecciones.reto.revisiones]]
+texto = "`cerrar` entrega una copia y conserva los demás datos"
+codigo = "((r) => { const c = valor('cerrar')(r); return c !== r && c.estado === 'cerrada' && c.km === 4 && !('estado' in r); })({ nombre: 'Z', km: 4 })"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "js-proyecto-bitacora"
+titulo = "Proyecto: la bitácora de viaje"
+teoria = '''
+Cuando un programa guarda sus datos o los manda por internet, no puede enviar un objeto: solo texto. El formato que usa casi todo el mundo se llama **JSON**, y nació de JavaScript.
+
+```javascript
+const salida = { lugar: "Chingaza", km: 12, equipo: ["Ana", "Leo"] };
+const texto = JSON.stringify(salida);
+console.log(texto);
+console.log(typeof texto);
+```
+```salida
+{"lugar":"Chingaza","km":12,"equipo":["Ana","Leo"]}
+string
+```
+
+Y para volver:
+
+```javascript
+const texto = '{"lugar":"Chingaza","km":12}';
+const salida = JSON.parse(texto);
+console.log(salida.km + 1);
+```
+```salida
+13
+```
+
+- `JSON.stringify`: de objeto a texto.
+- `JSON.parse`: de texto a objeto.
+
+Se parece mucho a un objeto de JavaScript, pero es más estricto: los nombres van siempre entre **comillas dobles** y no puede sobrar ninguna coma.
+
+### Si el texto está mal
+
+`JSON.parse` da error si el texto no es JSON válido. Con `try` y `catch` el programa puede seguir:
+
+```javascript
+try {
+  JSON.parse("esto no es JSON");
+} catch {
+  console.log("No se pudo leer");
+}
+```
+```salida
+No se pudo leer
+```
+
+Se intenta lo que hay en `try`. Si algo falla, se salta de inmediato a `catch`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué hace `JSON.parse`?"
+opciones = ["Convierte un texto en datos", "Convierte datos en un texto", "Guarda un archivo", "Ordena un objeto"]
+correcta = 0
+explica = "`parse` lee el texto. El camino contrario es `JSON.stringify`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál de estos textos es JSON válido?"
+opciones = ['`{"km": 5}`', "`{km: 5}`", "`{'km': 5}`", '`{"km": 5,}`']
+correcta = 0
+explica = "Los nombres llevan comillas dobles, y no puede quedar una coma al final."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este programa?"
+codigo = '''
+try {
+  console.log("uno");
+  JSON.parse("{");
+  console.log("dos");
+} catch {
+  console.log("tres");
+}
+'''
+comprobar = true
+opciones = ["uno\ntres", "uno\ndos\ntres", "uno", "tres"]
+correcta = 0
+explica = "La segunda línea falla y salta al `catch`. «dos» no llega a mostrarse."
+
+[lecciones.reto]
+titulo = "Bitácora de viaje"
+enunciado = '''
+Recibes una bitácora: un texto JSON con una lista de salidas. Cada una tiene `lugar`, `km` y `equipo` (una lista de nombres).
+
+Muestra:
+
+1. cada salida, con sus kilómetros y cuántas personas fueron;
+2. el total de kilómetros;
+3. quién salió más veces, y cuántas. Si hay empate, la primera persona que apareció.
+
+Con la bitácora del ejemplo:
+
+```salida
+Chingaza: 12 km, 2 personas
+Ocetá: 18 km, 3 personas
+Total: 30 km
+Más salidas: Leo (2)
+```
+
+Si el texto no es JSON válido, muestra solo `Bitácora dañada`. La lista nunca llega vacía.
+'''
+inicial = '''
+const texto = prompt("Bitácora:");
+'''
+solucion = '''
+const texto = prompt("Bitácora:");
+
+function resumir(salidas) {
+  const cuenta = {};
+  for (const { lugar, km, equipo } of salidas) {
+    console.log(`${lugar}: ${km} km, ${equipo.length} personas`);
+    for (const nombre of equipo) {
+      cuenta[nombre] = (cuenta[nombre] ?? 0) + 1;
+    }
+  }
+
+  const total = salidas.reduce((suma, s) => suma + s.km, 0);
+  console.log(`Total: ${total} km`);
+
+  const [nombre, veces] = Object.entries(cuenta).toSorted((a, b) => b[1] - a[1])[0];
+  console.log(`Más salidas: ${nombre} (${veces})`);
+}
+
+let salidas = null;
+try {
+  salidas = JSON.parse(texto);
+} catch {
+  console.log("Bitácora dañada");
+}
+
+if (salidas) {
+  resumir(salidas);
+}
+'''
+pistas = [
+  "Pon en el `try` solo la línea de `JSON.parse`. Crea la variable antes, para poder usarla después.",
+  "Para contar las salidas de cada persona: un bucle por las salidas y, adentro, otro por su `equipo`.",
+  "El mayor se busca en `Object.entries(cuenta)`, igual que en la votación.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = '''[{"lugar":"Chingaza","km":12,"equipo":["Ana","Leo"]},{"lugar":"Ocetá","km":18,"equipo":["Leo","Paz","Teo"]}]'''
+salida = '''
+Chingaza: 12 km, 2 personas
+Ocetá: 18 km, 3 personas
+Total: 30 km
+Más salidas: Leo (2)
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = '''[{"lugar":"Iguaque","km":9,"equipo":["Rosa","Luz"]},{"lugar":"Sumapaz","km":14,"equipo":["Luz","Rosa"]}]'''
+salida = '''
+Iguaque: 9 km, 2 personas
+Sumapaz: 14 km, 2 personas
+Total: 23 km
+Más salidas: Rosa (2)
+'''
+
+[[lecciones.reto.pruebas]]
+entrada = '''[{"lugar":"Iguaque","km":9,'''
+salida = "Bitácora dañada"
+
+[lecciones.extra]
+titulo = "Guardar la bitácora corregida"
+enunciado = '''
+Recibes la misma bitácora y luego un lugar. Quita las salidas a ese lugar, súmale a cada una de las que quedan una propiedad `largo`, que es `true` si pasa de 15 km, y muestra el resultado como **JSON** en una sola línea.
+
+Con dos salidas y el lugar `Chingaza`:
+
+```salida
+[{"lugar":"Ocetá","km":18,"largo":true}]
+```
+'''
+inicial = '''
+const salidas = JSON.parse(prompt("Bitácora:"));
+const lugar = prompt("Lugar:");
+'''
+solucion = '''
+const salidas = JSON.parse(prompt("Bitácora:"));
+const lugar = prompt("Lugar:");
+
+const nuevas = salidas
+  .filter((s) => s.lugar !== lugar)
+  .map((s) => ({ ...s, largo: s.km > 15 }));
+
+console.log(JSON.stringify(nuevas));
+'''
+pistas = [
+  "Quitar es quedarse con las demás: `filter((s) => s.lugar !== lugar)`.",
+  "Una copia con una propiedad más: `({ ...s, largo: s.km > 15 })`.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = '''
+[{"lugar":"Chingaza","km":12},{"lugar":"Ocetá","km":18}]
+Chingaza
+'''
+salida = '''[{"lugar":"Ocetá","km":18,"largo":true}]'''
+
+[[lecciones.extra.pruebas]]
+entrada = '''
+[{"lugar":"Iguaque","km":15},{"lugar":"Sumapaz","km":16}]
+Cocuy
+'''
+salida = '''[{"lugar":"Iguaque","km":15,"largo":false},{"lugar":"Sumapaz","km":16,"largo":true}]'''

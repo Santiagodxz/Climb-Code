@@ -1,0 +1,20 @@
+titulo = "JavaScript"
+
+# El curso tiene partes, y cada parte, capítulos.
+# Cada nombre corresponde a un archivo .toml de esta carpeta, en orden.
+
+[[partes]]
+id = "js-fundamentos"
+titulo = "Fundamentos"
+resumen = "El lenguaje de las páginas web, desde la primera línea hasta listas y objetos."
+capitulos = [
+  "01-primeros-pasos",
+  "02-variables",
+  "03-conversar",
+  "04-decisiones",
+  "05-bucles",
+  "06-funciones",
+  "07-listas",
+  "08-objetos",
+  "09-la-cumbre",
+]

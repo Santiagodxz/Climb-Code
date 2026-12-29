@@ -6,20 +6,31 @@ Ejecuta cada ejemplo, cada pregunta y cada solución, y confirma que:
 - las líneas para ordenar tienen un solo orden posible;
 - cada solución pasa todas sus pruebas;
 - el código inicial de cada reto todavía NO las pasa.
+
+Las lecciones de JavaScript las revisa verificar.js en Chrome o Edge, sin abrir
+ninguna ventana.
 """
 
+import json
+import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
+import threading
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from itertools import permutations
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent / "web" / "motor"))
+RAIZ = Path(__file__).parent
+sys.path.insert(0, str(RAIZ / "web" / "motor" / "python"))
 sys.stdout.reconfigure(encoding="utf-8")
 
 from calificador import ARCHIVO, calificar, ejecutar, misma_salida, mismo_archivo  # noqa: E402
-from contenido import cargar_curso  # noqa: E402
+from contenido import cargar_cursos  # noqa: E402
+from iniciar import Manejador, Servidor  # noqa: E402
 
 BLOQUE = re.compile(r"^```(\w+)(?: ([\w.-]+))?\n(.*?)^```$", re.M | re.S)
 CONOCIDOS = ("python", "entrada", "salida", "error", "archivo", "queda")
@@ -151,17 +162,79 @@ def revisar_capitulo(capitulo):
     return list(fallos), Counter(cuenta)
 
 
+# ---------------------------------------------------------------- JavaScript
+
+PAGINA = """<!doctype html><meta charset="utf-8"><script>
+new Worker('/verificar.js', { type: 'module' }).onerror = (e) =>
+  fetch('/informe', { method: 'POST', body: JSON.stringify({ fallos: [`verificar.js, línea ${e.lineno}: ${e.message}`], cuenta: {} }) });
+</script>"""
+
+
+def buscar_navegador():
+    for nombre in ("chrome", "msedge", "google-chrome", "chromium", "chromium-browser", "microsoft-edge"):
+        if ruta := shutil.which(nombre):
+            return ruta
+    for carpeta in ("ProgramFiles", "ProgramFiles(x86)", "LocalAppData"):
+        for programa in ("Google/Chrome/Application/chrome.exe", "Microsoft/Edge/Application/msedge.exe"):
+            ruta = Path(os.environ.get(carpeta, ""), programa)
+            if ruta.is_file():
+                return str(ruta)
+    mac = Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
+    return str(mac) if mac.is_file() else None
+
+
+def revisar_javascript(espera=90):
+    """Abre verificar.js en un navegador sin ventana y espera su informe."""
+    navegador = buscar_navegador()
+    if not navegador:
+        return ["JavaScript: sin revisar. Hace falta Chrome o Edge."], Counter()
+    informe = {}
+    llego = threading.Event()
+
+    class ConInforme(Manejador):
+        def do_GET(self):
+            if self.path == "/verificar.html":
+                self.responder(200, "text/html", PAGINA)
+            elif self.path == "/verificar.js":
+                self.responder(200, "text/javascript", (RAIZ / "verificar.js").read_text(encoding="utf-8"))
+            else:
+                super().do_GET()
+
+        def do_POST(self):
+            informe.update(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+            self.responder(200, "text/plain", "")
+            llego.set()
+
+    servidor = Servidor(("127.0.0.1", 0), ConInforme)
+    threading.Thread(target=servidor.serve_forever, daemon=True).start()
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as perfil:
+        proceso = subprocess.Popen(
+            [navegador, "--headless=new", "--disable-gpu", "--no-first-run", f"--user-data-dir={perfil}",
+             f"http://127.0.0.1:{servidor.server_port}/verificar.html"],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+        try:
+            if not llego.wait(espera):
+                return [f"JavaScript: el navegador no respondió en {espera} segundos."], Counter()
+        finally:
+            proceso.terminate()
+            proceso.wait()
+            servidor.shutdown()
+    return informe["fallos"], Counter(informe["cuenta"])
+
+
 def main():
-    capitulos = [c for parte in cargar_curso()["partes"] for c in parte["capitulos"]]
+    cursos = {c["id"]: [cap for parte in c["partes"] for cap in parte["capitulos"]] for c in cargar_cursos()}
     problemas = []
     total = Counter()
     # Un proceso por capítulo: cada programa cambia de carpeta y no deben estorbarse.
     with ProcessPoolExecutor(max_workers=4) as procesos:
-        for suyos, cantidades in procesos.map(revisar_capitulo, capitulos):
+        de_python = procesos.map(revisar_capitulo, cursos["python"])
+        for suyos, cantidades in [revisar_javascript(), *de_python]:
             problemas += suyos
             total += cantidades
 
-    ids = Counter(leccion["id"] for c in capitulos for leccion in c["lecciones"])
+    ids = Counter(leccion["id"] for caps in cursos.values() for c in caps for leccion in c["lecciones"])
     problemas += [f"{i}: id repetido" for i, veces in ids.items() if veces > 1]
 
     print("Revisado: " + ", ".join(f"{total[que]} {que}" for que in ("lecciones", "ejemplos", "preguntas", "retos", "extras", "pruebas")))

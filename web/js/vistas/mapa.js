@@ -1,28 +1,40 @@
-// Inicio: la ruta con todas las lecciones.
+// Inicio: la ruta con las lecciones del curso elegido.
 import { h, icono } from '../formato.js';
 import * as estado from '../estado.js';
-import { partes, actual, estaAbierta, todas } from '../datos.js';
+import { cursos, cursoActual, elegirCurso, leccionesDe, actual, estaAbierta } from '../datos.js';
 import { escena, terreno, huellasDeRuta } from '../montana.js';
 
 const ALTO = 270;
 
 export function vistaMapa() {
-  return { titulo: 'Ruta', contenido: [portada(), curso()] };
+  const caja = h('div.mapa');
+
+  function pintar(foco) {
+    const activo = cursoActual();
+    caja.replaceChildren(
+      h('nav.cursos', { 'aria-label': 'Cursos' }, cursos.map((c) =>
+        h('button.curso-nombre', { type: 'button', 'aria-pressed': String(c === activo), onclick: () => { elegirCurso(c); pintar(true); } }, c.titulo))),
+      portada(activo),
+      ruta(activo));
+    if (foco) caja.querySelector('.cursos [aria-pressed="true"]').focus({ preventScroll: true });
+  }
+  pintar();
+  return { titulo: 'Ruta', contenido: caja };
 }
 
 // La parte que se eligió a mano. Se olvida al avanzar de lección, para mostrar otra vez la que toca.
 let elegida = null;
 
 /** Los capítulos de una parte, y arriba cómo pasar a otra. */
-function curso() {
+function ruta({ partes }) {
   const caja = h('div.curso');
   const sigue = actual();
-  const visible = () => (elegida?.en === sigue ? elegida.parte : sigue?.capitulo.parte ?? partes.at(-1));
+  const visible = () => (elegida?.en === sigue && partes.includes(elegida.parte) ? elegida.parte : sigue?.capitulo.parte ?? partes.at(-1));
 
   function pintar(foco) {
     const activa = visible();
-    caja.replaceChildren(
-      h('nav.partes', { 'aria-label': 'Partes del curso' }, partes.map((parte) => {
+    caja.replaceChildren(...[
+      partes.length > 1 && h('nav.partes', { 'aria-label': 'Partes del curso' }, partes.map((parte) => {
         const lecciones = parte.capitulos.flatMap((c) => c.lecciones);
         const hechas = lecciones.filter((l) => estado.estaHecha(l.id)).length;
         return h('button.parte', {
@@ -33,21 +45,21 @@ function curso() {
         h('span.parte-resumen', null, parte.resumen),
         h('span.parte-avance', null, `${hechas} de ${lecciones.length} lecciones`));
       })),
-      ...activa.capitulos.map(capitulo));
+      ...activa.capitulos.map(capitulo)].filter(Boolean));
     if (foco) caja.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
   }
   pintar();
   return caja;
 }
 
-function portada() {
+function portada(curso) {
   const sigue = actual();
-  const empezado = todas().some((l) => estado.estaHecha(l.id)) || estado.metros() > 0;
+  const empezado = leccionesDe(curso).some((l) => estado.estaHecha(l.id) || estado.cuestionarioHecho(l.id));
   const [arriba, titulo, abajo, destino, boton] = !sigue
-    ? ['Ruta completa', 'Llegaste a la cima', 'Superaste todas las lecciones disponibles. Puedes repasar o ir por los retos extra que te falten.', '#/repaso', 'Ir a Repaso']
+    ? ['Ruta completa', 'Llegaste a la cima', `Superaste todas las lecciones de ${curso.titulo}. Puedes repasar, ir por los retos extra que te falten o empezar otro curso.`, '#/repaso', 'Ir a Repaso']
     : empezado
       ? [`${sigue.capitulo.titulo}, lección ${sigue.numero} de ${sigue.capitulo.lecciones.length}`, sigue.titulo, null, `#/leccion/${sigue.id}`, 'Continuar']
-      : [null, 'Aprende Python escribiendo código', 'Lee una idea corta, compruébala y resuelve un reto. Cada lección te sube unos metros.', `#/leccion/${sigue.id}`, 'Empezar'];
+      : [null, `Aprende ${curso.titulo} escribiendo código`, 'Lee una idea corta, compruébala y resuelve un reto. Cada lección te sube unos metros.', `#/leccion/${sigue.id}`, 'Empezar'];
 
   return h('section.portada', null,
     h('div', null,

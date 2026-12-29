@@ -32,7 +32,7 @@ const vacio = () => ({
   lecciones: {},
   dias: {},
   repaso: {},
-  ajustes: { libre: false, tema: null },
+  ajustes: { libre: false, tema: null, curso: null },
 });
 
 let datos = leer();
@@ -127,7 +127,7 @@ function revisarMisiones() {
     if (d[m.dato] >= m.meta && !d.cumplidas.includes(m.id)) {
       d.cumplidas.push(m.id);
       subir(VALOR.mision);
-      avisar(`Misión cumplida: ${m.texto.toLowerCase()}. +${VALOR.mision} m`);
+      avisar(`Misión cumplida: ${m.texto.toLowerCase()}. +${VALOR.mision}\u00a0m`);
     }
   }
 }

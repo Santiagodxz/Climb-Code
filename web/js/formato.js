@@ -46,9 +46,9 @@ export function enLinea(texto) {
   });
 }
 
-export function codigoPintado(codigo) {
+export function codigoPintado(codigo, lenguaje) {
   const pre = h('pre.codigo', { tabindex: '0', 'aria-label': 'Código' }, codigo);
-  if (window.CodeMirror?.runMode) window.CodeMirror.runMode(codigo, 'python', pre);
+  if (window.CodeMirror?.runMode) window.CodeMirror.runMode(codigo, lenguaje, pre);
   return pre;
 }
 
@@ -58,12 +58,14 @@ export const salida = (texto, titulo = 'Muestra') =>
 /** Un archivo con su nombre. Los módulos propios se ven como código. */
 export function archivo(nombre, texto, titulo = nombre) {
   if (!nombre.endsWith('.py')) return salida(texto.replace(/\n$/, ''), titulo);
-  return h('div.salida.modulo', null, h('span.salida-titulo', null, titulo), codigoPintado(texto.trim()));
+  return h('div.salida.modulo', null, h('span.salida-titulo', null, titulo), codigoPintado(texto.trim(), 'python'));
 }
 
 /** Cómo quedaron los archivos que cambió un programa: { nombre: texto }. */
 export const archivosQueQuedan = (archivos) =>
   Object.entries(archivos).map(([nombre, texto]) => archivo(nombre, texto || '(vacío)', `Queda en ${nombre}`));
+
+const LENGUAJES = ['python', 'javascript'];
 
 /**
  * Convierte el texto de una lección en elementos: párrafos, ### títulos,
@@ -71,7 +73,7 @@ export const archivosQueQuedan = (archivos) =>
  * recibe el código, lo que muestra y los datos que lee (null si no hay), los
  * archivos que encuentra y los que deja.
  */
-export function formato(texto, alCodigo = ({ codigo }) => codigoPintado(codigo)) {
+export function formato(texto, alCodigo = ({ codigo, lenguaje }) => codigoPintado(codigo, lenguaje)) {
   const partes = texto.trim().split(/^```(\w+)(?: ([\w.-]+))?\n([\s\S]*?)^```$/m);
   const bloques = [];
   const archivos = {}; // los que ya se mostraron sirven para todos los ejemplos que siguen
@@ -80,7 +82,7 @@ export function formato(texto, alCodigo = ({ codigo }) => codigoPintado(codigo))
     if (i + 1 >= partes.length) break;
     const [lenguaje, nombre, contenido] = partes.slice(i + 1, i + 4);
     const cuerpo = contenido.replace(/\n$/, '');
-    if (lenguaje === 'python') {
+    if (LENGUAJES.includes(lenguaje)) {
       // Un ejemplo, los datos que recibe y la salida que le siguen forman un solo bloque.
       const siguiente = (tipo) => {
         if (partes[i + 5] !== tipo || partes[i + 4].trim()) return null;
@@ -91,7 +93,7 @@ export function formato(texto, alCodigo = ({ codigo }) => codigoPintado(codigo))
       const muestra = siguiente('salida');
       const quedan = {};
       for (let q; (q = siguiente('queda')) !== null;) quedan[partes[i + 2]] = q;
-      bloques.push(alCodigo({ codigo: cuerpo, entrada, muestra, quedan, archivos: { ...archivos } }));
+      bloques.push(alCodigo({ codigo: cuerpo, lenguaje, entrada, muestra, quedan, archivos: { ...archivos } }));
     } else if (lenguaje === 'archivo') {
       archivos[nombre] = contenido;
       bloques.push(archivo(nombre, contenido));

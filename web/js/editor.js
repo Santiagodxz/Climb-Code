@@ -1,16 +1,18 @@
 // Editor de código. Usa CodeMirror y, si no cargó, un cuadro de texto simple.
 import { h } from './formato.js';
 
-export function crearEditor({ valor, etiqueta, alCambiar, alEnviar, alSalir }) {
+const SANGRIA = { python: 4, javascript: 2 };
+
+export function crearEditor({ valor, lenguaje, etiqueta, alCambiar, alEnviar, alSalir }) {
   const caja = h('div.editor');
   if (!window.CodeMirror) return editorSimple(caja, { valor, etiqueta, alCambiar, alEnviar });
 
   const cm = window.CodeMirror(caja, {
     value: valor,
-    mode: 'python',
+    mode: lenguaje,
     theme: 'climbcode',
     lineNumbers: true,
-    indentUnit: 4,
+    indentUnit: SANGRIA[lenguaje],
     matchBrackets: true,
     autoCloseBrackets: true,
     lineWrapping: true,
