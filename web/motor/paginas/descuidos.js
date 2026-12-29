@@ -1,7 +1,8 @@
-// Explica en español lo que falla en una página: los errores de su programa y
-// los descuidos de HTML y CSS, que el navegador perdona sin decir nada.
+// Explica en español lo que falla en el programa de una página. Los descuidos de
+// HTML y CSS están en marcado.js.
 import { parecido } from '../comun.js';
 import { BucleSinFin, describirError, descuido } from '../javascript/errores.js';
+import { deCss, deHtml } from './marcado.js';
 
 export const ARCHIVO = 'programa.js';
 
@@ -85,7 +86,7 @@ const DE_PAGINA = [
 
 /** El primer descuido que encuentra en la página, o null. */
 export function descuidoDePagina({ html, css }, programa) {
-  return deHtml(html) ?? deCss(css) ?? (programa && (deEventos(programa) ?? deEspera(programa) ?? descuido(programa)));
+  return deHtml(html, css) ?? deCss(css, html, programa) ?? (programa && (deEventos(programa) ?? deEspera(programa) ?? descuido(programa)));
 }
 
 const EVENTOS = ['click', 'dblclick', 'input', 'change', 'submit', 'reset', 'keydown', 'keyup', 'focus', 'blur', 'focusin', 'focusout', 'mouseover', 'mouseout',
@@ -138,108 +139,4 @@ function deEspera({ nodos }) {
     if (nombre && !atendidas.has(n)) return `En la línea ${n.loc.start.line} falta un \`await\` antes de \`${nombre}\`: sin él, el programa sigue sin esperar los datos.`;
   }
   return null;
-}
-
-// ---------------------------------------------------------------------- HTML
-
-const SIN_CIERRE = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
-const ETIQUETAS = ['a', 'abbr', 'address', 'article', 'aside', 'audio', 'b', 'blockquote', 'body', 'button', 'canvas', 'caption', 'cite', 'code', 'data', 'datalist',
-  'dd', 'del', 'details', 'dialog', 'div', 'dl', 'dt', 'em', 'fieldset', 'figcaption', 'figure', 'footer', 'form', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'head', 'header',
-  'html', 'i', 'iframe', 'ins', 'kbd', 'label', 'legend', 'li', 'main', 'map', 'mark', 'menu', 'meter', 'nav', 'ol', 'optgroup', 'option', 'output', 'p', 'picture',
-  'pre', 'progress', 'q', 's', 'samp', 'script', 'search', 'section', 'select', 'small', 'span', 'strong', 'style', 'sub', 'summary', 'sup', 'svg', 'table', 'tbody',
-  'td', 'template', 'textarea', 'tfoot', 'th', 'thead', 'time', 'title', 'tr', 'u', 'ul', 'var', 'video', ...SIN_CIERRE];
-
-const sinTexto = (codigo, patron) => codigo.replace(patron, (t) => t.replace(/[^\n]/g, ' '));
-const lineaEn = (codigo, donde) => codigo.slice(0, donde).split('\n').length;
-
-function deHtml(codigo) {
-  const html = sinTexto(codigo, /<!--[\s\S]*?(-->|$)/g);
-  const abiertas = [];
-  const ids = new Set();
-  // Una etiqueta completa, o un < seguido de un nombre que nunca se cierra.
-  for (const m of html.matchAll(/<(\/?)([a-zA-Z][\w-]*)((?:"[^"]*"|'[^']*'|[^"'<>])*)(>?)/g)) {
-    const [, barra, escrita, atributos, cierre] = m;
-    const etiqueta = escrita.toLowerCase();
-    const linea = lineaEn(html, m.index);
-    if (!cierre) {
-      return /["']/.test(html[m.index + m[0].length] ?? '')
-        ? `En la línea ${linea} del HTML, a \`<${barra}${escrita}\` le falta cerrar unas comillas.`
-        : `En la línea ${linea} del HTML, a \`<${barra}${escrita}\` le falta el signo \`>\`.`;
-    }
-    if (!ETIQUETAS.includes(etiqueta) && !etiqueta.includes('-')) {
-      const similar = parecido(etiqueta, ETIQUETAS.filter((e) => e.length > 2));
-      return `En la línea ${linea} del HTML, no existe la etiqueta \`<${escrita}>\`.${similar ? ` ¿Querías escribir \`<${similar}>\`?` : ''}`;
-    }
-    const id = atributos.match(/\sid\s*=\s*["']?([^"'\s]+)/)?.[1];
-    if (id && ids.has(id)) return `En la línea ${linea} del HTML se repite el id \`${id}\`. Cada id se usa una sola vez; para varios elementos sirve una clase.`;
-    if (id) ids.add(id);
-    if (SIN_CIERRE.has(etiqueta) || atributos.trimEnd().endsWith('/')) continue;
-    if (!barra) { abiertas.push({ etiqueta, linea }); continue; }
-    const ultima = abiertas.at(-1);
-    if (ultima?.etiqueta === etiqueta) { abiertas.pop(); continue; }
-    if (!abiertas.some((a) => a.etiqueta === etiqueta)) return `En la línea ${linea} del HTML sobra \`</${etiqueta}>\`: no hay ninguna abierta.`;
-    return `Al \`<${ultima.etiqueta}>\` de la línea ${ultima.linea} del HTML le falta su cierre, \`</${ultima.etiqueta}>\`, antes del \`</${etiqueta}>\` de la línea ${linea}.`;
-  }
-  const sola = abiertas.at(-1);
-  return sola ? `Al \`<${sola.etiqueta}>\` de la línea ${sola.linea} del HTML le falta su cierre, \`</${sola.etiqueta}>\`.` : null;
-}
-
-// ----------------------------------------------------------------------- CSS
-
-let propiedades;
-/** Todas las que conoce este navegador, escritas como en CSS. */
-const lasPropiedades = () => (propiedades ??= [...new Set(Object.keys(Object.getOwnPropertyDescriptors(CSSStyleDeclaration.prototype)).concat(Object.keys(document.body.style)))]
-  .filter((p) => /^[a-z][a-zA-Z]+$/.test(p) && !/^(webkit|css|length|item|get|set|remove|parent)/.test(p))
-  .map((p) => p.replace(/[A-Z]/g, (l) => `-${l.toLowerCase()}`)));
-
-function deCss(codigo) {
-  const css = sinTexto(codigo, /\/\*[\s\S]*?(\*\/|$)/g);
-  const abiertas = [];
-  let desde = 0;
-  for (const { 0: signo, index } of css.matchAll(/[{};]/g)) {
-    const trozo = css.slice(desde, index);
-    const donde = desde + trozo.length - trozo.trimStart().length;
-    desde = index + 1;
-    if (signo === '{') {
-      const problema = deSelector(trozo.trim(), lineaEn(css, donde)) ?? (abiertas.length && /^[a-z-]+\s*:\s/.test(trozo.trim()) ? sinLlave(abiertas.at(-1)) : null);
-      if (problema) return problema;
-      abiertas.push({ selector: trozo.trim(), linea: lineaEn(css, donde) });
-      continue;
-    }
-    if (trozo.trim() && abiertas.length) {
-      const problema = deDeclaracion(trozo.trim(), lineaEn(css, donde));
-      if (problema) return problema;
-    }
-    if (signo === '}' && !abiertas.pop()) return `En la línea ${lineaEn(css, index)} del CSS sobra una llave \`}\`.`;
-  }
-  return abiertas.length ? sinLlave(abiertas.at(-1)) : null;
-}
-
-const sinLlave = ({ selector, linea }) => `Falta cerrar la llave de \`${selector}\`, en la línea ${linea} del CSS.`;
-
-function deSelector(selector, linea) {
-  if (!selector) return `En la línea ${linea} del CSS, antes de \`{\` falta decir a qué elementos se aplica.`;
-  if (selector.startsWith('@') || selector.includes('&')) return null;
-  const nombre = selector.match(/^[a-zA-Z][\w-]*$/)?.[0];
-  if (nombre && !ETIQUETAS.includes(nombre.toLowerCase())) return `En la línea ${linea} del CSS, \`${nombre}\` no es una etiqueta. Una clase se escribe \`.${nombre}\` y un id, \`#${nombre}\`.`;
-  return null;
-}
-
-function deDeclaracion(texto, linea) {
-  const [, propiedad, valor] = texto.match(/^([\w-]+)\s*:\s*([\s\S]*)$/) ?? [];
-  if (!propiedad) return `En la línea ${linea} del CSS no se entiende \`${texto.split('\n')[0]}\`. Se escribe \`propiedad: valor;\`.`;
-  if (propiedad.startsWith('--')) return null;
-  if (/\n\s*[\w-]+\s*:/.test(valor)) return `En la línea ${linea} del CSS falta el \`;\` al final.`;
-  if (!valor) return `En la línea ${linea} del CSS, \`${propiedad}\` no tiene ningún valor.`;
-  if (!CSS.supports(propiedad, 'inherit')) {
-    const similar = parecido(propiedad, lasPropiedades());
-    return `En la línea ${linea} del CSS, no existe la propiedad \`${propiedad}\`.${similar ? ` ¿Querías escribir \`${similar}\`?` : ''}`;
-  }
-  const limpio = valor.replace(/\s*!important$/, '');
-  if (valor.includes('var(') || CSS.supports(propiedad, limpio)) return null;
-  if (/=/.test(valor)) return `En la línea ${linea} del CSS sobra un \`=\`. Se escribe \`propiedad: valor;\`.`;
-  if (/^["'].*["']$/.test(limpio) && CSS.supports(propiedad, limpio.slice(1, -1))) return `En la línea ${linea} del CSS, el valor de \`${propiedad}\` va sin comillas.`;
-  if (/\d\s+(px|rem|em|%)/.test(limpio)) return `En la línea ${linea} del CSS, el número y su unidad van juntos: \`${limpio.replace(/(\d)\s+(px|rem|em|%)/g, '$1$2')}\`.`;
-  if (CSS.supports(propiedad, limpio.replace(/(^|\s)(\d*\.?\d+)(?=\s|$)/g, '$1$2px'))) return `En la línea ${linea} del CSS, a \`${limpio}\` le falta la unidad, como \`px\`.`;
-  return `En la línea ${linea} del CSS, \`${propiedad}\` no acepta el valor \`${limpio}\`.`;
 }

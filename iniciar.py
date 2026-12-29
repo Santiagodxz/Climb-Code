@@ -24,6 +24,8 @@ WEB = Path(__file__).parent / "web"
 class Servidor(ThreadingHTTPServer):
     # En Windows, reutilizar la dirección dejaría abrir dos copias a la vez.
     allow_reuse_address = False
+    # Una página pide muchos archivos a la vez. Con la cola de siempre, que es de 5, algunos se rechazan.
+    request_queue_size = 128
 
 
 class Manejador(SimpleHTTPRequestHandler):

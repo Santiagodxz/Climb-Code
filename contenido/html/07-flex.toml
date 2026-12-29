@@ -1,0 +1,1280 @@
+id = "css-flex"
+titulo = "En fila con flex"
+resumen = "Poner cosas en fila, repartir el espacio y centrar de verdad."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "css-flex-fila"
+titulo = "Una fila"
+teoria = '''
+Las cajas se apilan una debajo de otra. Para ponerlas en fila basta una declaración en su **padre**:
+
+```html
+<div class="fila">
+  <div class="caja">Uno</div>
+  <div class="caja">Dos</div>
+  <div class="caja">Tres</div>
+</div>
+```
+```css
+.fila {
+  display: flex;
+  gap: 12px;
+}
+
+.caja {
+  padding: 16px;
+  background-color: lightsalmon;
+}
+```
+```pagina
+los .caja van de a 3
+entre los .caja hay 12 px
+los .caja miden lo mismo de alto
+```
+
+- `display: flex` pone a los hijos en fila. Solo a los hijos directos, no a los nietos.
+- `gap` es el espacio **entre** ellos. No pone nada en las orillas, y por eso es mejor que un margen en cada uno.
+
+Cada caja mide lo que necesita su contenido, y todas quedan igual de altas.
+
+### En columna
+
+`flex-direction: column` los pone uno debajo del otro. ¿Para qué, si ya estaban así? Para usar `gap` y todo lo que viene en las próximas lecciones:
+
+```html
+<div class="pila">
+  <div class="caja">Uno</div>
+  <div class="caja">Dos</div>
+</div>
+```
+```css
+.pila {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.caja {
+  background-color: lightsalmon;
+}
+```
+```pagina
+los .caja van de a 1
+entre los .caja hay 20 px
+```
+
+También hay `row-reverse` y `column-reverse`, que los muestran al revés. El teclado y el lector de pantalla siguen el orden del HTML, así que casi nunca conviene.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres los tres enlaces en fila. ¿Dónde va `display: flex`?"
+html = '''
+<nav>
+  <a href="a.html">Rutas</a>
+  <a href="b.html">Fotos</a>
+  <a href="c.html">Mapa</a>
+</nav>
+'''
+opciones = ["En `nav`", "En `a`", "En `nav a`", "En cada `a` y en `nav`"]
+correcta = 0
+explica = "Va en el padre: es quien acomoda a sus hijos."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo se ve esta página?"
+vista = "opciones"
+html = '''
+<div class="fila"><p>A</p><p>B</p><p>C</p></div>
+'''
+css = '''
+p { margin: 0; padding: 8px 14px; background-color: plum; }
+'''
+opciones = [
+  ".fila {\n  display: flex;\n  gap: 20px;\n}",
+  ".fila {\n  display: flex;\n}",
+  ".fila {\n  display: flex;\n  flex-direction: column;\n  gap: 20px;\n}",
+  ".fila {\n  display: flex;\n  flex-direction: row-reverse;\n  gap: 20px;\n}",
+]
+correcta = 0
+explica = "En fila, con 20 píxeles entre una y otra. `row-reverse` empezaría por la derecha."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Cada caja mide 50 px de ancho. ¿Cuánto mide `.fila` por dentro, de la primera a la última? Es el ancho de la fila."
+html = '''
+<div class="fila"><i></i><i></i><i></i></div>
+'''
+css = '''
+.fila { display: flex; gap: 10px; width: fit-content; }
+i { width: 50px; height: 20px; background-color: teal; }
+'''
+en = ".fila"
+mide = "ancho"
+respuesta = "170"
+explica = "Tres cajas de 50 son 150, y dos espacios de 10, 20. En las orillas no hay espacio."
+
+[lecciones.reto]
+titulo = "Las paradas del bus"
+enunciado = '''
+La ruta del bus está en una lista que ocupa media pantalla. Acomódala:
+
+- Las paradas de `.ruta` van en fila, con `24px` entre una y otra.
+- Dentro de cada `.parada`, el nombre y la hora van uno debajo del otro, con `4px` de separación. Usa flex también ahí.
+'''
+pistas = [
+  "`.ruta` lleva `display: flex` y `gap`.",
+  "`.parada` es hija de `.ruta` y, a la vez, padre del nombre y la hora: también puede tener `display: flex`, con `flex-direction: column`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Ruta 7</h1>
+<div class="ruta">
+  <div class="parada"><strong>Escuela</strong><span>6:10</span></div>
+  <div class="parada"><strong>Puente</strong><span>6:25</span></div>
+  <div class="parada"><strong>Mercado</strong><span>6:40</span></div>
+  <div class="parada"><strong>Parque</strong><span>7:00</span></div>
+</div>
+'''
+css = '''
+.parada {
+  padding: 12px;
+  background-color: lemonchiffon;
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+.ruta {
+  display: flex;
+  gap: 24px;
+}
+
+.parada {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  background-color: lemonchiffon;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Las cuatro paradas van en fila"
+pasos = '''
+los .parada van de a 4
+entre los .parada hay 24 px
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "En cada parada, la hora va debajo del nombre"
+pasos = '''
+.parada:nth-child(2) span está debajo de .parada:nth-child(2) strong
+entre los .parada:nth-child(1) > * hay 4 px
+entre los .parada:nth-child(4) > * hay 4 px
+'''
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "css-flex-repartir"
+titulo = "Repartir y alinear"
+teoria = '''
+En una fila sobra espacio a lo ancho y a veces a lo alto. Una propiedad decide cada cosa.
+
+### A lo largo: `justify-content`
+
+```html
+<header class="barra">
+  <strong>Refugio</strong>
+  <a href="reservar.html">Reservar</a>
+</header>
+```
+```css
+.barra {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px;
+  background-color: lightcyan;
+}
+```
+```pagina
+los .barra > * van de a 2
+a está a la derecha de strong
+```
+
+- `flex-start`: todos al comienzo. Es lo que hace por defecto.
+- `center`: en el centro.
+- `flex-end`: al final.
+- `space-between`: el primero y el último en las orillas, y lo que sobra, entre ellos.
+- `space-evenly`: el mismo espacio en todas partes, también en las orillas.
+
+### A lo alto: `align-items`
+
+Si unos hijos son más altos que otros, `align-items` dice cómo se acomodan los demás:
+
+```html
+<div class="autor">
+  <img src="imagenes/refugio.svg" alt="" width="128" height="72">
+  <p>Escrito desde el refugio</p>
+</div>
+```
+```css
+.autor {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+```
+```pagina
+p está a la derecha de img
+p tiene el estilo margin-top "16px"
+```
+
+- `stretch`: se estiran hasta quedar iguales. Es lo que hace por defecto.
+- `center`: en la mitad.
+- `flex-start` y `flex-end`: arriba o abajo.
+
+Si a uno solo le toca distinto, él lleva `align-self`.
+
+### En columna se cambian los papeles
+
+`justify-content` sigue la dirección de la fila, y `align-items`, la contraria. Con `flex-direction: column`, el primero reparte de arriba a abajo, y el segundo, de lado a lado.
+
+### Centrar del todo
+
+```html
+<div class="marco"><p>Aquí, en la mitad</p></div>
+```
+```css
+.marco {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 160px;
+  background-color: lightcyan;
+}
+```
+```pagina
+p está centrado del todo en .marco
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál CSS da esta página?"
+vista = "pregunta"
+html = '''
+<div class="fila"><i>1</i><i>2</i><i>3</i></div>
+'''
+css = '''
+.fila { display: flex; background-color: gainsboro; }
+i { padding: 8px 14px; background-color: turquoise; }
+'''
+opciones = [
+  ".fila {\n  justify-content: space-between;\n}",
+  ".fila {\n  justify-content: center;\n}",
+  ".fila {\n  justify-content: space-evenly;\n}",
+  ".fila {\n  justify-content: flex-end;\n}",
+]
+correcta = 0
+explica = "El primero y el último tocan las orillas, y lo que sobra queda entre ellos."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con `flex-direction: column`, ¿qué propiedad centra a los hijos de lado a lado?"
+opciones = ["`align-items: center`", "`justify-content: center`", "`text-align: justify`", "`align-self: column`"]
+correcta = 0
+explica = "`justify-content` va en la dirección de la columna, de arriba a abajo. `align-items`, en la otra."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo se ve esta página?"
+vista = "opciones"
+html = '''
+<div class="fila"><b>A</b><i>B</i></div>
+'''
+css = '''
+.fila { display: flex; gap: 8px; background-color: gainsboro; }
+b { height: 70px; padding: 0 14px; background-color: coral; }
+i { padding: 4px 14px; background-color: turquoise; }
+'''
+opciones = [
+  ".fila {\n  align-items: flex-end;\n}",
+  ".fila {\n  align-items: center;\n}",
+  ".fila {\n  align-items: stretch;\n}",
+  ".fila {\n  align-items: flex-start;\n}",
+]
+correcta = 0
+explica = "`flex-end` los apoya en el fondo de la fila."
+
+[lecciones.reto]
+titulo = "La barra y el anuncio"
+enunciado = '''
+Faltan dos detalles en la entrada del sitio:
+
+- En `.barra`, el nombre queda en la orilla izquierda y el botón, en la derecha. Los dos van centrados a lo alto.
+- En `.anuncio`, el título y el botón van uno debajo del otro, con `16px` entre ellos, en el centro exacto de la caja: a lo ancho y a lo alto.
+'''
+pistas = [
+  "En `.barra`: `justify-content: space-between` y `align-items: center`.",
+  "En `.anuncio`, con `flex-direction: column`, las dos propiedades van en `center`. El título ya no tiene márgenes.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<header class="barra">
+  <strong>Teleférico del valle</strong>
+  <button class="entrar">Entrar</button>
+</header>
+<section class="anuncio">
+  <h1>Sube con el sol</h1>
+  <button class="reservar">Reservar</button>
+</section>
+'''
+css = '''
+.barra {
+  padding: 12px;
+  background-color: aliceblue;
+}
+
+.entrar {
+  padding: 16px;
+}
+
+.anuncio {
+  height: 260px;
+  background-color: moccasin;
+}
+
+h1 {
+  margin: 0;
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+.barra {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px;
+  background-color: aliceblue;
+}
+
+.entrar {
+  padding: 16px;
+}
+
+.anuncio {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  height: 260px;
+  background-color: moccasin;
+}
+
+h1 {
+  margin: 0;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El nombre y el botón van a las orillas"
+pasos = '''
+los .barra > * van de a 2
+.entrar está a la derecha de strong
+.entrar está pegado a la derecha en .barra
+.barra tiene el estilo justify-content "space-between"
+.barra tiene el estilo align-items "center"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El anuncio va en columna"
+pasos = '''
+.reservar está debajo de h1
+entre los .anuncio > * hay 16 px
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Y en el centro de la caja"
+pasos = '''
+el texto de h1 está centrado en .anuncio
+.reservar está centrado en .anuncio
+.anuncio tiene el estilo justify-content "center"
+'''
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "css-flex-crecer"
+titulo = "Crecer y encoger"
+teoria = '''
+Por defecto, cada hijo mide lo que necesita. Con `flex` puede tomar parte del espacio que sobra.
+
+```html
+<form class="buscador">
+  <input aria-label="Buscar sendero">
+  <button>Buscar</button>
+</form>
+```
+```css
+.buscador {
+  display: flex;
+  gap: 8px;
+}
+
+input {
+  flex: 1;
+}
+```
+```pagina
+button está a la derecha de input
+los .buscador > * van de a 2
+```
+
+`flex: 1` va en el **hijo**, no en el padre. El campo crece hasta llenar lo que deja el botón.
+
+### Partes iguales, o no tanto
+
+Si varios lo tienen, se reparten el espacio según su número:
+
+```html
+<div class="fila">
+  <div class="a">Una parte</div>
+  <div class="b">Dos partes</div>
+</div>
+```
+```css
+.fila {
+  display: flex;
+  width: 600px;
+}
+
+.a {
+  flex: 1;
+  background-color: khaki;
+}
+
+.b {
+  flex: 2;
+  background-color: darkkhaki;
+}
+```
+```pagina
+.a mide 200 px de ancho
+.b mide 400 px de ancho
+```
+
+Son tres partes en total: una para `.a` y dos para `.b`.
+
+### Que no se encoja
+
+Cuando falta espacio, todos se aprietan. A una foto o a un ícono eso lo deforma. Con `flex-shrink: 0` conserva su tamaño:
+
+```html
+<div class="nota">
+  <span class="punto"></span>
+  <p>Una nota larga, que ocupa varios renglones en una pantalla angosta y aprieta todo lo que tiene al lado.</p>
+</div>
+```
+```css
+.nota {
+  display: flex;
+  gap: 12px;
+  max-width: 260px;
+}
+
+.punto {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  background-color: orangered;
+  border-radius: 50%;
+}
+```
+```pagina
+.punto mide 40 px de ancho
+```
+
+### Empujar con un margen
+
+En una fila flex, `margin-left: auto` se lleva todo lo que sobra y empuja al elemento hasta la orilla. Sirve para separar uno solo del resto.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Cuántos píxeles de ancho mide `.texto`?"
+html = '''
+<div class="fila"><i class="foto"></i><i class="texto"></i></div>
+'''
+css = '''
+.fila { display: flex; gap: 20px; width: 500px; }
+.foto { width: 120px; height: 40px; }
+.texto { flex: 1; }
+'''
+en = ".texto"
+mide = "ancho"
+respuesta = "360"
+explica = "Toma lo que sobra: 500, menos 120 de la foto, menos 20 de separación."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Cuatro pestañas deben llenar la fila y medir lo mismo. ¿Qué escribes?"
+opciones = ["`flex: 1` en cada pestaña", "`flex: 4` en la fila", "`justify-content: space-between` en la fila", "`flex-shrink: 0` en cada pestaña"]
+correcta = 0
+explica = "Con el mismo número, cada una toma una parte igual. `space-between` separa, pero no las agranda."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál CSS da esta página?"
+vista = "pregunta"
+html = '''
+<div class="fila"><i>Inicio</i><i>Fotos</i><i class="salir">Salir</i></div>
+'''
+css = '''
+.fila { display: flex; gap: 6px; background-color: gainsboro; }
+i { padding: 6px 12px; background-color: turquoise; }
+'''
+opciones = [
+  ".salir {\n  margin-left: auto;\n}",
+  ".salir {\n  flex: 1;\n}",
+  ".fila {\n  justify-content: space-between;\n}",
+  ".fila {\n  justify-content: flex-end;\n}",
+]
+correcta = 0
+explica = "Solo «Salir» se va a la orilla. Con `space-between` también se separarían las otras dos."
+
+[lecciones.reto]
+titulo = "La conversación"
+enunciado = '''
+Esta es una lista de mensajes de los guías. Cada `.mensaje` es una fila:
+
+- La foto mide `56px` por lado y **nunca** se encoge.
+- `.texto` toma todo el espacio que sobra.
+- La hora queda en la orilla derecha.
+- Hay `12px` entre las partes, y las tres empiezan arriba, sin estirarse.
+
+Abajo, en `.escribir`, el campo ocupa el doble de espacio que cada uno de los dos botones.
+'''
+pistas = [
+  "La foto necesita `flex-shrink: 0`, y `.texto`, `flex: 1`. Con eso, la hora queda sola en la orilla.",
+  "En `.escribir`, el campo lleva `flex: 2` y los botones, `flex: 1`. Antes hace falta `display: flex` en el formulario.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<article class="mensaje">
+  <div class="foto"></div>
+  <p class="texto">Hoy subimos con once personas. En el kilómetro cuatro hay un árbol caído, pero se pasa por debajo sin problema. Lleven guantes, porque la baranda está mojada.</p>
+  <time>8:40</time>
+</article>
+<article class="mensaje">
+  <div class="foto"></div>
+  <p class="texto">Vale.</p>
+  <time>8:52</time>
+</article>
+<form class="escribir">
+  <input aria-label="Tu mensaje">
+  <button type="button">Foto</button>
+  <button>Enviar</button>
+</form>
+'''
+css = '''
+.foto {
+  height: 56px;
+  background-color: cadetblue;
+  border-radius: 50%;
+}
+
+.texto {
+  margin: 0;
+}
+
+.escribir > * {
+  min-width: 0;
+  padding: 8px 0;
+  background-color: gainsboro;
+  border: 0;
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+.mensaje {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.foto {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  background-color: cadetblue;
+  border-radius: 50%;
+}
+
+.texto {
+  flex: 1;
+  margin: 0;
+}
+
+.escribir {
+  display: flex;
+}
+
+.escribir > * {
+  min-width: 0;
+  padding: 8px 0;
+  background-color: gainsboro;
+  border: 0;
+}
+
+.escribir input {
+  flex: 2;
+}
+
+.escribir button {
+  flex: 1;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La foto conserva su tamaño"
+pasos = '''
+.mensaje:nth-of-type(1) .foto mide 56 px de ancho
+.mensaje:nth-of-type(2) .foto mide 56 px de ancho
+pantalla de 150 px
+.mensaje:nth-of-type(2) .foto mide 56 px de ancho
+.foto mide 56 px de alto
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El texto llena lo que sobra, y la hora va a la orilla"
+pasos = '''
+los .mensaje:nth-of-type(2) > * van de a 3
+entre los .mensaje:nth-of-type(2) > * hay 12 px
+.mensaje:nth-of-type(2) .texto es tan ancho como .mensaje:nth-of-type(1) .texto
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Las partes no se estiran"
+pasos = '''
+.mensaje:nth-of-type(2) time mide 24 px de alto
+.mensaje:nth-of-type(2) .texto mide 24 px de alto
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El campo ocupa el doble que cada botón"
+pasos = '''
+.escribir input mide 384 px de ancho
+.escribir button mide 192 px de ancho
+los .escribir button miden lo mismo de ancho
+'''
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "css-flex-envolver"
+titulo = "Pasar al otro renglón"
+teoria = '''
+Una fila flex no se parte: si no caben, los hijos se aprietan o se salen. `flex-wrap: wrap` los deja pasar al renglón siguiente.
+
+```html
+<ul class="etiquetas">
+  <li>Aves</li>
+  <li>Cascadas</li>
+  <li>Sendero corto</li>
+  <li>Con niños</li>
+  <li>Camping</li>
+</ul>
+```
+```css
+.etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 300px;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  padding: 4px 12px;
+  background-color: honeydew;
+  border: 1px solid seagreen;
+  border-radius: 999px;
+}
+```
+```pagina
+los li van de a 3
+nada se sale por los lados
+```
+
+`gap` sirve en las dos direcciones: entre una y otra, y entre renglones. Con dos valores, `gap: 16px 8px`, el primero es entre renglones.
+
+### Tarjetas que se acomodan solas
+
+`flex` puede llevar tres valores: cuánto crece, cuánto encoge y de qué tamaño **parte**:
+
+```html
+<div class="planes">
+  <div>Cueva</div>
+  <div>Laguna</div>
+  <div>Nevado</div>
+</div>
+```
+```css
+.planes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.planes > div {
+  flex: 1 1 200px;
+  padding: 16px;
+  background-color: powderblue;
+}
+```
+```pagina
+los .planes > div van de a 3
+pantalla de 540 px
+los .planes > div van de a 2
+pantalla de 320 px
+los .planes > div van de a 1
+```
+
+Se lee: «parte de 200 píxeles; si sobra, crece; si falta, encoge». Cuando ya no caben tres de 200, la última pasa al otro renglón. Mueve el tamaño de la vista previa y mira cómo se acomodan.
+
+En el último renglón las que quedan se estiran para llenarlo. Si quieres que todas midan lo mismo, eso lo hace mejor grid, en el próximo capítulo.
+'''
+pantallas = true
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Diez etiquetas en una fila flex se salen de la pantalla. ¿Qué agregas a la fila?"
+opciones = ["`flex-wrap: wrap`", "`flex-direction: column`", "`justify-content: center`", "`gap: 0`"]
+correcta = 0
+explica = "Con `wrap`, las que no caben pasan al renglón siguiente."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué significa `flex: 1 1 250px`?"
+opciones = ["Parte de 250 px, y puede crecer y encoger", "Mide siempre 250 px", "Mide 1 px, y como máximo 250", "Ocupa 1 de 250 partes"]
+correcta = 0
+explica = "Los tres valores son crecer, encoger y el tamaño del que parte."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo se ve esta página?"
+vista = "opciones"
+html = '''
+<div class="fila"><i>1</i><i>2</i><i>3</i></div>
+'''
+css = '''
+.fila { display: flex; gap: 6px; width: 200px; background-color: gainsboro; }
+i { box-sizing: border-box; width: 90px; padding: 6px; background-color: turquoise; }
+'''
+opciones = [
+  ".fila {\n  flex-wrap: wrap;\n}",
+  ".fila {\n  flex-wrap: nowrap;\n}",
+  ".fila {\n  flex-direction: column;\n}",
+  ".fila {\n  flex-wrap: wrap;\n  justify-content: flex-end;\n}",
+]
+correcta = 0
+explica = "Caben dos de 90, y la tercera pasa abajo, a la izquierda. Sin `wrap` se apretarían las tres."
+
+[lecciones.reto]
+titulo = "Los planes de la semana"
+enunciado = '''
+Los planes se salen de la pantalla del celular. Haz que se acomoden:
+
+- `.dias` es una fila de etiquetas que pasa al otro renglón cuando no cabe, con `8px` entre ellas.
+- `.planes` es una fila que también se parte, con `16px` de separación.
+- Cada `.plan` parte de `220px`, y puede crecer y encoger. El relleno cuenta dentro de esa medida.
+'''
+pistas = [
+  "Las dos filas llevan `display: flex`, `flex-wrap: wrap` y su `gap`.",
+  "Cada plan: `flex: 1 1 220px` y `box-sizing: border-box`.",
+]
+pantallas = true
+
+[lecciones.reto.inicial]
+html = '''
+<div class="dias">
+  <span>Lunes</span><span>Martes</span><span>Miércoles</span><span>Jueves</span><span>Viernes</span><span>Sábado</span><span>Domingo</span>
+</div>
+<div class="planes">
+  <article class="plan">Pesca en la laguna</article>
+  <article class="plan">Taller de pan</article>
+  <article class="plan">Caminata nocturna</article>
+</div>
+'''
+css = '''
+.dias {
+  display: flex;
+  margin-bottom: 16px;
+}
+
+.dias span {
+  padding: 4px 12px;
+  background-color: lavender;
+}
+
+.planes {
+  display: flex;
+}
+
+.plan {
+  padding: 24px;
+  background-color: antiquewhite;
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+.dias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.dias span {
+  padding: 4px 12px;
+  background-color: lavender;
+}
+
+.planes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.plan {
+  box-sizing: border-box;
+  flex: 1 1 220px;
+  padding: 24px;
+  background-color: antiquewhite;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "En un computador van de a tres"
+pasos = '''
+los .plan van de a 3
+entre los .plan hay 16 px
+los .plan miden lo mismo de ancho
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "En una tableta angosta, de a dos"
+pasos = '''
+pantalla de 520 px
+los .plan van de a 2
+.plan mide 236 px de ancho
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "En un celular, uno debajo del otro"
+pasos = '''
+pantalla de 360 px
+los .plan van de a 1
+.plan es tan ancho como .planes
+nada se sale por los lados
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Los días también se acomodan"
+pasos = '''
+.dias tiene el estilo column-gap "8px"
+pantalla de 360 px
+.dias span:last-child está debajo de .dias span:first-child
+nada se sale por los lados
+'''
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "css-flex-paginas"
+titulo = "Flex en páginas de verdad"
+teoria = '''
+Casi todo lo que ves en una página es una fila dentro de una columna dentro de una fila. Estos tres casos salen una y otra vez.
+
+### Un menú
+
+```html
+<header class="barra">
+  <strong>La Fonda</strong>
+  <nav>
+    <a href="carta.html">Carta</a>
+    <a href="mesas.html">Mesas</a>
+  </nav>
+</header>
+```
+```css
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 24px;
+}
+
+nav {
+  display: flex;
+  gap: 16px;
+}
+```
+```pagina
+nav está a la derecha de strong
+los nav a van de a 2
+```
+
+Hay dos filas: la barra, con dos hijos, y dentro de ella el menú, con sus enlaces.
+
+### Tarjetas con el botón abajo
+
+Las tarjetas de una fila quedan igual de altas, pero sus botones no quedan a la misma altura si un texto es más largo. Con la tarjeta en columna, `margin-top: auto` empuja el botón al fondo:
+
+```html
+<div class="fila">
+  <article>
+    <h3>Barro</h3>
+    <p>Trae ropa vieja.</p>
+    <button>Ir</button>
+  </article>
+  <article>
+    <h3>Telar</h3>
+    <p>Aprende a montar la urdimbre, a pasar la trama y a cerrar una pieza pequeña para llevar a casa el mismo día.</p>
+    <button>Ir</button>
+  </article>
+</div>
+```
+```css
+.fila {
+  display: flex;
+  gap: 16px;
+}
+
+article {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 16px;
+  background-color: oldlace;
+}
+
+button {
+  margin-top: auto;
+}
+```
+```pagina
+los button van de a 2
+los article miden lo mismo de alto
+```
+
+### El pie siempre abajo
+
+Con poco contenido, el pie queda flotando en la mitad de la pantalla. La página entera puede ser una columna tan alta como la ventana, en la que `main` toma lo que sobra:
+
+```html
+<header>Arriba</header>
+<main>Poco texto</main>
+<footer>Abajo</footer>
+```
+```css
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  margin: 0;
+}
+
+main {
+  flex: 1;
+}
+
+footer {
+  background-color: oldlace;
+}
+```
+```pagina
+body mide 600 px de alto
+footer está a la vista
+```
+
+`min-height`, y no `height`: si el contenido es largo, la página crece.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Tres tarjetas en fila, con textos de distinto largo. ¿Cómo dejas los tres botones abajo, a la misma altura?"
+opciones = ["La tarjeta en columna flex y el botón con `margin-top: auto`", "El botón con `padding-top: 40px`", "La fila con `align-items: flex-start`", "El texto con `flex-shrink: 0`"]
+correcta = 0
+explica = "El margen automático se lleva todo lo que sobra dentro de la tarjeta y empuja el botón al fondo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En la página con el pie abajo, ¿por qué `min-height: 100vh` y no `height: 100vh`?"
+opciones = ["Para que la página pueda crecer si hay mucho contenido", "Porque `height` no acepta `vh`", "Para que el pie se quede fijo al bajar", "Porque `min-height` se ve mejor en el celular"]
+correcta = 0
+explica = "Con `height`, un contenido largo se saldría de la caja y quedaría encima del pie."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Arma una tarjeta en columna, con el botón al fondo."
+lenguaje = "css"
+html = '''
+<article><p>Pan</p><button>Pedir</button></article>
+'''
+lineas = ["article { display: flex; height: 200px;", "  flex-direction: column;", "  button {", "    margin-top: auto;", "  } }"]
+pasos = '''
+article tiene el estilo flex-direction "column"
+button no tiene el estilo flex-direction "column"
+button no tiene el estilo margin-top "0px"
+'''
+explica = "La tarjeta manda en la dirección. El botón solo pide todo el espacio que sobre encima de él."
+
+[lecciones.reto]
+titulo = "El sitio de los talleres"
+enunciado = '''
+Junta todo en una sola página:
+
+- La página es una columna que mide por lo menos lo que la ventana, y el `footer` queda siempre abajo.
+- En el `header`, el nombre va a la izquierda y el menú, a la derecha. Los enlaces del menú van en fila, con `20px` entre ellos.
+- Las tarjetas de `.talleres` van en fila, con `16px` de separación, y todas miden lo mismo de ancho.
+- Los botones de las tarjetas quedan abajo, a la misma altura.
+'''
+pistas = [
+  "En `body`: `display: flex`, `flex-direction: column` y `min-height: 100vh`. En `main`: `flex: 1`.",
+  "Cada tarjeta es hija de una fila (`flex: 1`) y a la vez una columna (`display: flex; flex-direction: column`).",
+  "El botón de la tarjeta lleva `margin-top: auto`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<header>
+  <strong>Casa Taller</strong>
+  <nav><a href="mes.html">Este mes</a><a href="fotos.html">Fotos</a></nav>
+</header>
+<main>
+  <div class="talleres">
+    <article class="taller"><h2>Barro</h2><p>Trae ropa vieja.</p><button>Ir</button></article>
+    <article class="taller"><h2>Telar</h2><p>Monta la urdimbre, pasa la trama y cierra una pieza pequeña para llevarla a casa el mismo día.</p><button>Ir</button></article>
+    <article class="taller"><h2>Pan</h2><p>Se hornea en leña.</p><button>Ir</button></article>
+  </div>
+</main>
+<footer>Calle del Horno, 4</footer>
+'''
+css = '''
+body {
+  margin: 0;
+}
+
+header, main, footer {
+  padding: 16px;
+}
+
+footer {
+  background-color: wheat;
+}
+
+.taller {
+  padding: 16px;
+  background-color: linen;
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  margin: 0;
+}
+
+header, main, footer {
+  padding: 16px;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+}
+
+nav {
+  display: flex;
+  gap: 20px;
+}
+
+main {
+  flex: 1;
+}
+
+footer {
+  background-color: wheat;
+}
+
+.talleres {
+  display: flex;
+  gap: 16px;
+}
+
+.taller {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 16px;
+  background-color: linen;
+}
+
+.taller button {
+  margin-top: auto;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El pie queda abajo, sin sobrar ni faltar"
+pasos = '''
+body mide 600 px de alto
+footer está a la vista
+footer está debajo de main
+footer es tan ancho como body
+footer está pegado abajo en body
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El menú va a la derecha del nombre"
+pasos = '''
+nav está a la derecha de header strong
+entre los nav a hay 20 px
+header tiene el estilo justify-content "space-between"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Las tarjetas miden lo mismo"
+pasos = '''
+los .taller van de a 3
+entre los .taller hay 16 px
+los .taller miden lo mismo de ancho
+los .taller miden lo mismo de alto
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Los botones quedan a la misma altura"
+pasos = '''
+los .taller button van de a 3
+.taller:nth-child(1) button está debajo de .taller:nth-child(2) p
+.taller:nth-child(3) button está debajo de .taller:nth-child(2) p
+'''
+
+[lecciones.extra]
+titulo = "Un reproductor"
+enunciado = '''
+Acomoda este reproductor de música. El HTML no se toca:
+
+- `.reproductor` es una fila centrada a lo alto, con `16px` entre sus partes.
+- `.caratula` mide `72px` por lado y no se encoge.
+- `.cancion` toma lo que sobra. Adentro, el título y el autor van en columna, sin espacio entre ellos.
+- Los tres botones de `.controles` van en fila, con `4px` entre ellos.
+- En un celular de 360 no caben: `.controles` pasa abajo y ocupa todo el ancho, con los botones en el centro. Consíguelo sin `@media`: la fila se puede partir, y `.cancion` parte de `160px`.
+'''
+pistas = [
+  "En `.reproductor`: `flex-wrap: wrap`. En `.cancion`: `flex: 1 1 160px`.",
+  "Para que `.controles` llene el renglón cuando baja, pero no compita cuando está arriba, dale `flex-grow: 1` y a `.cancion` un número muy grande, como `flex: 999 1 160px`.",
+  "Los botones van en el centro con `justify-content: center`.",
+]
+
+[lecciones.extra.inicial]
+html = '''
+<div class="reproductor">
+  <div class="caratula"></div>
+  <div class="cancion"><strong>Neblina</strong><span>Los Hermanos del Cerro</span></div>
+  <div class="controles"><button>Antes</button><button>Pausa</button><button>Sigue</button></div>
+</div>
+'''
+css = '''
+.reproductor {
+  padding: 12px;
+  background-color: lavenderblush;
+}
+
+.caratula {
+  background-color: palevioletred;
+}
+
+.controles button {
+  width: 72px;
+}
+'''
+
+[lecciones.extra.solucion]
+css = '''
+.reproductor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 12px;
+  background-color: lavenderblush;
+}
+
+.caratula {
+  flex-shrink: 0;
+  width: 72px;
+  height: 72px;
+  background-color: palevioletred;
+}
+
+.cancion {
+  display: flex;
+  flex: 999 1 160px;
+  flex-direction: column;
+}
+
+.controles {
+  display: flex;
+  flex-grow: 1;
+  justify-content: center;
+  gap: 4px;
+}
+
+.controles button {
+  width: 72px;
+}
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "En un computador, todo va en una fila"
+pasos = '''
+los .reproductor > * van de a 3
+entre los .reproductor > * hay 16 px
+entre los .controles button hay 4 px
+.reproductor tiene el estilo align-items "center"
+.controles mide 224 px de ancho
+.caratula mide 72 px de ancho
+.caratula mide 72 px de alto
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "El autor va debajo del título"
+pasos = '''
+.cancion span está debajo de .cancion strong
+entre los .cancion > * hay 0 px
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "En un celular, los controles bajan y llenan el ancho"
+pasos = '''
+pantalla de 360 px
+.cancion está a la derecha de .caratula
+.controles está debajo de .caratula
+.controles mide 304 px de ancho
+los .controles button van de a 3
+.controles button:nth-child(2) está centrado en .controles
+nada se sale por los lados
+'''

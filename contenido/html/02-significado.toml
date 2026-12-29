@@ -1,0 +1,1096 @@
+id = "html-significado"
+titulo = "Cada cosa en su lugar"
+resumen = "Zonas, secciones y tablas: que la página se entienda sin mirarla."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "html-zonas"
+titulo = "Las zonas de la página"
+teoria = '''
+Casi todas las páginas tienen las mismas zonas: una entrada, un menú, lo principal y un cierre. HTML tiene una etiqueta para cada una.
+
+```html
+<header>
+  <h1>Vivero El Samán</h1>
+  <nav>
+    <a href="plantas.html">Plantas</a>
+    <a href="talleres.html">Talleres</a>
+  </nav>
+</header>
+<main>
+  <h2>Esta semana</h2>
+  <p>Llegaron orquídeas.</p>
+</main>
+<footer>
+  <p>Vereda La Unión, casa 12.</p>
+</footer>
+```
+```pagina
+header nav a dicen "Plantas", "Talleres"
+main está debajo de header
+footer está debajo de main
+```
+
+- `<header>`: la entrada, con el nombre y a veces el menú.
+- `<nav>`: enlaces para moverse por el sitio.
+- `<main>`: lo que hace única a esta página. Solo hay uno.
+- `<footer>`: el cierre, con el contacto o los créditos.
+
+### No cambian cómo se ve
+
+Sin CSS, la página se ve igual que si no estuvieran. Entonces, ¿para qué sirven?
+
+- Un lector de pantalla ofrece saltar directo al contenido, sin leer el menú cada vez.
+- Los buscadores saben qué parte es la importante.
+- Tú encuentras rápido cada cosa en el código, y después le das estilo por zonas.
+
+### Un menú también es una lista
+
+Muchas páginas ponen los enlaces del menú en un `<ul>`. Así el lector de pantalla puede decir cuántos hay:
+
+```html
+<nav>
+  <ul>
+    <li><a href="plantas.html">Plantas</a></li>
+    <li><a href="talleres.html">Talleres</a></li>
+  </ul>
+</nav>
+```
+```pagina
+hay 2 nav ul li a
+```
+
+Las dos formas son correctas.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Dónde va la dirección y el teléfono que se repiten al final de todas las páginas?"
+opciones = ["En `<footer>`", "En `<main>`", "En `<nav>`", "En `<head>`"]
+correcta = 0
+explica = "`<footer>` es el cierre. `<head>` no se ve: tiene datos sobre la página, como el título de la pestaña."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué cambia a la vista si envuelves el menú en `<nav>`?"
+opciones = ["Nada: solo dice qué es esa zona", "Los enlaces quedan en fila", "El menú se pega arriba de la pantalla", "Aparece un borde alrededor"]
+correcta = 0
+explica = "Estas etiquetas dicen qué es cada zona. Del aspecto se encarga CSS."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena la página: la entrada con su menú, lo principal y el cierre."
+lineas = ["<header><nav>", "  <a href=\"mapa.html\">Mapa</a>", "</nav></header>", "<main><h1>Bienvenida</h1></main>", "<footer>Hasta pronto.</footer>"]
+pasos = '''
+header:first-child nav a dice "Mapa"
+header + main h1 dice "Bienvenida"
+main + footer dice "Hasta pronto."
+'''
+explica = "El enlace va dentro de `<nav>`, y `<nav>` dentro de `<header>`. Después `<main>` y, al final, `<footer>`."
+
+[lecciones.reto]
+titulo = "La página del vivero"
+enunciado = '''
+La página del vivero tiene todo suelto. Repártelo en sus zonas, sin cambiar los textos:
+
+- La entrada, con el título principal y el menú de dos enlaces en su propia etiqueta.
+- Lo principal, con el subtítulo y su párrafo.
+- El cierre, con la dirección.
+'''
+pistas = [
+  "Son cuatro etiquetas: `<header>`, `<nav>`, `<main>` y `<footer>`. `<nav>` va dentro de `<header>`.",
+  "`<header>` empieza antes del `<h1>` y termina después de `</nav>`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Vivero El Samán</h1>
+<a href="plantas.html">Plantas</a>
+<a href="talleres.html">Talleres</a>
+
+<h2>Esta semana</h2>
+<p>Llegaron orquídeas.</p>
+
+<p>Vereda La Unión, casa 12.</p>
+'''
+
+[lecciones.reto.solucion]
+html = '''
+<header>
+  <h1>Vivero El Samán</h1>
+  <nav>
+    <a href="plantas.html">Plantas</a>
+    <a href="talleres.html">Talleres</a>
+  </nav>
+</header>
+<main>
+  <h2>Esta semana</h2>
+  <p>Llegaron orquídeas.</p>
+</main>
+<footer>
+  <p>Vereda La Unión, casa 12.</p>
+</footer>
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La entrada tiene el título y el menú"
+pasos = '''
+hay 1 header
+header h1 dice "Vivero El Samán"
+header nav a dicen "Plantas", "Talleres"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Lo principal tiene la noticia de la semana"
+pasos = '''
+hay 1 main
+main h2 dice "Esta semana"
+main p dicen "Llegaron orquídeas."
+no hay main h1
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El cierre tiene la dirección"
+pasos = '''
+footer dice "Vereda La Unión, casa 12."
+footer está debajo de main
+no hay main footer
+'''
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "html-secciones"
+titulo = "Secciones, artículos y cajas"
+teoria = '''
+Dentro de `<main>` también conviene agrupar. La pregunta es siempre la misma: ¿qué es este grupo?
+
+### Un tema: `<section>`
+
+Agrupa lo que habla de una misma cosa. Casi siempre empieza con un título.
+
+### Algo que se entiende solo: `<article>`
+
+Una noticia, una receta, el comentario de alguien: si lo recortas y lo pegas en otra parte, sigue teniendo sentido.
+
+```html
+<main>
+  <section>
+    <h2>Noticias de la vereda</h2>
+    <article>
+      <h3>Volvió la luz</h3>
+      <p>Desde anoche hay energía en todas las casas.</p>
+    </article>
+    <article>
+      <h3>Feria de semillas</h3>
+      <p>Este domingo, en la escuela.</p>
+    </article>
+  </section>
+  <aside>
+    <p>¿Tienes una noticia? Cuéntasela a Hernán.</p>
+  </aside>
+</main>
+```
+```pagina
+hay 2 section article
+article h3 dicen "Volvió la luz", "Feria de semillas"
+hay 1 main > aside
+```
+
+`<aside>` es algo aparte: se relaciona con el tema, pero puedes saltártelo sin perderte.
+
+### Cuando no significa nada: `<div>` y `<span>`
+
+A veces solo necesitas una caja para darle estilo. Para eso hay dos etiquetas sin significado:
+
+- `<div>` ocupa todo el ancho y empieza en otro renglón.
+- `<span>` va dentro del renglón, alrededor de unas palabras.
+
+```html
+<div>
+  <p>Temperatura: <span>14 grados</span></p>
+</div>
+```
+```pagina
+span dice "14 grados"
+div es tan ancho como body
+```
+
+Úsalas de últimas. Si hay una etiqueta que diga qué es, esa es mejor.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una página muestra diez recetas completas. ¿Qué etiqueta va en cada una?"
+opciones = ["`<article>`", "`<aside>`", "`<main>`", "`<span>`"]
+correcta = 0
+explica = "Una receta se entiende sola, aunque la saques de la página. `<main>` solo puede haber uno."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres pintar de otro color dos palabras de un párrafo, y no son importantes ni llevan énfasis. ¿Qué usas?"
+opciones = ["`<span>`", "`<div>`", "`<strong>`", "`<section>`"]
+correcta = 0
+explica = "`<span>` va dentro del renglón y no dice nada. Un `<div>` partiría el párrafo, y `<strong>` diría que es importante."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál es la diferencia entre `<section>` y `<div>`?"
+opciones = ["`<section>` dice que es un tema; `<div>` no dice nada", "`<section>` se ve más ancha que `<div>`", "`<div>` es la forma vieja y ya no se usa", "`<div>` puede tener títulos y `<section>` no"]
+correcta = 0
+explica = "Se ven iguales. La diferencia es lo que significan para quien lee la página sin verla."
+
+[lecciones.reto]
+titulo = "El periódico de la escuela"
+enunciado = '''
+El periódico de la escuela usa puras cajas `<div>`. Cambia cada una por la etiqueta que diga lo que es:
+
+- La caja grande es un tema: una sección.
+- Cada noticia se entiende sola.
+- La última caja es algo aparte: invita a escribir.
+
+Además, envuelve `40 libros` en un `<span>`, para poder darle color después.
+'''
+pistas = [
+  "Hacen falta un `<section>`, dos `<article>` y un `<aside>`. Cambia también los cierres.",
+  "El `<span>` va dentro del párrafo: `<p>Llegaron <span>40 libros</span> nuevos.</p>`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<main>
+  <h1>El Recreo</h1>
+  <div>
+    <h2>Noticias</h2>
+    <div>
+      <h3>Biblioteca</h3>
+      <p>Llegaron 40 libros nuevos.</p>
+    </div>
+    <div>
+      <h3>Huerta</h3>
+      <p>Ya hay tomates.</p>
+    </div>
+  </div>
+  <div>
+    <p>¿Viste algo raro? Escríbelo para el próximo número.</p>
+  </div>
+</main>
+'''
+
+[lecciones.reto.solucion]
+html = '''
+<main>
+  <h1>El Recreo</h1>
+  <section>
+    <h2>Noticias</h2>
+    <article>
+      <h3>Biblioteca</h3>
+      <p>Llegaron <span>40 libros</span> nuevos.</p>
+    </article>
+    <article>
+      <h3>Huerta</h3>
+      <p>Ya hay tomates.</p>
+    </article>
+  </section>
+  <aside>
+    <p>¿Viste algo raro? Escríbelo para el próximo número.</p>
+  </aside>
+</main>
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Las noticias están en una sección"
+pasos = '''
+hay 1 main > section
+section > h2 dice "Noticias"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Cada noticia es un artículo"
+pasos = '''
+hay 2 section > article
+article h3 dicen "Biblioteca", "Huerta"
+article p dicen "Llegaron 40 libros nuevos.", "Ya hay tomates."
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La invitación es algo aparte"
+pasos = '''
+main > aside contiene "¿Viste algo raro?"
+no hay section aside
+no hay div
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "«40 libros» tiene su propio `<span>`"
+pasos = '''
+p span dicen "40 libros"
+'''
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "html-textos"
+titulo = "Textos con significado"
+teoria = '''
+Además de `<strong>` y `<em>`, hay etiquetas para trozos de texto que no son cualquier texto.
+
+### Lo que dijo otra persona
+
+```html
+<blockquote>
+  <p>La montaña no se conquista: te deja pasar.</p>
+</blockquote>
+<p>Lo dice <cite>El cuaderno de Abril</cite>, página 9.</p>
+<p>Y su hermano agregó: <q>a veces</q>.</p>
+```
+```pagina
+blockquote p dice "La montaña no se conquista: te deja pasar."
+cite dice "El cuaderno de Abril"
+q dice "a veces"
+```
+
+- `<blockquote>` es una cita larga, en su propio bloque.
+- `<q>` es una cita corta, dentro del renglón. Las comillas las pone el navegador.
+- `<cite>` es el nombre de la obra: un libro, una canción, una película.
+
+### Fechas, siglas y letra pequeña
+
+```html
+<p>Salimos el <time datetime="2027-01-16T05:30">sábado a las 5 y media</time>.</p>
+<p>Pregunta en la <abbr title="Junta de Acción Comunal">JAC</abbr>.</p>
+<p><small>El cupo puede cambiar por el clima.</small></p>
+```
+```pagina
+time tiene datetime "2027-01-16T05:30"
+abbr tiene title "Junta de Acción Comunal"
+small dice "El cupo puede cambiar por el clima."
+```
+
+- `<time>` muestra la fecha como la diría una persona y la guarda en `datetime` como la entiende un programa: año, mes y día.
+- `<abbr>` guarda en `title` lo que significa una sigla.
+- `<small>` es la letra pequeña: condiciones y avisos legales.
+
+### Cambios, marcas y código
+
+```html
+<p>Precio: <del>12000</del> <ins>9000</ins></p>
+<p>Tu búsqueda: sendero <mark>corto</mark></p>
+<p>La clave de la red es <code>frailejon27</code>.</p>
+```
+```pagina
+del dice "12000"
+ins dice "9000"
+mark dice "corto"
+```
+
+`<del>` es lo que ya no vale e `<ins>`, lo que lo reemplaza. `<mark>` señala algo que conviene mirar ahora. `<code>` es algo que se escribe tal cual.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál guarda bien el 3 de agosto de 2027 para que un programa lo entienda?"
+opciones = ["`<time datetime=\"2027-08-03\">3 de agosto</time>`", "`<time datetime=\"03-08-2027\">3 de agosto</time>`", "`<time datetime=\"3 de agosto\">2027-08-03</time>`", "`<time>3 de agosto de 2027</time>`"]
+correcta = 0
+explica = "`datetime` va del año al día: 2027-08-03. Lo de adentro es lo que lee la gente."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál código da esta página?"
+vista = "pregunta"
+lenguaje = "html"
+opciones = [
+  "<p>Entrada: <del>8000</del> 5000</p>",
+  "<p>Entrada: 8000 <del>5000</del></p>",
+  "<p>Entrada: <ins>8000</ins> 5000</p>",
+  "<p>Entrada: <mark>8000</mark> 5000</p>",
+]
+correcta = 0
+explica = "`<del>` tacha lo que ya no vale. `<ins>` se ve subrayado y `<mark>`, resaltado."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Citas una frase de seis palabras en medio de un párrafo. ¿Qué etiqueta usas?"
+opciones = ["`<q>`", "`<blockquote>`", "`<cite>`", "`<mark>`"]
+correcta = 0
+explica = "`<q>` va dentro del renglón y pone las comillas. `<blockquote>` haría un bloque aparte, y `<cite>` es para el nombre de la obra."
+
+[lecciones.reto]
+titulo = "El cartel del concierto"
+enunciado = '''
+Marca cada parte del cartel con la etiqueta que dice lo que es. Los textos no cambian:
+
+- `sábado 13 de febrero` es una fecha: el 13 de febrero de 2027.
+- `Canciones de Montaña` es el nombre de una obra.
+- `20000` ya no vale. `15000` es lo que lo reemplaza.
+- `No se devuelve el dinero.` es letra pequeña.
+'''
+pistas = [
+  "La fecha queda así: `<time datetime=\"2027-02-13\">sábado 13 de febrero</time>`.",
+  "Las otras son `<cite>`, `<del>`, `<ins>` y `<small>`. Todas van dentro de su párrafo.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Los Hermanos del Cerro</h1>
+<p>En la plaza, el sábado 13 de febrero.</p>
+<p>Presentan su disco Canciones de Montaña.</p>
+<p>Boleta: 20000 15000</p>
+<p>No se devuelve el dinero.</p>
+'''
+
+[lecciones.reto.solucion]
+html = '''
+<h1>Los Hermanos del Cerro</h1>
+<p>En la plaza, el <time datetime="2027-02-13">sábado 13 de febrero</time>.</p>
+<p>Presentan su disco <cite>Canciones de Montaña</cite>.</p>
+<p>Boleta: <del>20000</del> <ins>15000</ins></p>
+<p><small>No se devuelve el dinero.</small></p>
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Un programa puede leer la fecha"
+pasos = '''
+p time dice "sábado 13 de febrero"
+time tiene datetime "2027-02-13"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El disco está marcado como una obra"
+pasos = '''
+p cite dicen "Canciones de Montaña"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Se ve qué precio vale"
+pasos = '''
+p del dicen "20000"
+p ins dicen "15000"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La advertencia es letra pequeña"
+pasos = '''
+p small dice "No se devuelve el dinero."
+hay 4 p
+'''
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "html-tablas"
+titulo = "Tablas"
+teoria = '''
+Cuando cada dato se cruza con otro (un día con una hora, un sendero con su distancia) lo mejor es una tabla.
+
+```html
+<table>
+  <caption>Senderos abiertos</caption>
+  <thead>
+    <tr>
+      <th>Sendero</th>
+      <th>Kilómetros</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>El Roble</td>
+      <td>4</td>
+    </tr>
+    <tr>
+      <td>Peña Blanca</td>
+      <td>11</td>
+    </tr>
+  </tbody>
+</table>
+```
+```pagina
+caption dice "Senderos abiertos"
+th dicen "Sendero", "Kilómetros"
+tbody td dicen "El Roble", "4", "Peña Blanca", "11"
+los tbody tr:first-child td van de a 2
+```
+
+Una tabla se escribe **por filas**, de arriba hacia abajo:
+
+- `<table>` es la tabla completa.
+- `<caption>` es su nombre. Va de primero.
+- `<tr>` es una fila.
+- `<th>` es una celda que sirve de título, y `<td>`, una con un dato.
+- `<thead>` agrupa la fila de títulos y `<tbody>`, las de datos.
+
+Todas las filas deben tener el mismo número de celdas.
+
+### Títulos a la izquierda
+
+La primera celda de una fila también puede ser un título. Con `scope` se dice a quién le da nombre: `col` a su columna, `row` a su fila.
+
+```html
+<table>
+  <tr>
+    <th></th>
+    <th scope="col">Mañana</th>
+    <th scope="col">Tarde</th>
+  </tr>
+  <tr>
+    <th scope="row">Lunes</th>
+    <td>Barro</td>
+    <td>Tejido</td>
+  </tr>
+</table>
+```
+```pagina
+hay 2 th[scope="col"]
+th[scope="row"] dice "Lunes"
+```
+
+Así un lector de pantalla puede decir «Lunes, tarde: Tejido».
+
+### Celdas que ocupan varias
+
+`colspan="2"` hace que una celda ocupe dos columnas, y `rowspan="2"`, dos filas. La fila lleva entonces menos celdas:
+
+```html
+<table>
+  <tr>
+    <td>8:00</td>
+    <td>Pintura</td>
+  </tr>
+  <tr>
+    <td colspan="2">Descanso</td>
+  </tr>
+</table>
+```
+```pagina
+td[colspan] dice "Descanso"
+```
+
+Una tabla es para datos. Para acomodar la página en columnas está CSS.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuántas filas y columnas tiene?"
+html = '''
+<table>
+  <tr><th>Fruta</th><th>Precio</th><th>Hay</th></tr>
+  <tr><td>Lulo</td><td>800</td><td>Sí</td></tr>
+</table>
+'''
+opciones = ["2 filas y 3 columnas", "3 filas y 2 columnas", "1 fila y 3 columnas", "2 filas y 6 columnas"]
+correcta = 0
+explica = "Cada `<tr>` es una fila: hay dos. Las columnas son las celdas de una fila: tres."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál código da esta página?"
+vista = "pregunta"
+lenguaje = "html"
+css = '''
+td, th { border: 1px solid gray; padding: 4px 12px; }
+'''
+opciones = [
+  "<table>\n  <tr><th>Día</th><th>Bus</th></tr>\n  <tr><td>Lunes</td><td>6:00</td></tr>\n</table>",
+  "<table>\n  <tr><th>Día</th><td>Lunes</td></tr>\n  <tr><th>Bus</th><td>6:00</td></tr>\n</table>",
+  "<table>\n  <tr><td>Día</td><td>Bus</td></tr>\n  <tr><th>Lunes</th><th>6:00</th></tr>\n</table>",
+  "<table>\n  <tr><th>Día</th><th>Bus</th><td>Lunes</td><td>6:00</td></tr>\n</table>",
+]
+correcta = 0
+explica = "La primera fila tiene los dos títulos, en `<th>`, y la segunda, los datos."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "La primera celda de cada fila es el nombre de un día. ¿Cómo la escribes?"
+opciones = ["`<th scope=\"row\">Lunes</th>`", "`<th scope=\"col\">Lunes</th>`", "`<td scope=\"row\">Lunes</td>`", "`<tr scope=\"row\">Lunes</tr>`"]
+correcta = 0
+explica = "Es un título, así que va en `<th>`, y le da nombre a su fila: `row`."
+
+[lecciones.reto]
+titulo = "El horario del bus"
+enunciado = '''
+Dora escribió el horario del bus en una lista, y nadie lo entiende. Pásalo a una tabla:
+
+- El nombre de la tabla es `Bus a la vereda`.
+- La primera fila, en `<thead>`, tiene los títulos `Día`, `Sale` y `Vuelve`.
+- En `<tbody>` van tres filas de datos: `Lunes`, `6:00`, `17:00`; `Viernes`, `6:00`, `18:30`; `Sábado`, `7:30`, `14:00`.
+
+Borra la lista cuando termines.
+'''
+pistas = [
+  "Son cuatro `<tr>`: uno dentro de `<thead>`, con tres `<th>`, y tres dentro de `<tbody>`, con tres celdas cada uno.",
+  "El nombre va en `<caption>`, justo después de `<table>`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<ul>
+  <li>Lunes: sale 6:00, vuelve 17:00</li>
+  <li>Viernes: sale 6:00, vuelve 18:30</li>
+  <li>Sábado: sale 7:30, vuelve 14:00</li>
+</ul>
+'''
+css = '''
+th, td {
+  border: 1px solid silver;
+  padding: 6px 14px;
+}
+'''
+
+[lecciones.reto.solucion]
+html = '''
+<table>
+  <caption>Bus a la vereda</caption>
+  <thead>
+    <tr>
+      <th>Día</th>
+      <th>Sale</th>
+      <th>Vuelve</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Lunes</td>
+      <td>6:00</td>
+      <td>17:00</td>
+    </tr>
+    <tr>
+      <td>Viernes</td>
+      <td>6:00</td>
+      <td>18:30</td>
+    </tr>
+    <tr>
+      <td>Sábado</td>
+      <td>7:30</td>
+      <td>14:00</td>
+    </tr>
+  </tbody>
+</table>
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La tabla tiene nombre y títulos"
+pasos = '''
+table caption dice "Bus a la vereda"
+thead tr th dicen "Día", "Sale", "Vuelve"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Cada día tiene su fila"
+pasos = '''
+hay 3 tbody tr
+tbody tr:nth-child(1) > * dicen "Lunes", "6:00", "17:00"
+tbody tr:nth-child(2) > * dicen "Viernes", "6:00", "18:30"
+tbody tr:nth-child(3) > * dicen "Sábado", "7:30", "14:00"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Ya no está la lista"
+pasos = '''
+no hay ul
+'''
+
+[lecciones.extra]
+titulo = "Un día de talleres"
+enunciado = '''
+Escribe esta tabla con los talleres del sábado. La primera fila tiene los títulos `Hora`, `Salón 1` y `Salón 2`:
+
+- `8:00`: `Barro` y `Tejido`.
+- `10:00`: `Refrigerio`, una sola celda que ocupa los dos salones.
+- `10:30`: `Canto` y `Huerta`.
+
+La hora es el título de cada fila: va en un `<th>` con su `scope`.
+'''
+pistas = [
+  "La celda del refrigerio es `<td colspan=\"2\">Refrigerio</td>`: esa fila tiene solo dos celdas.",
+  "Cada fila de datos empieza con `<th scope=\"row\">`.",
+]
+
+[lecciones.extra.inicial]
+html = '''
+<table>
+  <tr>
+    <th scope="col">Hora</th>
+  </tr>
+</table>
+'''
+css = '''
+th, td {
+  border: 1px solid silver;
+  padding: 6px 14px;
+}
+'''
+
+[lecciones.extra.solucion]
+html = '''
+<table>
+  <tr>
+    <th scope="col">Hora</th>
+    <th scope="col">Salón 1</th>
+    <th scope="col">Salón 2</th>
+  </tr>
+  <tr>
+    <th scope="row">8:00</th>
+    <td>Barro</td>
+    <td>Tejido</td>
+  </tr>
+  <tr>
+    <th scope="row">10:00</th>
+    <td colspan="2">Refrigerio</td>
+  </tr>
+  <tr>
+    <th scope="row">10:30</th>
+    <td>Canto</td>
+    <td>Huerta</td>
+  </tr>
+</table>
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Los títulos de las columnas"
+pasos = '''
+tr:first-child th dicen "Hora", "Salón 1", "Salón 2"
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Cada fila empieza con su hora"
+pasos = '''
+th[scope="row"] dicen "8:00", "10:00", "10:30"
+td dicen "Barro", "Tejido", "Refrigerio", "Canto", "Huerta"
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "El refrigerio ocupa los dos salones"
+pasos = '''
+hay 1 td[colspan="2"]
+td[colspan="2"] dice "Refrigerio"
+'''
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "html-plegar"
+titulo = "Abrir y cerrar"
+teoria = '''
+No todo tiene que verse de una vez. Una página con quince preguntas se lee mejor si cada respuesta se abre cuando hace falta.
+
+```html
+<details>
+  <summary>¿Puedo llevar a mi perro?</summary>
+  <p>Sí, con correa. En el humedal no, por las aves.</p>
+</details>
+```
+```pagina
+no se ve details p
+pulsa summary
+se ve details p
+```
+
+Pulsa la pregunta. No hizo falta escribir ningún programa: esto ya lo sabe hacer el navegador.
+
+- `<details>` es lo que se abre y se cierra.
+- `<summary>` es lo que siempre se ve. Va de primero.
+- Lo demás aparece al abrirlo, y puede ser cualquier cosa: párrafos, listas, imágenes.
+
+Funciona también con el teclado, y un lector de pantalla dice si está abierto o cerrado.
+
+### Abierto desde el comienzo
+
+El atributo `open` lo deja abierto. No lleva valor: basta con que esté.
+
+```html
+<details open>
+  <summary>Antes de venir</summary>
+  <p>Reserva con dos días.</p>
+</details>
+<details>
+  <summary>Al llegar</summary>
+  <p>Firma el libro de visitas.</p>
+</details>
+```
+```pagina
+se ve details:first-of-type p
+no se ve details:last-of-type p
+```
+
+### Uno a la vez
+
+Si varios comparten el mismo `name`, al abrir uno se cierra el otro:
+
+```html
+<details name="ruta">
+  <summary>Por el río</summary>
+  <p>Más larga y plana.</p>
+</details>
+<details name="ruta">
+  <summary>Por el filo</summary>
+  <p>Corta y empinada.</p>
+</details>
+```
+```pagina
+pulsa details:first-of-type summary
+se ve details:first-of-type p
+pulsa details:last-of-type summary
+no se ve details:first-of-type p
+```
+
+No escondas lo importante. Si casi todo el mundo lo necesita, déjalo a la vista.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué se ve al abrir la página?"
+html = '''
+<details>
+  <summary>Horario</summary>
+  <p>De 8 a 4.</p>
+</details>
+'''
+opciones = ["Solo «Horario»", "«Horario» y «De 8 a 4.»", "Solo «De 8 a 4.»", "Nada, hasta pulsar"]
+correcta = 0
+explica = "`<summary>` siempre se ve. Lo demás espera a que alguien lo abra, porque no tiene `open`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo se deja abierto desde el comienzo?"
+opciones = ["`<details open>`", "`<details><open>`", "`<summary open>`", "`<details visible>`"]
+correcta = 0
+explica = "`open` es un atributo de `<details>`, y no necesita valor."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Arma una pregunta que se abre. La respuesta es una lista."
+lineas = ["<details>", "  <summary>¿Qué llevo?</summary>", "  <ul>", "    <li>Agua</li>", "  </ul></details>"]
+pasos = '''
+details > summary:first-child dice "¿Qué llevo?"
+no se ve li
+pulsa summary
+se ve details > ul > li
+'''
+explica = "`<summary>` va de primero dentro de `<details>`. Después, lo que se abre."
+
+[lecciones.reto]
+titulo = "Preguntas frecuentes"
+enunciado = '''
+La gente le pregunta siempre lo mismo a Hernán, el guardabosques. Convierte su lista en preguntas que se abren:
+
+- Cada pregunta con su respuesta va en su propio `<details>`.
+- La pregunta es lo que siempre se ve. La respuesta sigue en un `<p>`.
+- La primera está abierta al llegar.
+- Al abrir una se cierra la otra: dales a todas el mismo `name`.
+'''
+pistas = [
+  "La pregunta pasa de `<h2>` a `<summary>`, y todo queda dentro de `<details>`.",
+  "La primera empieza con `<details name=\"dudas\" open>`, y las demás, sin `open`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Me preguntan mucho</h1>
+
+<h2>¿Hay culebras?</h2>
+<p>Sí, y te tienen más miedo a ti.</p>
+
+<h2>¿Se puede acampar?</h2>
+<p>Solo junto al refugio.</p>
+
+<h2>¿Hay señal?</h2>
+<p>En el mirador, a veces.</p>
+'''
+
+[lecciones.reto.solucion]
+html = '''
+<h1>Me preguntan mucho</h1>
+
+<details name="dudas" open>
+  <summary>¿Hay culebras?</summary>
+  <p>Sí, y te tienen más miedo a ti.</p>
+</details>
+
+<details name="dudas">
+  <summary>¿Se puede acampar?</summary>
+  <p>Solo junto al refugio.</p>
+</details>
+
+<details name="dudas">
+  <summary>¿Hay señal?</summary>
+  <p>En el mirador, a veces.</p>
+</details>
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Son tres preguntas que se abren"
+pasos = '''
+hay 3 details > summary:first-child
+summary dicen "¿Hay culebras?", "¿Se puede acampar?", "¿Hay señal?"
+details p dicen "Sí, y te tienen más miedo a ti.", "Solo junto al refugio.", "En el mirador, a veces."
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Al llegar, solo la primera está abierta"
+pasos = '''
+hay 1 details[open]
+se ve details:nth-of-type(1) p
+no se ve details:nth-of-type(2) p
+no se ve details:nth-of-type(3) p
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Al abrir una se cierra la otra"
+pasos = '''
+pulsa details:nth-of-type(3) summary
+se ve details:nth-of-type(3) p
+no se ve details:nth-of-type(1) p
+pulsa details:nth-of-type(2) summary
+se ve details:nth-of-type(2) p
+no se ve details:nth-of-type(3) p
+'''
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "html-para-todos"
+titulo = "Una página para todos"
+teoria = '''
+Hay quien usa la web sin ver la pantalla, sin mouse o con la letra al doble de tamaño. Una página bien escrita les sirve a todos, y ya sabes casi todo lo que hace falta.
+
+### Escucha tu página
+
+Un lector de pantalla lee en voz alta lo que hay, en el orden del HTML. Quien lo usa salta de título en título y de enlace en enlace, como tú pasas los ojos por encima.
+
+```html
+<h1>Granja Los Curíes</h1>
+<p><a href="visitas.html">Reservar una visita</a></p>
+<h2>Los animales</h2>
+<img src="imagenes/colibri.svg" alt="Un colibrí verde frente a una flor roja">
+```
+```pagina
+h1 dice "Granja Los Curíes"
+hay 1 h2
+```
+
+Se escucha más o menos así: «Granja Los Curíes, título nivel 1. Reservar una visita, enlace. Los animales, título nivel 2. Un colibrí verde frente a una flor roja, imagen».
+
+### Lo que hay que revisar
+
+- **Títulos en orden:** un `<h1>`, después `<h2>`, después `<h3>`. Sin saltos.
+- **Enlaces que se entienden solos:** «Reservar una visita», no «clic aquí».
+- **Imágenes con `alt`**, o con `alt=""` si solo adornan.
+- **El idioma** en `<html lang="es">`. Si una frase está en otro, se le pone el suyo: `<span lang="en">`.
+
+### Botones y enlaces
+
+Se parecen, pero hacen cosas distintas:
+
+- Un enlace **lleva** a otra parte: `<a href="...">`.
+- Un botón **hace** algo aquí: `<button>`.
+
+```html
+<p><a href="mapa.html">Ver el mapa</a></p>
+<button type="button">Copiar la dirección</button>
+```
+```pagina
+a tiene href "mapa.html"
+button dice "Copiar la dirección"
+```
+
+Los dos se alcanzan con la tecla Tab. Un `<div>` que parece botón, no: quien no usa mouse se queda por fuera.
+
+### Un nombre para lo que solo es un dibujo
+
+Si un botón solo tiene un símbolo, `aria-label` le da un nombre:
+
+```html
+<button type="button" aria-label="Cerrar">×</button>
+```
+```pagina
+button tiene aria-label "Cerrar"
+```
+
+Con un texto a la vista no hace falta. Primero la etiqueta correcta; `aria-label`, solo si no alcanza.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Al pulsarlo, se agrega una planta al pedido en esta misma página. ¿Qué escribes?"
+opciones = ["`<button type=\"button\">Agregar</button>`", "`<a href=\"#\">Agregar</a>`", "`<div class=\"boton\">Agregar</div>`", "`<strong>Agregar</strong>`"]
+correcta = 0
+explica = "Hace algo aquí, así que es un botón. El `<div>` no se alcanza con el teclado, y el enlace no lleva a ninguna parte."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué está mal en estos títulos?"
+html = '''
+<h1>Granja</h1>
+<h4>Animales</h4>
+<h4>Huerta</h4>
+'''
+opciones = ["Saltan del nivel 1 al 4", "Hay dos `<h4>`", "Falta un `<h1>` en cada sección", "Los títulos deben ir en `<header>`"]
+correcta = 0
+explica = "Quien escucha la página cree que se perdió dos niveles. «Animales» y «Huerta» son secciones: `<h2>`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál botón necesita `aria-label`?"
+opciones = ["`<button>+</button>`", "`<button>Enviar</button>`", "`<button>Agregar al pedido</button>`", "`<button><strong>Pagar</strong></button>`"]
+correcta = 0
+explica = "«Más», leído solo, no dice qué hace. Los otros tienen un texto que lo explica."
+
+[lecciones.reto]
+titulo = "Arreglar la granja"
+enunciado = '''
+Alguien probó la página de la granja con los ojos cerrados y se perdió. Arréglala:
+
+- `Los animales` y `Cómo llegar` son secciones de la página: baja o sube su título al nivel que corresponde.
+- El enlace debe decir a dónde lleva: cambia `Clic aquí` por `Reservar una visita`.
+- La imagen necesita un `alt` que cuente lo que se ve.
+- `Copiar la dirección` hace algo aquí mismo: conviértelo en un botón de verdad, con `type="button"`.
+'''
+pistas = [
+  "Después del `<h1>` siguen los `<h2>`: los dos títulos de sección deben serlo.",
+  "El `<div>` pasa a ser `<button type=\"button\">Copiar la dirección</button>`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Granja Los Curíes</h1>
+<p>Para venir, <a href="visitas.html">Clic aquí</a></p>
+<h4>Los animales</h4>
+<img src="imagenes/colibri.svg" alt="">
+<h3>Cómo llegar</h3>
+<p>Después de la escuela, a la derecha.</p>
+<div>Copiar la dirección</div>
+'''
+
+[lecciones.reto.solucion]
+html = '''
+<h1>Granja Los Curíes</h1>
+<p>Para venir, <a href="visitas.html">Reservar una visita</a></p>
+<h2>Los animales</h2>
+<img src="imagenes/colibri.svg" alt="Un colibrí verde frente a una flor roja">
+<h2>Cómo llegar</h2>
+<p>Después de la escuela, a la derecha.</p>
+<button type="button">Copiar la dirección</button>
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Los títulos bajan de nivel en orden"
+pasos = '''
+h1 dicen "Granja Los Curíes"
+h2 dicen "Los animales", "Cómo llegar"
+no hay h3
+no hay h4
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El enlace se entiende solo"
+pasos = '''
+a dice "Reservar una visita"
+a tiene href "visitas.html"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Copiar es un botón"
+pasos = '''
+button dice "Copiar la dirección"
+button tiene type "button"
+no hay div
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "El `alt` de la imagen cuenta lo que se ve, con dos palabras o más"
+codigo = '''/<img[^>]*\balt\s*=\s*(["'])\s*\S+\s+\S.*?\1/.test(html)'''

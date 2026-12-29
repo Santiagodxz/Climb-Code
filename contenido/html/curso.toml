@@ -1,0 +1,37 @@
+titulo = "HTML y CSS"
+
+# El curso tiene partes, y cada parte, capítulos.
+# Cada nombre corresponde a un archivo .toml de esta carpeta, en orden.
+
+[[partes]]
+id = "html-estructura"
+titulo = "Escribir páginas"
+resumen = "HTML para decir qué es cada cosa: textos, imágenes, tablas y formularios."
+capitulos = [
+  "01-primera-pagina",
+  "02-significado",
+  "03-formularios",
+]
+
+[[partes]]
+id = "html-estilo"
+titulo = "Dar estilo"
+resumen = "CSS para decidir cómo se ve: colores, letras, cajas y estados."
+capitulos = [
+  "04-primeros-estilos",
+  "05-cajas",
+  "06-selectores-estados",
+]
+
+[[partes]]
+id = "html-ordenar"
+titulo = "Ordenar y mover"
+resumen = "Filas, rejillas, todas las pantallas y movimiento."
+capitulos = [
+  "07-flex",
+  "08-grid",
+  "09-posicion",
+  "10-pantallas",
+  "11-movimiento",
+  "12-cumbre",
+]

@@ -1,0 +1,1103 @@
+id = "html-formularios"
+titulo = "Formularios"
+resumen = "Pedir datos sin enredar a nadie, y revisar que lleguen bien."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "html-primer-formulario"
+titulo = "El primer formulario"
+teoria = '''
+Hasta ahora la página habla y la gente lee. Con un formulario, la gente también le habla a la página.
+
+```html
+<form>
+  <label for="nombre">Tu nombre</label>
+  <input id="nombre" name="nombre">
+  <button>Reservar</button>
+</form>
+```
+```pagina
+escribe "Teo" en #nombre
+pulsa button
+se envía "nombre=Teo"
+```
+
+Escribe algo y pulsa **Reservar**. Aquí nada sale de tu computador: la vista previa solo cuenta lo que se enviaría.
+
+- `<form>` encierra todo lo que se envía junto.
+- `<input>` es un campo para escribir. No lleva cierre.
+- `<label>` dice qué va en el campo.
+- `<button>` envía el formulario. También sirve la tecla Enter.
+
+### Unir la etiqueta con su campo
+
+El `for` de `<label>` es el `id` del campo. Con eso, pulsar el texto lleva al campo, y un lector de pantalla dice «Tu nombre» al llegar a él.
+
+También puedes poner el campo dentro de la etiqueta. Entonces no hacen falta ni `for` ni `id`:
+
+```html
+<form>
+  <label>Tu nombre <input name="nombre"></label>
+  <button>Reservar</button>
+</form>
+```
+```pagina
+escribe "Ana" en label input
+pulsa button
+se envía "nombre=Ana"
+```
+
+### Un ejemplo no es una etiqueta
+
+`placeholder` muestra un ejemplo en gris, que se borra al escribir:
+
+```html
+<form>
+  <label for="vereda">Vereda</label>
+  <input id="vereda" name="vereda" placeholder="La Unión">
+</form>
+```
+```pagina
+#vereda tiene placeholder "La Unión"
+```
+
+No reemplaza a `<label>`: en cuanto alguien escribe, desaparece, y ya no se sabe qué pedía el campo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál etiqueta está unida a su campo?"
+opciones = [
+  "`<label for=\"edad\">Edad</label> <input id=\"edad\">`",
+  "`<label id=\"edad\">Edad</label> <input for=\"edad\">`",
+  "`<label name=\"edad\">Edad</label> <input name=\"edad\">`",
+  "`<label>Edad</label> <input placeholder=\"Edad\">`",
+]
+correcta = 0
+explica = "El `for` de la etiqueta y el `id` del campo dicen lo mismo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué no basta con `placeholder` para decir qué va en un campo?"
+opciones = ["Porque desaparece cuando alguien empieza a escribir", "Porque solo acepta números", "Porque se envía junto con lo demás", "Porque no se puede leer en el celular"]
+correcta = 0
+explica = "Al escribir se borra, y ya no hay cómo recordar qué pedía. `<label>` se queda siempre a la vista."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Arma un formulario con un campo unido a su etiqueta."
+lineas = ["<form>", "  <label for=\"correo\">Correo</label>", "  <input id=\"correo\" name=\"correo\">", "  <button>Enviar</button>", "</form>"]
+pasos = '''
+form > label + input + button dice "Enviar"
+escribe "a@example.com" en #correo
+pulsa button
+se envía "correo=a@example.com"
+'''
+explica = "La etiqueta, su campo y el botón, en ese orden, todos dentro de `<form>`."
+
+[lecciones.reto]
+titulo = "Apuntarse a la caminata"
+enunciado = '''
+Nubia organiza una caminata y necesita saber quién va. Escribe un formulario con:
+
+- Un campo con la etiqueta `Tu nombre`, con id y nombre `nombre`.
+- Un campo con la etiqueta `Tu teléfono`, con id y nombre `telefono`. De ejemplo, en gris, muestra `300 555 0123`.
+- Un botón que diga `Quiero ir`.
+'''
+pistas = [
+  "Cada campo lleva `id` y `name`. La etiqueta apunta al `id` con su `for`.",
+  "El ejemplo en gris va en el atributo `placeholder` del segundo campo.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Caminata al mirador</h1>
+<form>
+
+</form>
+'''
+
+[lecciones.reto.solucion]
+html = '''
+<h1>Caminata al mirador</h1>
+<form>
+  <p>
+    <label for="nombre">Tu nombre</label>
+    <input id="nombre" name="nombre">
+  </p>
+  <p>
+    <label for="telefono">Tu teléfono</label>
+    <input id="telefono" name="telefono" placeholder="300 555 0123">
+  </p>
+  <button>Quiero ir</button>
+</form>
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Al enviar, llegan los dos datos"
+pasos = '''
+escribe "Samuel" en #nombre
+escribe "3005550199" en #telefono
+pulsa form button
+se envía "nombre=Samuel, telefono=3005550199"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Cada etiqueta lleva a su campo"
+pasos = '''
+label dicen "Tu nombre", "Tu teléfono"
+pulsa label:has(+ #nombre, #nombre), label[for="nombre"]
+#nombre está enfocado
+pulsa label:has(+ #telefono, #telefono), label[for="telefono"]
+#telefono está enfocado
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El teléfono muestra un ejemplo"
+pasos = '''
+#telefono tiene placeholder "300 555 0123"
+button dice "Quiero ir"
+'''
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "html-lo-que-se-envia"
+titulo = "Lo que se envía"
+teoria = '''
+Un formulario se envía como una lista de parejas: el nombre de cada campo y lo que alguien puso en él.
+
+```html
+<form action="reserva.html">
+  <label for="quien">A nombre de</label>
+  <input id="quien" name="persona" value="Ofelia">
+  <label for="cuantos">Personas</label>
+  <input id="cuantos" name="personas" value="2">
+  <button>Reservar</button>
+</form>
+```
+```pagina
+pulsa button
+se envía "persona=Ofelia, personas=2"
+```
+
+- El nombre sale de `name`, **no** de `id`. Un campo sin `name` no se envía.
+- El valor es lo que hay escrito. `value` lo deja lleno desde el comienzo.
+- `action` dice a qué dirección se envía. Si falta, se envía a la misma página.
+
+`id` y `name` pueden ser iguales, pero tienen trabajos distintos: `id` es para la página y `name`, para quien recibe los datos.
+
+### Por dónde viaja
+
+`method` dice cómo se envía:
+
+- `method="get"`, el que viene por defecto, los pone en la dirección: `reserva.html?persona=Ofelia&personas=2`. Sirve para búsquedas, porque el resultado se puede guardar y compartir.
+- `method="post"` los manda aparte. Es el que se usa para guardar algo o enviar datos personales.
+
+### Un dato que no se ve
+
+```html
+<form method="post">
+  <input type="hidden" name="taller" value="barro">
+  <label for="n">Tu nombre</label>
+  <input id="n" name="nombre">
+  <button>Apuntarme</button>
+</form>
+```
+```pagina
+escribe "Hernán" en #n
+pulsa button
+se envía "taller=barro, nombre=Hernán"
+no se ve input[type="hidden"]
+```
+
+Un campo `hidden` viaja con los demás sin mostrarse. No es un secreto: cualquiera lo puede ver en el código de la página.
+
+### Botones que no envían
+
+Dentro de un formulario, un `<button>` envía. Si es para otra cosa, dilo con `type="button"`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué se envía al pulsar el botón?"
+html = '''
+<form>
+  <input id="sendero" name="ruta" value="El Roble">
+  <button>Ver</button>
+</form>
+'''
+opciones = ["`ruta=El Roble`", "`sendero=El Roble`", "`sendero=ruta`", "Nada, porque falta `action`"]
+correcta = 0
+explica = "La pareja usa `name`, no `id`. Sin `action` se envía a la misma página."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Alguien llena un campo y, al enviar, ese dato no llega. ¿Qué es lo más probable?"
+opciones = ["Al campo le falta `name`", "Al campo le falta `id`", "Al campo le falta `placeholder`", "Al formulario le falta `method`"]
+correcta = 0
+explica = "Sin `name` no hay cómo llamar al dato, y el navegador lo deja por fuera."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un buscador de senderos: quieres que la gente pueda compartir el enlace con sus resultados. ¿Qué método usas?"
+opciones = ["`get`, porque los datos quedan en la dirección", "`post`, porque los datos viajan aparte", "`hidden`, porque los datos no se ven", "Cualquiera: los dos se comparten igual"]
+correcta = 0
+explica = "Con `get`, la dirección lleva la búsqueda, y quien la abre ve lo mismo. `hidden` es un tipo de campo."
+
+[lecciones.reto]
+titulo = "El pedido que llega vacío"
+enunciado = '''
+A Rosa le llegan pedidos de miel sin ningún dato. Arregla su formulario:
+
+- El primer campo debe llegar como `cliente` y el segundo como `frascos`.
+- El segundo empieza con `1` ya escrito.
+- Con cada pedido debe viajar, sin mostrarse, `producto` con el valor `miel`. Ponlo de primero.
+- Es un pedido con datos personales: envíalo con el método que no los pone en la dirección.
+- `Ver precios` no debe enviar nada.
+'''
+pistas = [
+  "A los dos campos les falta `name`. El del segundo va junto a `value=\"1\"`.",
+  "El dato que no se ve es `<input type=\"hidden\" name=\"producto\" value=\"miel\">`.",
+  "El método va en `<form>`, y `Ver precios` necesita `type=\"button\"`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Miel de Rosa</h1>
+<form>
+  <label for="quien">Tu nombre</label>
+  <input id="quien">
+  <label for="cuantos">Frascos</label>
+  <input id="cuantos">
+  <button class="precios">Ver precios</button>
+  <button class="pedir">Pedir</button>
+</form>
+'''
+
+[lecciones.reto.solucion]
+html = '''
+<h1>Miel de Rosa</h1>
+<form method="post">
+  <input type="hidden" name="producto" value="miel">
+  <label for="quien">Tu nombre</label>
+  <input id="quien" name="cliente">
+  <label for="cuantos">Frascos</label>
+  <input id="cuantos" name="frascos" value="1">
+  <button type="button" class="precios">Ver precios</button>
+  <button class="pedir">Pedir</button>
+</form>
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El pedido llega completo"
+pasos = '''
+no se ve input[name="producto"]
+escribe "Dora" en #quien
+escribe "3" en #cuantos
+pulsa .pedir
+se envía "producto=miel, cliente=Dora, frascos=3"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Si no cambias los frascos, pides uno"
+pasos = '''
+escribe "Teo" en #quien
+pulsa .pedir
+se envía "producto=miel, cliente=Teo, frascos=1"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "«Ver precios» no envía el pedido"
+pasos = '''
+pulsa .precios
+no se envía nada
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Los datos no quedan en la dirección"
+pasos = '''
+hay 1 form[method="post" i]
+'''
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "html-tipos-de-campo"
+titulo = "Un campo para cada dato"
+teoria = '''
+Escribir una fecha en el teclado del celular es una tortura. Si le dices al navegador qué dato pides, te da el control adecuado.
+
+```html
+<form>
+  <label for="dia">¿Qué día vienes?</label>
+  <input id="dia" name="dia" type="date">
+  <label for="personas">¿Cuántos son?</label>
+  <input id="personas" name="personas" type="number" min="1" max="12" value="2">
+  <button>Reservar</button>
+</form>
+```
+```pagina
+#personas acepta "12"
+#personas rechaza "13"
+escribe "2027-03-06" en #dia
+pulsa button
+se envía "dia=2027-03-06, personas=2"
+```
+
+El tipo va en `type`:
+
+- `text`: un renglón de texto. Es el que viene por defecto.
+- `number`: un número, con `min`, `max` y `step`.
+- `date` y `time`: una fecha o una hora, con su calendario o su reloj.
+- `email`: revisa que parezca un correo.
+- `tel`: en el celular abre el teclado de números.
+- `password`: tapa lo que se escribe.
+- `search`, `url`, `color`, `range`: buscar, una dirección, un color, una barra que se arrastra.
+
+Cambia el `type` en el ejemplo y mira qué aparece.
+
+### No todo lo que tiene números es un número
+
+Un teléfono, una cédula o un código postal no se suman ni se restan. Con `number` perderían el cero del comienzo. Para eso está `tel`, o `text` con `inputmode="numeric"`, que abre el teclado de números sin cambiar nada más.
+
+### Que se llene solo
+
+`autocomplete` le dice al navegador qué dato es, para que ofrezca el que ya conoce:
+
+```html
+<form>
+  <label for="nombre">Nombre completo</label>
+  <input id="nombre" name="nombre" autocomplete="name">
+  <label for="correo">Correo</label>
+  <input id="correo" name="correo" type="email" autocomplete="email">
+</form>
+```
+```pagina
+#correo acepta "ana@example.com"
+#correo rechaza "ana"
+```
+
+Los más usados son `name`, `email`, `tel` y `street-address`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué tipo usas para pedir un número de teléfono?"
+opciones = ["`tel`", "`number`", "`phone`", "`range`"]
+correcta = 0
+explica = "`tel` abre el teclado de números y no cambia lo escrito. `number` borraría un cero del comienzo, y `phone` no existe."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué valor rechaza este campo?"
+html = '''
+<input type="number" min="5" max="60" step="5">
+'''
+opciones = ["`12`", "`5`", "`60`", "`45`"]
+correcta = 0
+explica = "Va de 5 en 5 desde 5: 5, 10, 15… 12 no está en la cuenta. Los límites sí se aceptan."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué hace `autocomplete=\"email\"`?"
+opciones = ["Deja que el navegador ofrezca el correo que ya conoce", "Revisa que el correo exista", "Completa el correo con `@example.com`", "Obliga a escribir un correo"]
+correcta = 0
+explica = "Solo dice qué dato es. Quien revisa la forma del correo es `type=\"email\"`."
+
+[lecciones.reto]
+titulo = "La reserva de la cabaña"
+enunciado = '''
+Todos los campos de esta reserva son de texto, y a la gente le toca adivinar cómo escribir cada cosa. Dale a cada uno su tipo:
+
+- La llegada es una fecha.
+- Las noches son un número, de 1 a 7.
+- El correo es un correo. El navegador debe poder ofrecer el que ya conoce.
+- El teléfono es un teléfono.
+'''
+pistas = [
+  "El tipo va en `type`: `date`, `number`, `email` y `tel`.",
+  "Las noches llevan además `min` y `max`, y el correo, `autocomplete=\"email\"`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Cabaña del Filo</h1>
+<form>
+  <p><label for="llegada">Llegada</label> <input id="llegada" name="llegada"></p>
+  <p><label for="noches">Noches</label> <input id="noches" name="noches"></p>
+  <p><label for="correo">Correo</label> <input id="correo" name="correo"></p>
+  <p><label for="telefono">Teléfono</label> <input id="telefono" name="telefono"></p>
+  <button>Reservar</button>
+</form>
+'''
+
+[lecciones.reto.solucion]
+html = '''
+<h1>Cabaña del Filo</h1>
+<form>
+  <p><label for="llegada">Llegada</label> <input id="llegada" name="llegada" type="date"></p>
+  <p><label for="noches">Noches</label> <input id="noches" name="noches" type="number" min="1" max="7"></p>
+  <p><label for="correo">Correo</label> <input id="correo" name="correo" type="email" autocomplete="email"></p>
+  <p><label for="telefono">Teléfono</label> <input id="telefono" name="telefono" type="tel"></p>
+  <button>Reservar</button>
+</form>
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Cada campo tiene su tipo"
+pasos = '''
+#llegada tiene type "date"
+#noches tiene type "number"
+#correo tiene type "email"
+#telefono tiene type "tel"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Se puede reservar de 1 a 7 noches"
+pasos = '''
+#noches acepta "1"
+#noches acepta "7"
+#noches rechaza "0"
+#noches rechaza "8"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El correo se revisa y se llena solo"
+pasos = '''
+#correo rechaza "rosa"
+#correo acepta "rosa@example.com"
+#correo tiene autocomplete "email"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La reserva se envía completa"
+pasos = '''
+escribe "2027-04-10" en #llegada
+escribe "2" en #noches
+escribe "rosa@example.com" en #correo
+escribe "3005550142" en #telefono
+pulsa button
+se envía "llegada=2027-04-10, noches=2, correo=rosa@example.com, telefono=3005550142"
+'''
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "html-marcar"
+titulo = "Marcar opciones"
+teoria = '''
+Si las respuestas posibles son pocas y ya las conoces, es mejor marcar que escribir.
+
+### Varias a la vez
+
+```html
+<form>
+  <label><input type="checkbox" name="lleva" value="carpa"> Carpa</label>
+  <label><input type="checkbox" name="lleva" value="estufa" checked> Estufa</label>
+  <button>Guardar</button>
+</form>
+```
+```pagina
+pulsa input[value="carpa"]
+pulsa button
+se envía "lleva=carpa, lleva=estufa"
+```
+
+Cada `checkbox` se marca y se desmarca por su cuenta. Solo se envían los marcados, con su `value`. `checked` lo deja marcado desde el comienzo.
+
+Aquí el campo va dentro de su `<label>`: así se puede pulsar el texto, que es más grande que la casilla.
+
+### Una sola
+
+```html
+<form>
+  <label><input type="radio" name="hora" value="6:00" checked> A las 6</label>
+  <label><input type="radio" name="hora" value="9:00"> A las 9</label>
+  <button>Guardar</button>
+</form>
+```
+```pagina
+pulsa input[value="9:00"]
+input[value="6:00"] está sin marcar
+pulsa button
+se envía "hora=9:00"
+```
+
+Los `radio` con el mismo `name` forman un grupo: al marcar uno se desmarca el otro. Si les pones nombres distintos, se podrán marcar todos.
+
+### El nombre del grupo
+
+La etiqueta de cada opción dice «A las 6», pero ¿a las 6 qué? La pregunta va en `<legend>`, dentro de un `<fieldset>` que encierra el grupo:
+
+```html
+<form>
+  <fieldset>
+    <legend>¿A qué hora sales?</legend>
+    <label><input type="radio" name="hora" value="6:00"> A las 6</label>
+    <label><input type="radio" name="hora" value="9:00"> A las 9</label>
+  </fieldset>
+</form>
+```
+```pagina
+fieldset legend dice "¿A qué hora sales?"
+hay 2 fieldset input[type="radio"]
+```
+
+El navegador le dibuja un borde, y un lector de pantalla dice la pregunta al llegar a las opciones.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué se envía si solo está marcada «Miel»?"
+html = '''
+<form>
+  <label><input type="checkbox" name="extra" value="queso"> Queso</label>
+  <label><input type="checkbox" name="extra" value="miel" checked> Miel</label>
+</form>
+'''
+opciones = ["`extra=miel`", "`extra=queso, extra=miel`", "`miel=checked`", "`queso=no, miel=sí`"]
+correcta = 0
+explica = "Las casillas sin marcar no se envían. La marcada va con su `name` y su `value`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En una pregunta de «sí o no», se pueden marcar las dos respuestas. ¿Qué pasa?"
+opciones = ["Los `radio` tienen `name` distintos", "Los `radio` tienen el mismo `value`", "Falta `<fieldset>`", "Falta `checked` en uno de los dos"]
+correcta = 0
+explica = "Lo que los une es el `name`. `<fieldset>` les da un título, pero no los conecta."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "«¿Qué días puedes venir?» La gente puede escoger varios. ¿Qué usas?"
+opciones = ["`checkbox`, uno por día", "`radio`, uno por día", "`checkbox`, uno solo", "`date`, con `multiple`"]
+correcta = 0
+explica = "`checkbox` deja marcar varios. Con `radio`, al marcar el martes se desmarcaría el lunes."
+
+[lecciones.reto]
+titulo = "La cena del refugio"
+enunciado = '''
+En el refugio preguntan la cena con anticipación. Completa el formulario con dos grupos:
+
+- `Plato`: `Sopa` o `Arroz`, uno solo. Se envía como `plato`, con los valores `sopa` y `arroz`. `Sopa` viene marcada.
+- `Para acompañar`: `Arepa` y `Aguacate`, los que quieran. Se envía como `extra`, con los valores `arepa` y `aguacate`.
+
+Cada grupo va en su `<fieldset>`, con su nombre en `<legend>`.
+'''
+pistas = [
+  "En el primer grupo van dos `radio` con `name=\"plato\"`; en el segundo, dos `checkbox` con `name=\"extra\"`.",
+  "Cada opción es `<label><input type=\"radio\" name=\"plato\" value=\"sopa\" checked> Sopa</label>`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Cena en el refugio</h1>
+<form>
+
+  <button>Pedir</button>
+</form>
+'''
+
+[lecciones.reto.solucion]
+html = '''
+<h1>Cena en el refugio</h1>
+<form>
+  <fieldset>
+    <legend>Plato</legend>
+    <label><input type="radio" name="plato" value="sopa" checked> Sopa</label>
+    <label><input type="radio" name="plato" value="arroz"> Arroz</label>
+  </fieldset>
+  <fieldset>
+    <legend>Para acompañar</legend>
+    <label><input type="checkbox" name="extra" value="arepa"> Arepa</label>
+    <label><input type="checkbox" name="extra" value="aguacate"> Aguacate</label>
+  </fieldset>
+  <button>Pedir</button>
+</form>
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Hay dos grupos con su nombre"
+pasos = '''
+hay 2 fieldset
+fieldset legend dicen "Plato", "Para acompañar"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Sin tocar nada, se pide sopa"
+pasos = '''
+pulsa button
+se envía "plato=sopa"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Se escoge un solo plato"
+pasos = '''
+pulsa input[value="arroz"]
+input[value="sopa"] está sin marcar
+pulsa input[value="aguacate"]
+pulsa button
+se envía "plato=arroz, extra=aguacate"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Se puede acompañar con las dos cosas"
+pasos = '''
+pulsa input[value="arepa"]
+pulsa input[value="aguacate"]
+pulsa button
+se envía "plato=sopa, extra=arepa, extra=aguacate"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Se puede pulsar el texto de cada opción"
+pasos = '''
+label dicen "Sopa", "Arroz", "Arepa", "Aguacate"
+'''
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "html-elegir"
+titulo = "Listas para elegir y textos largos"
+teoria = '''
+Quedan tres campos que no son `<input>` a secas.
+
+### Una lista que se despliega
+
+```html
+<form>
+  <label for="vereda">Vereda</label>
+  <select id="vereda" name="vereda">
+    <option value="">Elige una</option>
+    <option value="union">La Unión</option>
+    <option value="penas">Las Peñas</option>
+  </select>
+  <button>Buscar</button>
+</form>
+```
+```pagina
+elige "Las Peñas" en #vereda
+pulsa button
+se envía "vereda=penas"
+```
+
+- `<select>` lleva el `name`; cada `<option>`, su `value`.
+- Se ve el texto y se envía el `value`. Si no hay `value`, se envía el texto.
+- La primera, con `value=""`, invita a escoger. `selected` en otra la deja elegida desde el comienzo.
+
+`<optgroup label="...">` agrupa opciones bajo un nombre.
+
+Úsala con muchas opciones. Con dos o tres, los `radio` se ven de una vez y se elige con un solo toque.
+
+### Un texto largo
+
+```html
+<form>
+  <label for="mensaje">¿Qué viste?</label>
+  <textarea id="mensaje" name="mensaje" rows="4"></textarea>
+  <button>Contar</button>
+</form>
+```
+```pagina
+escribe "Un oso, de lejos" en #mensaje
+pulsa button
+se envía "mensaje=Un oso, de lejos"
+```
+
+`<textarea>` acepta varios renglones. `rows` dice cuántos se ven. **Sí lleva cierre**, y lo que pongas en medio aparece ya escrito: por eso `<textarea>` y `</textarea>` van pegados.
+
+### Sugerencias
+
+Un `<input>` con `list` ofrece sugerencias mientras escribes, y también acepta algo que no esté en ellas:
+
+```html
+<form>
+  <label for="ave">Ave</label>
+  <input id="ave" name="ave" list="aves">
+  <datalist id="aves">
+    <option value="Colibrí"></option>
+    <option value="Cóndor"></option>
+  </datalist>
+</form>
+```
+```pagina
+#ave tiene list "aves"
+#ave acepta "Tucán"
+```
+
+El `list` del campo es el `id` de `<datalist>`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Alguien elige «Mediana». ¿Qué se envía?"
+html = '''
+<select id="talla" name="ruana">
+  <option value="s">Pequeña</option>
+  <option value="m">Mediana</option>
+</select>
+'''
+opciones = ["`ruana=m`", "`ruana=Mediana`", "`talla=m`", "`talla=Mediana`"]
+correcta = 0
+explica = "El nombre sale del `name` de `<select>`, y el valor, del `value` de la opción."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres que la gente escriba cualquier fruta, pero ofrecerle las más comunes. ¿Qué usas?"
+opciones = ["`<input list=\"frutas\">` con un `<datalist>`", "`<select>` con una opción por fruta", "`<textarea>` con las frutas adentro", "Un `radio` por cada fruta"]
+correcta = 0
+explica = "`<datalist>` sugiere sin obligar. `<select>` y `radio` solo dejan elegir lo que está."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo haces que un `<textarea>` empiece con «Hola» ya escrito?"
+opciones = ["`<textarea>Hola</textarea>`", "`<textarea value=\"Hola\"></textarea>`", "`<textarea placeholder=\"Hola\"></textarea>`", "`<textarea text=\"Hola\">`"]
+correcta = 0
+explica = "En `<textarea>` el valor es su contenido. `placeholder` solo muestra un ejemplo que no se envía."
+
+[lecciones.reto]
+titulo = "Reportar un daño"
+enunciado = '''
+La junta quiere saber qué se dañó en los caminos. Completa el formulario:
+
+- `¿Qué se dañó?`: una lista con id y nombre `dano`. Empieza en `Elige`, con el valor vacío, y sigue con `Puente` (`puente`), `Baranda` (`baranda`) y `Señal` (`senal`).
+- `Cuéntanos más`: un texto largo con id y nombre `detalle`, de 5 renglones.
+
+Cada campo tiene su etiqueta.
+'''
+pistas = [
+  "La lista es un `<select>` con cuatro `<option>`. La primera es `<option value=\"\">Elige</option>`.",
+  "El texto largo es `<textarea id=\"detalle\" name=\"detalle\" rows=\"5\"></textarea>`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Reportar un daño</h1>
+<form>
+
+  <button>Reportar</button>
+</form>
+'''
+
+[lecciones.reto.solucion]
+html = '''
+<h1>Reportar un daño</h1>
+<form>
+  <p>
+    <label for="dano">¿Qué se dañó?</label>
+    <select id="dano" name="dano">
+      <option value="">Elige</option>
+      <option value="puente">Puente</option>
+      <option value="baranda">Baranda</option>
+      <option value="senal">Señal</option>
+    </select>
+  </p>
+  <p>
+    <label for="detalle">Cuéntanos más</label>
+    <textarea id="detalle" name="detalle" rows="5"></textarea>
+  </p>
+  <button>Reportar</button>
+</form>
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La lista tiene las cuatro opciones"
+pasos = '''
+#dano option dicen "Elige", "Puente", "Baranda", "Señal"
+label[for="dano"], label:has(#dano) contiene "¿Qué se dañó?"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El reporte llega completo"
+pasos = '''
+elige "Señal" en #dano
+escribe "Está en el suelo, junto al río." en #detalle
+pulsa button
+se envía "dano=senal, detalle=Está en el suelo, junto al río."
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Cada opción envía su valor"
+pasos = '''
+#dano option:nth-of-type(2) tiene value "puente"
+#dano option:nth-of-type(3) tiene value "baranda"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Al comienzo no hay nada elegido"
+pasos = '''
+pulsa button
+se envía "dano=, detalle="
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El texto largo muestra 5 renglones"
+pasos = '''
+textarea#detalle tiene rows "5"
+label[for="detalle"], label:has(#detalle) contiene "Cuéntanos más"
+'''
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "html-validar"
+titulo = "Revisar antes de enviar"
+teoria = '''
+Un formulario a medio llenar le hace perder tiempo a todo el mundo. El navegador puede revisarlo antes de enviarlo, y basta con unos atributos.
+
+```html
+<form>
+  <label for="nombre">Nombre</label>
+  <input id="nombre" name="nombre" required>
+  <button>Enviar</button>
+</form>
+```
+```pagina
+pulsa button
+no se envía nada
+escribe "Abril" en #nombre
+pulsa button
+se envía "nombre=Abril"
+```
+
+Pulsa **Enviar** sin escribir nada: el navegador se detiene, lleva a la persona al campo y le dice qué falta, en su idioma.
+
+### Lo que puedes pedir
+
+- `required`: no puede quedar vacío.
+- `minlength` y `maxlength`: cuántos caracteres, como mínimo y como máximo.
+- `min`, `max` y `step`: los límites de un número o de una fecha.
+- El propio `type`: `email` y `url` ya revisan la forma.
+- `pattern`: una forma exacta.
+
+### Una forma exacta
+
+`pattern` recibe una expresión regular, y todo el texto debe cumplirla:
+
+```html
+<form>
+  <label for="cabana">Cabaña</label>
+  <input id="cabana" name="cabana" pattern="[A-C][0-9]{2}" title="Una letra de la A a la C y dos números, como B07">
+  <button>Buscar</button>
+</form>
+```
+```pagina
+#cabana acepta "B07"
+#cabana rechaza "B7"
+#cabana rechaza "D07"
+```
+
+- `[A-C]` es una letra de la A a la C.
+- `[0-9]{2}` son dos números seguidos.
+
+Cuéntalo en `title`: aparece en el aviso. Sin eso, la persona solo sabe que algo está mal.
+
+### Un campo vacío pasa
+
+Las otras reglas solo miran lo que hay escrito. Si el campo está vacío y no tiene `required`, se acepta.
+
+### No es una cerradura
+
+Esto ayuda a la gente que quiere llenarlo bien. Alguien puede saltárselo, así que quien recibe los datos debe revisarlos otra vez.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Este campo está vacío y alguien pulsa Enviar. ¿Qué pasa?"
+html = '''
+<input name="apodo" minlength="3">
+'''
+opciones = ["Se envía: vacío se acepta si no hay `required`", "No se envía: faltan tres letras", "Se envía con tres espacios", "No se envía: todo campo es obligatorio"]
+correcta = 0
+explica = "`minlength` solo revisa lo que alguien escribió. Para que no quede vacío hace falta `required`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál texto cumple `pattern=\"[a-z]{3}[0-9]\"`?"
+opciones = ["`rio4`", "`Rio4`", "`rio44`", "`4rio`"]
+correcta = 0
+explica = "Tres letras minúsculas y un solo número, sin nada más. La R mayúscula no entra en `[a-z]`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con `required`, ¿ya no hace falta revisar los datos al recibirlos?"
+opciones = ["Sí hace falta: alguien puede saltarse el formulario", "No: el navegador lo garantiza", "Solo hace falta en el celular", "Solo hace falta si se usa `pattern`"]
+correcta = 0
+explica = "La revisión del navegador es una ayuda. Los datos pueden llegar por otro camino."
+
+[lecciones.reto]
+titulo = "Prestar las linternas"
+enunciado = '''
+El refugio presta linternas, y llegan pedidos sin nombre o de cien linternas. Pon las reglas:
+
+- El nombre es obligatorio, con 3 letras o más.
+- Las linternas son un número obligatorio, de 1 a 4.
+- El código de la reserva es opcional. Si lo escriben, son dos letras mayúsculas y tres números, como `RF208`. Explícalo en `title`.
+'''
+pistas = [
+  "El nombre lleva `required` y `minlength=\"3\"`. Las linternas, `type`, `min`, `max` y `required`.",
+  "La forma del código es `pattern=\"[A-Z]{2}[0-9]{3}\"`. No lleva `required`, porque es opcional.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Linternas prestadas</h1>
+<form>
+  <p><label for="nombre">Nombre</label> <input id="nombre" name="nombre"></p>
+  <p><label for="cuantas">Linternas</label> <input id="cuantas" name="cuantas"></p>
+  <p><label for="codigo">Código de tu reserva</label> <input id="codigo" name="codigo"></p>
+  <button>Pedir</button>
+</form>
+'''
+
+[lecciones.reto.solucion]
+html = '''
+<h1>Linternas prestadas</h1>
+<form>
+  <p><label for="nombre">Nombre</label> <input id="nombre" name="nombre" minlength="3" required></p>
+  <p><label for="cuantas">Linternas</label> <input id="cuantas" name="cuantas" type="number" min="1" max="4" required></p>
+  <p>
+    <label for="codigo">Código de tu reserva</label>
+    <input id="codigo" name="codigo" pattern="[A-Z]{2}[0-9]{3}" title="Dos letras mayúsculas y tres números, como RF208">
+  </p>
+  <button>Pedir</button>
+</form>
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El nombre es obligatorio y no puede ser muy corto"
+pasos = '''
+#nombre rechaza ""
+#nombre rechaza "Al"
+#nombre acepta "Ana"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Se prestan de 1 a 4 linternas"
+pasos = '''
+#cuantas rechaza ""
+#cuantas rechaza "0"
+#cuantas acepta "1"
+#cuantas acepta "4"
+#cuantas rechaza "5"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El código tiene su forma, pero puede faltar"
+pasos = '''
+#codigo acepta "RF208"
+#codigo acepta ""
+#codigo rechaza "rf208"
+#codigo rechaza "RF20"
+#codigo rechaza "RF2088"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Vacío no se envía; completo, sí"
+pasos = '''
+pulsa button
+no se envía nada
+escribe "Ofelia" en #nombre
+escribe "2" en #cuantas
+pulsa button
+se envía "nombre=Ofelia, cuantas=2, codigo="
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "El `title` del código explica cómo se escribe"
+codigo = 'hay("#codigo[title]") === 1 && !hay("#codigo[title=\"\"]")'
+
+[lecciones.extra]
+titulo = "El carné de la biblioteca"
+enunciado = '''
+Escribe desde cero el formulario para sacar el carné de la biblioteca. Todos los campos son obligatorios, menos el último, y cada uno tiene su etiqueta:
+
+- `Nombre`: id y nombre `nombre`.
+- `Nacimiento`: id y nombre `nacimiento`, una fecha que no pase del `2026-12-31`.
+- `Me gusta leer`: una lista con id y nombre `gusto`. Empieza en `Elige`, con el valor vacío; siguen `Cuentos` (`cuentos`) y `Poesía` (`poesia`).
+- `Quiero recibir noticias`: una casilla con id y nombre `noticias` y el valor `si`.
+
+El botón dice `Pedir carné`.
+'''
+pistas = [
+  "Una lista con `required` no deja enviar mientras esté elegida la opción de valor vacío.",
+  "La fecha lleva `type=\"date\"` y `max=\"2026-12-31\"`.",
+]
+
+[lecciones.extra.inicial]
+html = '''
+<h1>Biblioteca de la vereda</h1>
+'''
+
+[lecciones.extra.solucion]
+html = '''
+<h1>Biblioteca de la vereda</h1>
+<form>
+  <p>
+    <label for="nombre">Nombre</label>
+    <input id="nombre" name="nombre" required>
+  </p>
+  <p>
+    <label for="nacimiento">Nacimiento</label>
+    <input id="nacimiento" name="nacimiento" type="date" max="2026-12-31" required>
+  </p>
+  <p>
+    <label for="gusto">Me gusta leer</label>
+    <select id="gusto" name="gusto" required>
+      <option value="">Elige</option>
+      <option value="cuentos">Cuentos</option>
+      <option value="poesia">Poesía</option>
+    </select>
+  </p>
+  <p>
+    <input id="noticias" name="noticias" type="checkbox" value="si">
+    <label for="noticias">Quiero recibir noticias</label>
+  </p>
+  <button>Pedir carné</button>
+</form>
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Vacío no se envía"
+pasos = '''
+pulsa button
+no se envía nada
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "La fecha tiene un límite"
+pasos = '''
+#nacimiento acepta "2015-08-20"
+#nacimiento rechaza "2027-01-01"
+#nacimiento rechaza ""
+#nombre rechaza ""
+#gusto rechaza ""
+hay 1 #gusto option[value=""]
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Sin noticias"
+pasos = '''
+escribe "Teo" en #nombre
+escribe "2015-08-20" en #nacimiento
+elige "Poesía" en #gusto
+pulsa button
+se envía "nombre=Teo, nacimiento=2015-08-20, gusto=poesia"
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Con noticias"
+pasos = '''
+escribe "Ana" en #nombre
+escribe "2014-02-03" en #nacimiento
+elige "Cuentos" en #gusto
+pulsa #noticias
+pulsa button
+se envía "nombre=Ana, nacimiento=2014-02-03, gusto=cuentos, noticias=si"
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Cada campo tiene su etiqueta"
+pasos = '''
+label[for="nombre"], label:has(#nombre) contiene "Nombre"
+label[for="nacimiento"], label:has(#nacimiento) contiene "Nacimiento"
+label[for="gusto"], label:has(#gusto) contiene "Me gusta leer"
+label[for="noticias"], label:has(#noticias) contiene "Quiero recibir noticias"
+button dice "Pedir carné"
+'''

@@ -1,0 +1,956 @@
+id = "css-posicion"
+titulo = "Posición y capas"
+resumen = "Sacar algo de su lugar: sellos, barras que no se van y cosas encimadas."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "css-posicion-absoluta"
+titulo = "Poner algo en una esquina"
+teoria = '''
+Flex y grid acomodan las cosas unas junto a otras. A veces quieres lo contrario: un sello sobre la esquina de una tarjeta, sin que empuje nada.
+
+```html
+<article class="plan">
+  <h2>Cueva del Viento</h2>
+  <p>Cuatro horas.</p>
+  <span class="sello">Nuevo</span>
+</article>
+```
+```css
+.plan {
+  position: relative;
+  padding: 16px;
+  background-color: beige;
+}
+
+.sello {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 4px 8px;
+  background-color: gold;
+}
+```
+```pagina
+.sello tapa a .plan
+.sello está arriba de p
+```
+
+`position: absolute` saca al elemento del orden normal: los demás se acomodan como si no estuviera. Después dices a qué distancia va de cada orilla, con `top`, `right`, `bottom` y `left`.
+
+### ¿De cuál orilla?
+
+De la del padre más cercano que tenga `position`. Por eso la tarjeta lleva `position: relative`: no la mueve, solo dice «mídanse desde aquí». Si ninguno la tiene, el sello se va a la esquina de la página.
+
+Quita esa línea del ejemplo y mira a dónde se va.
+
+### Correrse un poco
+
+`relative` también acepta `top` y `left`: corre el elemento desde donde estaba, y su lugar queda guardado.
+
+### Las cuatro orillas
+
+`inset: 0` es la forma corta de `top: 0; right: 0; bottom: 0; left: 0`. Con `absolute`, cubre al padre completo. Sirve para poner un velo:
+
+```html
+<div class="foto">
+  <img src="imagenes/laguna.svg" alt="La laguna" width="320" height="180">
+  <div class="velo">Cerrado</div>
+</div>
+```
+```css
+.foto {
+  position: relative;
+  width: 320px;
+  height: 180px;
+}
+
+.velo {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: white;
+  background-color: hsl(0 0% 0% / 60%);
+}
+```
+```pagina
+.velo es tan ancho como .foto
+.velo es tan alto como .foto
+.velo tapa a img
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un `.sello` con `position: absolute; top: 0; right: 0` aparece en la esquina de la página, y no en la de su tarjeta. ¿Qué falta?"
+opciones = ["`position: relative` en la tarjeta", "`position: relative` en el sello", "`z-index: 1` en el sello", "`display: flex` en la tarjeta"]
+correcta = 0
+explica = "Se mide desde el padre más cercano que tenga `position`. Si ninguno la tiene, desde la página."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál CSS da esta página?"
+vista = "pregunta"
+html = '''
+<div class="caja"><i>7</i></div>
+'''
+css = '''
+.caja { position: relative; height: 90px; background-color: gainsboro; }
+i { position: absolute; padding: 6px 12px; background-color: coral; }
+'''
+opciones = [
+  "i {\n  bottom: 10px;\n  right: 10px;\n}",
+  "i {\n  top: 10px;\n  right: 10px;\n}",
+  "i {\n  bottom: 0;\n  right: 0;\n}",
+  "i {\n  bottom: 10px;\n  left: 10px;\n}",
+]
+correcta = 0
+explica = "Está abajo a la derecha, a 10 píxeles de cada orilla."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un párrafo tiene `position: absolute`. ¿Qué hace el que viene después?"
+opciones = ["Sube y ocupa su lugar", "Se queda donde estaba, con un hueco encima", "También se vuelve absoluto", "Desaparece"]
+correcta = 0
+explica = "El absoluto sale del orden normal, y los demás se acomodan como si no existiera. Con `relative` sí quedaría el hueco."
+
+[lecciones.reto]
+titulo = "El sello de la tarjeta"
+enunciado = '''
+Completa la tarjeta del plan sin tocar el HTML:
+
+- `.cupos` va encima de la foto, arriba a la derecha, a `12px` de las dos orillas.
+- `.agotado` cubre la foto completa con un velo `hsl(0 0% 0% / 55%)`, y su texto queda en el centro exacto, en blanco.
+- `.precio` queda montado en la orilla de abajo de la foto, a `12px` de la izquierda: la mitad afuera. Mide `36px` de alto.
+- La foto mide siempre `320px` por `180px`.
+'''
+pistas = [
+  "Los tres están dentro de `.foto`, así que ella lleva `position: relative`.",
+  "El velo: `position: absolute`, `inset: 0`, y una rejilla con `place-items: center`.",
+  "Para que la mitad de 36 quede afuera, `bottom: -18px`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<div class="foto primera">
+  <img src="imagenes/puente.svg" alt="El puente colgante">
+  <span class="cupos">4 cupos</span>
+  <span class="precio">9000</span>
+</div>
+<div class="foto segunda">
+  <img src="imagenes/laguna.svg" alt="La laguna">
+  <div class="agotado">Agotado</div>
+</div>
+'''
+css = '''
+.foto {
+  width: 320px;
+  height: 180px;
+  margin-bottom: 32px;
+}
+
+.cupos {
+  padding: 4px 8px;
+  background-color: white;
+}
+
+.precio {
+  box-sizing: border-box;
+  height: 36px;
+  padding: 6px 12px;
+  color: white;
+  background-color: firebrick;
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+.foto {
+  position: relative;
+  width: 320px;
+  height: 180px;
+  margin-bottom: 32px;
+}
+
+.cupos {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 4px 8px;
+  background-color: white;
+}
+
+.precio {
+  position: absolute;
+  bottom: -18px;
+  left: 12px;
+  box-sizing: border-box;
+  height: 36px;
+  padding: 6px 12px;
+  color: white;
+  background-color: firebrick;
+}
+
+.agotado {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: white;
+  background-color: hsl(0 0% 0% / 55%);
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Los cupos van arriba a la derecha de la foto"
+pasos = '''
+.cupos tapa a .primera img
+.cupos tiene el estilo top "12px"
+.cupos tiene el estilo right "12px"
+.cupos está arriba de .precio
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El precio queda montado en la orilla de abajo"
+pasos = '''
+.precio tapa a .primera img
+.precio tiene el estilo bottom "-18px"
+.precio tiene el estilo left "12px"
+.precio mide 36 px de alto
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El velo cubre la foto agotada"
+pasos = '''
+.agotado es tan ancho como .segunda
+.agotado es tan alto como .segunda
+.agotado tapa a .segunda img
+el texto de .agotado está centrado del todo en .segunda
+.agotado tiene el estilo color "white"
+.agotado tiene el estilo background-color "hsl(0 0% 0% / 55%)"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La foto conserva su tamaño"
+pasos = '''
+.primera mide 320 px de ancho
+.primera mide 180 px de alto
+.segunda está debajo de .primera
+'''
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "css-pegajoso"
+titulo = "Quedarse a la vista"
+teoria = '''
+Al bajar por una página larga, el menú se va. Hay dos formas de que se quede.
+
+### Pegajoso: `sticky`
+
+El elemento va en su lugar, como cualquiera, y cuando la pantalla lo alcanza, se queda pegado:
+
+```html
+<h1>Bitácora</h1>
+<nav class="menu">Lunes · Martes · Miércoles</nav>
+<div class="largo">Baja por aquí…</div>
+```
+```css
+.menu {
+  position: sticky;
+  top: 0;
+  padding: 12px;
+  background-color: lightgoldenrodyellow;
+}
+
+.largo {
+  height: 1500px;
+}
+```
+```pagina
+.menu está debajo de h1
+baja 400 px
+.menu está a la vista
+h1 no está a la vista
+```
+
+Necesita `top` (o la orilla que sea): es a qué distancia se pega. Sin eso no hace nada.
+
+Se queda mientras su **padre** siga en pantalla. Si el padre mide lo mismo que él, no tiene por dónde moverse, y parece que no sirve.
+
+### Fijo: `fixed`
+
+Sale del orden normal y se mide desde la ventana. No se mueve nunca:
+
+```html
+<div class="largo">Baja por aquí…</div>
+<a class="subir" href="#arriba" id="arriba">↑</a>
+```
+```css
+.largo {
+  height: 1500px;
+}
+
+.subir {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  padding: 12px 16px;
+  color: white;
+  background-color: darkslategray;
+}
+```
+```pagina
+.subir está a la vista
+baja 900 px
+.subir está a la vista
+```
+
+Como no ocupa lugar, tapa lo que haya debajo. Si es una barra, deja un relleno del mismo tamaño en la página para que no esconda el final.
+
+### Cuál usar
+
+`sticky` para menús y títulos de una lista larga. `fixed` para algo suelto, como un botón de ayuda. En un celular, cada barra fija le quita pantalla a lo demás: una, si acaso.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un menú tiene `position: sticky` y se va con la página. ¿Qué es lo primero que revisas?"
+opciones = ["Que tenga `top: 0`", "Que tenga `z-index`", "Que sea un `<nav>`", "Que mida `100%` de ancho"]
+correcta = 0
+explica = "Sin decir a qué distancia se pega, `sticky` no hace nada."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿En qué se diferencian `sticky` y `fixed` al abrir la página, antes de bajar?"
+opciones = ["`sticky` ocupa su lugar; `fixed` flota sobre lo demás", "`fixed` ocupa su lugar; `sticky` flota sobre lo demás", "Los dos flotan", "Ninguno se ve hasta que bajas"]
+correcta = 0
+explica = "`sticky` está en su sitio, con su espacio. `fixed` sale del orden, y los demás no lo tienen en cuenta."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una barra `fixed` de 60 px está pegada abajo y tapa el último párrafo. ¿Cómo lo arreglas?"
+opciones = ["Con `padding-bottom: 60px` en `body`", "Con `z-index: -1` en el párrafo", "Con `bottom: 60px` en la barra", "Con `margin-top: 60px` en la barra"]
+correcta = 0
+explica = "La barra no ocupa lugar, así que ese espacio lo guarda la página."
+
+[lecciones.reto]
+titulo = "El directorio"
+enunciado = '''
+Este es el directorio de la vereda, y es larguísimo:
+
+- El `.menu` se queda pegado arriba al bajar.
+- La letra de cada sección, `.letra`, se queda pegada debajo del menú, que mide `48px` de alto. Cuando llega la siguiente, la reemplaza.
+- `.ayuda` está siempre a la vista, abajo a la derecha, a `16px` de cada orilla.
+'''
+pistas = [
+  "El menú: `position: sticky` y `top: 0`. La letra también es pegajosa, pero con `top: 48px`.",
+  "`.ayuda` es `position: fixed`, con `right` y `bottom`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<nav class="menu">Directorio</nav>
+<section class="a"><h2 class="letra">A</h2><p>Abril, Alirio, Ana</p></section>
+<section class="d"><h2 class="letra">D</h2><p>Dora, Darío</p></section>
+<section class="h"><h2 class="letra">H</h2><p>Hernán</p></section>
+<button class="ayuda">Ayuda</button>
+'''
+css = '''
+.menu {
+  box-sizing: border-box;
+  height: 48px;
+  padding: 12px;
+  color: white;
+  background-color: darkslategray;
+}
+
+.letra {
+  height: 40px;
+  margin: 0;
+  background-color: lightgray;
+}
+
+section {
+  height: 700px;
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+.menu {
+  position: sticky;
+  top: 0;
+  box-sizing: border-box;
+  height: 48px;
+  padding: 12px;
+  color: white;
+  background-color: darkslategray;
+}
+
+.letra {
+  position: sticky;
+  top: 48px;
+  height: 40px;
+  margin: 0;
+  background-color: lightgray;
+}
+
+section {
+  height: 700px;
+}
+
+.ayuda {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El menú no se va"
+pasos = '''
+.menu está a la vista
+baja 900 px
+.menu está a la vista
+baja 600 px
+.menu está a la vista
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La letra se pega debajo del menú"
+pasos = '''
+baja 100 px
+.a .letra está a la vista
+.a .letra está debajo de .menu
+.d .letra no está a la vista
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Y la siguiente la reemplaza"
+pasos = '''
+baja 1000 px
+.a .letra no está a la vista
+.d .letra está a la vista
+.d .letra está debajo de .menu
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La ayuda está siempre a la mano"
+pasos = '''
+.ayuda está a la vista
+.ayuda tiene el estilo right "16px"
+.ayuda tiene el estilo bottom "16px"
+baja 700 px
+.ayuda está a la vista
+'''
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "css-capas"
+titulo = "Quién va encima"
+teoria = '''
+Si dos cosas se cruzan, una tapa a la otra. El orden no es al azar.
+
+### Sin decir nada
+
+1. Lo que no tiene `position` va al fondo.
+2. Lo que tiene `position` va encima de lo demás.
+3. Si los dos la tienen, gana el que está **después** en el HTML.
+
+### Con `z-index`
+
+Es un número: el mayor va encima. Solo funciona en elementos con `position`, o que son hijos de un flex o de un grid.
+
+```html
+<div class="mesa">
+  <div class="carta uno">Uno</div>
+  <div class="carta dos">Dos</div>
+</div>
+```
+```css
+.mesa {
+  position: relative;
+  height: 160px;
+}
+
+.carta {
+  position: absolute;
+  width: 140px;
+  height: 100px;
+}
+
+.uno {
+  z-index: 2;
+  background-color: tomato;
+}
+
+.dos {
+  top: 40px;
+  left: 70px;
+  z-index: 1;
+  background-color: skyblue;
+}
+```
+```pagina
+.uno tapa a .dos
+```
+
+Cambia el 2 por un 0 y mira cómo se cruzan.
+
+### Un 9999 que no gana
+
+Un elemento con `position` y `z-index` crea su propio grupo. Lo de adentro compite **dentro** de ese grupo, no con el resto de la página:
+
+```html
+<div class="grupo bajo"><div class="carta">9999</div></div>
+<div class="grupo alto"><div class="carta otra">1</div></div>
+```
+```css
+.grupo {
+  position: relative;
+}
+
+.bajo { z-index: 1; }
+.alto { z-index: 2; }
+
+.carta {
+  position: absolute;
+  z-index: 9999;
+  width: 140px;
+  height: 80px;
+  background-color: tomato;
+}
+
+.otra {
+  top: 30px;
+  left: 50px;
+  z-index: 1;
+  background-color: skyblue;
+}
+```
+```pagina
+.otra tapa a .bajo .carta
+```
+
+Es como dos pilas de papeles: la hoja de arriba de la pila de abajo sigue debajo de la otra pila. También crean grupo `opacity` menor que 1 y `transform`.
+
+Con pocos números, y separados (1, 10, 100), no hace falta llegar a 9999.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un `<div>` con `z-index: 5` no sube. ¿Qué es lo más probable?"
+opciones = ["No tiene `position`", "El número es muy pequeño", "Le falta `opacity`", "Está de primero en el HTML"]
+correcta = 0
+explica = "`z-index` solo cuenta con `position`, o en los hijos de un flex o un grid."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál CSS da esta página?"
+vista = "pregunta"
+html = '''
+<div class="mesa"><i class="a">A</i><i class="b">B</i></div>
+'''
+css = '''
+.mesa { position: relative; height: 90px; }
+i { position: absolute; width: 80px; height: 50px; background-color: coral; }
+.b { top: 25px; left: 40px; background-color: turquoise; }
+'''
+opciones = [
+  ".a {\n  z-index: 1;\n}",
+  ".b {\n  z-index: 1;\n}",
+  ".mesa {\n  z-index: 1;\n}",
+  ".a {\n  left: 80px;\n}",
+]
+correcta = 0
+explica = "«A» quedó encima de «B». Sin `z-index`, ganaría «B», que va después en el HTML."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "El menú tiene `z-index: 10`. Dentro de una tarjeta con `position: relative; z-index: 1` hay un sello con `z-index: 500`. ¿Quién va encima?"
+opciones = ["El menú", "El sello", "El que esté después en el HTML", "Se turnan al bajar"]
+correcta = 0
+explica = "El 500 solo vale dentro de la tarjeta, y la tarjeta entera es un 1."
+
+[lecciones.reto]
+titulo = "El menú tapado"
+enunciado = '''
+Al abrir el menú de esta página, las tarjetas le quedan encima, y el sello no se ve. Arréglalo sin tocar el HTML, y sin usar números mayores que `10`:
+
+- `.lista`, el menú abierto, queda encima de las tarjetas y de sus sellos.
+- `.sello` queda encima de la foto de su tarjeta.
+- El `.velo` tapa toda la página, menos el menú: queda por encima de las tarjetas y por debajo de `.lista`.
+'''
+pistas = [
+  "El menú vive en `.barra`, que ya tiene `position` y crea su grupo con `z-index: 1`. Mientras ella valga poco, `.lista` no sube.",
+  "De abajo hacia arriba: las tarjetas, el velo, la barra. Por ejemplo, 1, 5 y 10.",
+  "El sello compite con la foto dentro de su tarjeta: con `z-index: 1` le basta.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<header class="barra">
+  <strong>Menú</strong>
+  <div class="lista">Rutas<br>Fotos<br>Mapa<br>Contacto</div>
+</header>
+<div class="velo"></div>
+<article class="tarjeta">
+  <span class="sello">Nuevo</span>
+  <img src="imagenes/laguna.svg" alt="La laguna">
+</article>
+'''
+css = '''
+.barra {
+  position: relative;
+  z-index: 1;
+  height: 32px;
+}
+
+.lista {
+  position: absolute;
+  top: 32px;
+  left: 0;
+  width: 160px;
+  padding: 12px;
+  background-color: white;
+}
+
+.velo {
+  position: fixed;
+  inset: 0;
+  background-color: hsl(0 0% 0% / 40%);
+}
+
+.tarjeta {
+  position: relative;
+  z-index: 2;
+  width: 320px;
+}
+
+.tarjeta img {
+  position: relative;
+}
+
+.sello {
+  position: absolute;
+  top: 8px;
+  left: 120px;
+  padding: 4px 8px;
+  background-color: gold;
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+.barra {
+  position: relative;
+  z-index: 10;
+  height: 32px;
+}
+
+.lista {
+  position: absolute;
+  top: 32px;
+  left: 0;
+  width: 160px;
+  padding: 12px;
+  background-color: white;
+}
+
+.velo {
+  position: fixed;
+  z-index: 5;
+  inset: 0;
+  background-color: hsl(0 0% 0% / 40%);
+}
+
+.tarjeta {
+  position: relative;
+  z-index: 2;
+  width: 320px;
+}
+
+.tarjeta img {
+  position: relative;
+}
+
+.sello {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  left: 120px;
+  padding: 4px 8px;
+  background-color: gold;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El menú abierto queda encima de todo"
+pasos = '''
+.lista tapa a img
+.lista tapa a .sello
+.lista tapa a .velo
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El velo tapa las tarjetas"
+pasos = '''
+.velo tapa a .tarjeta
+.velo mide 600 px de alto
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El sello queda encima de su foto"
+pasos = '''
+.sello tapa a img
+.velo tapa a .sello
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Ningún número pasa de 10"
+codigo = "reglas.every((r) => !(Number(r.estilo.zIndex) > 10))"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "css-fotos-medida"
+titulo = "Fotos a la medida"
+teoria = '''
+Las fotos llegan de todos los tamaños, y las tarjetas deben ser iguales. Si le pones ancho y alto a una imagen, se deforma. Hay dos propiedades para evitarlo.
+
+### Recortar sin estirar
+
+```html
+<img src="imagenes/puente.svg" alt="El puente colgante">
+```
+```css
+img {
+  width: 200px;
+  height: 200px;
+  object-fit: cover;
+}
+```
+```pagina
+img mide 200 px de alto
+img tiene el estilo object-fit "cover"
+```
+
+`object-fit` dice cómo se acomoda la imagen dentro de su caja, igual que `background-size`:
+
+- `cover`: la llena y recorta lo que sobra.
+- `contain`: se ve entera, y puede dejar espacio.
+- `fill`: se estira. Es lo que hace por defecto.
+
+`object-position` dice qué parte se queda: `object-position: left` conserva la izquierda.
+
+### Una forma, no una medida
+
+`aspect-ratio` es la proporción entre el ancho y el alto. El alto sale solo, sin importar cuánto mida el ancho:
+
+```html
+<div class="galeria">
+  <img src="imagenes/puente.svg" alt="El puente">
+  <img src="imagenes/laguna.svg" alt="La laguna">
+  <img src="imagenes/nevado.svg" alt="El nevado">
+</div>
+```
+```css
+.galeria {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.galeria img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+```
+```pagina
+.galeria img es tan alto como .galeria img:nth-child(2)
+.galeria img mide 248 px de alto
+.galeria img mide 248 px de ancho
+```
+
+`1` es un cuadrado; `16 / 9`, el de un video; `3 / 4`, un retrato.
+
+### Una línea para todas
+
+Casi todas las hojas de estilo empiezan con algo así, para que ninguna foto se salga de su lugar:
+
+```css
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+```
+```pagina
+pantalla de 250 px
+nada se sale por los lados
+```
+
+`display: block` le quita el espacio que toda imagen deja debajo, por ir dentro del renglón. `height: auto` conserva su forma cuando el ancho se encoge.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo se ve esta página?"
+vista = "opciones"
+html = '''
+<img src="imagenes/colibri.svg" alt="Un colibrí">
+'''
+css = '''
+img { width: 100px; height: 100px; background-color: gold; }
+'''
+opciones = [
+  "img {\n  object-fit: contain;\n}",
+  "img {\n  object-fit: cover;\n}",
+  "img {\n  object-fit: fill;\n}",
+  "img {\n  object-fit: cover;\n  border-radius: 50%;\n}",
+]
+correcta = 0
+explica = "`contain` muestra la imagen entera, y el espacio que sobra deja ver el fondo."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Cuántos píxeles de alto mide el video?"
+html = '''
+<div class="video"></div>
+'''
+css = '''
+.video {
+  width: 320px;
+  aspect-ratio: 16 / 9;
+}
+'''
+en = ".video"
+mide = "alto"
+respuesta = "180"
+explica = "Por cada 16 de ancho hay 9 de alto: 320 ÷ 16 = 20, y 20 × 9 = 180."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Hay un espacio de unos píxeles debajo de una imagen, y nadie lo pidió. ¿Cómo lo quitas?"
+opciones = ["`display: block` en la imagen", "`margin: 0` en la imagen", "`padding: 0` en su padre", "`object-fit: cover` en la imagen"]
+correcta = 0
+explica = "Una imagen va dentro del renglón, como una letra, y ese espacio es el de las letras que bajan, como la «g»."
+
+[lecciones.reto]
+titulo = "Fotos parejas"
+enunciado = '''
+Las fotos de la guía salen deformadas. Arréglalas:
+
+- La `.portada` ocupa todo el ancho, con proporción `3 / 1`. Se recorta sin deformarse, y conserva la parte de **abajo**.
+- Las fotos de `.guias` son cuadradas, llenan su columna y se recortan sin deformarse.
+- El `.mapa` mide `240px` por `240px` y se ve **entero**, aunque sobre espacio.
+- Ninguna imagen deja espacio debajo.
+'''
+pistas = [
+  "`aspect-ratio: 3 / 1`, `object-fit: cover` y `object-position: bottom` para la portada. El alto debe quedar en `auto`: no lo escribas.",
+  "Las cuadradas llevan `aspect-ratio: 1`. El mapa, `object-fit: contain`.",
+  "`display: block` en todas las imágenes.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<img class="portada" src="imagenes/nevado.svg" alt="El nevado al amanecer">
+<div class="guias">
+  <img src="imagenes/refugio.svg" alt="El refugio">
+  <img src="imagenes/colibri.svg" alt="Un colibrí">
+  <img src="imagenes/puente.svg" alt="El puente">
+  <img src="imagenes/laguna.svg" alt="La laguna">
+</div>
+<img class="mapa" src="imagenes/frailejon.svg" alt="Un frailejón que marca el punto de encuentro">
+'''
+css = '''
+.portada {
+  width: 100%;
+  height: 120px;
+}
+
+.guias {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin: 16px 0;
+}
+
+.guias img {
+  height: 90px;
+}
+
+.mapa {
+  background-color: whitesmoke;
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+img {
+  display: block;
+}
+
+.portada {
+  width: 100%;
+  aspect-ratio: 3 / 1;
+  object-fit: cover;
+  object-position: bottom;
+}
+
+.guias {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin: 16px 0;
+}
+
+.guias img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
+.mapa {
+  width: 240px;
+  height: 240px;
+  background-color: whitesmoke;
+  object-fit: contain;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La portada es tres veces más ancha que alta"
+pasos = '''
+.portada mide 768 px de ancho
+.portada mide 256 px de alto
+.portada tiene el estilo object-fit "cover"
+.portada tiene el estilo object-position "bottom"
+pantalla de 332 px
+.portada mide 100 px de alto
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Las fotos de los guías son cuadradas"
+pasos = '''
+.guias img mide 180 px de ancho
+.guias img mide 180 px de alto
+los .guias img miden lo mismo de alto
+todos los .guias img tienen el estilo object-fit "cover"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El mapa se ve entero"
+pasos = '''
+.mapa mide 240 px de ancho
+.mapa mide 240 px de alto
+.mapa tiene el estilo object-fit "contain"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Ninguna deja espacio debajo"
+pasos = '''
+.guias mide 180 px de alto
+todos los img tienen el estilo display "block"
+'''

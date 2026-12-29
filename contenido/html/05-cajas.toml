@@ -1,0 +1,1154 @@
+id = "css-cajas"
+titulo = "Cajas"
+resumen = "Todo es una caja: su espacio, su borde, su tamaño y su fondo."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "css-espacios"
+titulo = "Relleno, borde y margen"
+teoria = '''
+Para CSS, cada elemento de la página es una caja. Tiene, de adentro hacia afuera:
+
+1. El **contenido**: el texto o la imagen.
+2. El **relleno** (`padding`): espacio entre el contenido y el borde. Toma el color del fondo.
+3. El **borde** (`border`).
+4. El **margen** (`margin`): espacio con las demás cajas. Es transparente.
+
+```html
+<p>Queso campesino</p>
+<p>Cuajada con melao</p>
+```
+```css
+p {
+  background-color: cornsilk;
+  padding: 16px;
+  border: 2px solid goldenrod;
+  margin: 24px;
+}
+```
+```pagina
+p tiene el estilo padding-top "16px"
+entre los p hay 24 px
+```
+
+Cambia cada número por separado y mira qué se mueve.
+
+### Lado por lado
+
+Puedes decir uno solo, `padding-left: 40px`, o varios de una vez:
+
+- Un valor: los cuatro lados. `padding: 16px`.
+- Dos: arriba y abajo, después los costados. `padding: 8px 20px`.
+- Cuatro: arriba, derecha, abajo, izquierda, como las agujas del reloj.
+
+Con `margin` es igual.
+
+### El borde
+
+`border: 2px solid goldenrod` junta grosor, estilo y color. Los estilos más usados son `solid`, `dashed` y `dotted`. Si no dices el estilo, no se ve ninguno.
+
+También va por lados: `border-bottom: 1px solid silver` pone una raya debajo.
+
+### Los márgenes se juntan
+
+En el ejemplo, entre los dos párrafos hay 24 píxeles, no 48. Cuando dos márgenes de arriba y abajo se encuentran, no se suman: queda el mayor.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres más aire entre el texto y el borde de un botón. ¿Qué cambias?"
+opciones = ["`padding`", "`margin`", "`border`", "`line-height`"]
+correcta = 0
+explica = "El relleno está adentro, entre el contenido y el borde. El margen separa el botón de lo que tiene afuera."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "`padding: 10px 30px;` ¿Cuánto espacio queda a la izquierda?"
+html = '''
+<p>Quesos</p>
+'''
+css = '''
+p { padding: 10px 30px; }
+'''
+en = "p"
+propiedad = "padding-left"
+opciones = ["`30px`", "`10px`", "`40px`", "`15px`"]
+correcta = 0
+explica = "Con dos valores, el primero es para arriba y abajo, y el segundo, para los costados."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo se ve esta página?"
+vista = "opciones"
+html = '''
+<p>Uno</p>
+<p>Dos</p>
+'''
+css = '''
+p { background-color: gold; margin: 8px; }
+'''
+opciones = ["p { padding: 20px; }", "p { margin: 20px; }", "p { padding-left: 60px; }", "p { border: 4px solid brown; }"]
+correcta = 0
+explica = "El relleno agranda la parte pintada por los cuatro lados. El margen las separaría sin pintarse."
+
+[lecciones.reto]
+titulo = "La carta de quesos"
+enunciado = '''
+Dale forma a cada queso de la carta:
+
+- `.queso` tiene un relleno de `12px` arriba y abajo y `20px` a los costados.
+- Su borde mide `1px`, es continuo y de color `tan`. El de la izquierda mide `6px` y es de color `peru`.
+- Entre un queso y el siguiente quedan `16px`.
+'''
+pistas = [
+  "El relleno va con dos valores. El borde general es `border: 1px solid tan;`.",
+  "Para el lado distinto, escribe `border-left` **después** de `border`: si va antes, `border` lo borra.",
+  "La separación es `margin-bottom` o `margin` de `16px`. Los párrafos ya traen un margen, así que dilo tú.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Quesos de la vereda</h1>
+<p class="queso">Campesino, fresco</p>
+<p class="queso">De hoja, para asar</p>
+<p class="queso">Madurado tres meses</p>
+'''
+css = '''
+.queso {
+  background-color: cornsilk;
+  margin: 0;
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+.queso {
+  background-color: cornsilk;
+  padding: 12px 20px;
+  border: 1px solid tan;
+  border-left: 6px solid peru;
+  margin: 0 0 16px;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El texto tiene aire"
+pasos = '''
+.queso tiene el estilo padding-top "12px"
+.queso tiene el estilo padding-bottom "12px"
+.queso tiene el estilo padding-left "20px"
+.queso tiene el estilo padding-right "20px"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El borde es delgado, menos a la izquierda"
+pasos = '''
+todos los .queso tienen el estilo border-top "1px solid tan"
+todos los .queso tienen el estilo border-right "1px solid tan"
+todos los .queso tienen el estilo border-left "6px solid peru"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Los quesos no se tocan"
+pasos = '''
+entre los .queso hay 16 px
+'''
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "css-tamano"
+titulo = "Tamaño y centrado"
+teoria = '''
+Una caja como `<p>` o `<div>` ocupa todo el ancho que encuentra y es tan alta como su contenido. Con `width` y `height` lo cambias.
+
+```html
+<div class="ficha">Oso de anteojos</div>
+```
+```css
+.ficha {
+  width: 240px;
+  background-color: lavender;
+}
+```
+```pagina
+.ficha mide 240 px de ancho
+```
+
+### ¿Incluye el relleno?
+
+Por defecto, `width` es solo el contenido: el relleno y el borde se **suman**. Con 240 de ancho, 20 de relleno a cada lado y 2 de borde, la caja termina midiendo 284.
+
+Casi nadie quiere hacer esa cuenta, y por eso muchas hojas de estilo empiezan así:
+
+```html
+<div class="ficha">Oso de anteojos</div>
+```
+```css
+* {
+  box-sizing: border-box;
+}
+
+.ficha {
+  width: 240px;
+  padding: 20px;
+  border: 2px solid slateblue;
+}
+```
+```pagina
+.ficha mide 240 px de ancho
+```
+
+`*` es un selector que alcanza a todo. Con `border-box`, el ancho que escribes es el de la caja completa.
+
+### Máximos y mínimos
+
+Un ancho fijo se sale de un celular. `max-width` es más amable: crece hasta ahí, y si no cabe, se encoge.
+
+```html
+<div class="ficha">Oso de anteojos</div>
+```
+```css
+.ficha {
+  max-width: 400px;
+  margin: 0 auto;
+  background-color: lavender;
+}
+```
+```pagina
+.ficha mide 400 px de ancho
+.ficha está centrado en body
+pantalla de 300 px
+nada se sale por los lados
+```
+
+### Centrar
+
+`margin: 0 auto` reparte por igual el espacio que sobra a los lados. Solo sirve si la caja no ocupa todo el ancho: si no sobra nada, no hay nada que repartir.
+
+Para el alto, deja que mande el contenido. Si necesitas un mínimo, usa `min-height`: con `height` fijo, un texto largo se desborda.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Cuántos píxeles de ancho ocupa la caja, contando su borde?"
+html = '''
+<div>Tapir</div>
+'''
+css = '''
+div {
+  width: 200px;
+  padding: 15px;
+  border: 5px solid teal;
+}
+'''
+en = "div"
+mide = "ancho"
+respuesta = "240"
+explica = "Sin `border-box` se suma todo: 200 + 15 + 15 + 5 + 5 = 240."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Y ahora?"
+html = '''
+<div>Tapir</div>
+'''
+css = '''
+div {
+  box-sizing: border-box;
+  width: 200px;
+  padding: 15px;
+  border: 5px solid teal;
+}
+'''
+en = "div"
+mide = "ancho"
+respuesta = "200"
+explica = "Con `border-box`, el ancho incluye el relleno y el borde."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un `<div>` tiene `margin: 0 auto` y no se ve centrado. ¿Por qué?"
+opciones = ["No tiene un ancho: ocupa todo el renglón", "`auto` solo sirve para arriba y abajo", "Le falta `text-align: center`", "Un `<div>` no se puede centrar"]
+correcta = 0
+explica = "Si la caja llena el ancho, no sobra espacio para repartir. Con `width` o `max-width` se centra."
+
+[lecciones.reto]
+titulo = "La ficha del oso"
+enunciado = '''
+La ficha del oso ocupa toda la pantalla y se ve estirada. Arréglala:
+
+- `.ficha` mide como máximo `360px` de ancho, **contando** su relleno y su borde.
+- Queda centrada en la página.
+- En un celular angosto se encoge, sin salirse.
+- La imagen es tan ancha como el espacio que tiene dentro de la ficha.
+'''
+pistas = [
+  "Para que el relleno y el borde cuenten, hace falta `box-sizing: border-box`.",
+  "`max-width` en vez de `width`, y `margin` con `auto` a los lados.",
+  "A la imagen le sirve `width: 100%`, que es el ancho del contenido de su padre.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<div class="ficha">
+  <h1>Oso de anteojos</h1>
+  <img src="imagenes/frailejon.svg" alt="Un frailejón en la niebla, donde vive el oso">
+  <p>Come bromelias y duerme en los árboles.</p>
+</div>
+'''
+css = '''
+.ficha {
+  padding: 24px;
+  border: 2px solid slategray;
+  background-color: honeydew;
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+* {
+  box-sizing: border-box;
+}
+
+.ficha {
+  max-width: 360px;
+  margin: 0 auto;
+  padding: 24px;
+  border: 2px solid slategray;
+  background-color: honeydew;
+}
+
+.ficha img {
+  width: 100%;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "En una pantalla grande mide 360 y está en el centro"
+pasos = '''
+.ficha mide 360 px de ancho
+.ficha está centrado en body
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La imagen llena el ancho de la ficha"
+pasos = '''
+img mide 308 px de ancho
+img es tan ancho como h1
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "En un celular cabe completa"
+pasos = '''
+pantalla de 300 px
+nada se sale por los lados
+.ficha es tan ancho como body
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La ficha conserva su relleno y su borde"
+pasos = '''
+.ficha tiene el estilo padding-left "24px"
+.ficha tiene el estilo border-top-width "2px"
+'''
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "css-bordes-sombras"
+titulo = "Esquinas y sombras"
+teoria = '''
+Dos propiedades hacen que una caja se sienta como un objeto.
+
+### Esquinas redondas
+
+```html
+<p class="nota">Lleva bloqueador.</p>
+<p class="sello">7</p>
+```
+```css
+.nota {
+  padding: 16px;
+  background-color: lemonchiffon;
+  border-radius: 12px;
+}
+
+.sello {
+  width: 60px;
+  line-height: 60px;
+  text-align: center;
+  color: white;
+  background-color: seagreen;
+  border-radius: 50%;
+}
+```
+```pagina
+.nota tiene el estilo border-top-left-radius "12px"
+.sello mide 60 px de alto
+```
+
+- En píxeles, redondea las esquinas.
+- Con `50%`, una caja cuadrada queda en un círculo.
+- Con un número enorme, como `999px`, los extremos quedan redondos: es la forma de píldora.
+
+### Sombra
+
+`box-shadow` lleva cuatro medidas y un color:
+
+```html
+<p>Botiquín</p>
+```
+```css
+p {
+  padding: 16px;
+  background-color: white;
+  box-shadow: 0 4px 12px 0 hsl(220 30% 20% / 20%);
+}
+```
+```pagina
+p tiene el estilo box-shadow "0 4px 12px 0 hsl(220 30% 20% / 20%)"
+```
+
+1. Cuánto se corre a la derecha.
+2. Cuánto se corre hacia abajo.
+3. Qué tan borrosa es.
+4. Cuánto crece. Se puede omitir.
+
+Una sombra creíble cae hacia abajo, es borrosa y casi transparente. Negra y dura parece un error.
+
+### Una raya que no empuja
+
+`outline` se parece a `border`, pero no ocupa espacio: se dibuja por encima de lo que haya. Es la que usa el navegador para mostrar dónde está el foco del teclado, y `outline-offset` la separa de la caja.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una foto de 120 × 120 debe verse como un círculo. ¿Qué escribes?"
+opciones = ["`border-radius: 50%`", "`border-radius: 10px`", "`border: 50%`", "`box-shadow: circle`"]
+correcta = 0
+explica = "La mitad del ancho y del alto en cada esquina hace un círculo, si la caja es cuadrada."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál CSS da esta página?"
+vista = "pregunta"
+html = '''
+<p>Cupos: 8</p>
+'''
+css = '''
+p { width: 140px; padding: 14px; text-align: center; border: 1px solid gray; }
+'''
+opciones = [
+  "p {\n  border-radius: 999px;\n}",
+  "p {\n  border-radius: 6px;\n}",
+  "p {\n  border-radius: 20px 0;\n}",
+  "p {\n  border-top: 0;\n}",
+]
+correcta = 0
+explica = "Con un número muy grande, los extremos quedan redondos del todo: la forma de píldora."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En `box-shadow: 0 6px 10px gray`, ¿qué es `10px`?"
+opciones = ["Qué tan borrosa es la sombra", "Cuánto se corre hacia abajo", "Cuánto se corre a la derecha", "El grosor del borde"]
+correcta = 0
+explica = "Primero van los dos corrimientos, a la derecha y hacia abajo. La tercera medida es lo borrosa."
+
+[lecciones.reto]
+titulo = "El carné del guía"
+enunciado = '''
+Este es el carné de Samuel. Dale volumen:
+
+- `.carne` tiene las esquinas de `16px` y una sombra que no se corre a los lados, baja `6px`, es `20px` de borrosa y de color `hsl(210 30% 20% / 25%)`.
+- La foto mide 96 por 96 y se ve como un círculo.
+- `.cargo` tiene forma de píldora: un relleno de `4px` arriba y abajo y `12px` a los lados, con las esquinas de `999px`.
+'''
+pistas = [
+  "La sombra es `box-shadow: 0 6px 20px hsl(210 30% 20% / 25%);`.",
+  "La foto necesita `width`, `height` y `border-radius: 50%`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<div class="carne">
+  <img src="imagenes/nevado.svg" alt="El nevado, al amanecer">
+  <h1>Samuel Rojas</h1>
+  <span class="cargo">Guía de montaña</span>
+</div>
+'''
+css = '''
+.carne {
+  max-width: 260px;
+  padding: 24px;
+  text-align: center;
+  background-color: white;
+}
+
+.carne img {
+  object-fit: cover;
+}
+
+.cargo {
+  color: white;
+  background-color: steelblue;
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+.carne {
+  max-width: 260px;
+  padding: 24px;
+  text-align: center;
+  background-color: white;
+  border-radius: 16px;
+  box-shadow: 0 6px 20px hsl(210 30% 20% / 25%);
+}
+
+.carne img {
+  object-fit: cover;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+}
+
+.cargo {
+  color: white;
+  background-color: steelblue;
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El carné tiene esquinas y sombra"
+pasos = '''
+.carne tiene el estilo border-top-left-radius "16px"
+.carne tiene el estilo border-bottom-right-radius "16px"
+.carne tiene el estilo box-shadow "0 6px 20px hsl(210 30% 20% / 25%)"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La foto es un círculo"
+pasos = '''
+img mide 96 px de ancho
+img mide 96 px de alto
+img tiene el estilo border-top-left-radius "50%"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El cargo parece una píldora"
+pasos = '''
+.cargo tiene el estilo border-top-left-radius "999px"
+.cargo tiene el estilo padding-top "4px"
+.cargo tiene el estilo padding-left "12px"
+'''
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "css-fondos"
+titulo = "Fondos"
+teoria = '''
+Un fondo puede ser más que un color liso.
+
+### Un degradado
+
+```html
+<header>Amanecer en el páramo</header>
+```
+```css
+header {
+  padding: 48px 16px;
+  color: white;
+  background-image: linear-gradient(to bottom, midnightblue, coral);
+}
+```
+```pagina
+header tiene el estilo background-image "linear-gradient(to bottom, midnightblue, coral)"
+```
+
+`linear-gradient` recibe una dirección y los colores por los que pasa. La dirección puede ser `to right`, `to bottom` o un ángulo, como `45deg`. Puedes poner más de dos colores y decir dónde va cada uno: `coral 70%`.
+
+### Una imagen
+
+```html
+<header>Laguna del Medio</header>
+```
+```css
+header {
+  min-height: 160px;
+  background-color: steelblue;
+  background-image: url("imagenes/laguna.svg");
+  background-size: cover;
+  background-position: center;
+}
+```
+```pagina
+header tiene el estilo background-size "cover"
+```
+
+- `background-size: cover` llena la caja completa, aunque se recorte algo.
+- `background-size: contain` muestra la imagen entera, aunque sobre espacio.
+- Si la imagen es más pequeña que la caja, se repite. `background-repeat: no-repeat` lo evita.
+- `background-position` dice qué parte se queda a la vista cuando no cabe todo.
+
+Pon también un `background-color` parecido: se ve mientras la imagen carga.
+
+### Un velo para poder leer
+
+Una letra sobre una foto se pierde. Con dos fondos, el primero queda encima, y un degradado medio transparente hace de velo:
+
+```html
+<header>Laguna del Medio</header>
+```
+```css
+header {
+  min-height: 160px;
+  padding: 24px;
+  color: white;
+  background-image:
+    linear-gradient(hsl(210 50% 10% / 60%), hsl(210 50% 10% / 60%)),
+    url("imagenes/laguna.svg");
+  background-size: cover;
+}
+```
+```pagina
+header tiene el estilo color "white"
+```
+
+### ¿Fondo o `<img>`?
+
+Si la imagen dice algo, va en el HTML con su `alt`. Si solo adorna, va de fondo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo se ve esta página?"
+vista = "opciones"
+html = '''
+<div></div>
+'''
+css = '''
+div { height: 80px; }
+'''
+opciones = [
+  "div {\n  background-image: linear-gradient(to right, white, navy);\n}",
+  "div {\n  background-image: linear-gradient(to left, white, navy);\n}",
+  "div {\n  background-image: linear-gradient(to bottom, white, navy);\n}",
+  "div {\n  background-image: linear-gradient(to top, white, navy);\n}",
+]
+correcta = 0
+explica = "`to right` dice hacia dónde va: empieza en blanco a la izquierda y llega al azul a la derecha."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres que la foto llene toda la caja, sin espacios vacíos, aunque se recorte. ¿Qué usas?"
+opciones = ["`background-size: cover`", "`background-size: contain`", "`background-repeat: repeat`", "`background-position: center`"]
+correcta = 0
+explica = "`cover` cubre todo. `contain` muestra la imagen completa y puede dejar espacios."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "La foto del plato que vendes, ¿va como fondo o en `<img>`?"
+opciones = ["En `<img>` con `alt`: dice algo importante", "De fondo, porque carga más rápido", "De fondo, porque así se puede recortar", "Da igual: se ven lo mismo"]
+correcta = 0
+explica = "Un fondo no se puede describir ni lo lee un lector de pantalla. Lo que informa va en el HTML."
+
+[lecciones.reto]
+titulo = "La portada de la laguna"
+enunciado = '''
+La portada tiene que verse como una portada:
+
+- `.portada` mide por lo menos `220px` de alto.
+- Su fondo es `imagenes/laguna.svg`, llena toda la caja y muestra el centro.
+- Encima lleva un velo: un degradado que baja de `transparent` a `hsl(210 60% 12%)`.
+- Mientras la imagen carga, el fondo es `steelblue`.
+'''
+pistas = [
+  "En `background-image` van dos fondos separados por una coma. El velo va primero, porque queda encima.",
+  "El velo es `linear-gradient(to bottom, transparent, hsl(210 60% 12%))`.",
+  "Para llenar la caja y mostrar el centro: `background-size: cover` y `background-position: center`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<header class="portada">
+  <h1>Laguna del Medio</h1>
+  <p>Tres horas a pie desde la escuela.</p>
+</header>
+'''
+css = '''
+.portada {
+  padding: 24px;
+  color: white;
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+.portada {
+  min-height: 220px;
+  padding: 24px;
+  color: white;
+  background-color: steelblue;
+  background-image:
+    linear-gradient(to bottom, transparent, hsl(210 60% 12%)),
+    url("imagenes/laguna.svg");
+  background-size: cover;
+  background-position: center;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La portada tiene altura de portada"
+pasos = '''
+.portada tiene el estilo min-height "220px"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La imagen llena la caja, desde el centro"
+pasos = '''
+.portada tiene el estilo background-size "cover"
+.portada tiene el estilo background-position "center"
+.portada tiene el estilo background-color "steelblue"
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "El velo va encima de la imagen"
+codigo = '''declara('background-image', /^linear-gradient\((to bottom, |180deg, )?transparent.*(hsl|rgb).*\).*url\(.*laguna\.svg/)'''
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "css-unidades"
+titulo = "Unidades"
+teoria = '''
+Un píxel siempre mide lo mismo. Las demás unidades dependen de algo, y por eso se adaptan.
+
+### Según la letra
+
+- `rem`: el tamaño de letra de la página. Si nadie lo cambia, `1rem` son 16 píxeles.
+- `em`: el tamaño de letra del propio elemento.
+- `ch`: el ancho del número 0. Sirve para medir renglones.
+
+```html
+<h1>Cocina de leña</h1>
+<button>Reservar mesa</button>
+```
+```css
+h1 {
+  font-size: 2.5rem;
+}
+
+button {
+  font-size: 1.25rem;
+  padding: 0.5em 1em;
+}
+```
+```pagina
+h1 tiene el estilo font-size "40px"
+button tiene el estilo padding-left "20px"
+```
+
+El relleno del botón va en `em`: si el botón crece, su relleno crece con él.
+
+### Por qué `rem` para la letra
+
+Hay gente que agranda la letra de su navegador para poder leer. Lo que está en `rem` crece con ella; lo que está en `px`, no.
+
+### Según el espacio
+
+- `%`: una parte del padre. `width: 50%` es la mitad de donde está.
+- `vw` y `vh`: una centésima del ancho o del alto de la pantalla. `100vh` es la pantalla completa de alto.
+
+```html
+<div class="marco"><div class="mitad">La mitad</div></div>
+```
+```css
+.marco {
+  width: 400px;
+  background-color: lightgray;
+}
+
+.mitad {
+  width: 50%;
+  background-color: khaki;
+}
+```
+```pagina
+.mitad mide 200 px de ancho
+```
+
+### Hacer cuentas
+
+`calc()` mezcla unidades distintas. Alrededor del `+` y del `-` van espacios:
+
+```html
+<main>Todo menos el menú</main>
+```
+```css
+main {
+  width: calc(100% - 200px);
+  background-color: khaki;
+}
+```
+```pagina
+main mide 568 px de ancho
+```
+
+### Cuál usar
+
+Letra, relleno y márgenes en `rem`. Anchos en `%` o con `max-width`. Bordes delgados en `px`. Un cero no necesita unidad.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿A cuánto equivale el tamaño de esta letra, si nadie ha cambiado el de la página?"
+html = '''
+<p>Fogón</p>
+'''
+css = '''
+p { font-size: 1.5rem; }
+'''
+en = "p"
+propiedad = "font-size"
+opciones = ["`24px`", "`15px`", "`16px`", "`32px`"]
+correcta = 0
+explica = "`1rem` son 16 píxeles: 16 × 1.5 = 24."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Cuántos píxeles de ancho mide `.parte`?"
+html = '''
+<div class="caja"><div class="parte">Leña</div></div>
+'''
+css = '''
+.caja { width: 300px; }
+.parte { width: calc(50% + 20px); }
+'''
+en = ".parte"
+mide = "ancho"
+respuesta = "170"
+explica = "La mitad de 300 son 150, y 20 más: 170."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Alguien agranda la letra de su navegador y tus textos no cambian. ¿Qué pasó?"
+opciones = ["Los tamaños están en `px`", "Los tamaños están en `rem`", "Falta `line-height`", "Falta `lang` en el HTML"]
+correcta = 0
+explica = "`px` es fijo. Con `rem`, el tamaño parte del que escogió la persona."
+
+[lecciones.reto]
+titulo = "La fonda que se adapta"
+enunciado = '''
+Pasa los tamaños de la fonda a unidades que se adapten. Todo debe verse igual que en la descripción:
+
+- El `h1` mide 32 píxeles y los párrafos, 18. Escríbelos en `rem`.
+- `.carta` ocupa el 80% del ancho de la página, sin pasar de `40rem`.
+- `.pedir` tiene un relleno de media letra arriba y abajo y una letra y media a los lados, en `em`.
+
+En el CSS no debe quedar ningún `px`.
+'''
+pistas = [
+  "Divide por 16: 32 píxeles son `2rem`, y 18 son `1.125rem`.",
+  "`.carta` lleva `width: 80%` y `max-width: 40rem`. `.pedir`, `padding: 0.5em 1.5em`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<div class="carta">
+  <h1>La Fonda</h1>
+  <p>Ajiaco, los sábados.</p>
+  <button class="pedir">Pedir</button>
+</div>
+'''
+css = '''
+h1 {
+  font-size: 30px;
+}
+
+p {
+  font-size: 15px;
+}
+
+.carta {
+  width: 500px;
+  background-color: seashell;
+}
+
+.pedir {
+  font-size: 1.25rem;
+  padding: 5px;
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+h1 {
+  font-size: 2rem;
+}
+
+p {
+  font-size: 1.125rem;
+}
+
+.carta {
+  width: 80%;
+  max-width: 40rem;
+  background-color: seashell;
+}
+
+.pedir {
+  font-size: 1.25rem;
+  padding: 0.5em 1.5em;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Las letras miden lo que se pide"
+pasos = '''
+h1 tiene el estilo font-size "32px"
+p tiene el estilo font-size "18px"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La carta ocupa el 80% de la página"
+pasos = '''
+.carta mide 614.4 px de ancho
+pantalla de 432 px
+.carta mide 320 px de ancho
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "En una pantalla muy ancha no pasa de 40rem"
+pasos = '''
+pantalla de 1400 px
+.carta mide 640 px de ancho
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El relleno del botón va con su letra"
+pasos = '''
+.pedir tiene el estilo padding-top "10px"
+.pedir tiene el estilo padding-left "30px"
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "En el CSS no queda ningún `px`"
+codigo = '!/\dpx/.test(css)'
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "css-display"
+titulo = "Cómo ocupa el renglón"
+teoria = '''
+Un `<p>` empieza en otro renglón. Un `<a>` va seguido, en medio del texto. Eso lo decide `display`.
+
+- `block`: ocupa todo el ancho y empieza en otro renglón. Así son `<div>`, `<p>`, `<h1>`, `<section>`.
+- `inline`: va dentro del renglón, como una palabra. Así son `<a>`, `<span>`, `<strong>`. No hace caso a `width` ni a `height`, y su relleno de arriba y abajo se monta sobre los demás renglones.
+- `inline-block`: va dentro del renglón, pero por dentro es una caja completa, con su tamaño y su relleno.
+
+```html
+<p>Rutas: <a href="alta.html">Alta</a> <a href="baja.html">Baja</a></p>
+```
+```css
+a {
+  display: inline-block;
+  width: 90px;
+  padding: 10px;
+  text-align: center;
+  background-color: palegreen;
+}
+```
+```pagina
+los a van de a 2
+a mide 110 px de ancho
+```
+
+Cambia `inline-block` por `inline` y por `block`, y mira la diferencia.
+
+### Esconder
+
+- `display: none` quita el elemento: no se ve, no ocupa lugar y un lector de pantalla no lo dice.
+- `visibility: hidden` lo esconde, pero deja su hueco.
+- `opacity: 0` lo vuelve transparente. Sigue ahí, y se puede pulsar.
+
+```html
+<p>Uno</p>
+<p class="fuera">Dos</p>
+<p>Tres</p>
+```
+```css
+.fuera {
+  display: none;
+}
+```
+```pagina
+no se ve .fuera
+hay 3 p
+```
+
+### Un enlace que parece botón
+
+Es el uso más común de `inline-block`:
+
+```html
+<a class="boton" href="reservar.html">Reservar</a>
+```
+```css
+.boton {
+  display: inline-block;
+  padding: 12px 24px;
+  color: white;
+  background-color: darkolivegreen;
+  border-radius: 8px;
+  text-decoration: none;
+}
+```
+```pagina
+.boton mide 48 px de alto
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Le pones `width: 200px` a un `<span>` y no cambia. ¿Por qué?"
+opciones = ["Va dentro del renglón, y así no hace caso a `width`", "`<span>` no acepta CSS", "Le falta una clase", "`width` solo sirve en las imágenes"]
+correcta = 0
+explica = "Con `display: inline` el tamaño lo pone el contenido. Con `inline-block` sí obedece."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál CSS da esta página?"
+vista = "pregunta"
+html = '''
+<p>Uno</p>
+<p class="x">Dos</p>
+<p>Tres</p>
+'''
+css = '''
+p { margin: 4px; padding: 6px; background-color: thistle; }
+'''
+opciones = [
+  ".x {\n  visibility: hidden;\n}",
+  ".x {\n  display: none;\n}",
+  ".x {\n  background-color: transparent;\n}",
+  "p {\n  display: inline-block;\n}",
+]
+correcta = 0
+explica = "El segundo no se ve, pero su hueco sigue ahí. Con `display: none` los otros dos quedarían juntos."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo se ve esta página?"
+vista = "opciones"
+html = '''
+<span>Ida</span>
+<span>Vuelta</span>
+'''
+css = '''
+span { background-color: skyblue; padding: 4px; }
+'''
+opciones = [
+  "span {\n  display: block;\n}",
+  "span {\n  display: inline;\n}",
+  "span {\n  display: inline-block;\n  width: 100px;\n}",
+  "span {\n  display: none;\n}",
+]
+correcta = 0
+explica = "`block` pone cada uno en su renglón, a todo el ancho."
+
+[lecciones.reto]
+titulo = "Los botones del teleférico"
+enunciado = '''
+Los enlaces del teleférico deben verse como botones:
+
+- Los dos `.boton` van uno al lado del otro. Cada uno mide `160px` de ancho en total, con un relleno de `12px` por cada lado y el texto centrado.
+- El enlace `.volver` va en su propio renglón, con un fondo que ocupa todo el ancho.
+- El aviso `.cerrado` hoy no aplica: que no se vea ni deje hueco.
+'''
+pistas = [
+  "`.boton` necesita `display: inline-block`, y `box-sizing: border-box` para que los 160 incluyan el relleno.",
+  "Para `.volver` sirve `display: block`, y para `.cerrado`, `display: none`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Teleférico</h1>
+<p class="cerrado">Hoy está cerrado por viento.</p>
+<div>
+  <a class="boton" href="subir.html">Subir</a>
+  <a class="boton" href="bajar.html">Bajar</a>
+</div>
+<a class="volver" href="inicio.html">Volver al inicio</a>
+'''
+css = '''
+a {
+  text-decoration: none;
+}
+
+.boton {
+  color: white;
+  background-color: indigo;
+}
+
+.volver {
+  background-color: lavender;
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+a {
+  text-decoration: none;
+}
+
+.boton {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 160px;
+  padding: 12px;
+  text-align: center;
+  color: white;
+  background-color: indigo;
+}
+
+.volver {
+  display: block;
+  background-color: lavender;
+}
+
+.cerrado {
+  display: none;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Los botones van juntos y miden lo mismo"
+pasos = '''
+los .boton van de a 2
+.boton mide 160 px de ancho
+los .boton miden lo mismo de ancho
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El texto tiene aire y va en el centro"
+pasos = '''
+.boton tiene el estilo padding-top "12px"
+.boton tiene el estilo padding-left "12px"
+.boton tiene el estilo text-align "center"
+.boton mide 48 px de alto
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "«Volver» ocupa todo el ancho"
+pasos = '''
+.volver es tan ancho como body
+.volver está debajo de .boton
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El aviso no se ve ni deja hueco"
+pasos = '''
+no se ve .cerrado
+hay 1 .cerrado
+.cerrado tiene el estilo display "none"
+'''

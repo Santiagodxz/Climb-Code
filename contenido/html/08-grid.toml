@@ -1,0 +1,1113 @@
+id = "css-grid"
+titulo = "Rejillas con grid"
+resumen = "Filas y columnas a la vez, para galerías y páginas completas."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "css-grid-columnas"
+titulo = "Columnas"
+teoria = '''
+Flex acomoda en una dirección. Grid, en dos: tú dices qué columnas hay, y los hijos las van llenando.
+
+```html
+<div class="rejilla">
+  <div>1</div><div>2</div><div>3</div>
+  <div>4</div><div>5</div><div>6</div>
+</div>
+```
+```css
+.rejilla {
+  display: grid;
+  grid-template-columns: 100px 200px 100px;
+  gap: 12px;
+}
+
+.rejilla > div {
+  padding: 12px;
+  background-color: lightpink;
+}
+```
+```pagina
+los .rejilla > div van de a 3
+.rejilla > div:nth-child(2) mide 200 px de ancho
+entre los .rejilla > div:nth-child(-n + 3) hay 12 px
+```
+
+`grid-template-columns` lleva un valor por columna: aquí, tres. Los hijos entran en orden, de izquierda a derecha, y cuando se acaba una fila empieza otra. No hay que decir cuántas filas son.
+
+### Partes: `fr`
+
+`1fr` es una parte del espacio que sobra. Tres columnas iguales son `1fr 1fr 1fr`, y para no repetir está `repeat()`:
+
+```css
+.rejilla {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.rejilla > div {
+  padding: 12px;
+  background-color: lightpink;
+}
+```
+```pagina
+los .rejilla > div van de a 3
+los .rejilla > div miden lo mismo de ancho
+.rejilla > div mide 248 px de ancho
+```
+
+Puedes mezclar: `200px 1fr` es una columna fija y otra que toma el resto.
+
+### ¿Flex o grid?
+
+- **Flex** si te importa una sola fila, y cada cosa mide lo suyo: un menú, unos botones, unas etiquetas.
+- **Grid** si las cosas deben quedar alineadas en filas **y** columnas: una galería, un formulario, la página completa.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Cuántos píxeles de ancho mide `.dos`?"
+html = '''
+<div class="caja"><i>1</i><i class="dos">2</i></div>
+'''
+css = '''
+.caja {
+  display: grid;
+  grid-template-columns: 1fr 3fr;
+  width: 400px;
+}
+'''
+en = ".dos"
+mide = "ancho"
+respuesta = "300"
+explica = "Son cuatro partes de 100: una para la primera columna y tres para la segunda."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Hay `grid-template-columns: 1fr 1fr` y siete hijos. ¿Cuántas filas salen?"
+opciones = ["4: la última, con uno solo", "2, como las columnas", "3: el séptimo no se ve", "7: una por cada hijo"]
+correcta = 0
+explica = "Entran de a dos: tres filas llenas y una con el que queda."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál CSS da esta página?"
+vista = "pregunta"
+html = '''
+<div class="caja"><i>1</i><i>2</i><i>3</i><i>4</i></div>
+'''
+css = '''
+.caja { display: grid; gap: 6px; }
+i { padding: 8px; background-color: turquoise; }
+'''
+opciones = [
+  ".caja {\n  grid-template-columns: 80px 1fr;\n}",
+  ".caja {\n  grid-template-columns: 1fr 1fr;\n}",
+  ".caja {\n  grid-template-columns: 1fr 80px;\n}",
+  ".caja {\n  grid-template-columns: 80px 80px;\n}",
+]
+correcta = 0
+explica = "La primera columna es angosta y fija; la segunda toma el resto."
+
+[lecciones.reto]
+titulo = "La galería"
+enunciado = '''
+Las fotos del paseo están una debajo de otra. Haz dos rejillas:
+
+- `.galeria` tiene tres columnas iguales, con `16px` entre las fotos. Cada foto llena su columna.
+- `.datos` tiene una primera columna de `120px` y otra con el resto, con `8px` entre filas y `24px` entre columnas.
+'''
+pistas = [
+  "Tres columnas iguales son `repeat(3, 1fr)`. La foto lleva `width: 100%`.",
+  "`gap` con dos valores: primero entre filas y después entre columnas. `gap: 8px 24px`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<div class="galeria">
+  <img src="imagenes/laguna.svg" alt="La laguna">
+  <img src="imagenes/puente.svg" alt="El puente">
+  <img src="imagenes/colibri.svg" alt="Un colibrí">
+  <img src="imagenes/nevado.svg" alt="El nevado">
+  <img src="imagenes/refugio.svg" alt="El refugio">
+  <img src="imagenes/frailejon.svg" alt="Un frailejón">
+</div>
+<div class="datos">
+  <strong>Distancia</strong><span>14 km</span>
+  <strong>Tiempo</strong><span>6 horas, con paradas</span>
+  <strong>Altura</strong><span>3200 m</span>
+</div>
+'''
+css = '''
+.datos {
+  margin-top: 24px;
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+.galeria {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.galeria img {
+  width: 100%;
+}
+
+.datos {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 8px 24px;
+  margin-top: 24px;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Las fotos van de a tres y llenan su columna"
+pasos = '''
+los .galeria img van de a 3
+.galeria img mide 245.3 px de ancho
+los .galeria img miden lo mismo de ancho
+entre los .galeria img:nth-child(-n + 3) hay 16 px
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "También hay 16 px entre las filas"
+pasos = '''
+entre los .galeria img:nth-child(3n + 1) hay 16 px
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Los datos quedan en dos columnas"
+pasos = '''
+los .datos > * van de a 2
+.datos strong mide 120 px de ancho
+.datos span mide 624 px de ancho
+entre los .datos strong hay 8 px
+entre los .datos > :nth-child(-n + 2) hay 24 px
+'''
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "css-grid-solo"
+titulo = "Columnas que se acomodan solas"
+teoria = '''
+Tres columnas se ven bien en un computador y son diminutas en un celular. Grid puede decidir cuántas caben:
+
+```html
+<div class="galeria">
+  <div>Cueva</div>
+  <div>Laguna</div>
+  <div>Nevado</div>
+  <div>Cascada</div>
+</div>
+```
+```css
+.galeria {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 16px;
+}
+
+.galeria > div {
+  padding: 24px;
+  background-color: palegoldenrod;
+}
+```
+```pagina
+los .galeria > div van de a 4
+pantalla de 500 px
+los .galeria > div van de a 2
+pantalla de 320 px
+los .galeria > div van de a 1
+```
+
+Mueve el tamaño de la vista previa. Una sola línea hace todo, y se lee por partes:
+
+- `minmax(180px, 1fr)`: cada columna mide **por lo menos** 180 píxeles, y si sobra espacio, crece.
+- `auto-fill`: pon tantas columnas como quepan.
+
+A diferencia de flex, las de la última fila miden lo mismo que las demás.
+
+### `auto-fill` y `auto-fit`
+
+Solo se diferencian si hay pocos elementos y mucho espacio. `auto-fill` guarda el lugar de las columnas vacías; `auto-fit` las cierra, y los que hay se estiran hasta llenar la fila.
+
+### Filas iguales
+
+Las filas miden lo que su contenido más alto. Si quieres que todas sean iguales, `grid-auto-rows: 1fr`. Y con una medida, `grid-auto-rows: 160px`, todas miden eso.
+'''
+pantallas = true
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué dice `minmax(200px, 1fr)`?"
+opciones = ["Por lo menos 200 px, y crece si sobra espacio", "Como máximo 200 px, y se encoge", "Exactamente 200 columnas", "Entre 200 px y 1 px"]
+correcta = 0
+explica = "El primer valor es el mínimo y el segundo, el máximo: una parte de lo que sobre."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Cuántas columnas caben? Piensa en los espacios."
+html = '''
+<div class="caja"><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i></div>
+'''
+css = '''
+.caja {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 20px;
+  width: 460px;
+}
+'''
+pasos = '''
+los i van de a 4
+'''
+en = ".caja, i:nth-child(-n + 3)"
+mide = "cuantos"
+respuesta = "4"
+explica = "Cuatro columnas de 100 y tres espacios de 20 son 460: justo. Una quinta ya no cabe."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una rejilla con `auto-fit` tiene solo dos tarjetas en una pantalla ancha. ¿Qué pasa?"
+opciones = ["Se estiran y llenan toda la fila", "Quedan pequeñas, a la izquierda", "Quedan una debajo de otra", "Se repiten hasta llenar la fila"]
+correcta = 0
+explica = "`auto-fit` cierra las columnas vacías. Con `auto-fill` se quedarían a la izquierda, con su lugar guardado."
+
+[lecciones.reto]
+titulo = "El catálogo del vivero"
+enunciado = '''
+El catálogo del vivero debe verse bien en cualquier pantalla, sin escribir una regla para cada una:
+
+- `.catalogo` pone tantas columnas como quepan, de `200px` como mínimo, y todas crecen por igual.
+- Hay `20px` entre las plantas.
+- Todas las filas tienen la misma altura.
+'''
+pistas = [
+  "La línea de las columnas es `repeat(auto-fill, minmax(200px, 1fr))`.",
+  "Para las filas: `grid-auto-rows: 1fr`.",
+]
+pantallas = true
+
+[lecciones.reto.inicial]
+html = '''
+<div class="catalogo">
+  <article>Helecho</article>
+  <article>Orquídea de montaña, de flor pequeña y morada, que solo se riega con agua de lluvia y le teme al sol del mediodía</article>
+  <article>Sábila</article>
+  <article>Bromelia</article>
+  <article>Anturio</article>
+</div>
+'''
+css = '''
+.catalogo {
+  display: grid;
+}
+
+article {
+  padding: 16px;
+  background-color: honeydew;
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+.catalogo {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 20px;
+}
+
+article {
+  padding: 16px;
+  background-color: honeydew;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "En un computador caben tres"
+pasos = '''
+los article van de a 3
+article mide 242.7 px de ancho
+entre los article:nth-child(-n + 3) hay 20 px
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Las filas miden lo mismo de alto"
+pasos = '''
+los article miden lo mismo de alto
+los article miden lo mismo de ancho
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "En una pantalla más ancha caben más"
+pasos = '''
+pantalla de 1200 px
+los article van de a 5
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "En un celular, una por fila"
+pasos = '''
+pantalla de 360 px
+los article van de a 1
+article es tan ancho como .catalogo
+nada se sale por los lados
+'''
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "css-grid-ocupar"
+titulo = "Ocupar varias celdas"
+teoria = '''
+No todas las fotos tienen que medir lo mismo. Un hijo puede tomar más de una columna o de una fila.
+
+```html
+<div class="galeria">
+  <div class="grande">Portada</div>
+  <div>2</div>
+  <div>3</div>
+  <div>4</div>
+  <div>5</div>
+</div>
+```
+```css
+.galeria {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-auto-rows: 80px;
+  gap: 8px;
+}
+
+.galeria > div {
+  background-color: lightsteelblue;
+}
+
+.grande {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+```
+```pagina
+.grande mide 380 px de ancho
+.grande mide 168 px de alto
+.galeria > div:nth-child(2) está a la derecha de .grande
+```
+
+`span 2` quiere decir «ocupa dos». Los demás se acomodan alrededor.
+
+### En un lugar exacto
+
+Las líneas de la rejilla se cuentan desde 1, empezando por la orilla izquierda. Con cuatro columnas hay **cinco** líneas:
+
+- `grid-column: 1 / 3`: de la línea 1 a la 3. Son dos columnas.
+- `grid-column: 1 / -1`: de la primera a la última. Toda la fila, sin importar cuántas columnas haya.
+- `grid-row: 2`: en la segunda fila.
+
+```html
+<div class="tabla">
+  <h2>Semana</h2>
+  <p>Lunes</p><p>Martes</p><p>Miércoles</p>
+</div>
+```
+```css
+.tabla {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+h2 {
+  grid-column: 1 / -1;
+  background-color: lavender;
+}
+```
+```pagina
+h2 es tan ancho como .tabla
+los p van de a 3
+```
+
+`-1` es la última línea. Es más seguro que contar: si mañana hay cuatro columnas, sigue sirviendo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con tres columnas, ¿qué ocupa `grid-column: 2 / 4`?"
+opciones = ["La segunda y la tercera columna", "De la segunda a la cuarta columna", "Solo la segunda columna", "Dos columnas y cuatro filas"]
+correcta = 0
+explica = "Son líneas, no columnas. Entre la línea 2 y la 4 están las columnas 2 y 3."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál CSS da esta página?"
+vista = "pregunta"
+html = '''
+<div class="caja"><i class="a">A</i><i>B</i><i>C</i><i>D</i></div>
+'''
+css = '''
+.caja { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+i { padding: 8px; background-color: turquoise; }
+.a { background-color: coral; }
+'''
+opciones = [
+  ".a {\n  grid-row: span 2;\n}",
+  ".a {\n  grid-column: span 2;\n}",
+  ".a {\n  grid-column: 1 / -1;\n}",
+  ".a {\n  grid-column: 3;\n}",
+]
+correcta = 0
+explica = "«A» es alta: ocupa dos filas de la primera columna, y las demás se acomodan a su lado."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un título debe ocupar siempre toda la fila, haya las columnas que haya. ¿Qué escribes?"
+opciones = ["`grid-column: 1 / -1`", "`grid-column: span 1`", "`grid-column: 1 / 1`", "`grid-row: 1 / -1`"]
+correcta = 0
+explica = "`-1` es la última línea, sin importar cuántas haya."
+
+[lecciones.reto]
+titulo = "El mural de la feria"
+enunciado = '''
+El mural de la feria tiene cuatro columnas iguales y filas de `90px`, con `10px` de separación. Acomoda las piezas:
+
+- `.titulo` ocupa toda la primera fila.
+- `.musica` ocupa dos columnas y dos filas.
+- `.comida` ocupa dos columnas.
+- Las demás ocupan una celda cada una.
+'''
+pistas = [
+  "En `.mural`: `grid-template-columns: repeat(4, 1fr)` y `grid-auto-rows: 90px`.",
+  "`.titulo` va de la línea 1 a la -1. Las otras usan `span 2`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<div class="mural">
+  <div class="titulo">Feria de la cosecha</div>
+  <div class="musica">Música</div>
+  <div class="comida">Comida</div>
+  <div class="juegos">Juegos</div>
+  <div class="semillas">Semillas</div>
+</div>
+'''
+css = '''
+.mural {
+  display: grid;
+}
+
+.mural > div {
+  background-color: bisque;
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+.mural {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-auto-rows: 90px;
+  gap: 10px;
+}
+
+.mural > div {
+  background-color: bisque;
+}
+
+.titulo {
+  grid-column: 1 / -1;
+}
+
+.musica {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+
+.comida {
+  grid-column: span 2;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El título llena la primera fila"
+pasos = '''
+.titulo es tan ancho como .mural
+.titulo mide 90 px de alto
+.musica está debajo de .titulo
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La música es la pieza grande"
+pasos = '''
+.musica mide 379 px de ancho
+.musica mide 190 px de alto
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La comida va a su lado, y las otras, debajo de ella"
+pasos = '''
+.comida está a la derecha de .musica
+.comida mide 379 px de ancho
+.juegos está debajo de .comida
+.juegos mide 184.5 px de ancho
+.semillas está a la derecha de .juegos
+.semillas mide 90 px de alto
+'''
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "css-grid-areas"
+titulo = "Dibujar la página"
+teoria = '''
+Hay una forma de escribir una rejilla en la que el CSS se parece al resultado. Le das un nombre a cada zona y dibujas el plano:
+
+```html
+<div class="pagina">
+  <header>Entrada</header>
+  <nav>Menú</nav>
+  <main>Lo principal</main>
+  <footer>Cierre</footer>
+</div>
+```
+```css
+.pagina {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  grid-template-areas:
+    "entrada entrada"
+    "menu    contenido"
+    "cierre  cierre";
+  gap: 12px;
+}
+
+header { grid-area: entrada; background-color: peachpuff; }
+nav { grid-area: menu; background-color: thistle; }
+main { grid-area: contenido; background-color: lightyellow; }
+footer { grid-area: cierre; background-color: peachpuff; }
+```
+```pagina
+header es tan ancho como .pagina
+main está a la derecha de nav
+nav mide 180 px de ancho
+footer está debajo de nav
+```
+
+- Cada texto entre comillas es una fila, y cada palabra, una celda.
+- Un nombre repetido se une en una zona más grande. Tiene que formar un rectángulo.
+- Un punto, `.`, es una celda vacía.
+- Cada hijo dice cuál es la suya con `grid-area`, **sin** comillas.
+
+Todas las filas deben tener el mismo número de celdas. Si no, el navegador bota el plano entero.
+
+### Cambiar el plano
+
+Para reordenar la página solo redibujas: los hijos no se tocan. Pon el menú a la derecha en el ejemplo, cambiando `"menu contenido"` por `"contenido menu"` y las columnas por `1fr 180px`.
+
+### Las filas
+
+`grid-template-rows` dice cuánto mide cada una. Para que `main` tome lo que sobre: `auto 1fr auto`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál plano está bien?"
+opciones = [
+  "`\"alto alto\" \"menu texto\"`",
+  "`\"alto\" \"menu texto\"`",
+  "`\"alto menu\" \"menu texto\"`",
+  "`\"alto, alto\" \"menu, texto\"`",
+]
+correcta = 0
+explica = "Las dos filas tienen dos celdas, y cada nombre forma un rectángulo. En el tercero, `menu` queda en diagonal."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo dice un hijo cuál es su zona?"
+opciones = ["`grid-area: menu;`", "`grid-area: \"menu\";`", "`grid-template-areas: menu;`", "`class=\"menu\"` basta"]
+correcta = 0
+explica = "En el hijo va el nombre sin comillas. El plano, con comillas, es del padre."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál CSS da esta página?"
+vista = "pregunta"
+html = '''
+<div class="caja"><i class="a">A</i><i class="b">B</i><i class="c">C</i></div>
+'''
+css = '''
+.caja { display: grid; gap: 6px; }
+i { padding: 8px; background-color: turquoise; }
+.a { grid-area: a; background-color: coral; }
+.b { grid-area: b; }
+.c { grid-area: c; }
+'''
+opciones = [
+  ".caja {\n  grid-template-areas:\n    \"b a\"\n    \"c a\";\n}",
+  ".caja {\n  grid-template-areas:\n    \"a b\"\n    \"a c\";\n}",
+  ".caja {\n  grid-template-areas:\n    \"b c\"\n    \"a a\";\n}",
+  ".caja {\n  grid-template-areas:\n    \"b a c\";\n}",
+]
+correcta = 0
+explica = "«A» ocupa la columna derecha, en las dos filas."
+
+[lecciones.reto]
+titulo = "El plano del periódico"
+enunciado = '''
+Dibuja el plano de la portada del periódico, con dos columnas: `2fr` y `1fr`, y `16px` de separación:
+
+- Arriba, a todo el ancho, el `header`.
+- En la segunda fila, la `.noticia` a la izquierda y el `.clima` a la derecha.
+- En la tercera, la `.noticia` continúa a la izquierda, y a la derecha van los `.avisos`.
+- Abajo, a todo el ancho, el `footer`.
+
+Usa `grid-template-areas`. Los nombres los pones tú.
+'''
+pistas = [
+  "El plano tiene cuatro filas de dos nombres. La segunda y la tercera empiezan por el mismo.",
+  "`\"alto alto\"`, `\"noticia clima\"`, `\"noticia avisos\"`, `\"pie pie\"`. Y cada hijo, su `grid-area`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<div class="portada">
+  <header>El Recreo</header>
+  <aside class="clima">Llueve en la tarde</aside>
+  <aside class="avisos">Se vende bicicleta</aside>
+  <article class="noticia">Volvió el agua a la vereda, después de once días de carrotanques, y la escuela abre mañana.</article>
+  <footer>Hecho en la escuela</footer>
+</div>
+'''
+css = '''
+.portada {
+  display: grid;
+}
+
+.portada > * {
+  padding: 16px;
+  background-color: floralwhite;
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+.portada {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  grid-template-areas:
+    "alto alto"
+    "noticia clima"
+    "noticia avisos"
+    "pie pie";
+  gap: 16px;
+}
+
+.portada > * {
+  padding: 16px;
+  background-color: floralwhite;
+}
+
+header {
+  grid-area: alto;
+}
+
+.noticia {
+  grid-area: noticia;
+}
+
+.clima {
+  grid-area: clima;
+}
+
+.avisos {
+  grid-area: avisos;
+}
+
+footer {
+  grid-area: pie;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La entrada y el cierre ocupan todo el ancho"
+pasos = '''
+header es tan ancho como .portada
+footer es tan ancho como .portada
+.noticia está debajo de header
+footer está debajo de .noticia
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El clima y los avisos van a la derecha de la noticia"
+pasos = '''
+.clima está a la derecha de .noticia
+.avisos está a la derecha de .noticia
+.avisos está debajo de .clima
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La noticia es el doble de ancha, y tan alta como los otros dos juntos"
+pasos = '''
+.noticia mide 501.3 px de ancho
+.clima mide 250.7 px de ancho
+.noticia mide 128 px de alto
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "El plano está escrito con `grid-template-areas`"
+codigo = "declara('grid-template-areas')"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "css-grid-alinear"
+titulo = "Alinear en la rejilla"
+teoria = '''
+Cada hijo llena su celda completa. Si es más pequeño, puedes decir dónde se acomoda.
+
+### Dentro de la celda
+
+- `justify-items`: de lado a lado.
+- `align-items`: de arriba a abajo.
+- `place-items`: los dos de una vez.
+
+```html
+<div class="iconos">
+  <span>☀</span><span>☂</span><span>☃</span>
+</div>
+```
+```css
+.iconos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: 100px;
+  place-items: center;
+  background-color: azure;
+}
+```
+```pagina
+span:nth-child(2) está centrado del todo en .iconos
+```
+
+Los valores son `stretch`, `start`, `center` y `end`. Para uno solo están `justify-self`, `align-self` y `place-self`, que van en el hijo.
+
+### La forma más corta de centrar
+
+```html
+<div class="marco"><p>En la mitad</p></div>
+```
+```css
+.marco {
+  display: grid;
+  place-items: center;
+  height: 160px;
+  background-color: azure;
+}
+```
+```pagina
+p está centrado del todo en .marco
+```
+
+### Uno encima del otro
+
+Varios hijos pueden ir en la **misma** celda. Quedan superpuestos, y el último del HTML va encima:
+
+```html
+<figure class="foto">
+  <img src="imagenes/nevado.svg" alt="El nevado al amanecer" width="320" height="180">
+  <figcaption>5 de la mañana</figcaption>
+</figure>
+```
+```css
+.foto {
+  display: grid;
+  width: 320px;
+  margin: 0;
+}
+
+.foto > * {
+  grid-area: 1 / 1;
+}
+
+figcaption {
+  place-self: end start;
+  padding: 8px;
+  color: white;
+  background-color: hsl(0 0% 0% / 60%);
+}
+```
+```pagina
+figcaption tapa a img
+.foto mide 180 px de alto
+```
+
+`grid-area: 1 / 1` es «primera fila, primera columna» para todos. `place-self` lleva primero lo de arriba a abajo y después lo de lado a lado: aquí, abajo a la izquierda.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué es lo más corto para centrar algo del todo dentro de su caja?"
+opciones = ["`display: grid; place-items: center;`", "`display: grid; justify-items: center;`", "`display: block; place-items: center;`", "`display: grid; text-align: center;`"]
+correcta = 0
+explica = "`place-items` centra en las dos direcciones. `justify-items` solo lo hace de lado a lado."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál CSS da esta página?"
+vista = "pregunta"
+html = '''
+<div class="caja"><i>ok</i></div>
+'''
+css = '''
+.caja { display: grid; height: 90px; background-color: gainsboro; }
+i { padding: 6px 12px; background-color: turquoise; }
+'''
+opciones = [
+  "i {\n  place-self: end;\n}",
+  "i {\n  place-self: start end;\n}",
+  "i {\n  place-self: end start;\n}",
+  "i {\n  place-self: center;\n}",
+]
+correcta = 0
+explica = "Con un solo valor vale para las dos direcciones: abajo y a la derecha."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Dos hijos llevan `grid-area: 1 / 1`. ¿Cuál se ve encima?"
+opciones = ["El que está después en el HTML", "El que está primero en el HTML", "El más grande", "Ninguno: el segundo pasa a otra celda"]
+correcta = 0
+explica = "Se dibujan en el orden del HTML, así que el último queda por encima."
+
+[lecciones.reto]
+titulo = "La tarjeta con sello"
+enunciado = '''
+Haz la tarjeta del nevado, con el texto sobre la foto. No uses `position`:
+
+- `.tarjeta` es una rejilla de `320px` de ancho. La foto, el título y el sello van en la misma celda.
+- La foto llena la tarjeta.
+- El título queda abajo, a todo el ancho.
+- El sello queda arriba, a la derecha.
+
+Además, `.vacio` muestra su mensaje en el centro exacto.
+'''
+pistas = [
+  "Los tres hijos llevan `grid-area: 1 / 1`, y la foto, `width: 100%`.",
+  "El título: `align-self: end`. El sello: `place-self: start end`.",
+  "Para `.vacio`: `display: grid` y `place-items: center`. El párrafo trae márgenes iguales, así que no estorban.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<article class="tarjeta">
+  <img src="imagenes/nevado.svg" alt="El nevado al amanecer">
+  <h2>El nevado</h2>
+  <span class="sello">Nuevo</span>
+</article>
+<div class="vacio"><p>No hay más planes por hoy.</p></div>
+'''
+css = '''
+h2 {
+  margin: 0;
+  padding: 12px;
+  color: white;
+  background-color: hsl(210 40% 15% / 70%);
+}
+
+.sello {
+  padding: 4px 10px;
+  background-color: gold;
+}
+
+.vacio {
+  height: 140px;
+  margin-top: 16px;
+  background-color: whitesmoke;
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+.tarjeta {
+  display: grid;
+  width: 320px;
+}
+
+.tarjeta > * {
+  grid-area: 1 / 1;
+}
+
+.tarjeta img {
+  width: 100%;
+}
+
+h2 {
+  align-self: end;
+  margin: 0;
+  padding: 12px;
+  color: white;
+  background-color: hsl(210 40% 15% / 70%);
+}
+
+.sello {
+  place-self: start end;
+  padding: 4px 10px;
+  background-color: gold;
+}
+
+.vacio {
+  display: grid;
+  place-items: center;
+  height: 140px;
+  margin-top: 16px;
+  background-color: whitesmoke;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La foto llena la tarjeta, y nada queda debajo de ella"
+pasos = '''
+.tarjeta mide 320 px de ancho
+.tarjeta mide 180 px de alto
+img es tan ancho como .tarjeta
+img es tan alto como .tarjeta
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El título va sobre la foto, abajo y a todo el ancho"
+pasos = '''
+h2 tapa a img
+h2 es tan ancho como .tarjeta
+h2 está debajo de .sello
+h2 está pegado abajo en .tarjeta
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El sello va arriba y no se estira"
+pasos = '''
+.sello tapa a img
+.sello mide 32 px de alto
+.sello está pegado a la derecha en .tarjeta
+.sello está pegado arriba en .tarjeta
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El mensaje queda en el centro"
+pasos = '''
+.vacio p está centrado del todo en .vacio
+el texto de .vacio p está centrado en .vacio
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Sin `position`"
+codigo = "!declara('position')"
+
+[lecciones.extra]
+titulo = "El calendario"
+enunciado = '''
+Dibuja el calendario de septiembre con una rejilla. El HTML no se toca:
+
+- `.mes` tiene siete columnas iguales, con `4px` entre las celdas.
+- El título ocupa toda la primera fila, con el texto centrado.
+- El primer día cae **miércoles**: `.uno` empieza en la tercera columna, y los demás lo siguen.
+- Cada día mide `40px` de alto, con su número en el centro exacto.
+- La caminata, `.caminata`, dura tres días y ocupa tres columnas.
+'''
+pistas = [
+  "Siete columnas: `repeat(7, 1fr)`. El título va de la línea 1 a la -1.",
+  "`.uno` lleva `grid-column: 3`; la caminata, `grid-column: span 3`.",
+  "Para centrar el número, cada día también puede ser una rejilla con `place-items: center`.",
+]
+
+[lecciones.extra.inicial]
+html = '''
+<div class="mes">
+  <h2>Septiembre</h2>
+  <div class="dia uno">1</div>
+  <div class="dia">2</div>
+  <div class="dia">3</div>
+  <div class="dia">4</div>
+  <div class="dia">5</div>
+  <div class="dia">6</div>
+  <div class="dia caminata">Caminata</div>
+  <div class="dia">10</div>
+</div>
+'''
+css = '''
+h2 {
+  margin: 0;
+}
+
+.dia {
+  background-color: aliceblue;
+}
+
+.caminata {
+  background-color: palegreen;
+}
+'''
+
+[lecciones.extra.solucion]
+css = '''
+.mes {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+h2 {
+  grid-column: 1 / -1;
+  margin: 0;
+  text-align: center;
+}
+
+.dia {
+  display: grid;
+  place-items: center;
+  height: 40px;
+  background-color: aliceblue;
+}
+
+.uno {
+  grid-column: 3;
+}
+
+.caminata {
+  grid-column: span 3;
+  background-color: palegreen;
+}
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "El título llena la primera fila"
+pasos = '''
+h2 es tan ancho como .mes
+h2 tiene el estilo text-align "center"
+.uno está debajo de h2
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "El 1 cae miércoles"
+pasos = '''
+los .dia van de a 5
+.dia:nth-of-type(6) está debajo de .uno
+.caminata está debajo de .uno
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Cada día mide lo mismo"
+pasos = '''
+.uno mide 106.3 px de ancho
+.uno mide 40 px de alto
+el texto de .uno está centrado del todo en .uno
+el texto de .caminata está centrado del todo en .caminata
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "La caminata ocupa tres columnas"
+pasos = '''
+.caminata mide 326.9 px de ancho
+.caminata está a la derecha de .dia:nth-of-type(6)
+.dia:last-child está a la derecha de .caminata
+'''

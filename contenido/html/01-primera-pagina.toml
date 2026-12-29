@@ -1,0 +1,855 @@
+id = "html-primera-pagina"
+titulo = "Tu primera página"
+resumen = "Textos, listas, enlaces e imágenes: lo que tiene cualquier página."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "html-etiquetas"
+titulo = "Etiquetas"
+teoria = '''
+Cada página web que abres es un texto. Lo que lo convierte en página son las **etiquetas** de HTML: marcas que dicen qué es cada trozo.
+
+```html
+<h1>Puente Colgante</h1>
+<p>Cruza una persona a la vez.</p>
+```
+```pagina
+h1 dice "Puente Colgante"
+hay 1 p
+```
+
+Debajo del código está la página. Pulsa **Probar**, cambia el texto y mira cómo se actualiza mientras escribes.
+
+### Abrir y cerrar
+
+- `<p>` abre un párrafo y `</p>` lo cierra. El cierre lleva una barra.
+- Lo que queda en medio es su contenido.
+- La etiqueta que abre, el contenido y la que cierra forman un **elemento**.
+
+`h1` es el título principal de la página y `p`, un párrafo.
+
+### Resaltar una parte
+
+```html
+<p>El puente cierra a las <strong>5 de la tarde</strong>.</p>
+<p>Camina <em>despacio</em>: se mueve.</p>
+```
+```pagina
+strong dice "5 de la tarde"
+em dice "despacio"
+```
+
+- `<strong>` dice que algo es importante. Se ve en negrita.
+- `<em>` cambia el énfasis, como al subir la voz en una palabra. Se ve en cursiva.
+
+Fíjate en el orden: `<strong>` se abre y se cierra **dentro** del párrafo. Lo último que abres es lo primero que cierras.
+
+### El navegador no se queja
+
+Si olvidas un cierre, la página se abre igual: el navegador adivina qué quisiste decir, y a veces adivina mal. ClimbCode sí te avisa cuando compruebas un reto.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál párrafo está bien escrito?"
+opciones = ["`<p>Hay <strong>niebla</strong>.</p>`", "`<p>Hay <strong>niebla</p></strong>.`", "`<p>Hay <strong>niebla<strong>.<p>`", "`<p>Hay </strong>niebla<strong>.</p>`"]
+correcta = 0
+explica = "`<strong>` se abre y se cierra dentro del párrafo, y cada cierre lleva su barra."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál código da esta página?"
+vista = "pregunta"
+lenguaje = "html"
+opciones = [
+  "<h1>Aviso</h1>\n<p>Hoy <strong>no hay paso</strong>.</p>",
+  "<h1>Aviso</h1>\n<p><strong>Hoy no hay paso.</strong></p>",
+  "<p>Aviso</p>\n<p>Hoy <strong>no hay paso</strong>.</p>",
+  "<h1>Aviso</h1>\n<p>Hoy <em>no hay paso</em>.</p>",
+]
+correcta = 0
+explica = "El título es un `h1`, y solo «no hay paso» está en negrita. `<em>` lo pondría en cursiva."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena las líneas: primero el título y después un párrafo."
+lineas = ["<h1>Mirador</h1>", "<p>", "  Abre a las <strong>6</strong>", "  y cierra a las 5.", "</p>"]
+pasos = '''
+h1:first-child dice "Mirador"
+h1 + p dice "Abre a las 6 y cierra a las 5."
+hay 1 p
+'''
+explica = "El título va completo en su línea. El párrafo se abre, lleva su texto y se cierra."
+
+[lecciones.reto]
+titulo = "El letrero del puente"
+enunciado = '''
+A la entrada del puente hay un letrero de madera, y ahora también quieren uno en internet. Escribe la página con:
+
+- El título principal `Puente Colgante`.
+- Un párrafo que diga `Cruza una persona a la vez.`, con `una persona` en negrita.
+- Otro párrafo que diga `Prohibido saltar.`
+'''
+pistas = [
+  "Cada párrafo va en su propio `<p>`, con su cierre.",
+  "La negrita va dentro del párrafo: `<p>Cruza <strong>...</strong> a la vez.</p>`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Puente</h1>
+'''
+
+[lecciones.reto.solucion]
+html = '''
+<h1>Puente Colgante</h1>
+<p>Cruza <strong>una persona</strong> a la vez.</p>
+<p>Prohibido saltar.</p>
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El título dice el nombre del puente"
+pasos = '''
+hay 1 h1
+h1 dice "Puente Colgante"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Hay dos párrafos, en orden"
+pasos = '''
+p dicen "Cruza una persona a la vez.", "Prohibido saltar."
+p está debajo de h1
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Solo «una persona» está en negrita"
+pasos = '''
+hay 1 p strong
+p strong dice "una persona"
+'''
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "html-titulos"
+titulo = "Títulos y párrafos"
+teoria = '''
+Una página larga se lee por encima antes de leerse completa. Los títulos son los que dejan hacerlo.
+
+### Seis niveles
+
+HTML tiene títulos desde `<h1>` hasta `<h6>`. El número dice **de qué nivel** es, como los capítulos y las secciones de un libro.
+
+```html
+<h1>Cueva del Viento</h1>
+<h2>Antes de entrar</h2>
+<p>Pide las llaves en la escuela.</p>
+<h2>Adentro</h2>
+<h3>La primera sala</h3>
+<p>Mira el techo: hay murciélagos.</p>
+<h3>El paso angosto</h3>
+<p>Se pasa de lado.</p>
+```
+```pagina
+h2 dicen "Antes de entrar", "Adentro"
+h3 dicen "La primera sala", "El paso angosto"
+```
+
+- Un solo `<h1>`: de qué trata la página.
+- Un `<h2>` por cada sección.
+- Un `<h3>` para dividir una sección.
+
+No te saltes niveles, y no escojas un título por su tamaño: el tamaño se cambia después con CSS. Quien usa un lector de pantalla salta de título en título para orientarse.
+
+### Los espacios no cuentan
+
+El navegador junta todos los espacios y saltos de línea seguidos en uno solo:
+
+```html
+<p>Lleva     casco
+y   linterna.</p>
+```
+```pagina
+p dice "Lleva casco y linterna."
+```
+
+Así puedes acomodar tu código como quieras. Si necesitas partir un renglón, por ejemplo en una dirección, usa `<br>`:
+
+```html
+<p>Escuela rural La Peña<br>Kilómetro 4, vía al río</p>
+<hr>
+<p>Pregunta por Ofelia.</p>
+```
+```pagina
+hay 1 p br
+hay 1 hr
+```
+
+`<hr>` separa dos temas con una línea. Ninguna de las dos tiene contenido, así que **no llevan cierre**.
+
+No uses varios `<br>` para dejar espacio: de los espacios también se encarga CSS.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Cómo se lee este párrafo en la página?"
+html = '''
+<p>Sube
+   por la    izquierda</p>
+'''
+en = "p"
+respuesta = "Sube por la izquierda"
+explica = "Los espacios y saltos de línea seguidos cuentan como un solo espacio."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "La sección «Dónde dormir» ya es un `h2`. ¿Qué etiqueta va en «Precios», que es una parte de ella?"
+opciones = ["`<h3>`", "`<h1>`", "`<h2>`", "`<strong>`"]
+correcta = 0
+explica = "Una parte de una sección baja un nivel: después de `h2` sigue `h3`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres que un título se vea más pequeño. ¿Qué haces?"
+opciones = ["Dejas la etiqueta que corresponde y cambias el tamaño con CSS", "Cambias el `h2` por un `h5`, que se ve más pequeño", "Lo escribes en un `<p>` con `<strong>`", "Escribes el texto en minúsculas"]
+correcta = 0
+explica = "El número dice de qué nivel es el título, no su tamaño. Del aspecto se encarga CSS."
+
+[lecciones.reto]
+titulo = "La guía de la cueva"
+enunciado = '''
+Samuel escribió la guía de la cueva, pero puso todo en párrafos. Cambia las etiquetas:
+
+- `Guía de la cueva` es el título principal.
+- `Qué llevar` y `El recorrido` son sus secciones.
+- `La entrada` y `El lago` son partes de `El recorrido`.
+- Lo demás sigue en párrafos.
+
+Además, separa la dirección en dos renglones: después de `Escuela La Peña` va un `<br>` en lugar de la coma.
+'''
+pistas = [
+  "Hacen falta un `<h1>`, dos `<h2>` y dos `<h3>`. Cambia también las etiquetas de cierre.",
+  "El último párrafo queda así: `<p>Escuela La Peña<br>Kilómetro 4</p>`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<p>Guía de la cueva</p>
+
+<p>Qué llevar</p>
+<p>Casco y linterna.</p>
+
+<p>El recorrido</p>
+<p>La entrada</p>
+<p>Baja sentado, con las manos libres.</p>
+<p>El lago</p>
+<p>El agua está helada.</p>
+
+<p>Escuela La Peña, Kilómetro 4</p>
+'''
+
+[lecciones.reto.solucion]
+html = '''
+<h1>Guía de la cueva</h1>
+
+<h2>Qué llevar</h2>
+<p>Casco y linterna.</p>
+
+<h2>El recorrido</h2>
+<h3>La entrada</h3>
+<p>Baja sentado, con las manos libres.</p>
+<h3>El lago</h3>
+<p>El agua está helada.</p>
+
+<p>Escuela La Peña<br>Kilómetro 4</p>
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Cada título tiene su nivel"
+pasos = '''
+h1 dicen "Guía de la cueva"
+h2 dicen "Qué llevar", "El recorrido"
+h3 dicen "La entrada", "El lago"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Lo demás sigue en párrafos"
+pasos = '''
+hay 4 p
+p dice "Casco y linterna."
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La dirección ocupa dos renglones"
+pasos = '''
+hay 1 p:last-of-type br
+p:last-of-type contiene "Escuela La Peña"
+p:last-of-type contiene "Kilómetro 4"
+p:last-of-type no contiene ","
+'''
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "html-listas"
+titulo = "Listas"
+teoria = '''
+Tres o más cosas seguidas se leen mejor en una lista.
+
+### Con puntos o con números
+
+```html
+<h2>Para la fogata</h2>
+<ul>
+  <li>Ramas secas</li>
+  <li>Hojas</li>
+  <li>Fósforos</li>
+</ul>
+<h2>Cómo encenderla</h2>
+<ol>
+  <li>Limpia el suelo.</li>
+  <li>Arma un cono con las ramas.</li>
+  <li>Enciende las hojas del centro.</li>
+</ol>
+```
+```pagina
+ul li dicen "Ramas secas", "Hojas", "Fósforos"
+hay 3 ol li
+```
+
+- `<ul>` es una lista sin orden: si cambias los elementos de lugar, dice lo mismo.
+- `<ol>` es una lista con orden. Los números los pone el navegador.
+- `<li>` es cada elemento. Va siempre dentro de una de las dos.
+
+Los `<li>` van corridos hacia la derecha en el código. No cambia la página, pero deja ver qué contiene a qué.
+
+### Una lista dentro de otra
+
+La lista de adentro va **dentro del `<li>`** al que pertenece, antes de cerrarlo:
+
+```html
+<ul>
+  <li>Comida
+    <ul>
+      <li>Arroz</li>
+      <li>Panela</li>
+    </ul>
+  </li>
+  <li>Agua</li>
+</ul>
+```
+```pagina
+hay 2 ul ul li
+hay 4 li
+```
+
+### Un término y su explicación
+
+Para un vocabulario está `<dl>`: `<dt>` es el término y `<dd>`, lo que significa.
+
+```html
+<dl>
+  <dt>Cairn</dt>
+  <dd>Montón de piedras que marca el camino.</dd>
+  <dt>Collado</dt>
+  <dd>Paso bajo entre dos montañas.</dd>
+</dl>
+```
+```pagina
+dt dicen "Cairn", "Collado"
+hay 2 dd
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Vas a escribir los pasos para armar una carpa. ¿Qué lista usas?"
+opciones = ["`<ol>`, porque el orden importa", "`<ul>`, porque son varias cosas", "`<li>`, una por cada paso", "`<dl>`, porque cada paso se explica"]
+correcta = 0
+explica = "Si cambias dos pasos de lugar, la carpa se cae: el orden importa. Los `<li>` van adentro."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál código da esta página?"
+vista = "pregunta"
+lenguaje = "html"
+opciones = [
+  "<ul>\n  <li>Ropa\n    <ul>\n      <li>Ruana</li>\n    </ul>\n  </li>\n  <li>Botas</li>\n</ul>",
+  "<ul>\n  <li>Ropa</li>\n  <li>Ruana</li>\n  <li>Botas</li>\n</ul>",
+  "<ul>\n  <li>Ropa</li>\n  <li>Botas\n    <ul>\n      <li>Ruana</li>\n    </ul>\n  </li>\n</ul>",
+  "<ol>\n  <li>Ropa\n    <ul>\n      <li>Ruana</li>\n    </ul>\n  </li>\n  <li>Botas</li>\n</ol>",
+]
+correcta = 0
+explica = "«Ruana» está en una lista dentro del `<li>` de «Ropa», y la de afuera lleva puntos: es un `<ul>`."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Arma la lista: «Pan» lleva adentro otra lista, numerada, con «Queso»."
+lineas = ["<ul>", "  <li>Pan", "    <ol>", "      <li>Queso</li>", "    </ol></li></ul>"]
+pasos = '''
+hay 1 body > ul
+ul > li > ol > li dice "Queso"
+'''
+explica = "El `<li>` de «Pan» se queda abierto hasta que termina la lista que lleva adentro."
+
+[lecciones.reto]
+titulo = "La salida de campo"
+enunciado = '''
+La profe Nubia prepara una salida con sus estudiantes. Debajo del título, escribe:
+
+- Una lista **con puntos** con `Merienda` y `Cuaderno`. `Merienda` lleva adentro otra lista con puntos: `Fruta` y `Agua`.
+- Una lista **numerada** con `Reunirse en la escuela`, `Caminar al río` y `Dibujar un pájaro`.
+'''
+pistas = [
+  "La lista de `Fruta` y `Agua` va dentro del `<li>` de `Merienda`, antes de su `</li>`.",
+  "La lista numerada es un `<ol>` aparte, después de cerrar la primera lista.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Salida al río</h1>
+'''
+
+[lecciones.reto.solucion]
+html = '''
+<h1>Salida al río</h1>
+<ul>
+  <li>Merienda
+    <ul>
+      <li>Fruta</li>
+      <li>Agua</li>
+    </ul>
+  </li>
+  <li>Cuaderno</li>
+</ul>
+<ol>
+  <li>Reunirse en la escuela</li>
+  <li>Caminar al río</li>
+  <li>Dibujar un pájaro</li>
+</ol>
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La primera lista tiene la merienda y el cuaderno"
+pasos = '''
+hay 2 body > ul > li
+body > ul > li:first-child contiene "Merienda"
+body > ul > li:last-child dice "Cuaderno"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La merienda lleva su propia lista"
+pasos = '''
+body > ul > li:first-child > ul > li dicen "Fruta", "Agua"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El plan va numerado, en orden"
+pasos = '''
+body > ol > li dicen "Reunirse en la escuela", "Caminar al río", "Dibujar un pájaro"
+ol está debajo de ul
+'''
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "html-enlaces"
+titulo = "Enlaces"
+teoria = '''
+Lo que hizo crecer la web fue poder saltar de una página a otra. Eso lo hace `<a>`.
+
+```html
+<p>Mira el <a href="horarios.html">horario del teleférico</a>.</p>
+```
+```pagina
+a tiene href "horarios.html"
+a dice "horario del teleférico"
+```
+
+`href` es un **atributo**: un dato más sobre el elemento. Va en la etiqueta que abre, con la forma `nombre="valor"`. Aquí dice a dónde lleva el enlace.
+
+Púlsalo: la vista previa no sale de tu página, solo te cuenta a dónde llevaría.
+
+### A dónde puede llevar
+
+- A otra página tuya: `href="horarios.html"`.
+- A otro sitio, con su dirección completa: `href="https://example.com"`.
+- A un correo: `href="mailto:ana@example.com"`.
+- A un teléfono, para llamar de una vez desde el celular: `href="tel:+576015550123"`.
+
+### A otra parte de la misma página
+
+Un `id` le pone nombre a un elemento. Un enlace que empieza con `#` baja hasta él:
+
+```html
+<p><a href="#llegar">Cómo llegar</a></p>
+<h2>El recorrido</h2>
+<p>Doce minutos sobre el bosque.</p>
+<h2 id="llegar">Cómo llegar</h2>
+<p>Sube por la calle del mercado.</p>
+```
+```pagina
+a tiene href "#llegar"
+#llegar dice "Cómo llegar"
+pulsa a
+```
+
+En `href` va con `#`. En `id` va sin él. Y un `id` no se repite en toda la página.
+
+### Un buen texto
+
+El texto debe decir a dónde lleva, incluso leído solo. «Horario del teleférico» sirve. «Clic aquí» no, y menos si hay cinco iguales en la página.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué hace este enlace?"
+html = '''
+<a href="#precios">Cuánto cuesta</a>
+'''
+opciones = ["Lleva al elemento que tiene `id=\"precios\"`", "Abre la página `precios.html`", "Abre un sitio llamado `#precios`", "Cambia el título de la página por «precios»"]
+correcta = 0
+explica = "El `#` busca un `id` en la misma página. Para otra página se escribe su archivo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál enlace deja llamar desde el celular?"
+opciones = ["`<a href=\"tel:+576015550123\">Llámanos</a>`", "`<a href=\"+576015550123\">Llámanos</a>`", "`<a tel=\"+576015550123\">Llámanos</a>`", "`<a href=\"mailto:+576015550123\">Llámanos</a>`"]
+correcta = 0
+explica = "`tel:` le dice al celular que es un número. `mailto:` es para los correos."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Tu página tiene un documento con las tarifas. ¿Cuál texto es mejor para el enlace?"
+opciones = ["Tarifas de este año", "Haz clic aquí", "Más información", "tarifas.html"]
+correcta = 0
+explica = "Se entiende leído solo. Los demás no dicen qué vas a encontrar, o muestran el nombre de un archivo."
+
+[lecciones.reto]
+titulo = "El teleférico"
+enunciado = '''
+La página del teleférico tiene la información, pero no lleva a ninguna parte. Agrega los enlaces:
+
+- En el primer párrafo, `Precios` lleva a la sección de precios, en esta misma página. Ponle a ese `<h2>` el id `precios`.
+- `el mapa de la zona` lleva a `mapa.html`.
+- `Escríbenos` abre un correo para `hola@example.com`.
+'''
+pistas = [
+  "El enlace a la sección es `<a href=\"#precios\">`, y el título queda como `<h2 id=\"precios\">`.",
+  "Para el correo, `href` empieza con `mailto:` y sigue la dirección, sin espacios.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Teleférico del valle</h1>
+<p>Precios</p>
+<p>Antes de subir, mira el mapa de la zona.</p>
+<h2>Horario</h2>
+<p>De 6 de la mañana a 7 de la noche.</p>
+<h2>Precios</h2>
+<p>Ida y vuelta por 9000.</p>
+<p>¿Tienes dudas? Escríbenos</p>
+'''
+
+[lecciones.reto.solucion]
+html = '''
+<h1>Teleférico del valle</h1>
+<p><a href="#precios">Precios</a></p>
+<p>Antes de subir, mira <a href="mapa.html">el mapa de la zona</a>.</p>
+<h2>Horario</h2>
+<p>De 6 de la mañana a 7 de la noche.</p>
+<h2 id="precios">Precios</h2>
+<p>Ida y vuelta por 9000.</p>
+<p>¿Tienes dudas? <a href="mailto:hola@example.com">Escríbenos</a></p>
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "«Precios» baja a su sección"
+pasos = '''
+a[href="#precios"] dice "Precios"
+h2#precios dice "Precios"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El mapa se abre desde su texto"
+pasos = '''
+a[href="mapa.html"] dice "el mapa de la zona"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El correo queda listo para escribir"
+pasos = '''
+a[href="mailto:hola@example.com"] dice "Escríbenos"
+hay 3 p a
+'''
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "html-imagenes"
+titulo = "Imágenes"
+teoria = '''
+Una imagen no va dentro de la página: es otro archivo, y HTML dice cuál mostrar.
+
+```html
+<img src="imagenes/laguna.svg" alt="Una laguna azul entre dos cerros">
+```
+```pagina
+img tiene src "imagenes/laguna.svg"
+```
+
+- `src` dice dónde está el archivo: aquí, `laguna.svg` en la carpeta `imagenes`.
+- `alt` cuenta con palabras lo que se ve.
+
+`<img>` no tiene contenido, así que no lleva cierre.
+
+### Para qué sirve `alt`
+
+Lo lee en voz alta un lector de pantalla, para alguien que no ve. También aparece si la imagen no carga: cambia el nombre del archivo en el ejemplo y míralo.
+
+- Cuenta lo que importa: «Una laguna azul entre dos cerros».
+- No hace falta decir «imagen de». Eso ya se sabe.
+- Si la imagen solo adorna, déjalo vacío, `alt=""`, y el lector se la salta.
+
+### El tamaño
+
+```html
+<img src="imagenes/laguna.svg" alt="Una laguna azul entre dos cerros" width="160" height="90">
+```
+```pagina
+img mide 160 px de ancho
+img mide 90 px de alto
+```
+
+`width` y `height` van en píxeles y sin unidad. Con los dos, el navegador aparta el lugar antes de que llegue la imagen, y el texto no salta mientras carga.
+
+### Con un pie de foto
+
+`<figure>` junta la imagen con su explicación, que va en `<figcaption>`:
+
+```html
+<figure>
+  <img src="imagenes/puente.svg" alt="Un puente colgante sobre un río crecido" width="240" height="135">
+  <figcaption>El puente viejo, antes de la creciente.</figcaption>
+</figure>
+```
+```pagina
+figure figcaption dice "El puente viejo, antes de la creciente."
+figcaption está debajo de img
+```
+
+El pie de foto lo ve todo el mundo; `alt`, solo quien lo necesita. Por eso no dicen lo mismo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál está bien escrita?"
+opciones = ["`<img src=\"rio.svg\" alt=\"Un río entre piedras\">`", "`<img href=\"rio.svg\" alt=\"Un río entre piedras\">`", "`<img alt=\"Un río entre piedras\">rio.svg</img>`", "`<image src=\"rio.svg\" text=\"Un río entre piedras\">`"]
+correcta = 0
+explica = "El archivo va en `src` y la descripción en `alt`. `href` es para los enlaces, y `<img>` no lleva cierre."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una página separa sus secciones con el dibujo de una hojita. ¿Qué `alt` le pones?"
+opciones = ["`alt=\"\"`, porque solo adorna", "`alt=\"hojita\"`, para describirla", "`alt=\"imagen\"`, para que se sepa que hay una", "Ninguno: se quita el atributo"]
+correcta = 0
+explica = "Vacío le dice al lector de pantalla que se la salte. Si falta el atributo, algunos leen el nombre del archivo."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Cuántos píxeles de ancho ocupa la imagen?"
+html = '''
+<img src="imagenes/nevado.svg" alt="Un nevado al amanecer" width="240" height="135">
+'''
+en = "img"
+mide = "ancho"
+respuesta = "240"
+explica = "Lo dice `width`. `height` es el alto."
+
+[lecciones.reto]
+titulo = "Dos fotos del paseo"
+enunciado = '''
+Teo quiere mostrar dos fotos. Cada una va en su propia `<figure>`, con un pie de foto:
+
+- `imagenes/puente.svg`, con el pie `Lo cruzamos de a uno.`
+- `imagenes/laguna.svg`, con el pie `Llegamos al mediodía.`
+
+Las dos miden 240 de ancho y 135 de alto. Escribe en `alt` lo que se ve, para alguien que no puede verlas.
+'''
+pistas = [
+  "Cada `<figure>` lleva adentro un `<img>` y un `<figcaption>`, en ese orden.",
+  "La imagen necesita cuatro atributos: `src`, `alt`, `width` y `height`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Paseo a la laguna</h1>
+'''
+
+[lecciones.reto.solucion]
+html = '''
+<h1>Paseo a la laguna</h1>
+<figure>
+  <img src="imagenes/puente.svg" alt="Un puente colgante sobre un río" width="240" height="135">
+  <figcaption>Lo cruzamos de a uno.</figcaption>
+</figure>
+<figure>
+  <img src="imagenes/laguna.svg" alt="Una laguna azul entre cerros" width="240" height="135">
+  <figcaption>Llegamos al mediodía.</figcaption>
+</figure>
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Cada foto está en su figura, con su pie"
+pasos = '''
+hay 2 figure
+figure:has(img[src="imagenes/puente.svg"]) figcaption dice "Lo cruzamos de a uno."
+figure:has(img[src="imagenes/laguna.svg"]) figcaption dice "Llegamos al mediodía."
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Las dos miden lo que se pide"
+pasos = '''
+hay 2 img[width="240"][height="135"]
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El pie va debajo de la foto"
+pasos = '''
+figcaption está debajo de img
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "El `alt` de cada foto cuenta lo que se ve, con dos palabras o más, y no son iguales"
+codigo = '''hay('img') === 2 && ((t) => t.length === 2 && t.every((x) => x.trim().split(/\s+/).length > 1) && t[0] !== t[1])([...html.matchAll(/\balt\s*=\s*(["'])(.*?)\1/g)].map((m) => m[2]))'''
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "html-documento"
+titulo = "El documento completo"
+teoria = '''
+Hasta aquí escribiste lo que se ve. Un archivo `.html` de verdad tiene algo más alrededor:
+
+```html
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Finca La Aurora</title>
+</head>
+<body>
+  <h1>Finca La Aurora</h1>
+  <p>Café de montaña.</p>
+</body>
+</html>
+```
+```pagina
+title dice "Finca La Aurora"
+html tiene lang "es"
+body h1 dice "Finca La Aurora"
+```
+
+### Por partes
+
+- `<!doctype html>` va en la primera línea. Le dice al navegador que use las reglas actuales.
+- `<html lang="es">` envuelve todo y dice el idioma. Con eso el lector de pantalla pronuncia bien y el traductor sabe de dónde parte.
+- `<head>` tiene datos **sobre** la página. No se ven en ella.
+- `<body>` tiene lo que sí se ve.
+
+### Qué va en `<head>`
+
+- `<title>`: el nombre que sale en la pestaña, en los favoritos y en los buscadores. Mira la barra de la vista previa.
+- `<meta charset="utf-8">`: sin ella, las tildes y las eñes pueden salir como `Ã±`.
+- `<meta name="viewport" ...>`: hace que la página use el ancho real del celular, en vez de verse diminuta.
+
+Más adelante va a ir ahí el enlace al CSS.
+
+### No hay que saberlo de memoria
+
+Todo el mundo lo copia. Lo importante es saber qué cambiar cada vez: el `lang` y el `<title>`.
+
+En los demás ejercicios vas a escribir solo lo que va en `<body>`: ClimbCode pone el resto. También pone una letra y un margen para que la página se lea bien desde el comienzo; en un archivo tuyo, los elegirás con CSS.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Dónde se ve el texto de `<title>`?"
+opciones = ["En la pestaña del navegador", "Arriba de la página, en grande", "Debajo del `<h1>`", "En ninguna parte: es un comentario"]
+correcta = 0
+explica = "`<title>` va en `<head>` y le da nombre a la pestaña. El título que se ve en la página es el `<h1>`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En tu página, «montaña» se ve como «montaÃ±a». ¿Qué falta?"
+opciones = ["`<meta charset=\"utf-8\">`", "`<html lang=\"es\">`", "`<!doctype html>`", "`<title>`"]
+correcta = 0
+explica = "`charset` dice cómo están guardadas las letras. `lang` solo dice en qué idioma se leen."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál de estas líneas va dentro de `<head>`?"
+opciones = ["`<title>Vivero El Samán</title>`", "`<h1>Vivero El Samán</h1>`", "`<p>Abrimos los sábados.</p>`", "`<img src=\"saman.svg\" alt=\"Un samán\">`"]
+correcta = 0
+explica = "`<head>` tiene datos sobre la página. Lo que se ve en ella (títulos, párrafos, imágenes) va en `<body>`."
+
+[lecciones.reto]
+titulo = "Un archivo de verdad"
+enunciado = '''
+Rosa tiene lo que va adentro de su página, pero le falta el documento. Complétalo:
+
+- El `doctype` y `<html>`, en español.
+- En `<head>`: el `charset`, el `viewport` y el título de la pestaña, `Miel de Rosa`.
+- En `<body>`: lo que ya está escrito.
+
+Al terminar, usa el botón de descargar de la vista previa: te llevas un archivo que se abre en cualquier navegador.
+'''
+pistas = [
+  "El orden es: `<!doctype html>`, `<html lang=\"es\">`, `<head>` con su cierre, `<body>` con su cierre y `</html>`.",
+  "En `<head>` van `<meta charset=\"utf-8\">`, `<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">` y `<title>`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Miel de Rosa</h1>
+<p>De las flores del páramo a tu mesa.</p>
+'''
+
+[lecciones.reto.solucion]
+html = '''
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Miel de Rosa</title>
+</head>
+<body>
+  <h1>Miel de Rosa</h1>
+  <p>De las flores del páramo a tu mesa.</p>
+</body>
+</html>
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La pestaña dice «Miel de Rosa»"
+pasos = '''
+head title dice "Miel de Rosa"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La página está en español"
+pasos = '''
+html[lang^="es"] contiene "Miel de Rosa"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Lo que se ve sigue igual"
+pasos = '''
+body h1 dice "Miel de Rosa"
+body p dice "De las flores del páramo a tu mesa."
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "La primera línea es el `doctype`"
+codigo = '/^\s*<!doctype html>/i.test(html)'
+
+[[lecciones.reto.revisiones]]
+texto = "En `<head>` están el `charset` y el `viewport`"
+codigo = '''/<head[\s\S]*charset\s*=\s*["']?utf-8[\s\S]*<\/head>/i.test(html) && /<head[\s\S]*<meta(?=[^>]*name\s*=\s*["']?viewport)(?=[^>]*width=device-width)[\s\S]*<\/head>/i.test(html)'''

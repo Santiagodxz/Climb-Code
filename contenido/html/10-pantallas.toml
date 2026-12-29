@@ -1,0 +1,1092 @@
+id = "css-pantallas"
+titulo = "Todas las pantallas"
+resumen = "Una sola página para el celular, el computador y la noche."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "css-fluido"
+titulo = "Que se adapte sola"
+pantallas = true
+teoria = '''
+Más de la mitad de la gente va a ver tu página en un celular. La buena noticia: HTML ya se adapta. Lo que se rompe es casi siempre algo que le pusimos.
+
+Encima de la vista previa hay tres tamaños: celular, tableta y computador. Úsalos en todo este capítulo.
+
+### Lo que rompe una página
+
+Un ancho fijo en píxeles, casi siempre:
+
+```html
+<article>
+  <img src="imagenes/puente.svg" alt="El puente colgante">
+  <p>Se cruza de a una persona, sin saltar.</p>
+</article>
+```
+```css
+article {
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+img {
+  display: block;
+  width: 100%;
+}
+```
+```pagina
+pantalla de 1200 px
+article mide 600 px de ancho
+pantalla de 360 px
+nada se sale por los lados
+img es tan ancho como article
+```
+
+Cambia `max-width` por `width`, ponlo en celular y mira cómo aparece la barra de lado a lado.
+
+### Tamaños que se mueven entre dos límites
+
+`clamp(mínimo, ideal, máximo)` usa el valor del medio, sin pasarse de los otros dos:
+
+```html
+<h1>Bajo la neblina</h1>
+```
+```css
+h1 {
+  font-size: clamp(1.75rem, 6vw, 4rem);
+}
+```
+```pagina
+pantalla de 360 px
+h1 tiene el estilo font-size "28px"
+pantalla de 800 px
+h1 tiene el estilo font-size "48px"
+pantalla de 1400 px
+h1 tiene el estilo font-size "64px"
+```
+
+`6vw` es el 6% del ancho de la pantalla. En un celular daría una letra de 21 píxeles, muy pequeña para un título: ahí manda el mínimo.
+
+`min(100%, 600px)` es el menor de los dos. `width: min(100%, 600px)` hace lo mismo que un `max-width`.
+
+### Lo que ya sabes
+
+`repeat(auto-fill, minmax(200px, 1fr))` y `flex-wrap: wrap` también se adaptan solos. Una página puede verse bien en todas partes sin una sola regla para cada pantalla.
+
+Y no olvides el `<meta name="viewport">` en el `<head>`: sin él, el celular muestra la página de un computador, diminuta.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En un celular de 360 px, ¿cuánto mide la letra con `clamp(20px, 5vw, 40px)`?"
+opciones = ["20 px", "18 px", "40 px", "5 px"]
+correcta = 0
+explica = "El 5% de 360 es 18, menos que el mínimo. Entonces vale 20."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una página se puede mover de lado a lado en el celular. ¿Qué buscas primero?"
+opciones = ["Un ancho fijo en píxeles, mayor que la pantalla", "Un `max-width` muy pequeño", "Un `<h1>` repetido", "Una imagen sin `alt`"]
+correcta = 0
+explica = "Algo mide más que la pantalla. `max-width` no causa eso: se encoge si no cabe."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Cuántos píxeles de ancho mide `.nota`?"
+html = '''
+<div class="marco"><p class="nota">Lleva agua</p></div>
+'''
+css = '''
+.marco { width: 300px; }
+.nota { width: min(100%, 420px); }
+'''
+en = ".nota"
+mide = "ancho"
+respuesta = "300"
+explica = "`min()` escoge el menor: el 100% de 300 es menos que 420."
+
+[lecciones.reto]
+titulo = "La página rota"
+pantallas = true
+enunciado = '''
+Esta página se hizo mirando solo un computador. Arréglala para que se vea bien en cualquier pantalla, sin `@media`:
+
+- `.pagina` mide `720px` como máximo, va centrada y se encoge si no cabe.
+- El título crece con la pantalla: el `8vw`, entre `2rem` y `3.5rem`.
+- La foto nunca es más ancha que su lugar, y no se deforma.
+- Las tarjetas miden por lo menos `160px`. Pon tantas por fila como quepan, con `12px` entre ellas.
+'''
+pistas = [
+  "Cambia `width` por `max-width`. El título: `clamp(2rem, 8vw, 3.5rem)`.",
+  "La foto: `max-width: 100%` y `height: auto`.",
+  "Las tarjetas: `repeat(auto-fill, minmax(160px, 1fr))`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<div class="pagina">
+  <h1>Valle del Silencio</h1>
+  <img src="imagenes/laguna.svg" alt="La laguna, entre dos cerros" width="720" height="405">
+  <div class="tarjetas">
+    <article>Dormir</article>
+    <article>Comer</article>
+    <article>Caminar</article>
+    <article>Llegar</article>
+  </div>
+</div>
+'''
+css = '''
+.pagina {
+  width: 720px;
+}
+
+h1 {
+  font-size: 56px;
+}
+
+.tarjetas {
+  display: grid;
+  grid-template-columns: 170px 170px 170px 170px;
+}
+
+article {
+  padding: 16px;
+  background-color: lavender;
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+.pagina {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+h1 {
+  font-size: clamp(2rem, 8vw, 3.5rem);
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+.tarjetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+article {
+  padding: 16px;
+  background-color: lavender;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "En un computador va centrada y no se estira"
+pasos = '''
+pantalla de 1200 px
+.pagina mide 720 px de ancho
+.pagina está centrado en body
+h1 tiene el estilo font-size "56px"
+los article van de a 4
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "En un celular no se sale nada"
+pasos = '''
+pantalla de 360 px
+nada se sale por los lados
+h1 tiene el estilo font-size "32px"
+img mide 328 px de ancho
+img mide 184.5 px de alto
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Las tarjetas se acomodan"
+pasos = '''
+pantalla de 400 px
+los article van de a 2
+entre los article:nth-child(-n + 2) hay 12 px
+pantalla de 320 px
+los article van de a 1
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "En medio, el título va creciendo"
+pasos = '''
+pantalla de 600 px
+h1 tiene el estilo font-size "48px"
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Sin `@media`"
+codigo = "!css.includes('@media')"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "css-media"
+titulo = "Reglas para una pantalla"
+pantallas = true
+teoria = '''
+A veces no basta con encoger: en el celular quieres otro orden. `@media` encierra reglas que solo valen si se cumple una condición.
+
+```html
+<div class="pagina">
+  <main>El recorrido, paso a paso.</main>
+  <aside>Lo que hay que llevar.</aside>
+</div>
+```
+```css
+.pagina {
+  display: grid;
+  gap: 16px;
+}
+
+main { background-color: honeydew; }
+aside { background-color: linen; }
+
+@media (min-width: 700px) {
+  .pagina {
+    grid-template-columns: 2fr 1fr;
+  }
+}
+```
+```pagina
+aside está a la derecha de main
+pantalla de 400 px
+aside está debajo de main
+```
+
+Se lee: «si la pantalla mide 700 píxeles o más, usa también esto».
+
+### Primero el celular
+
+Fíjate en el orden: las reglas de afuera son las del celular, y `min-width` **agrega** lo que cambia cuando hay espacio. Se llama empezar por el celular, y suele salir más corto: lo sencillo es la base.
+
+También existe `max-width`, «hasta tantos píxeles», que hace lo contrario. Escoge uno de los dos y no los mezcles.
+
+### Va después
+
+Una regla dentro de `@media` no pesa más que las demás. Si hay empate, gana la última, así que `@media` va **después** de lo que cambia.
+
+### ¿En qué medida cortar?
+
+No pienses en marcas de celulares. Ve agrandando la vista previa, y donde la página empiece a verse mal, ahí va el corte.
+
+### Otras condiciones
+
+- `(min-width: 600px) and (max-width: 900px)`: entre las dos. También se escribe `(600px <= width <= 900px)`.
+- `(hover: hover)`: hay un mouse de verdad.
+- `(orientation: landscape)`: la pantalla es más ancha que alta.
+- `print`: al imprimir.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuándo vale `@media (min-width: 900px)`?"
+opciones = ["En pantallas de 900 px o más", "En pantallas de 900 px o menos", "Solo en pantallas de 900 px exactos", "En elementos de 900 px o más"]
+correcta = 0
+explica = "`min-width` es el mínimo: desde ahí hacia arriba. Y mira la pantalla, no el elemento."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En una pantalla de 1000 px, ¿de qué color es el texto?"
+css = '''
+@media (min-width: 600px) {
+  p { color: green; }
+}
+
+p { color: gray; }
+'''
+opciones = ["Gris: las dos valen y gana la última", "Verde: `@media` pesa más", "Verde: la pantalla cumple la condición", "Negro: las dos se anulan"]
+correcta = 0
+explica = "La condición se cumple, pero las reglas empatan, y la de `gray` está después. `@media` debe ir al final."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Arma la regla que oculta el `<aside>` en pantallas pequeñas y lo muestra desde 600 px."
+lenguaje = "css"
+html = '''
+<aside>Noticias</aside>
+'''
+lineas = ["aside { display: none; }", "@media (min-width: 600px) {", "  aside { display:", "    block; }", "}"]
+pasos = '''
+se ve aside
+pantalla de 400 px
+no se ve aside
+'''
+explica = "Primero lo del celular. Después, lo que cambia cuando hay espacio, porque en un empate gana la última."
+
+[lecciones.reto]
+titulo = "Del celular al computador"
+pantallas = true
+enunciado = '''
+La página del refugio ya se ve bien en un celular. Agrégale lo que cambia cuando hay espacio:
+
+- Desde `600px`, las `.fotos` van de a dos por fila.
+- Desde `900px`, van de a cuatro. Además, el `.menu` pone sus enlaces en fila, y `.solo-celular` desaparece.
+
+No cambies las reglas que ya están.
+'''
+pistas = [
+  "Son dos bloques: `@media (min-width: 600px) { ... }` y, después, `@media (min-width: 900px) { ... }`.",
+  "Dentro de cada uno van reglas normales, con sus llaves: `.fotos { grid-template-columns: repeat(2, 1fr); }`.",
+  "Para poner los enlaces en fila basta con cambiar `flex-direction` a `row`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<nav class="menu"><a href="a.html">Dormir</a><a href="b.html">Comer</a><a href="c.html">Subir</a></nav>
+<p class="solo-celular">Desliza para ver más fotos.</p>
+<div class="fotos">
+  <img src="imagenes/refugio.svg" alt="El refugio">
+  <img src="imagenes/nevado.svg" alt="El nevado">
+  <img src="imagenes/laguna.svg" alt="La laguna">
+  <img src="imagenes/puente.svg" alt="El puente">
+</div>
+'''
+css = '''
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fotos {
+  display: grid;
+  gap: 12px;
+}
+
+.fotos img {
+  width: 100%;
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fotos {
+  display: grid;
+  gap: 12px;
+}
+
+.fotos img {
+  width: 100%;
+}
+
+@media (min-width: 600px) {
+  .fotos {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 900px) {
+  .fotos {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .menu {
+    flex-direction: row;
+  }
+
+  .solo-celular {
+    display: none;
+  }
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "En el celular todo sigue igual"
+pasos = '''
+pantalla de 360 px
+los .fotos img van de a 1
+los .menu a van de a 1
+se ve .solo-celular
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "En una tableta, dos fotos por fila"
+pasos = '''
+pantalla de 600 px
+los .fotos img van de a 2
+los .menu a van de a 1
+se ve .solo-celular
+pantalla de 599 px
+los .fotos img van de a 1
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "En un computador, cuatro, y el menú en fila"
+pasos = '''
+pantalla de 900 px
+los .fotos img van de a 4
+los .menu a van de a 3
+no se ve .solo-celular
+pantalla de 899 px
+los .fotos img van de a 2
+'''
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "css-contenedor"
+titulo = "Según su lugar"
+pantallas = true
+teoria = '''
+`@media` mira la pantalla. Pero la misma tarjeta puede ir en una columna angosta o a todo el ancho **en la misma pantalla**. Para eso está `@container`, que mira la caja donde está.
+
+```html
+<div class="lugar angosto"><article class="plan"><img src="imagenes/puente.svg" alt="El puente"><p>El puente viejo</p></article></div>
+<div class="lugar"><article class="plan"><img src="imagenes/puente.svg" alt="El puente"><p>El puente viejo</p></article></div>
+```
+```css
+.lugar {
+  container-type: inline-size;
+  margin-bottom: 16px;
+}
+
+.angosto {
+  width: 220px;
+}
+
+.plan {
+  background-color: honeydew;
+}
+
+.plan img {
+  width: 100%;
+  max-width: 220px;
+}
+
+@container (min-width: 400px) {
+  .plan {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+}
+```
+```pagina
+.angosto p está debajo de .angosto img
+.lugar:nth-child(2) p está a la derecha de .lugar:nth-child(2) img
+```
+
+Las dos tarjetas usan las mismas reglas. Cada una mira cuánto espacio le tocó.
+
+### Dos pasos
+
+1. El lugar lleva `container-type: inline-size`. Eso dice: «mi ancho se puede consultar».
+2. `@container (min-width: 400px)` vale para lo que esté dentro de un lugar que mida eso o más.
+
+El lugar no se puede cambiar a sí mismo: solo a lo que tiene **adentro**. Por eso en el ejemplo la caja `.lugar` envuelve a `.plan`.
+
+### ¿Cuál uso?
+
+- `@media` para la página: cuántas columnas tiene, dónde va el menú.
+- `@container` para las piezas que se repiten en lugares distintos: una tarjeta, un formulario, un reproductor.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué mira `@container (min-width: 500px)`?"
+opciones = ["El ancho de la caja que contiene al elemento", "El ancho de la pantalla", "El ancho del propio elemento", "El ancho de la ventana al imprimir"]
+correcta = 0
+explica = "Mira al contenedor más cercano que tenga `container-type`. La pantalla es cosa de `@media`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Escribes un `@container` y nunca se cumple. ¿Qué es lo más probable?"
+opciones = ["Ninguna caja que lo rodee tiene `container-type`", "La pantalla es muy pequeña", "`@container` va antes de `@media`", "Falta `display: grid` en la tarjeta"]
+correcta = 0
+explica = "Si ninguna caja dice que se puede consultar, no hay a quién preguntarle."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una tarjeta sale en la columna de avisos y también en la portada. ¿Con qué cambias su forma?"
+opciones = ["`@container`: depende del lugar donde esté", "`@media`: depende de la pantalla", "Dos clases, una por cada lugar", "`clamp()`, con dos límites"]
+correcta = 0
+explica = "En la misma pantalla hay dos anchos distintos. Con dos clases también se puede, pero hay que acordarse de ponerlas."
+
+[lecciones.reto]
+titulo = "El clima en cualquier parte"
+pantallas = true
+enunciado = '''
+El recuadro del clima va en la columna angosta y también en la portada. Haz que se acomode según su lugar:
+
+- `.lugar` se puede consultar por su ancho.
+- En un lugar angosto, los tres `.dato` van uno debajo del otro, como ahora.
+- Si el lugar mide `360px` o más, los datos de `.clima` van en fila y miden lo mismo de ancho.
+- Si mide `600px` o más, además, el `.numero` mide `40px`.
+'''
+pistas = [
+  "En `.lugar`: `container-type: inline-size`.",
+  "`@container (min-width: 360px) { .clima { flex-direction: row; } .dato { flex: 1; } }`. Y otro bloque para 600.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<div class="pagina">
+  <div class="lugar columna">
+    <div class="clima">
+      <div class="dato"><span class="numero">9°</span> ahora</div>
+      <div class="dato"><span class="numero">14°</span> al mediodía</div>
+      <div class="dato"><span class="numero">3°</span> en la noche</div>
+    </div>
+  </div>
+  <div class="lugar portada">
+    <div class="clima">
+      <div class="dato"><span class="numero">9°</span> ahora</div>
+      <div class="dato"><span class="numero">14°</span> al mediodía</div>
+      <div class="dato"><span class="numero">3°</span> en la noche</div>
+    </div>
+  </div>
+</div>
+'''
+css = '''
+.columna {
+  width: 200px;
+  margin-bottom: 24px;
+}
+
+.clima {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dato {
+  padding: 12px;
+  background-color: aliceblue;
+}
+
+.numero {
+  font-size: 24px;
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+.lugar {
+  container-type: inline-size;
+}
+
+.columna {
+  width: 200px;
+  margin-bottom: 24px;
+}
+
+.clima {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dato {
+  padding: 12px;
+  background-color: aliceblue;
+}
+
+.numero {
+  font-size: 24px;
+}
+
+@container (min-width: 360px) {
+  .clima {
+    flex-direction: row;
+  }
+
+  .dato {
+    flex: 1;
+  }
+}
+
+@container (min-width: 600px) {
+  .numero {
+    font-size: 40px;
+  }
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "En la columna angosta van uno debajo del otro"
+pasos = '''
+los .columna .dato van de a 1
+.columna .numero tiene el estilo font-size "24px"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "En la portada van en fila, con números grandes"
+pasos = '''
+los .portada .dato van de a 3
+los .portada .dato miden lo mismo de ancho
+.portada .numero tiene el estilo font-size "40px"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "En una pantalla mediana, en fila y con números normales"
+pasos = '''
+pantalla de 480 px
+los .portada .dato van de a 3
+.portada .numero tiene el estilo font-size "24px"
+los .columna .dato van de a 1
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "En un celular, los dos quedan en columna"
+pasos = '''
+pantalla de 340 px
+los .portada .dato van de a 1
+los .columna .dato van de a 1
+'''
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "css-modo-oscuro"
+titulo = "Modo oscuro"
+modos = true
+teoria = '''
+Mucha gente tiene su celular en modo oscuro. Una página blanca, de noche, se siente como un bombillo en la cara. CSS puede preguntar qué prefiere cada quien.
+
+```html
+<h1>Bitácora nocturna</h1>
+<p>Las ranas empiezan a las ocho.</p>
+```
+```css
+:root {
+  --fondo: white;
+  --letra: #1c2321;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #151a18;
+    --letra: #e6ebe8;
+  }
+}
+
+body {
+  color: var(--letra);
+  background-color: var(--fondo);
+}
+```
+```pagina
+body tiene el estilo background-color "white"
+modo oscuro
+body tiene el estilo background-color "#151a18"
+body tiene el estilo color "#e6ebe8"
+```
+
+El botón de la luna, sobre la vista previa, cambia de modo sin tocar tu equipo.
+
+### Con variables, sale casi gratis
+
+Las reglas usan `var(--fondo)` y no saben de modos. Para el oscuro solo cambias los valores en `:root`. Si cada regla tuviera su color escrito, habría que repetirlas todas.
+
+### Los controles también
+
+Los campos, las barras y los botones los dibuja el navegador. `color-scheme` le dice que tu página acepta los dos modos, y él los cambia:
+
+```css
+:root {
+  color-scheme: light dark;
+  --fondo: white;
+  --letra: #1c2321;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #151a18;
+    --letra: #e6ebe8;
+  }
+}
+
+body {
+  color: var(--letra);
+  background-color: var(--fondo);
+}
+```
+```pagina
+html tiene el estilo color-scheme "light dark"
+```
+
+### No es solo invertir
+
+- Ni negro puro ni blanco puro: un gris muy oscuro y uno muy claro cansan menos.
+- Los colores vivos se ven más fuertes de noche. Usa una versión más clara y suave.
+- Las sombras casi no se notan. Para separar una tarjeta, usa un fondo un poco más claro.
+- Revisa el contraste en los **dos** modos.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué conviene tener los colores en variables para hacer el modo oscuro?"
+opciones = ["Solo cambias los valores en un lugar", "Las variables cambian solas de noche", "Sin variables no existe `prefers-color-scheme`", "Las variables cargan más rápido"]
+correcta = 0
+explica = "Las reglas siguen iguales y toman el valor nuevo. El navegador no inventa los colores: los dices tú."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué hace `color-scheme: light dark`?"
+opciones = ["Deja que el navegador adapte sus controles a cada modo", "Pone toda la página en modo oscuro", "Crea un botón para cambiar de modo", "Mezcla los colores claros con los oscuros"]
+correcta = 0
+explica = "Vale para lo que dibuja el navegador: campos, barras y el fondo por defecto. Tus colores los cambias tú."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En modo oscuro, una tarjeta no se distingue del fondo. ¿Qué funciona mejor?"
+opciones = ["Un fondo un poco más claro que el de la página", "Una sombra negra más grande", "Letra gris oscura", "Un fondo blanco puro"]
+correcta = 0
+explica = "La sombra se pierde sobre un fondo oscuro. Lo que está más cerca se muestra un poco más claro."
+
+[lecciones.reto]
+titulo = "El refugio de noche"
+modos = true
+enunciado = '''
+La página del refugio encandila de noche. Agrégale el modo oscuro:
+
+- Pasa los tres colores a variables en `:root`: `--fondo` es `white`, `--letra` es `#22302a` y `--tarjeta` es `#eef3f0`. Usa las variables en las reglas.
+- En modo oscuro valen `#141b18`, `#e3ebe7` y `#202b26`.
+- Dile al navegador que la página acepta los dos modos.
+'''
+pistas = [
+  "En `:root` van las tres variables y `color-scheme: light dark`.",
+  "Dentro de `@media (prefers-color-scheme: dark)` va otra vez `:root`, con los valores nuevos.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Refugio del Filo</h1>
+<article class="tarjeta">
+  <h2>Esta noche</h2>
+  <p>Cielo despejado y luna nueva.</p>
+</article>
+'''
+css = '''
+body {
+  color: #22302a;
+  background-color: white;
+}
+
+.tarjeta {
+  padding: 16px;
+  background-color: #eef3f0;
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+:root {
+  color-scheme: light dark;
+  --fondo: white;
+  --letra: #22302a;
+  --tarjeta: #eef3f0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #141b18;
+    --letra: #e3ebe7;
+    --tarjeta: #202b26;
+  }
+}
+
+body {
+  color: var(--letra);
+  background-color: var(--fondo);
+}
+
+.tarjeta {
+  padding: 16px;
+  background-color: var(--tarjeta);
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "De día se ve igual que antes"
+pasos = '''
+body tiene el estilo background-color "white"
+body tiene el estilo color "#22302a"
+.tarjeta tiene el estilo background-color "#eef3f0"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "De noche cambian los tres colores"
+pasos = '''
+modo oscuro
+body tiene el estilo background-color "#141b18"
+h1 tiene el estilo color "#e3ebe7"
+.tarjeta tiene el estilo background-color "#202b26"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La página acepta los dos modos"
+pasos = '''
+html tiene el estilo color-scheme "light dark"
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Las reglas usan las variables"
+codigo = "/var\\(--fondo\\)/.test(css) && /var\\(--letra\\)/.test(css) && /var\\(--tarjeta\\)/.test(css)"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "css-contenido-raro"
+titulo = "Cuando el contenido es otro"
+pantallas = true
+teoria = '''
+Diseñas con «Ana» y llega «María Fernanda de los Ángeles». Una buena página aguanta lo que no esperabas.
+
+### Palabras larguísimas
+
+Una dirección web o un correo no tienen espacios, y empujan la caja. `overflow-wrap` las parte solo si no caben:
+
+```html
+<p class="nota">Escribe a reservas-del-refugio-de-alta-montana@example.com</p>
+```
+```css
+.nota {
+  width: 200px;
+  overflow-wrap: break-word;
+  background-color: mistyrose;
+}
+```
+```pagina
+nada se sale por los lados
+pantalla de 260 px
+nada se sale por los lados
+```
+
+### Un solo renglón, con puntos
+
+Son tres declaraciones, y hacen falta las tres:
+
+```html
+<p class="titulo">Caminata nocturna a la laguna, con chocolate y cuentos</p>
+```
+```css
+.titulo {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+```
+```pagina
+.titulo mide 24 px de alto
+```
+
+Lo que se corta, no se lee. Úsalo solo si el texto completo está en otra parte.
+
+### Lo que no cabe
+
+`overflow` dice qué pasa con lo que se desborda de una caja:
+
+- `visible`: se sale. Es lo que hace por defecto.
+- `hidden`: se corta.
+- `auto`: aparece una barra para moverse **dentro** de la caja, solo si hace falta.
+
+Una tabla ancha en un celular se arregla con una caja que se desliza, y el resto de la página se queda quieto:
+
+```html
+<div class="deslizar">
+  <table>
+    <tr><td>Lunes</td><td>Martes</td><td>Miércoles</td><td>Jueves</td><td>Viernes</td></tr>
+  </table>
+</div>
+```
+```css
+.deslizar {
+  overflow-x: auto;
+}
+
+td {
+  padding: 8px 32px;
+  background-color: lavender;
+}
+```
+```pagina
+pantalla de 360 px
+nada se sale por los lados
+```
+
+### Flex que no se deja apretar
+
+Un hijo de flex no se encoge más que su contenido. Si un texto largo se sale, ponle `min-width: 0`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un título largo debe terminar en puntos suspensivos y no pasa nada. ¿Cuál lista está completa?"
+opciones = [
+  "`overflow: hidden; text-overflow: ellipsis; white-space: nowrap;`",
+  "`text-overflow: ellipsis; white-space: nowrap;`",
+  "`overflow: auto; text-overflow: ellipsis;`",
+  "`text-overflow: ellipsis; max-width: 100%;`",
+]
+correcta = 0
+explica = "Hay que impedir que baje de renglón, cortar lo que sobra y pedir los puntos."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una tabla de ocho columnas no cabe en el celular. ¿Qué es lo mejor?"
+opciones = ["Meterla en una caja con `overflow-x: auto`", "Ponerle `overflow: hidden` a la página", "Achicar la letra a 8 px", "Esconder la tabla en el celular"]
+correcta = 0
+explica = "La tabla se desliza dentro de su caja. Con `hidden` se perderían columnas."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo se ve esta página?"
+vista = "opciones"
+html = '''
+<p>Laguna del Medio</p>
+'''
+css = '''
+p { width: 90px; background-color: gold; }
+'''
+opciones = [
+  "p {\n  white-space: nowrap;\n}",
+  "p {\n  white-space: normal;\n}",
+  "p {\n  white-space: nowrap;\n  overflow: hidden;\n}",
+  "p {\n  width: auto;\n}",
+]
+correcta = 0
+explica = "No baja de renglón y nadie lo corta: el texto se sale de su caja."
+
+[lecciones.reto]
+titulo = "La lista de reservas"
+pantallas = true
+enunciado = '''
+Esta lista se veía perfecta con los nombres de prueba. Con los de verdad se rompió. Arréglala para que nada se salga, ni siquiera en un celular de `320px`:
+
+- `.nombre` va en un solo renglón, y si no cabe termina en puntos suspensivos.
+- `.correo` se parte si no cabe.
+- `.horario` se desliza dentro de su caja, sin mover la página.
+- El botón de cada fila no se encoge.
+'''
+pistas = [
+  "`.nombre` está dentro de `.persona`, que es hija de una fila flex: sin `min-width: 0` en `.persona`, no se encoge.",
+  "Puntos: `overflow: hidden`, `text-overflow: ellipsis` y `white-space: nowrap`. Correo: `overflow-wrap: anywhere`.",
+  "`.horario` lleva `overflow-x: auto`. El botón, `flex-shrink: 0`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<div class="fila">
+  <div class="persona">
+    <strong class="nombre">María Fernanda de los Ángeles Echeverri Santamaría</strong>
+    <span class="correo">mariafernandadelosangeles.echeverri@example.com</span>
+  </div>
+  <button>Confirmar</button>
+</div>
+<div class="horario">
+  <table>
+    <tr><td>6:00</td><td>7:00</td><td>8:00</td><td>9:00</td><td>10:00</td><td>11:00</td></tr>
+  </table>
+</div>
+'''
+css = '''
+.fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.persona {
+  flex: 1;
+}
+
+.nombre {
+  display: block;
+  white-space: nowrap;
+}
+
+button {
+  width: 100px;
+}
+
+td {
+  padding: 8px 24px;
+  background-color: lavender;
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+.fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.persona {
+  flex: 1;
+  min-width: 0;
+}
+
+.nombre {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.correo {
+  overflow-wrap: anywhere;
+}
+
+button {
+  flex-shrink: 0;
+  width: 100px;
+}
+
+.horario {
+  overflow-x: auto;
+}
+
+td {
+  padding: 8px 24px;
+  background-color: lavender;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "En un celular nada se sale"
+pasos = '''
+pantalla de 320 px
+nada se sale por los lados
+button mide 100 px de ancho
+button está a la derecha de .persona
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El nombre va en un renglón, con puntos"
+pasos = '''
+pantalla de 320 px
+.nombre mide 24 px de alto
+.nombre tiene el estilo text-overflow "ellipsis"
+.nombre tiene el estilo overflow-x "hidden"
+.nombre es tan ancho como .persona
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El correo se lee completo"
+pasos = '''
+pantalla de 320 px
+.correo no tiene el estilo text-overflow "ellipsis"
+.correo contiene "mariafernandadelosangeles.echeverri@example.com"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El horario se desliza en su propia caja"
+pasos = '''
+pantalla de 320 px
+.horario tiene el estilo overflow-x "auto"
+.horario mide 288 px de ancho
+'''

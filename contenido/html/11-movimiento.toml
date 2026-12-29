@@ -1,0 +1,961 @@
+id = "css-movimiento"
+titulo = "Movimiento"
+resumen = "Cambios suaves y animaciones que ayudan en vez de estorbar."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "css-transicion"
+titulo = "Cambiar poco a poco"
+teoria = '''
+Al pasar el mouse, un botón cambia de color de golpe. Con `transition`, el cambio toma un momento, y se siente mucho mejor.
+
+```html
+<button>Apartar cupo</button>
+```
+```css
+button {
+  padding: 12px 24px;
+  color: white;
+  background-color: teal;
+  border: 0;
+  transition: background-color 0.3s;
+}
+
+button:hover {
+  background-color: midnightblue;
+}
+```
+```pagina
+button tiene el estilo background-color "teal"
+pasa el mouse por button
+button tiene el estilo background-color "midnightblue"
+```
+
+`transition` dice **qué** propiedad cambia y **cuánto** tarda. `0.3s` son tres décimas de segundo; también se escribe `300ms`.
+
+### Va en el estado normal
+
+La transición va en `button`, no en `button:hover`. Así el cambio es suave al llegar y también al irse. Si la pones solo en `:hover`, al quitar el mouse vuelve de golpe.
+
+### Varias a la vez
+
+Se separan con comas, y cada una lleva su tiempo:
+
+```html
+<a class="plan" href="cueva.html">Cueva del Viento</a>
+```
+```css
+.plan {
+  display: block;
+  padding: 16px;
+  background-color: white;
+  border: 2px solid lightgray;
+  transition: background-color 0.2s, border-color 0.4s;
+}
+
+.plan:hover {
+  background-color: honeydew;
+  border-color: seagreen;
+}
+```
+```pagina
+pasa el mouse por .plan
+.plan tiene el estilo border-top-color "seagreen"
+```
+
+### El ritmo
+
+Después del tiempo puede ir cómo avanza: `ease` empieza rápido y termina despacio, y es el que viene por defecto. `linear` va siempre igual, y `ease-in-out` arranca y frena.
+
+### Cuánto
+
+Entre 0.1 y 0.3 segundos para algo pequeño. Más de medio segundo, y la gente siente que la página es lenta.
+
+No todo se puede suavizar: `display` no tiene punto medio. Los colores, las medidas, la opacidad y las sombras, sí.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "El botón cambia suave al llegar, pero vuelve de golpe al irse. ¿Qué pasó?"
+opciones = ["`transition` está solo en `:hover`", "A `transition` le falta el tiempo", "Falta otra transición en `:active`", "El tiempo es muy corto"]
+correcta = 0
+explica = "Al irse el mouse, la regla de `:hover` ya no vale, y con ella se va la transición. Va en el estado normal."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué hace `transition: opacity 200ms`?"
+opciones = ["Cuando cambia la opacidad, tarda dos décimas de segundo", "Espera 200 segundos y cambia la opacidad", "Cambia la opacidad cada 200 milisegundos", "Pone la opacidad en 200"]
+correcta = 0
+explica = "`200ms` son 0.2 segundos. La transición no hace nada por sí sola: espera a que algo cambie."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál de estos cambios no se puede suavizar?"
+opciones = ["De `display: none` a `display: block`", "De `color: red` a `color: blue`", "De `width: 100px` a `width: 200px`", "De `opacity: 0` a `opacity: 1`"]
+correcta = 0
+explica = "Entre «no está» y «está» no hay un punto medio. Entre dos números o dos colores, sí."
+
+[lecciones.reto]
+titulo = "Tarjetas suaves"
+enunciado = '''
+Las tarjetas del menú cambian de golpe. Suavízalas:
+
+- El fondo de `.plato` tarda `0.2s` en cambiar, al llegar y al irse.
+- Con el mouse encima, el fondo pasa a `papayawhip`.
+- `.precio` empieza transparente, con opacidad `0.4`, y llega a `1` cuando el mouse está sobre su tarjeta. Tarda `0.3s`.
+'''
+pistas = [
+  "La transición de cada uno va en su estado normal: en `.plato` y en `.precio`.",
+  "El precio reacciona a su tarjeta: `.plato:hover .precio`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<article class="plato"><h2>Mute</h2><p class="precio">14000</p></article>
+<article class="plato"><h2>Trucha</h2><p class="precio">22000</p></article>
+'''
+css = '''
+.plato {
+  margin-bottom: 12px;
+  padding: 16px;
+  background-color: whitesmoke;
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+.plato {
+  margin-bottom: 12px;
+  padding: 16px;
+  background-color: whitesmoke;
+  transition: background-color 0.2s;
+}
+
+.plato:hover {
+  background-color: papayawhip;
+}
+
+.precio {
+  opacity: 0.4;
+  transition: opacity 0.3s;
+}
+
+.plato:hover .precio {
+  opacity: 1;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El fondo cambia solo en la tarjeta que tiene el mouse"
+pasos = '''
+.plato tiene el estilo background-color "whitesmoke"
+pasa el mouse por .plato
+.plato tiene el estilo background-color "papayawhip"
+.plato:nth-of-type(2) tiene el estilo background-color "whitesmoke"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Y su precio se aclara"
+pasos = '''
+.precio tiene el estilo opacity "0.4"
+pasa el mouse por .plato
+.precio tiene el estilo opacity "1"
+.plato:nth-of-type(2) .precio tiene el estilo opacity "0.4"
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "El fondo tarda `0.2s` y el precio, `0.3s`"
+codigo = "declara('transition-duration', /^(0?\\.2s|200ms)/) && declara('transition-duration', /(0?\\.3s|300ms)$/)"
+
+[[lecciones.reto.revisiones]]
+texto = "Las transiciones están en el estado normal, no en `:hover`"
+codigo = "reglas.filter((r) => r.estilo.transitionDuration).every((r) => !r.selector.includes(':hover'))"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "css-transformar"
+titulo = "Mover, girar y agrandar"
+teoria = '''
+`transform` mueve, gira o agranda un elemento **sin empujar** a los demás. Su lugar en la página sigue siendo el mismo; lo que cambia es dónde se dibuja.
+
+```html
+<div class="fila">
+  <div class="caja a">Mueve</div>
+  <div class="caja b">Gira</div>
+  <div class="caja c">Agranda</div>
+</div>
+```
+```css
+.fila {
+  display: flex;
+  gap: 40px;
+  padding: 24px;
+}
+
+.caja {
+  padding: 16px;
+  background-color: lightsteelblue;
+}
+
+.a { transform: translateY(-12px); }
+.b { transform: rotate(8deg); }
+.c { transform: scale(1.25); }
+```
+```pagina
+.a tiene el estilo transform "translateY(-12px)"
+.b tiene el estilo transform "rotate(8deg)"
+```
+
+- `translateX()` y `translateY()` mueven de lado y de arriba a abajo. Negativo es a la izquierda o hacia arriba. `translate(10px, 20px)` hace las dos.
+- `rotate(8deg)` gira, en grados.
+- `scale(1.25)` agranda un 25%. Con un número menor que 1, achica.
+
+Se pueden juntar en la misma línea, separadas por un espacio: `transform: translateY(-4px) rotate(2deg)`.
+
+### Junto con una transición
+
+```html
+<a class="plan" href="cueva.html">Cueva del Viento</a>
+```
+```css
+.plan {
+  display: block;
+  max-width: 220px;
+  padding: 16px;
+  background-color: lightsteelblue;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.plan:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 16px hsl(210 30% 20% / 25%);
+}
+```
+```pagina
+pasa el mouse por .plan
+.plan tiene el estilo transform "translateY(-4px)"
+```
+
+La tarjeta parece levantarse. Con `margin-top: -4px` se vería parecido, pero movería todo lo que tiene debajo, y el computador tendría que volver a acomodar la página en cada paso. Para mover, usa `transform`; para aparecer, `opacity`.
+
+### Desde dónde
+
+Gira y crece desde el centro. `transform-origin: left` lo cambia, para que una barra crezca desde la izquierda, por ejemplo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Mueves una caja con `transform: translateY(50px)`. ¿Qué hace la que está debajo?"
+opciones = ["Nada: puede quedar tapada", "Baja 50 px también", "Sube y ocupa el lugar", "Se achica para que quepan"]
+correcta = 0
+explica = "`transform` cambia dónde se dibuja, no el lugar que ocupa. Los demás no se enteran."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo se ve esta página?"
+vista = "opciones"
+html = '''
+<div class="caja">Norte</div>
+'''
+css = '''
+.caja { width: 80px; margin: 30px; padding: 10px; background-color: turquoise; }
+'''
+opciones = [
+  ".caja {\n  transform: rotate(-20deg);\n}",
+  ".caja {\n  transform: rotate(20deg);\n}",
+  ".caja {\n  transform: scale(1.3);\n}",
+  ".caja {\n  transform: translateX(30px);\n}",
+]
+correcta = 0
+explica = "Con un número negativo gira al contrario de las agujas del reloj: la derecha sube."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué mover con `transform` y no con `margin`?"
+opciones = ["No empuja a los demás ni obliga a acomodar la página otra vez", "Porque `margin` no acepta números negativos", "Porque `margin` no se puede suavizar", "Porque `transform` funciona sin CSS"]
+correcta = 0
+explica = "`margin` sí se puede suavizar, pero mueve todo lo que tiene alrededor, y va a tirones."
+
+[lecciones.reto]
+titulo = "Las cartas de los guías"
+enunciado = '''
+Las cartas de los guías están muy quietas:
+
+- `.carta:nth-child(1)` está girada `-4deg` y `.carta:nth-child(3)`, `4deg`. La del medio, derecha.
+- Con el mouse encima, cualquiera de las tres queda derecha, sube `8px` y crece a `1.05`.
+- El cambio tarda `0.25s`.
+- `.carta .barra` mide todo el ancho, pero empieza encogida del todo a lo ancho. Con el mouse sobre la carta, crece desde la izquierda, con el mismo tiempo.
+'''
+pistas = [
+  "En `:hover`, escribe solo lo que quieres: `transform: translateY(-8px) scale(1.05)`. Reemplaza al giro.",
+  "`.carta:hover` y `.carta:nth-child(1)` pesan lo mismo: la de `:hover` va después.",
+  "La barra: `transform: scaleX(0)` y `transform-origin: left`. Al pasar el mouse, `scaleX(1)`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<div class="cartas">
+  <div class="carta">Samuel<div class="barra"></div></div>
+  <div class="carta">Nubia<div class="barra"></div></div>
+  <div class="carta">Teo<div class="barra"></div></div>
+</div>
+'''
+css = '''
+.cartas {
+  display: flex;
+  gap: 24px;
+  padding: 24px;
+}
+
+.carta {
+  flex: 1;
+  padding: 24px;
+  background-color: wheat;
+}
+
+.barra {
+  height: 4px;
+  background-color: saddlebrown;
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+.cartas {
+  display: flex;
+  gap: 24px;
+  padding: 24px;
+}
+
+.carta {
+  flex: 1;
+  padding: 24px;
+  background-color: wheat;
+  transition: transform 0.25s;
+}
+
+.carta:nth-child(1) {
+  transform: rotate(-4deg);
+}
+
+.carta:nth-child(3) {
+  transform: rotate(4deg);
+}
+
+.carta:hover {
+  transform: translateY(-8px) scale(1.05);
+}
+
+.barra {
+  height: 4px;
+  background-color: saddlebrown;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s;
+}
+
+.carta:hover .barra {
+  transform: scaleX(1);
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Dos cartas están giradas"
+pasos = '''
+.carta:nth-child(1) tiene el estilo transform "rotate(-4deg)"
+.carta:nth-child(2) tiene el estilo transform "none"
+.carta:nth-child(3) tiene el estilo transform "rotate(4deg)"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Con el mouse encima, cualquiera se endereza y sube"
+pasos = '''
+pasa el mouse por .carta:nth-child(1)
+.carta:nth-child(1) tiene el estilo transform "translateY(-8px) scale(1.05)"
+pasa el mouse por .carta:nth-child(3)
+.carta:nth-child(3) tiene el estilo transform "translateY(-8px) scale(1.05)"
+.carta:nth-child(1) tiene el estilo transform "rotate(-4deg)"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La barra crece desde la izquierda"
+pasos = '''
+.carta:nth-child(2) .barra tiene el estilo transform "scaleX(0)"
+.carta:nth-child(2) .barra tiene el estilo transform-origin "left"
+pasa el mouse por .carta:nth-child(2)
+.carta:nth-child(2) .barra tiene el estilo transform "scaleX(1)"
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Los dos cambios tardan `0.25s`"
+codigo = "reglas.filter((r) => /^(0?\\.25s|250ms)/.test(r.estilo.transitionDuration)).length >= 2 || reglas.some((r) => /^(0?\\.25s|250ms)/.test(r.estilo.transitionDuration) && r.selector.includes(','))"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "css-animar"
+titulo = "Animaciones"
+teoria = '''
+Una transición necesita que algo cambie. Una animación empieza sola, y puede tener muchos pasos.
+
+```html
+<div class="faro"></div>
+```
+```css
+@keyframes latido {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.3); }
+  100% { transform: scale(1); }
+}
+
+.faro {
+  width: 40px;
+  height: 40px;
+  margin: 16px;
+  background-color: orange;
+  border-radius: 50%;
+  animation: latido 2s infinite;
+}
+```
+```pagina
+.faro tiene el estilo animation-name "latido"
+.faro tiene el estilo animation-iteration-count "infinite"
+```
+
+Son dos partes:
+
+1. `@keyframes` cuenta los pasos y les da un nombre. `0%` es el comienzo y `100%`, el final. Con dos pasos basta con `from` y `to`.
+2. `animation` la usa: el nombre, cuánto dura y cuántas veces se repite.
+
+### Aparecer al llegar
+
+```html
+<h1>Buenos días</h1>
+```
+```css
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
+
+h1 {
+  animation: aparecer 0.6s;
+}
+```
+```pagina
+h1 tiene el estilo animation-name "aparecer"
+h1 tiene el estilo opacity "1"
+```
+
+Falta el `to`, y está bien: termina en como está el elemento normalmente. Vuelve a abrir la vista previa para verla otra vez.
+
+### Lo demás que puedes decir
+
+- `infinite`, o un número: cuántas veces.
+- `alternate`: una vez de ida y otra de vuelta.
+- Un segundo tiempo: cuánto espera para empezar. `aparecer 0.6s 0.2s`.
+- `both`: mientras espera ya está como en el primer paso, y al terminar se queda en el último.
+- `linear`, `ease-in-out`: el ritmo. Para algo que gira sin parar, `linear`.
+
+Con esperas distintas, varios elementos entran uno detrás del otro.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Escribiste `@keyframes girar { ... }` y no se mueve nada. ¿Qué falta?"
+opciones = ["Usarla: `animation: girar 2s` en algún elemento", "Llamarla desde JavaScript", "Ponerle `:hover` a `@keyframes`", "Escribirla en el `<head>`"]
+correcta = 0
+explica = "`@keyframes` solo describe los pasos. Hasta que un elemento la use, no pasa nada."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En `animation: subir 1s 0.5s 3`, ¿qué es `0.5s`?"
+opciones = ["Lo que espera antes de empezar", "Lo que dura cada vuelta", "Lo que descansa entre vueltas", "Lo que tarda en terminar"]
+correcta = 0
+explica = "El primer tiempo es lo que dura, y el segundo, la espera. El 3 son las veces."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un aviso debe aparecer despacio, una sola vez, al abrir la página. `aparecer` ya existe. ¿Qué escribes?"
+opciones = ["`animation: aparecer 0.5s`", "`animation: aparecer 0.5s infinite`", "`transition: aparecer 0.5s`", "`animation: 0.5s`"]
+correcta = 0
+explica = "Si no dices cuántas veces, es una. `transition` necesita que algo cambie, y en el último falta el nombre."
+
+[lecciones.reto]
+titulo = "La fogata"
+enunciado = '''
+Dale vida al aviso de la fogata:
+
+- Una animación `llama` va de tamaño normal a `scale(1.15)`. La usa `.fuego`: dura `0.8s`, se repite sin parar y va y vuelve.
+- Una animación `entrar` empieza transparente y `16px` más abajo. La usan los tres `.dato`: dura `0.5s`.
+- Los datos entran uno detrás del otro: el segundo espera `0.2s` y el tercero, `0.4s`. Mientras esperan, no se ven.
+'''
+pistas = [
+  "`.fuego`: `animation: llama 0.8s infinite alternate`. En `@keyframes llama` basta con `to`.",
+  "`.dato`: `animation: entrar 0.5s both`. El `both` hace que no se vean mientras esperan.",
+  "La espera va aparte: `.dato:nth-child(2) { animation-delay: 0.2s; }`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<div class="fuego"></div>
+<h1>Fogata esta noche</h1>
+<ul>
+  <li class="dato">A las 7, junto al lago</li>
+  <li class="dato">Trae una cobija</li>
+  <li class="dato">Ofelia cuenta historias</li>
+</ul>
+'''
+css = '''
+.fuego {
+  width: 56px;
+  height: 56px;
+  margin: 16px;
+  background-color: orangered;
+  border-radius: 50% 50% 50% 0;
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+@keyframes llama {
+  to {
+    transform: scale(1.15);
+  }
+}
+
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+.fuego {
+  width: 56px;
+  height: 56px;
+  margin: 16px;
+  background-color: orangered;
+  border-radius: 50% 50% 50% 0;
+  animation: llama 0.8s infinite alternate;
+}
+
+.dato {
+  animation: entrar 0.5s both;
+}
+
+.dato:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.dato:nth-child(3) {
+  animation-delay: 0.4s;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El fuego va y vuelve sin parar"
+pasos = '''
+.fuego tiene el estilo animation-name "llama"
+.fuego tiene el estilo animation-iteration-count "infinite"
+.fuego tiene el estilo animation-direction "alternate"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Los tres datos entran con la misma animación"
+pasos = '''
+todos los .dato tienen el estilo animation-name "entrar"
+todos los .dato tienen el estilo opacity "1"
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "`llama` crece a `1.15` y `entrar` empieza transparente y más abajo"
+codigo = "reglas.some((r) => r.dentro.some((d) => /@keyframes llama\\b/.test(d)) && /1\\.15/.test(r.estilo.transform + r.estilo.scale)) && reglas.some((r) => r.dentro.some((d) => /@keyframes entrar\\b/.test(d)) && r.selector === '0%' && r.estilo.opacity === '0' && /\\b16px/.test(r.estilo.transform + r.estilo.translate))"
+
+[[lecciones.reto.revisiones]]
+texto = "Duran lo que se pide, y no se ven mientras esperan"
+codigo = "declara('animation-duration', /^(0?\\.8s|800ms)$/) && declara('animation-duration', /^(0?\\.5s|500ms)$/) && declara('animation-fill-mode', /both|backwards/)"
+
+[[lecciones.reto.revisiones]]
+texto = "El segundo espera `0.2s` y el tercero, `0.4s`"
+codigo = "declara('animation-delay', /^(0?\\.2s|200ms)$/) && declara('animation-delay', /^(0?\\.4s|400ms)$/)"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "css-menos-movimiento"
+titulo = "Movimiento con cuidado"
+teoria = '''
+Para algunas personas, una página que se mueve mucho no es bonita: marea, distrae o da dolor de cabeza. Por eso los equipos tienen una opción para pedir menos movimiento, y CSS puede leerla.
+
+```html
+<div class="nube">Nube</div>
+```
+```css
+@keyframes pasear {
+  to { transform: translateX(120px); }
+}
+
+.nube {
+  width: 80px;
+  padding: 12px;
+  background-color: lightblue;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nube {
+    animation: pasear 3s infinite alternate;
+  }
+}
+```
+```pagina
+.nube tiene el estilo animation-name "pasear"
+menos movimiento
+.nube tiene el estilo animation-name "none"
+```
+
+`no-preference` es «no ha pedido nada». Así, lo normal es la quietud, y el movimiento se agrega solo a quien no le molesta.
+
+También se puede al revés, quitándolo a quien lo pide:
+
+```html
+<button>Reservar</button>
+```
+```css
+button {
+  transition: transform 0.2s, background-color 0.2s;
+}
+
+button:hover {
+  background-color: gold;
+  transform: scale(1.1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button:hover {
+    transform: none;
+  }
+}
+```
+```pagina
+pasa el mouse por button
+button tiene el estilo transform "scale(1.1)"
+menos movimiento
+button tiene el estilo transform "none"
+button tiene el estilo background-color "gold"
+```
+
+### No hay que quitarlo todo
+
+Lo que marea es lo que se **desplaza**, gira o crece. Un cambio de color o que algo aparezca despacio no hace daño. En el ejemplo, el botón conserva su color.
+
+### Antes de animar algo
+
+Pregúntate para qué. El movimiento sirve si:
+
+- responde a lo que hizo alguien,
+- muestra de dónde salió algo,
+- dice que la página está trabajando.
+
+Si se mueve solo para llamar la atención, lo va a lograr: nadie podrá leer lo demás. Y nada debe parpadear más de tres veces por segundo, porque puede provocar una crisis a quien tiene epilepsia.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿A quién le llega lo que está en `@media (prefers-reduced-motion: no-preference)`?"
+opciones = ["A quien no ha pedido menos movimiento", "A quien pidió menos movimiento", "A todo el mundo, pero más despacio", "A quien tiene un equipo lento"]
+correcta = 0
+explica = "`no-preference` es que no ha pedido nada. Quien pidió menos cumple `reduce`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Alguien pide menos movimiento. ¿Qué puedes dejar?"
+opciones = ["Un color que cambia en 0.2 segundos", "Un fondo que se desliza al bajar", "Un logo que gira sin parar", "Tarjetas que entran volando"]
+correcta = 0
+explica = "Lo que molesta es el desplazamiento, el giro y el tamaño. Un color que cambia no se mueve."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál movimiento ayuda a quien usa la página?"
+opciones = ["Un círculo que gira mientras se guarda algo", "Un título que rebota todo el tiempo", "Un botón que se corre al acercar el mouse", "Un fondo de estrellas que no para"]
+correcta = 0
+explica = "Dice que la página está trabajando, y se acaba cuando termina. Los otros solo distraen."
+
+[lecciones.reto]
+titulo = "La portada tranquila"
+enunciado = '''
+La portada del festival se mueve demasiado. Arréglala para quien pide menos movimiento, sin cambiar nada para los demás:
+
+- `.globo` deja de flotar: sin animación.
+- `.entrar` ya no crece con el mouse encima, pero su color sigue cambiando.
+- El título, que hoy entra deslizándose, solo aparece: usa una animación nueva, `aclarar`, que cambia la opacidad y nada más.
+'''
+pistas = [
+  "Todo va dentro de un `@media (prefers-reduced-motion: reduce)`, al final.",
+  "Para el globo, `animation: none`. Para el botón, `transform: none` en su `:hover`.",
+  "`@keyframes aclarar { from { opacity: 0; } }` puede ir afuera. Adentro, el título cambia solo de nombre: `animation-name: aclarar`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<div class="globo"></div>
+<h1>Festival de Globos</h1>
+<button class="entrar">Entrar</button>
+'''
+css = '''
+@keyframes flotar {
+  to { transform: translateY(-20px); }
+}
+
+@keyframes deslizar {
+  from { opacity: 0; transform: translateX(-200px); }
+}
+
+.globo {
+  width: 60px;
+  height: 70px;
+  margin: 24px;
+  background-color: crimson;
+  border-radius: 50%;
+  animation: flotar 2s infinite alternate;
+}
+
+h1 {
+  animation: deslizar 0.8s;
+}
+
+.entrar {
+  padding: 12px 24px;
+  background-color: gold;
+  border: 0;
+  transition: transform 0.2s, background-color 0.2s;
+}
+
+.entrar:hover {
+  background-color: orange;
+  transform: scale(1.1);
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+@keyframes flotar {
+  to { transform: translateY(-20px); }
+}
+
+@keyframes deslizar {
+  from { opacity: 0; transform: translateX(-200px); }
+}
+
+@keyframes aclarar {
+  from { opacity: 0; }
+}
+
+.globo {
+  width: 60px;
+  height: 70px;
+  margin: 24px;
+  background-color: crimson;
+  border-radius: 50%;
+  animation: flotar 2s infinite alternate;
+}
+
+h1 {
+  animation: deslizar 0.8s;
+}
+
+.entrar {
+  padding: 12px 24px;
+  background-color: gold;
+  border: 0;
+  transition: transform 0.2s, background-color 0.2s;
+}
+
+.entrar:hover {
+  background-color: orange;
+  transform: scale(1.1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .globo {
+    animation: none;
+  }
+
+  h1 {
+    animation-name: aclarar;
+  }
+
+  .entrar:hover {
+    transform: none;
+  }
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Para los demás no cambia nada"
+pasos = '''
+.globo tiene el estilo animation-name "flotar"
+h1 tiene el estilo animation-name "deslizar"
+pasa el mouse por .entrar
+.entrar tiene el estilo transform "scale(1.1)"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Con menos movimiento, el globo se queda quieto"
+pasos = '''
+menos movimiento
+.globo tiene el estilo animation-name "none"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El botón cambia de color sin crecer"
+pasos = '''
+menos movimiento
+pasa el mouse por .entrar
+.entrar tiene el estilo transform "none"
+.entrar tiene el estilo background-color "orange"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El título aparece sin deslizarse"
+pasos = '''
+menos movimiento
+h1 tiene el estilo animation-name "aclarar"
+h1 tiene el estilo transform "none"
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "`aclarar` solo cambia la opacidad"
+codigo = "((pasos) => pasos.length > 0 && pasos.every((r) => r.estilo.length === 1 && r.estilo.opacity !== ''))(reglas.filter((r) => r.dentro.some((d) => /@keyframes aclarar\\b/.test(d))))"
+
+[lecciones.extra]
+titulo = "Un menú que se despliega"
+enunciado = '''
+Haz el menú de un celular con `<details>` y CSS, sin programa. El HTML no se toca:
+
+- `summary` no muestra su triángulo: `list-style: none`. En su lugar, después del texto va un `+` hecho con `::after`.
+- Al abrir el menú, el `+` gira `45deg` y queda como una `×`. Tarda `0.2s`.
+- Los enlaces van en columna, con `12px` entre ellos.
+- Al abrirse, `.enlaces` usa una animación `bajar` de `0.25s`: empieza transparente y `8px` más arriba.
+- Quien pide menos movimiento no ve ni el giro animado ni la bajada: sin transición y sin animación.
+'''
+pistas = [
+  "Para poder girar, `summary::after` necesita `display: inline-block`. Abierto es `details[open] summary::after`.",
+  "`.enlaces`: `display: flex`, `flex-direction: column`, `gap: 12px` y `animation: bajar 0.25s`.",
+  "En `prefers-reduced-motion: reduce`: `transition: none` en el `+` y `animation: none` en `.enlaces`.",
+]
+
+[lecciones.extra.inicial]
+html = '''
+<details>
+  <summary>Menú</summary>
+  <nav class="enlaces">
+    <a href="rutas.html">Rutas</a>
+    <a href="fotos.html">Fotos</a>
+    <a href="mapa.html">Mapa</a>
+  </nav>
+</details>
+'''
+css = '''
+summary {
+  padding: 12px;
+  color: white;
+  background-color: darkslategray;
+}
+
+.enlaces {
+  padding: 12px;
+  background-color: whitesmoke;
+}
+'''
+
+[lecciones.extra.solucion]
+css = '''
+@keyframes bajar {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+summary {
+  padding: 12px;
+  color: white;
+  background-color: darkslategray;
+  list-style: none;
+}
+
+summary::after {
+  content: "+";
+  display: inline-block;
+  margin-left: 8px;
+  transition: transform 0.2s;
+}
+
+details[open] summary::after {
+  transform: rotate(45deg);
+}
+
+.enlaces {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  background-color: whitesmoke;
+  animation: bajar 0.25s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  summary::after {
+    transition: none;
+  }
+
+  .enlaces {
+    animation: none;
+  }
+}
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "El triángulo se cambia por un `+`"
+pasos = '''
+summary tiene el estilo list-style-type "none"
+summary::after tiene el estilo content "'+'"
+summary::after tiene el estilo transform "none"
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Al abrir, el `+` gira"
+pasos = '''
+pulsa summary
+summary::after tiene el estilo transform "rotate(45deg)"
+summary::after tiene el estilo display "inline-block"
+pulsa summary
+summary::after tiene el estilo transform "none"
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Los enlaces bajan en columna"
+pasos = '''
+pulsa summary
+los .enlaces a van de a 1
+entre los .enlaces a hay 12 px
+.enlaces tiene el estilo animation-name "bajar"
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Con menos movimiento, sin animación"
+pasos = '''
+menos movimiento
+pulsa summary
+.enlaces tiene el estilo animation-name "none"
+summary::after tiene el estilo transform "rotate(45deg)"
+'''
+
+[[lecciones.extra.revisiones]]
+texto = "`bajar` empieza transparente y `8px` más arriba"
+codigo = "reglas.some((r) => r.dentro.some((d) => /@keyframes bajar\\b/.test(d)) && r.selector === '0%' && r.estilo.opacity === '0' && /-8px/.test(r.estilo.transform + r.estilo.translate))"
+
+[[lecciones.extra.revisiones]]
+texto = "Los tiempos son los que se piden, y el giro animado se quita"
+codigo = "declara('transition-duration', /^(0?\\.2s|200ms)$/) && declara('animation-duration', /^(0?\\.25s|250ms)$/) && reglas.some((r) => r.dentro.some((d) => d.includes('reduced-motion')) && r.selector.includes('::after') && (r.estilo.transitionProperty === 'none' || /^0m?s$/.test(r.estilo.transitionDuration) || r.estilo.transition === 'none')) || (dentroDe('no-preference') > 0 && reglas.every((r) => !r.estilo.transitionDuration || r.dentro.some((d) => d.includes('no-preference'))))"

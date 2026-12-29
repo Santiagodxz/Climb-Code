@@ -3,7 +3,7 @@ import { h, icono, enLinea, formato, codigoPintado, salida, archivo, archivosQue
 import { crearEditor } from './editor.js';
 import { motorDe, motorDePaginas, explicarFalla } from './ejecutor.js';
 import { alEjecutar, listaRevisiones, resumen, tarjetaAviso, tarjetaError, tarjetaPrueba, tarjetasError, textoPruebas } from './mensajes.js';
-import { crearTaller, crearVisor, detallePagina, paginaCompleta, partesPintadas } from './pagina.js';
+import { crearTaller, crearVisor, detallePagina, modoDePagina, paginaCompleta, partesPintadas } from './pagina.js';
 import { detalleSQL, dibujarTablas, leerTabla, loQueHizo, tabla, tablasDelReto } from './tablas.js';
 import * as estado from './estado.js';
 import { ascensoCorto } from './montana.js';
@@ -13,7 +13,8 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
   const { dePaginas } = leccion;
   const { base } = reto; // solo en SQL
   const lenguaje = leccion.curso.id;
-  const motor = motorDe(lenguaje);
+  const motor = dePaginas ? { nombre: 'la página' } : motorDe(lenguaje);
+  const deVisor = { archivos: reto.archivos, ...modoDePagina(leccion).opciones };
   const terminado = (codigo) => `${codigo.trimEnd()}\n`;
   const guardado = estado.verReto(leccion.id, cual);
   const conDatos = reto.pruebas.some((p) => p.entrada);
@@ -42,7 +43,7 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
       ...opciones,
       pagina: { ...inicial, ...guardado.codigo },
       editables: Object.keys(reto.solucion),
-      visor: crearVisor({ titulo: 'Tu página', archivos: reto.archivos, descarga: reto.titulo }),
+      visor: crearVisor({ titulo: 'Tu página', descarga: reto.titulo, ...deVisor }),
     })
     : crearEditor({ ...opciones, valor: guardado.codigo ?? inicial, lenguaje });
 
@@ -150,7 +151,7 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
 
   /** La página de la solución funcionando, sin su código: vale más que describirla. */
   function muestra() {
-    const visor = crearVisor({ titulo: 'Así debe quedar', archivos: reto.archivos, maximo: 340 });
+    const visor = crearVisor({ titulo: 'Así debe quedar', maximo: 340, ...deVisor });
     visor.mostrar({ ...inicial, ...reto.solucion });
     return visor.caja;
   }

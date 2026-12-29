@@ -7,7 +7,7 @@ Ejecuta cada ejemplo, cada pregunta y cada solución, y confirma que:
 - cada solución pasa todas sus pruebas;
 - el código inicial de cada reto todavía NO las pasa.
 
-Las lecciones de JavaScript, TypeScript y SQL las revisan los programas de la
+Las lecciones de HTML, JavaScript, TypeScript y SQL las revisan los programas de la
 carpeta revisores/ en Chrome o Edge, sin abrir ninguna ventana.
 """
 
@@ -20,7 +20,7 @@ import sys
 import tempfile
 import threading
 from collections import Counter
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from itertools import permutations
 from pathlib import Path
 
@@ -162,13 +162,13 @@ def revisar_capitulo(capitulo):
     return list(fallos), Counter(cuenta)
 
 
-# ---------------------------------------------- JavaScript, TypeScript y SQL
+# ------------------------------------------- HTML, JavaScript, TypeScript y SQL
 
 PAGINA = """<!doctype html><meta charset="utf-8"><body><script>
 const fallar = (m) => fetch('/informe', { method: 'POST', body: JSON.stringify({ fallos: [`revisores: ${m}`], cuenta: {} }) });
 addEventListener('error', (e) => fallar(e.message));
 addEventListener('unhandledrejection', (e) => fallar(e.reason?.stack ?? e.reason));
-</script><script type="module" src="/revisores/inicio.js"></script>"""
+</script><script type="module" src="/revisores/inicio.js" onerror="fallar('no se pudieron cargar')"></script>"""
 
 
 def buscar_navegador():
@@ -184,18 +184,26 @@ def buscar_navegador():
     return str(mac) if mac.is_file() else None
 
 
-def revisar_en_navegador(espera=90):
-    """Abre los revisores en un navegador sin ventana y espera su informe."""
+# Cada parte va en su propio navegador, y varias a la vez: así se termina mucho antes.
+PARTES = ["paginas", "hilos", "html-0-3", "html-1-3", "html-2-3"]
+# Sin ventana, el navegador cree que nadie mira la página y la haría trabajar más despacio.
+SIN_PAUSAS = ["--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", "--disable-background-timer-throttling"]
+
+
+def revisar_en_navegador(parte, contenido, espera=90):
+    """Abre los revisores en un navegador sin ventana y espera el informe de su parte."""
     navegador = buscar_navegador()
     if not navegador:
-        return ["JavaScript, TypeScript y SQL: sin revisar. Hace falta Chrome o Edge."], Counter()
+        return [f"Las lecciones web y de SQL ({parte}): sin revisar. Hace falta Chrome o Edge."], Counter()
     informe = {}
     llego = threading.Event()
 
     class ConInforme(Manejador):
         def do_GET(self):
-            if self.path == "/verificar.html":
+            if self.path.startswith("/verificar.html"):
                 self.responder(200, "text/html", PAGINA)
+            elif self.path == "/cursos.json":
+                self.responder(200, "application/json", contenido)
             elif self.path.startswith("/revisores/"):
                 archivo = RAIZ / "revisores" / Path(self.path).name
                 self.responder(200, "text/javascript", archivo.read_text(encoding="utf-8"))
@@ -211,13 +219,13 @@ def revisar_en_navegador(espera=90):
     threading.Thread(target=servidor.serve_forever, daemon=True).start()
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as perfil:
         proceso = subprocess.Popen(
-            [navegador, "--headless=new", "--disable-gpu", "--no-first-run", f"--user-data-dir={perfil}",
-             f"http://127.0.0.1:{servidor.server_port}/verificar.html"],
+            [navegador, "--headless=new", "--disable-gpu", "--no-first-run", *SIN_PAUSAS, f"--user-data-dir={perfil}",
+             f"http://127.0.0.1:{servidor.server_port}/verificar.html?parte={parte}"],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         )
         try:
             if not llego.wait(espera):
-                return [f"JavaScript, TypeScript y SQL: el navegador no respondió en {espera} segundos."], Counter()
+                return [f"Las lecciones web y de SQL ({parte}): el navegador no respondió en {espera} segundos."], Counter()
         finally:
             proceso.terminate()
             proceso.wait()
@@ -226,13 +234,16 @@ def revisar_en_navegador(espera=90):
 
 
 def main():
-    cursos = {c["id"]: [cap for parte in c["partes"] for cap in parte["capitulos"]] for c in cargar_cursos()}
+    todo = cargar_cursos()
+    contenido = json.dumps({"cursos": todo}, ensure_ascii=False)
+    cursos = {c["id"]: [cap for parte in c["partes"] for cap in parte["capitulos"]] for c in todo}
     problemas = []
     total = Counter()
     # Un proceso por capítulo: cada programa cambia de carpeta y no deben estorbarse.
-    with ProcessPoolExecutor(max_workers=4) as procesos:
+    a_la_vez = max(1, min(3, (os.cpu_count() or 1) // 4))  # con más, el equipo se satura y tarda lo mismo
+    with ProcessPoolExecutor(max_workers=4) as procesos, ThreadPoolExecutor(max_workers=a_la_vez) as navegadores:
         de_python = procesos.map(revisar_capitulo, cursos["python"])
-        for suyos, cantidades in [revisar_en_navegador(), *de_python]:
+        for suyos, cantidades in [*navegadores.map(lambda parte: revisar_en_navegador(parte, contenido), PARTES), *de_python]:
             problemas += suyos
             total += cantidades
 

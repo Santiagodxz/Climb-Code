@@ -1,0 +1,1125 @@
+id = "html-cumbre"
+titulo = "La cumbre"
+resumen = "Una página completa, desde el primer título hasta el modo oscuro."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "cumbre-estructura"
+titulo = "Primero, el HTML"
+teoria = '''
+Vas a hacer una página de principio a fin: la del Festival de Faroles de Villa Serena. Son cuatro lecciones, y cada una parte de lo que quedó en la anterior.
+
+### Empieza por el papel
+
+Antes de escribir una etiqueta, contesta tres preguntas:
+
+1. **¿A qué viene la gente?** A saber cuándo es, qué va a haber y cómo apuntarse.
+2. **¿En qué orden lo necesita?** Ese mismo.
+3. **¿Qué puede hacer?** Llenar un formulario.
+
+Con eso salen las zonas: una entrada con el menú, una portada con el nombre y la fecha, el programa, la inscripción y un cierre.
+
+### Sin CSS también se entiende
+
+El HTML está bien si, sin estilos, se lee como un documento ordenado. Este es el esqueleto de cualquier página de una sola hoja:
+
+```html
+<header>
+  <strong>Feria del Maíz</strong>
+  <nav>
+    <a href="#dia">El día</a>
+  </nav>
+</header>
+<main>
+  <section>
+    <h1>Feria del Maíz</h1>
+    <p>El <time datetime="2027-08-07">7 de agosto</time>, en la plaza.</p>
+  </section>
+  <section id="dia">
+    <h2>El día</h2>
+    <article>
+      <h3>Molienda</h3>
+      <p>Trae tu mazorca.</p>
+    </article>
+  </section>
+</main>
+<footer>
+  <p>Junta de la plaza</p>
+</footer>
+```
+```pagina
+nav a tiene href "#dia"
+section#dia > article h3 dice "Molienda"
+hay 1 h1
+```
+
+### Revisa antes de seguir
+
+- Un solo `<h1>`, y los demás niveles sin saltos.
+- Cada enlace del menú llega a un `id` que existe.
+- Cada campo tiene su `<label>`.
+- Nada de `<div>` donde quepa una etiqueta que diga más.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué se decide primero al hacer una página?"
+opciones = ["A qué viene la gente", "Los colores", "Cuántas columnas tiene", "Qué animaciones lleva"]
+correcta = 0
+explica = "De ahí sale lo que va en la página y su orden. El aspecto se construye encima."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "El programa tiene tres actividades, cada una con su nombre y su descripción. ¿Cómo se escribe cada una?"
+opciones = ["`<article>` con un `<h3>` y un `<p>`", "`<div>` con dos `<span>`", "`<li>` con dos `<br>`", "`<section>` con un `<h1>` y un `<p>`"]
+correcta = 0
+explica = "Cada actividad se entiende sola. Está dentro de una sección con `<h2>`, así que su título es un `<h3>`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "El menú tiene `<a href=\"#programa\">`. ¿Qué hace falta para que funcione?"
+opciones = ["Un elemento con `id=\"programa\"`", "Un elemento con `class=\"programa\"`", "Un archivo `programa.html`", "Un `<h2>` que diga «Programa»"]
+correcta = 0
+explica = "El `#` busca un `id` en la misma página, sin importar qué elemento sea ni qué diga."
+
+[lecciones.reto]
+titulo = "El festival, en HTML"
+enunciado = '''
+Escribe la estructura de la página del festival:
+
+- `header`, con el nombre `Faroles` en un `<strong>` y un `nav` con dos enlaces: `Programa`, a `#programa`, e `Inscríbete`, a `#inscripcion`.
+- `main`, con tres secciones:
+  - Una con la clase `portada`: el `h1` dice `Festival de Faroles` y hay un párrafo con la fecha `4 de diciembre` en un `<time>` (es del 2027).
+  - Una con el id `programa`: un `h2` que dice `Programa` y tres `article`, cada uno con su `h3` (`Taller de faroles`, `Concierto`, `Caminata de luces`) y un `<p>` con lo que quieras contar.
+  - Una con el id `inscripcion`: un `h2` que dice `Inscríbete` y un formulario con el campo obligatorio `nombre`, su etiqueta y un botón.
+- `footer`, con `Villa Serena`.
+'''
+pistas = [
+  "Escribe primero las tres zonas vacías, `<header>`, `<main>` y `<footer>`, y ve llenándolas.",
+  "La fecha: `<time datetime=\"2027-12-04\">4 de diciembre</time>`.",
+  "El campo: `<label for=\"nombre\">Tu nombre</label>` y `<input id=\"nombre\" name=\"nombre\" required>`, dentro de `<form>`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<header>
+
+</header>
+'''
+
+[lecciones.reto.solucion]
+html = '''
+<header>
+  <strong>Faroles</strong>
+  <nav>
+    <a href="#programa">Programa</a>
+    <a href="#inscripcion">Inscríbete</a>
+  </nav>
+</header>
+<main>
+  <section class="portada">
+    <h1>Festival de Faroles</h1>
+    <p>El <time datetime="2027-12-04">4 de diciembre</time>, desde las 5 de la tarde.</p>
+  </section>
+  <section id="programa">
+    <h2>Programa</h2>
+    <article>
+      <h3>Taller de faroles</h3>
+      <p>Con papel, caña y una vela.</p>
+    </article>
+    <article>
+      <h3>Concierto</h3>
+      <p>Los Hermanos del Cerro, en la plaza.</p>
+    </article>
+    <article>
+      <h3>Caminata de luces</h3>
+      <p>Hasta el mirador, con tu farol.</p>
+    </article>
+  </section>
+  <section id="inscripcion">
+    <h2>Inscríbete</h2>
+    <form>
+      <label for="nombre">Tu nombre</label>
+      <input id="nombre" name="nombre" required>
+      <button>Quiero ir</button>
+    </form>
+  </section>
+</main>
+<footer>
+  <p>Villa Serena</p>
+</footer>
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La entrada tiene el nombre y el menú"
+pasos = '''
+header strong dice "Faroles"
+header nav a dicen "Programa", "Inscríbete"
+nav a[href="#programa"] dice "Programa"
+nav a[href="#inscripcion"] dice "Inscríbete"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La portada dice qué es y cuándo"
+pasos = '''
+hay 1 h1
+main section.portada h1 dice "Festival de Faroles"
+.portada p time dice "4 de diciembre"
+.portada time tiene datetime "2027-12-04"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El programa tiene tres actividades"
+pasos = '''
+main section#programa h2 dice "Programa"
+#programa article h3 dicen "Taller de faroles", "Concierto", "Caminata de luces"
+hay 3 #programa article p
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Nadie se inscribe sin nombre"
+pasos = '''
+main section#inscripcion h2 dice "Inscríbete"
+pulsa #inscripcion label
+#inscripcion input[name="nombre"] está enfocado
+pulsa #inscripcion form button
+no se envía nada
+escribe "Abril" en #inscripcion form input[name="nombre"]
+pulsa #inscripcion form button
+se envía "nombre=Abril"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El cierre va después de lo principal"
+pasos = '''
+main + footer contiene "Villa Serena"
+header + main contiene "Festival de Faroles"
+'''
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "cumbre-cimientos"
+titulo = "Los cimientos del CSS"
+teoria = '''
+Una hoja de estilos crece rápido. Si la escribes en orden, siempre sabes dónde buscar:
+
+1. **Variables**: los colores y las medidas que se repiten.
+2. **Base**: `box-sizing`, `body`, títulos, imágenes, enlaces.
+3. **Zonas**: la entrada, la portada, el cierre.
+4. **Piezas**: tarjetas, botones, formularios. Cada una con sus estados.
+5. **Pantallas y preferencias**: `@media`, al final.
+
+Va de lo general a lo particular, así que la cascada trabaja a tu favor: lo de abajo le gana a lo de arriba sin tener que forzarlo.
+
+### Pocos valores
+
+Una página se ve ordenada cuando usa pocas medidas. Con tres espacios y tres tamaños de letra alcanza para casi todo:
+
+```html
+<header class="barra"><strong>Feria del Maíz</strong><a href="#dia">El día</a></header>
+<section class="portada">
+  <h1>Feria del Maíz</h1>
+  <p>El 7 de agosto, en la plaza.</p>
+</section>
+```
+```css
+:root {
+  --fondo: #fffaf0;
+  --letra: #33291c;
+  --marca: #9a5b13;
+  --espacio: 1rem;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: var(--letra);
+  background-color: var(--fondo);
+}
+
+.barra {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--espacio);
+}
+
+.portada {
+  padding: calc(var(--espacio) * 4) var(--espacio);
+  color: white;
+  text-align: center;
+  background-color: var(--marca);
+}
+```
+```pagina
+.portada tiene el estilo padding-top "64px"
+.portada es tan ancho como body
+```
+
+### Un ancho para leer
+
+En una pantalla grande, el contenido no debe ir de orilla a orilla. Un truco corto: `padding-inline: max(1rem, (100% - 60rem) / 2)`. El relleno de los lados crece hasta dejar 60 `rem` en el centro, y el fondo sigue llegando a las orillas.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué las reglas de `@media` van al final?"
+opciones = ["Para que ganen en un empate, porque están después", "Porque el navegador solo lee las últimas", "Porque así cargan primero", "Porque pesan menos que las demás"]
+correcta = 0
+explica = "`@media` no agrega precisión. Si la regla general está después, le gana."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Cuántos píxeles de alto mide la portada?"
+html = '''
+<div class="portada"></div>
+'''
+css = '''
+:root { --espacio: 1rem; }
+.portada { padding: calc(var(--espacio) * 3) 0; }
+'''
+en = ".portada"
+mide = "alto"
+respuesta = "96"
+explica = "`1rem` son 16 y por 3, 48. Hay 48 arriba y 48 abajo: 96."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿En qué parte de la hoja va la regla `button:hover`?"
+opciones = ["Junto a la del botón, en las piezas", "En la base, con `body`", "Al final, con las pantallas", "En `:root`, con las variables"]
+correcta = 0
+explica = "Una pieza va con todos sus estados. Quien busque el botón lo encuentra completo."
+
+[lecciones.reto]
+titulo = "La base del festival"
+enunciado = '''
+Empieza la hoja de estilos del festival. El HTML ya está:
+
+- Variables en `:root`: `--fondo` es `#fdf8ee`, `--letra` es `#2a2438`, `--marca` es `#5b3a8e` y `--espacio`, `1rem`. Úsalas en todo lo que sigue.
+- Todo mide con `border-box`. La página no tiene margen, y lleva su color de letra y de fondo.
+- El `header` es una fila: el nombre a la izquierda y el menú a la derecha, centrados a lo alto, con un relleno de `--espacio`. Los enlaces del `nav` van en fila, con `--espacio` entre ellos.
+- La `.portada` lleva de fondo `--marca`, la letra blanca y el texto centrado. Su relleno es de 5 veces `--espacio` arriba y abajo y de una vez a los lados.
+- El `h1` mide el `8vw`, entre `2.25rem` y `4rem`, y no tiene margen arriba.
+'''
+pistas = [
+  "El relleno de la portada: `padding: calc(var(--espacio) * 5) var(--espacio)`.",
+  "`header` y `nav` son dos filas flex: la segunda está dentro de la primera.",
+  "El `h1`: `clamp(2.25rem, 8vw, 4rem)`.",
+]
+pantallas = true
+
+[lecciones.reto.inicial]
+html = '''
+<header>
+  <strong>Faroles</strong>
+  <nav>
+    <a href="#programa">Programa</a>
+    <a href="#inscripcion">Inscríbete</a>
+  </nav>
+</header>
+<main>
+  <section class="portada">
+    <h1>Festival de Faroles</h1>
+    <p>El <time datetime="2027-12-04">4 de diciembre</time>, desde las 5 de la tarde.</p>
+  </section>
+  <section id="programa"><h2>Programa</h2></section>
+  <section id="inscripcion"><h2>Inscríbete</h2></section>
+</main>
+'''
+css = '''
+:root {
+
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+:root {
+  --fondo: #fdf8ee;
+  --letra: #2a2438;
+  --marca: #5b3a8e;
+  --espacio: 1rem;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: var(--letra);
+  background-color: var(--fondo);
+}
+
+h1 {
+  margin-top: 0;
+  font-size: clamp(2.25rem, 8vw, 4rem);
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--espacio);
+}
+
+nav {
+  display: flex;
+  gap: var(--espacio);
+}
+
+.portada {
+  padding: calc(var(--espacio) * 5) var(--espacio);
+  color: white;
+  text-align: center;
+  background-color: var(--marca);
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La página tiene sus colores, sin margen"
+pasos = '''
+body tiene el estilo background-color "#fdf8ee"
+body tiene el estilo color "#2a2438"
+body tiene el estilo margin-top "0px"
+header tiene el estilo box-sizing "border-box"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El menú va a la derecha"
+pasos = '''
+nav está a la derecha de header strong
+entre los nav a hay 16 px
+header tiene el estilo justify-content "space-between"
+header tiene el estilo align-items "center"
+header tiene el estilo padding-left "16px"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La portada se nota"
+pasos = '''
+.portada es tan ancho como body
+.portada tiene el estilo background-color "#5b3a8e"
+.portada tiene el estilo color "white"
+.portada tiene el estilo text-align "center"
+.portada tiene el estilo padding-top "80px"
+.portada tiene el estilo padding-left "16px"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El título crece con la pantalla"
+pasos = '''
+h1 tiene el estilo font-size "64px"
+h1 tiene el estilo margin-top "0px"
+pantalla de 360 px
+h1 tiene el estilo font-size "36px"
+nada se sale por los lados
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Cada color está escrito una sola vez, y las reglas usan las variables"
+codigo = "['#fdf8ee', '#2a2438', '#5b3a8e'].every((c) => css.toLowerCase().split(c).length === 2) && ['--fondo', '--letra', '--marca', '--espacio'].every((v) => css.includes(`var(${v})`))"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "cumbre-piezas"
+titulo = "Las piezas"
+pantallas = true
+teoria = '''
+Las zonas ya están. Ahora, lo que va adentro: las tarjetas y el formulario. Trabaja cada pieza completa antes de pasar a la otra, con todos sus estados.
+
+### Una tarjeta
+
+```html
+<div class="tarjetas">
+  <article class="tarjeta"><h3>Molienda</h3><p>Trae tu mazorca.</p></article>
+  <article class="tarjeta"><h3>Arepas</h3><p>Se asan en leña.</p></article>
+</div>
+```
+```css
+.tarjetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+}
+
+.tarjeta {
+  padding: 1.25rem;
+  background-color: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px hsl(30 40% 20% / 15%);
+
+  h3 {
+    margin-top: 0;
+  }
+}
+```
+```pagina
+los .tarjeta van de a 2
+pantalla de 360 px
+los .tarjeta van de a 1
+```
+
+### Un formulario
+
+Cada campo con su etiqueta encima, a todo el ancho y con letra de 16 píxeles o más: con menos, algunos celulares acercan la página al escribir.
+
+```html
+<form>
+  <label for="quien">Tu nombre</label>
+  <input id="quien" name="quien">
+  <button>Apuntarme</button>
+</form>
+```
+```css
+form {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 24rem;
+}
+
+input, button {
+  padding: 0.75rem;
+  font: inherit;
+  border: 1px solid gray;
+  border-radius: 8px;
+}
+
+button {
+  color: white;
+  background-color: saddlebrown;
+  cursor: pointer;
+}
+
+button:focus-visible, input:focus-visible {
+  outline: 3px solid orange;
+  outline-offset: 2px;
+}
+```
+```pagina
+#quien está debajo de label
+button está debajo de #quien
+#quien mide 384 px de ancho
+enfoca button
+button tiene el estilo outline-width "3px"
+```
+
+Los campos no heredan la letra de la página: por eso `font: inherit`.
+
+### Que se pueda tocar
+
+Con el dedo no se atina tan bien como con el mouse. Un botón debe medir por lo menos 44 píxeles de alto.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Los campos del formulario salen con otra letra. ¿Por qué?"
+opciones = ["No heredan la de la página: hace falta `font: inherit`", "Falta enlazar el CSS", "`<input>` solo acepta una letra", "El formulario no tiene `<label>`"]
+correcta = 0
+explica = "El navegador les pone la suya. Con `font: inherit` toman la de su padre."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un enlace de 20 píxeles de alto cuesta tocarlo en el celular. ¿Qué cambias?"
+opciones = ["Más relleno, hasta llegar a unos 44 píxeles", "Más margen, para que quede solo", "Una letra más grande en toda la página", "Un `:hover` que lo agrande"]
+correcta = 0
+explica = "El relleno hace parte de lo que se puede tocar; el margen, no. Y en el celular no hay `:hover`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una pieza está terminada cuando…"
+opciones = ["Se ve bien en todos sus estados: normal, con mouse, con teclado, con un texto largo", "Se ve igual que el dibujo en tu computador", "Tiene una animación", "Usa todas las variables"]
+correcta = 0
+explica = "Lo que se rompe es casi siempre un estado que nadie miró."
+
+[lecciones.reto]
+titulo = "Tarjetas y formulario"
+pantallas = true
+enunciado = '''
+Completa las piezas del festival. Las variables y la base ya están:
+
+- `.tarjetas` es una rejilla con tantas columnas como quepan, de `200px` como mínimo, que llenan la fila. Hay `--espacio` entre ellas.
+- Cada `article` tiene el fondo blanco, un relleno de `--espacio` y las esquinas de `12px`. Con el mouse encima sube `4px`, en `0.2s`.
+- El `form` va en una columna, con `8px` entre sus partes y un ancho máximo de `384px`.
+- El campo y el botón usan la letra de la página y un relleno de `12px`.
+- El botón lleva el fondo `--marca` y letra blanca. Al llegar con el teclado al botón **o** al campo, sale un contorno de `3px`, continuo y `orange`.
+'''
+pistas = [
+  "Para que llenen la fila, `auto-fit`: `repeat(auto-fit, minmax(200px, 1fr))`.",
+  "La letra de los campos: `input, button { font: inherit; }`.",
+  "El contorno: `:is(input, button):focus-visible { outline: 3px solid orange; }`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<section id="programa">
+  <h2>Programa</h2>
+  <div class="tarjetas">
+    <article><h3>Taller de faroles</h3><p>Con papel, caña y una vela.</p></article>
+    <article><h3>Concierto</h3><p>Los Hermanos del Cerro, en la plaza.</p></article>
+    <article><h3>Caminata de luces</h3><p>Hasta el mirador, con tu farol.</p></article>
+  </div>
+</section>
+<section id="inscripcion">
+  <h2>Inscríbete</h2>
+  <form>
+    <label for="nombre">Tu nombre</label>
+    <input id="nombre" name="nombre" required>
+    <button>Quiero ir</button>
+  </form>
+</section>
+'''
+css = '''
+:root {
+  --fondo: #fdf8ee;
+  --letra: #2a2438;
+  --marca: #5b3a8e;
+  --espacio: 1rem;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: var(--letra);
+  background-color: var(--fondo);
+}
+
+section {
+  padding: var(--espacio);
+}
+
+'''
+
+[lecciones.reto.solucion]
+css = '''
+:root {
+  --fondo: #fdf8ee;
+  --letra: #2a2438;
+  --marca: #5b3a8e;
+  --espacio: 1rem;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: var(--letra);
+  background-color: var(--fondo);
+}
+
+section {
+  padding: var(--espacio);
+}
+
+.tarjetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--espacio);
+}
+
+article {
+  padding: var(--espacio);
+  background-color: white;
+  border-radius: 12px;
+  transition: transform 0.2s;
+
+  &:hover {
+    transform: translateY(-4px);
+  }
+}
+
+form {
+  display: grid;
+  gap: 8px;
+  max-width: 384px;
+}
+
+input, button {
+  padding: 12px;
+  font: inherit;
+
+  &:focus-visible {
+    outline: 3px solid orange;
+  }
+}
+
+button {
+  color: white;
+  background-color: var(--marca);
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Las tarjetas llenan la fila en cualquier pantalla"
+pasos = '''
+los article van de a 3
+los article miden lo mismo de ancho
+entre los article hay 16 px
+pantalla de 1200 px
+article mide 378.7 px de ancho
+pantalla de 360 px
+los article van de a 1
+nada se sale por los lados
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Cada tarjeta tiene su aspecto, y sube con el mouse"
+pasos = '''
+article tiene el estilo background-color "white"
+article tiene el estilo padding-left "16px"
+article tiene el estilo border-top-left-radius "12px"
+article tiene el estilo transform "none"
+pasa el mouse por article
+article tiene el estilo transform "translateY(-4px)"
+article:nth-child(2) tiene el estilo transform "none"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El formulario va en columna"
+pasos = '''
+los form > * van de a 1
+entre los form > * hay 8 px
+form mide 384 px de ancho
+#nombre mide 384 px de ancho
+pantalla de 300 px
+#nombre es tan ancho como form
+nada se sale por los lados
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El campo y el botón se leen y se tocan bien"
+pasos = '''
+#nombre tiene el estilo font-size "16px"
+button tiene el estilo font-size "16px"
+button tiene el estilo padding-top "12px"
+button tiene el estilo background-color "#5b3a8e"
+button tiene el estilo color "white"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Con el teclado se ve dónde estás"
+pasos = '''
+enfoca #nombre
+#nombre tiene el estilo outline "3px solid orange"
+enfoca button
+button tiene el estilo outline "3px solid orange"
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "La tarjeta tarda `0.2s` en subir"
+codigo = "declara('transition-duration', /^(0?\\.2s|200ms)/)"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "cumbre-final"
+titulo = "Arriba"
+pantallas = true
+modos = true
+teoria = '''
+Falta lo que casi nadie nota cuando está, y todo el mundo cuando falta: que la página funcione de noche, en cualquier pantalla y para cualquier persona.
+
+### La lista de la cumbre
+
+Antes de publicar una página, revisa:
+
+- **El documento**: `doctype`, `lang`, `charset`, `viewport` y un `<title>` que diga qué es.
+- **El CSS enlazado** desde `<head>`.
+- **El celular**: nada se sale por los lados.
+- **La noche**: con el modo oscuro se lee todo.
+- **El teclado**: con Tab se llega a todo, y se ve dónde estás.
+- **El movimiento**: quien pide menos, recibe menos.
+
+```html
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Feria del Maíz · 7 de agosto</title>
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <header><strong>Feria del Maíz</strong></header>
+  <main><h1>El 7 de agosto, en la plaza</h1></main>
+</body>
+</html>
+```
+```css
+:root {
+  color-scheme: light dark;
+  --fondo: #fffaf0;
+  --letra: #33291c;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #1d1812;
+    --letra: #f1e8da;
+  }
+}
+
+body {
+  color: var(--letra);
+  background-color: var(--fondo);
+}
+```
+```pagina
+title dice "Feria del Maíz · 7 de agosto"
+modo oscuro
+body tiene el estilo background-color "#1d1812"
+```
+
+### Y ahora, tuya
+
+El botón de descargar te da un solo archivo que se abre en cualquier navegador. Cámbiale los textos, las fotos y los colores, y es la página de algo que te importe a ti.
+
+Para que se mueva de verdad, que guarde, que cuente y que responda, sigue el curso de **JavaScript**: su última parte trabaja sobre páginas como esta.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Tu página se ve diminuta en el celular, como si la miraras de lejos. ¿Qué falta?"
+opciones = ["`<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">`", "`<meta charset=\"utf-8\">`", "`@media (max-width: 400px)`", "`<html lang=\"es\">`"]
+correcta = 0
+explica = "Sin esa línea, el celular dibuja la página como si fuera un computador y después la encoge."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Abres tu página y no tiene ningún estilo. ¿Qué revisas primero?"
+opciones = ["El `<link>` al CSS y el nombre del archivo", "Las variables de `:root`", "El orden de las reglas", "El `<title>`"]
+correcta = 0
+explica = "Si no se aplica nada, casi seguro el archivo no está llegando. Una regla mal escrita solo afecta lo suyo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál es la mejor forma de saber si la página funciona sin mouse?"
+opciones = ["Recorrerla con la tecla Tab", "Ponerla en modo oscuro", "Mirarla en el celular", "Leer el CSS con calma"]
+correcta = 0
+explica = "En un minuto ves si llegas a todo, en qué orden, y si se nota dónde estás."
+
+[lecciones.reto]
+titulo = "Encender los faroles"
+pantallas = true
+modos = true
+enunciado = '''
+Esta es la página completa del festival. Le falta lo último. En el HTML:
+
+- El documento está en español, y su título es `Festival de Faroles`.
+- Enlaza `estilos.css` y agrega el `viewport`.
+
+En el CSS:
+
+- El `header` se queda pegado arriba al bajar, con el fondo `--fondo`, por encima de lo demás.
+- En modo oscuro, `--fondo` es `#17131f`, `--letra` es `#efe9f7` y `--tarjeta`, `#262033`. La página acepta los dos modos.
+- Desde `800px`, `main` tiene dos columnas, `2fr` y `1fr`: la portada ocupa las dos, y debajo van el programa y la inscripción.
+- Quien pide menos movimiento no ve subir las tarjetas.
+'''
+pistas = [
+  "El enlace es `<link rel=\"stylesheet\" href=\"estilos.css\">`, dentro de `<head>`. Hasta que esté, no se ve ningún estilo.",
+  "El `header`: `position: sticky`, `top: 0`, `z-index: 1` y su `background-color`.",
+  "`@media (min-width: 800px) { main { display: grid; grid-template-columns: 2fr 1fr; } .portada { grid-column: 1 / -1; } }`.",
+  "Al final: `@media (prefers-reduced-motion: reduce) { article:hover { transform: none; } }`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Página nueva</title>
+</head>
+<body>
+  <header>
+    <strong>Faroles</strong>
+    <nav><a href="#programa">Programa</a> <a href="#inscripcion">Inscríbete</a></nav>
+  </header>
+  <main>
+    <section class="portada">
+      <h1>Festival de Faroles</h1>
+      <p>El <time datetime="2027-12-04">4 de diciembre</time>, desde las 5 de la tarde.</p>
+    </section>
+    <section id="programa">
+      <h2>Programa</h2>
+      <article><h3>Taller de faroles</h3><p>Con papel, caña y una vela.</p></article>
+      <article><h3>Concierto</h3><p>Los Hermanos del Cerro, en la plaza.</p></article>
+      <article><h3>Caminata de luces</h3><p>Hasta el mirador, con tu farol.</p></article>
+    </section>
+    <section id="inscripcion">
+      <h2>Inscríbete</h2>
+      <form>
+        <label for="nombre">Tu nombre</label>
+        <input id="nombre" name="nombre" required>
+        <button>Quiero ir</button>
+      </form>
+    </section>
+  </main>
+  <footer><p>Villa Serena</p></footer>
+</body>
+</html>
+'''
+css = '''
+:root {
+  --fondo: #fdf8ee;
+  --letra: #2a2438;
+  --tarjeta: white;
+  --marca: #5b3a8e;
+  --espacio: 1rem;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: var(--letra);
+  background-color: var(--fondo);
+}
+
+a {
+  color: inherit;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--espacio);
+}
+
+section, footer {
+  padding: var(--espacio);
+}
+
+.portada {
+  padding-block: calc(var(--espacio) * 5);
+  color: white;
+  text-align: center;
+  background-color: var(--marca);
+}
+
+article {
+  margin-bottom: var(--espacio);
+  padding: var(--espacio);
+  background-color: var(--tarjeta);
+  border-radius: 12px;
+  transition: transform 0.2s;
+}
+
+article:hover {
+  transform: translateY(-4px);
+}
+
+form {
+  display: grid;
+  gap: 8px;
+}
+
+input, button {
+  padding: 12px;
+  font: inherit;
+}
+'''
+
+[lecciones.reto.solucion]
+html = '''
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Festival de Faroles</title>
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <header>
+    <strong>Faroles</strong>
+    <nav><a href="#programa">Programa</a> <a href="#inscripcion">Inscríbete</a></nav>
+  </header>
+  <main>
+    <section class="portada">
+      <h1>Festival de Faroles</h1>
+      <p>El <time datetime="2027-12-04">4 de diciembre</time>, desde las 5 de la tarde.</p>
+    </section>
+    <section id="programa">
+      <h2>Programa</h2>
+      <article><h3>Taller de faroles</h3><p>Con papel, caña y una vela.</p></article>
+      <article><h3>Concierto</h3><p>Los Hermanos del Cerro, en la plaza.</p></article>
+      <article><h3>Caminata de luces</h3><p>Hasta el mirador, con tu farol.</p></article>
+    </section>
+    <section id="inscripcion">
+      <h2>Inscríbete</h2>
+      <form>
+        <label for="nombre">Tu nombre</label>
+        <input id="nombre" name="nombre" required>
+        <button>Quiero ir</button>
+      </form>
+    </section>
+  </main>
+  <footer><p>Villa Serena</p></footer>
+</body>
+</html>
+'''
+css = '''
+:root {
+  color-scheme: light dark;
+  --fondo: #fdf8ee;
+  --letra: #2a2438;
+  --tarjeta: white;
+  --marca: #5b3a8e;
+  --espacio: 1rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #17131f;
+    --letra: #efe9f7;
+    --tarjeta: #262033;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: var(--letra);
+  background-color: var(--fondo);
+}
+
+a {
+  color: inherit;
+}
+
+header {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  justify-content: space-between;
+  padding: var(--espacio);
+  background-color: var(--fondo);
+}
+
+section, footer {
+  padding: var(--espacio);
+}
+
+.portada {
+  padding-block: calc(var(--espacio) * 5);
+  color: white;
+  text-align: center;
+  background-color: var(--marca);
+}
+
+article {
+  margin-bottom: var(--espacio);
+  padding: var(--espacio);
+  background-color: var(--tarjeta);
+  border-radius: 12px;
+  transition: transform 0.2s;
+}
+
+article:hover {
+  transform: translateY(-4px);
+}
+
+form {
+  display: grid;
+  gap: 8px;
+}
+
+input, button {
+  padding: 12px;
+  font: inherit;
+}
+
+@media (min-width: 800px) {
+  main {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+  }
+
+  .portada {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  article:hover {
+    transform: none;
+  }
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El documento está completo"
+pasos = '''
+title dice "Festival de Faroles"
+html[lang^="es"] contiene "Villa Serena"
+hay 1 head meta[name="viewport"][content*="width=device-width"]
+body tiene el estilo background-color "#fdf8ee"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La entrada se queda a la vista, sobre lo demás"
+pasos = '''
+pantalla de 360 px
+baja 300 px
+header está a la vista
+header tiene el estilo background-color "#fdf8ee"
+header tapa a main
+baja 150 px
+header está a la vista
+pasa el mouse por article
+header tapa a article
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "De noche se lee todo"
+pasos = '''
+modo oscuro
+body tiene el estilo background-color "#17131f"
+h2 tiene el estilo color "#efe9f7"
+article tiene el estilo background-color "#262033"
+html tiene el estilo color-scheme "light dark"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "En un computador hay dos columnas; en un celular, una"
+pasos = '''
+pantalla de 1200 px
+.portada es tan ancho como main
+#programa mide 800 px de ancho
+#inscripcion mide 400 px de ancho
+#inscripcion está a la derecha de #programa
+pantalla de 799 px
+#inscripcion está debajo de #programa
+pantalla de 360 px
+nada se sale por los lados
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Con menos movimiento, las tarjetas no suben"
+pasos = '''
+pasa el mouse por article
+article tiene el estilo transform "translateY(-4px)"
+menos movimiento
+article tiene el estilo transform "none"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La inscripción sigue funcionando"
+pasos = '''
+escribe "Dora" en #nombre
+pulsa form button
+se envía "nombre=Dora"
+'''

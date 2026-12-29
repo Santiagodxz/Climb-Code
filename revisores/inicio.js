@@ -1,5 +1,7 @@
-// Lo abre verificar.py en un navegador sin ventana. Reparte el trabajo entre
-// los revisores y le envía lo que encontraron.
+// Lo abre verificar.py en varios navegadores sin ventana, y a cada uno le dice
+// qué parte del trabajo le toca. Al terminar, cada uno envía lo que encontró.
+import { informe } from './comun.js';
+import { revisarHtml } from './html.js';
 import { revisarTodo } from './javascript.js';
 
 const enHilo = (archivo) => new Promise((resolver, rechazar) => {
@@ -8,7 +10,14 @@ const enHilo = (archivo) => new Promise((resolver, rechazar) => {
   hilo.onerror = (e) => rechazar(new Error(`${archivo}, línea ${e.lineno}: ${e.message}`));
 });
 
-const informes = await Promise.all([enHilo('sql.js'), enHilo('javascript.js'), enHilo('typescript.js'), revisarTodo()]);
+const [parte, numero, de] = new URLSearchParams(location.search).get('parte').split('-');
+const PARTES = {
+  hilos: () => Promise.all(['sql.js', 'javascript.js', 'typescript.js'].map(enHilo)),
+  // Las páginas necesitan un documento. Estas dos anotan en el informe compartido.
+  paginas: () => revisarTodo().then(() => [informe]),
+  html: () => revisarHtml((_, i) => i % Number(de) === Number(numero)).then(() => [informe]),
+};
+const informes = await PARTES[parte]();
 const cuenta = {};
 for (const i of informes) for (const [que, n] of Object.entries(i.cuenta)) cuenta[que] = (cuenta[que] ?? 0) + n;
 await fetch('/informe', { method: 'POST', body: JSON.stringify({ fallos: informes.flatMap((i) => i.fallos), cuenta }) });

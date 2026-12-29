@@ -1,0 +1,1576 @@
+id = "css-selectores-estados"
+titulo = "Selectores y estados"
+resumen = "Reaccionar al mouse y al teclado, y elegir con más puntería."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "css-estados"
+titulo = "Mouse, teclado y dedo"
+teoria = '''
+Un botón que no reacciona parece dañado. Con dos puntos y el nombre de un estado, una regla vale solo **mientras** pasa algo.
+
+```html
+<button>Apartar cupo</button>
+```
+```css
+button {
+  background-color: darkcyan;
+  color: white;
+}
+
+button:hover {
+  background-color: teal;
+}
+
+button:active {
+  background-color: black;
+}
+```
+```pagina
+button tiene el estilo background-color "darkcyan"
+pasa el mouse por button
+button tiene el estilo background-color "teal"
+mantén pulsado button
+button tiene el estilo background-color "black"
+```
+
+- `:hover`: el mouse está encima.
+- `:active`: se está pulsando.
+
+Van en ese orden. Al pulsar, el mouse también está encima: si `:hover` fuera la última, `:active` no se vería nunca.
+
+### El teclado también cuenta
+
+Mucha gente avanza con la tecla Tab. `:focus-visible` vale mientras el elemento tiene el foco del teclado:
+
+```html
+<a href="rutas.html">Ver rutas</a>
+```
+```css
+a:focus-visible {
+  outline: 3px solid orange;
+  outline-offset: 2px;
+}
+```
+```pagina
+enfoca a
+a tiene el estilo outline-width "3px"
+```
+
+El navegador ya dibuja un contorno por su cuenta. Puedes cambiarlo, pero nunca quitarlo sin poner otro: sin él, quien usa teclado no sabe dónde está.
+
+### En un celular no hay mouse
+
+Con el dedo no existe «pasar por encima». Usa `:hover` para adornar, no para mostrar algo que haga falta.
+
+### El cursor
+
+`cursor: pointer` pone la manito. Los enlaces ya la traen; a los botones les ayuda.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué regla vale mientras alguien llega a un enlace con la tecla Tab?"
+opciones = ["`a:focus-visible`", "`a:hover`", "`a:active`", "`a.focus`"]
+correcta = 0
+explica = "El foco es del teclado; `:hover`, del mouse. `a.focus` buscaría una clase llamada `focus`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "El precio de un plato solo aparece al pasar el mouse. ¿Qué problema tiene?"
+opciones = ["En un celular nadie lo puede ver", "El precio se ve dos veces", "`:hover` solo sirve en los botones", "La página carga más lento"]
+correcta = 0
+explica = "Con el dedo no hay `:hover`. Lo que hace falta debe estar siempre a la vista."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué le pasa al borde del botón cuando pasas el mouse?"
+html = '''
+<button class="ir">Ir</button>
+'''
+css = '''
+.ir { border: 2px solid gray; }
+.ir:hover { border-color: orange; }
+'''
+opciones = ["Cambia a naranja y sigue midiendo 2 píxeles", "Desaparece, porque no dice el grosor", "Se queda gris", "Cambia a naranja para siempre"]
+correcta = 0
+explica = "La regla solo cambia el color, y mientras el mouse esté encima. Lo demás sigue viniendo de `.ir`."
+
+[lecciones.reto]
+titulo = "Un botón que responde"
+enunciado = '''
+El botón de reservar no reacciona a nada. Ponle sus estados:
+
+- Con el mouse encima, el fondo pasa a `darkgreen`.
+- Mientras se pulsa, a `black`.
+- Al llegar con el teclado, un contorno de `3px`, continuo y de color `orange`.
+- El cursor es la manito.
+- El enlace del menú se subraya solo con el mouse encima o con el foco del teclado.
+'''
+pistas = [
+  "Son `.reservar:hover`, `.reservar:active` y `.reservar:focus-visible`. `:active` va después de `:hover`.",
+  "El enlace tiene dos estados con el mismo estilo: júntalos con una coma. `nav a:hover, nav a:focus-visible`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<nav><a href="fotos.html">Fotos</a></nav>
+<h1>Refugio del Filo</h1>
+<button class="reservar">Reservar</button>
+'''
+css = '''
+nav a {
+  text-decoration: none;
+}
+
+.reservar {
+  padding: 12px 24px;
+  color: white;
+  background-color: seagreen;
+  border: 0;
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+nav a {
+  text-decoration: none;
+}
+
+nav a:hover, nav a:focus-visible {
+  text-decoration: underline;
+}
+
+.reservar {
+  padding: 12px 24px;
+  color: white;
+  background-color: seagreen;
+  border: 0;
+  cursor: pointer;
+}
+
+.reservar:hover {
+  background-color: darkgreen;
+}
+
+.reservar:active {
+  background-color: black;
+}
+
+.reservar:focus-visible {
+  outline: 3px solid orange;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El botón cambia con el mouse"
+pasos = '''
+.reservar tiene el estilo background-color "seagreen"
+.reservar tiene el estilo cursor "pointer"
+pasa el mouse por .reservar
+.reservar tiene el estilo background-color "darkgreen"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Y mientras se pulsa"
+pasos = '''
+mantén pulsado .reservar
+.reservar tiene el estilo background-color "black"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Con el teclado se ve dónde estás"
+pasos = '''
+enfoca .reservar
+.reservar tiene el estilo outline "3px solid orange"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El enlace se subraya con el mouse y con el teclado"
+pasos = '''
+nav a tiene el estilo text-decoration-line "none"
+pasa el mouse por nav a
+nav a tiene el estilo text-decoration-line "underline"
+pasa el mouse por h1
+nav a tiene el estilo text-decoration-line "none"
+enfoca nav a
+nav a tiene el estilo text-decoration-line "underline"
+'''
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "css-por-posicion"
+titulo = "Por su lugar en la fila"
+teoria = '''
+A veces lo que distingue a un elemento es dónde está: el primero, el último, uno de cada dos.
+
+```html
+<ol>
+  <li>Salida</li>
+  <li>Quebrada</li>
+  <li>Mirador</li>
+  <li>Cumbre</li>
+</ol>
+```
+```css
+li:nth-child(even) {
+  background-color: whitesmoke;
+}
+
+li:last-child {
+  font-weight: bold;
+}
+```
+```pagina
+li:nth-child(2) tiene el estilo background-color "whitesmoke"
+li:nth-child(3) no tiene el estilo background-color "whitesmoke"
+li:nth-child(4) tiene el estilo font-weight "bold"
+```
+
+- `:first-child` y `:last-child`: el primero y el último de su padre.
+- `:nth-child(3)`: el tercero. Se cuenta desde 1.
+- `:nth-child(even)` y `:nth-child(odd)`: los pares y los impares.
+- `:nth-child(3n)`: uno de cada tres.
+- `:nth-child(n + 4)`: del cuarto en adelante.
+
+### Cuenta a todos los hermanos
+
+`p:nth-child(2)` significa «un `p` que sea el segundo hijo», no «el segundo `p`». Si antes hay un título, el primer párrafo es el segundo hijo. Para contar solo los del mismo tipo está `:nth-of-type()`:
+
+```html
+<article>
+  <h2>El cóndor</h2>
+  <p>Planea sin mover las alas.</p>
+  <p>Vive más de cincuenta años.</p>
+</article>
+```
+```css
+p:nth-of-type(1) {
+  font-size: 20px;
+}
+```
+```pagina
+h2 + p tiene el estilo font-size "20px"
+```
+
+### Todos menos uno
+
+`:not()` deja por fuera lo que tenga adentro. Es ideal para las separaciones:
+
+```html
+<ul>
+  <li>Pan</li>
+  <li>Queso</li>
+  <li>Café</li>
+</ul>
+```
+```css
+li:not(:last-child) {
+  border-bottom: 1px solid silver;
+}
+```
+```pagina
+li:nth-child(2) tiene el estilo border-bottom-width "1px"
+li:nth-child(3) tiene el estilo border-bottom-width "0px"
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál selector alcanza a Lunes y a Miércoles?"
+html = '''
+<ul>
+  <li>Lunes</li>
+  <li>Martes</li>
+  <li>Miércoles</li>
+  <li>Jueves</li>
+</ul>
+'''
+alcanza = "li:nth-child(odd)"
+opciones = ["`li:nth-child(odd)`", "`li:nth-child(even)`", "`li:nth-child(3)`", "`li:not(:last-child)`"]
+correcta = 0
+explica = "Son el 1 y el 3: los impares. Con `:not(:last-child)` también entraría Martes."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál alcanza al primer párrafo?"
+html = '''
+<section>
+  <h2>Clima</h2>
+  <p>Frío seco.</p>
+  <p>Viento en la tarde.</p>
+</section>
+'''
+alcanza = "h2 + p"
+opciones = ["`p:nth-child(2)`", "`p:nth-child(1)`", "`p:first-child`", "`p:not(:last-child) p`"]
+correcta = 0
+explica = "El título es el primer hijo, así que el párrafo es el segundo. `p:first-child` no encuentra a nadie."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo se ve esta página?"
+vista = "opciones"
+html = '''
+<p>1</p>
+<p>2</p>
+<p>3</p>
+<p>4</p>
+'''
+css = '''
+p { margin: 3px; padding: 3px 10px; background-color: gainsboro; }
+'''
+opciones = [
+  "p:nth-child(n + 3) {\n  background-color: tomato;\n}",
+  "p:nth-child(3) {\n  background-color: tomato;\n}",
+  "p:nth-child(3n) {\n  background-color: tomato;\n  color: white;\n}",
+  "p:nth-child(even) {\n  background-color: tomato;\n}",
+]
+correcta = 0
+explica = "`n + 3` es del tercero en adelante: el 3 y el 4."
+
+[lecciones.reto]
+titulo = "La tabla de llegadas"
+enunciado = '''
+Esta tabla tiene las llegadas de la carrera. Sin tocar el HTML:
+
+- Las filas pares de `tbody` llevan el fondo `aliceblue`.
+- La primera fila de `tbody`, la de quien ganó, va en negrita.
+- Todas las filas de `tbody` tienen debajo una raya de `1px`, continua y `lightgray`, **menos** la última. Ponla en las celdas.
+- La última columna va alineada a la derecha, también en los títulos.
+'''
+pistas = [
+  "Las filas son `tbody tr:nth-child(even)` y `tbody tr:first-child`.",
+  "La raya: `tbody tr:not(:last-child) td`. La última columna: `th:last-child, td:last-child`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<table>
+  <thead>
+    <tr><th>Puesto</th><th>Nombre</th><th>Tiempo</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1</td><td>Abril</td><td>41:08</td></tr>
+    <tr><td>2</td><td>Hernán</td><td>42:55</td></tr>
+    <tr><td>3</td><td>Dora</td><td>44:10</td></tr>
+    <tr><td>4</td><td>Teo</td><td>47:31</td></tr>
+  </tbody>
+</table>
+'''
+css = '''
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th, td {
+  padding: 8px;
+  text-align: left;
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th, td {
+  padding: 8px;
+  text-align: left;
+}
+
+th:last-child, td:last-child {
+  text-align: right;
+}
+
+tbody tr:nth-child(even) {
+  background-color: aliceblue;
+}
+
+tbody tr:first-child {
+  font-weight: bold;
+}
+
+tbody tr:not(:last-child) td {
+  border-bottom: 1px solid lightgray;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Las filas pares tienen otro fondo"
+pasos = '''
+tbody tr:nth-child(2) tiene el estilo background-color "aliceblue"
+tbody tr:nth-child(4) tiene el estilo background-color "aliceblue"
+tbody tr:nth-child(1) no tiene el estilo background-color "aliceblue"
+tbody tr:nth-child(3) no tiene el estilo background-color "aliceblue"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Quien ganó va en negrita"
+pasos = '''
+tbody tr:first-child td tiene el estilo font-weight "bold"
+tbody tr:nth-child(2) td tiene el estilo font-weight "normal"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Hay rayas entre las filas, y no al final"
+pasos = '''
+tbody tr:nth-child(1) td tiene el estilo border-bottom "1px solid lightgray"
+tbody tr:nth-child(3) td tiene el estilo border-bottom "1px solid lightgray"
+tbody tr:nth-child(4) td tiene el estilo border-bottom-width "0px"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Los tiempos van a la derecha"
+pasos = '''
+th:last-child tiene el estilo text-align "right"
+todos los td:last-child tienen el estilo text-align "right"
+td:first-child tiene el estilo text-align "left"
+'''
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "css-atributos-campos"
+titulo = "Campos y atributos"
+teoria = '''
+Los formularios cambian todo el tiempo: se marcan, se llenan, se equivocan. CSS puede mostrar cada momento.
+
+### Los estados de un campo
+
+```html
+<form>
+  <label><input type="checkbox"> <span>Llevo carpa</span></label>
+  <button disabled>Seguir</button>
+</form>
+```
+```css
+input:checked + span {
+  color: green;
+  font-weight: bold;
+}
+
+button:disabled {
+  opacity: 0.4;
+}
+```
+```pagina
+span no tiene el estilo color "green"
+pulsa input
+span tiene el estilo color "green"
+button tiene el estilo opacity "0.4"
+```
+
+- `:checked`: está marcado.
+- `:disabled`: está desactivado.
+- `:required`: es obligatorio.
+- `:user-invalid`: alguien escribió algo que el campo no acepta.
+
+```html
+<form>
+  <label for="correo">Correo</label>
+  <input id="correo" type="email">
+</form>
+```
+```css
+input:user-invalid {
+  border-color: crimson;
+}
+```
+```pagina
+#correo no tiene el estilo border-top-color "crimson"
+escribe "ana" en #correo
+#correo tiene el estilo border-top-color "crimson"
+```
+
+También existe `:invalid`, pero vale desde que se abre la página: un campo obligatorio y vacío ya sale en rojo antes de que alguien lo toque.
+
+### Por sus atributos
+
+Entre corchetes va un atributo, solo o con su valor:
+
+- `[required]`: lo tiene, con cualquier valor.
+- `[type="date"]`: vale exactamente eso.
+- `[href^="https"]`: empieza así.
+- `[href$=".pdf"]`: termina así.
+- `[href*="mapa"]`: lo contiene en alguna parte.
+
+```html
+<p><a href="ruta.html">La ruta</a></p>
+<p><a href="ruta.pdf">La ruta para imprimir</a></p>
+```
+```css
+a[href$=".pdf"] {
+  color: firebrick;
+}
+```
+```pagina
+p:nth-child(2) a tiene el estilo color "firebrick"
+p:nth-child(1) a no tiene el estilo color "firebrick"
+```
+
+### Un color para los controles
+
+`accent-color: seagreen` pinta las casillas, los `radio` y las barras sin tener que rehacerlos.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál selector alcanza solo al enlace que sale del sitio?"
+html = '''
+<a href="contacto.html">Contacto</a>
+<a href="https://example.com">El clima</a>
+<a href="#https">Más abajo</a>
+'''
+alcanza = "a:nth-of-type(2)"
+opciones = ["`a[href^=\"https\"]`", "`a[href$=\"https\"]`", "`a[href*=\"https\"]`", "`a[href]`"]
+correcta = 0
+explica = "`^=` es «empieza por». `#https` también contiene esas letras, y termina en ellas."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué usar `:user-invalid` y no `:invalid`?"
+opciones = ["Para no mostrar errores antes de que alguien escriba", "Porque `:invalid` no existe", "Porque revisa también en el servidor", "Para que el campo sea obligatorio"]
+correcta = 0
+explica = "`:invalid` vale desde el comienzo, y recibir a alguien con todo en rojo no ayuda."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué hace esta regla?"
+css = '''
+input:checked + label {
+  text-decoration: line-through;
+}
+'''
+opciones = ["Tacha la etiqueta que sigue a una casilla marcada", "Tacha todas las etiquetas al marcar una casilla", "Marca la casilla cuando se tacha la etiqueta", "Tacha la casilla marcada"]
+correcta = 0
+explica = "`+` es lo que viene justo después. Con eso se hace una lista de tareas sin programar nada."
+
+[lecciones.reto]
+titulo = "La lista del morral"
+enunciado = '''
+Esta es la lista para armar el morral. Sin tocar el HTML:
+
+- Al marcar una casilla, el texto que la sigue se tacha y pasa a color `gray`.
+- Las casillas usan `seagreen` como color de acento.
+- Si alguien escribe un correo mal, el borde del campo pasa a `crimson`. Vacío y sin tocar, no.
+- El botón desactivado tiene una opacidad de `0.5`, y su cursor es `not-allowed`.
+- El enlace que termina en `.pdf` es de color `firebrick`.
+'''
+pistas = [
+  "El texto está en un `<span>` justo después de la casilla: `input:checked + span`.",
+  "Los demás selectores son `input:user-invalid`, `button:disabled` y `a[href$=\".pdf\"]`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>El morral</h1>
+<form>
+  <p><label><input type="checkbox" name="lleva" value="agua"> <span>Agua</span></label></p>
+  <p><label><input type="checkbox" name="lleva" value="linterna"> <span>Linterna</span></label></p>
+  <p><label for="correo">Envíame la lista</label> <input id="correo" name="correo" type="email"></p>
+  <button disabled>Enviar</button>
+</form>
+<p><a href="lista.html">Verla en la web</a> o <a href="lista.pdf">imprimirla</a>.</p>
+'''
+css = '''
+
+'''
+
+[lecciones.reto.solucion]
+css = '''
+input:checked + span {
+  color: gray;
+  text-decoration: line-through;
+}
+
+input {
+  accent-color: seagreen;
+}
+
+input:user-invalid {
+  border-color: crimson;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+a[href$=".pdf"] {
+  color: firebrick;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Lo que ya está en el morral se tacha"
+pasos = '''
+pulsa input[value="agua"]
+input[value="agua"] + span tiene el estilo text-decoration-line "line-through"
+input[value="agua"] + span tiene el estilo color "gray"
+input[value="linterna"] + span tiene el estilo text-decoration-line "none"
+input[type="checkbox"] tiene el estilo accent-color "seagreen"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El correo mal escrito se nota"
+pasos = '''
+#correo no tiene el estilo border-top-color "crimson"
+escribe "teo" en #correo
+#correo tiene el estilo border-top-color "crimson"
+escribe "teo@example.com" en #correo
+#correo no tiene el estilo border-top-color "crimson"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El botón se ve desactivado"
+pasos = '''
+button tiene el estilo opacity "0.5"
+button tiene el estilo cursor "not-allowed"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Solo cambia el enlace para imprimir"
+pasos = '''
+a[href="lista.pdf"] tiene el estilo color "firebrick"
+a[href="lista.html"] no tiene el estilo color "firebrick"
+'''
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "css-antes-despues"
+titulo = "Antes y después"
+teoria = '''
+Hay partes de un elemento que no están en el HTML, y CSS las puede tocar. Se escriben con **dos** pares de puntos: `::`.
+
+### Agregar algo
+
+`::before` crea una pieza al comienzo del elemento y `::after`, al final. Lo que muestran va en `content`:
+
+```html
+<p class="ruta">Al mirador</p>
+```
+```css
+.ruta::before {
+  content: "→ ";
+  color: orangered;
+}
+```
+```pagina
+.ruta::before tiene el estilo content "'→ '"
+.ruta dice "Al mirador"
+```
+
+Fíjate: el texto del párrafo sigue siendo «Al mirador». La flecha es un adorno, y algunos lectores de pantalla ni la dicen. No pongas ahí nada importante.
+
+### Una forma sin texto
+
+Con `content: ""` queda una pieza vacía, a la que le puedes dar forma. Sin `content` no aparece, aunque le pongas tamaño y color:
+
+```html
+<h2>Fotos del paseo</h2>
+```
+```css
+h2::after {
+  content: "";
+  display: block;
+  width: 48px;
+  height: 4px;
+  background-color: orangered;
+}
+```
+```pagina
+h2::after tiene el estilo width "48px"
+h2::after tiene el estilo background-color "orangered"
+```
+
+### Mostrar un atributo
+
+`attr()` toma el valor de un atributo del HTML:
+
+```html
+<p data-km="14">La ruta larga</p>
+```
+```css
+p::after {
+  content: " · " attr(data-km) " km";
+  color: gray;
+}
+```
+```pagina
+p::after tiene el estilo content "' · 14 km'"
+```
+
+Los atributos que empiezan con `data-` son tuyos: guardan lo que necesites.
+
+### Otras partes
+
+- `::marker`: el punto o el número de un `<li>`.
+- `::placeholder`: el ejemplo en gris de un campo.
+- `::selection`: lo que alguien selecciona con el mouse.
+- `::first-letter`: la primera letra de un bloque.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Escribes esta regla y no se ve nada. ¿Qué falta?"
+css = '''
+.titulo::after {
+  display: block;
+  width: 40px;
+  height: 3px;
+  background-color: gold;
+}
+'''
+opciones = ["`content: \"\"`", "`position: absolute`", "Un `<after>` en el HTML", "`border: 1px`"]
+correcta = 0
+explica = "Sin `content`, la pieza no existe, aunque tenga tamaño y color. Vacío basta."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál CSS da esta página?"
+vista = "pregunta"
+html = '''
+<ul>
+  <li>Trucha</li>
+  <li>Mojarra</li>
+</ul>
+'''
+opciones = [
+  "li::marker {\n  color: red;\n}",
+  "li {\n  color: red;\n}",
+  "li::before {\n  content: \"• \";\n  color: red;\n}",
+  "ul::before {\n  color: red;\n}",
+]
+correcta = 0
+explica = "Solo cambian los puntos. Con `::before` habría dos: el de la lista y el agregado."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál de estos va bien en un `::before`?"
+opciones = ["Una comilla grande para adornar una cita", "El precio de un producto", "La fecha límite de una inscripción", "El nombre de un campo"]
+correcta = 0
+explica = "Lo que agrega CSS puede no leerse ni copiarse. Lo que la gente necesita va en el HTML."
+
+[lecciones.reto]
+titulo = "La frase del día"
+enunciado = '''
+En la entrada del refugio cambian la frase cada mañana. Adórnala sin tocar el HTML:
+
+- Antes de la frase va una comilla `“` y al final, una `”`. Las dos son de color `goldenrod`.
+- Debajo del título hay una raya: una pieza vacía después de su texto, de `60px` por `4px`, de color `goldenrod`. Va en su propio renglón.
+- Cada autor muestra, después de su nombre, el año que está en `data-ano`, entre paréntesis: ` (1998)`.
+'''
+pistas = [
+  "Son `.frase::before` y `.frase::after`, cada una con su `content`.",
+  "La raya es `h1::after` con `content: \"\"`, `display: block`, `width`, `height` y `background-color`.",
+  "El año: `content: \" (\" attr(data-ano) \")\"`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Frase del día</h1>
+<p class="frase">El camino también descansa.</p>
+<p class="autor" data-ano="1998">Ofelia Páez</p>
+'''
+css = '''
+
+'''
+
+[lecciones.reto.solucion]
+css = '''
+h1::after {
+  content: "";
+  display: block;
+  width: 60px;
+  height: 4px;
+  background-color: goldenrod;
+}
+
+.frase::before {
+  content: "“";
+  color: goldenrod;
+}
+
+.frase::after {
+  content: "”";
+  color: goldenrod;
+}
+
+.autor::after {
+  content: " (" attr(data-ano) ")";
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La frase va entre comillas doradas"
+pasos = '''
+.frase::before tiene el estilo content "'“'"
+.frase::after tiene el estilo content "'”'"
+.frase::before tiene el estilo color "goldenrod"
+.frase::after tiene el estilo color "goldenrod"
+.frase dice "El camino también descansa."
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El título tiene su raya"
+pasos = '''
+h1::after tiene el estilo width "60px"
+h1::after tiene el estilo height "4px"
+h1::after tiene el estilo background-color "goldenrod"
+h1::after tiene el estilo display "block"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El año sale del HTML"
+pasos = '''
+.autor::after tiene el estilo content "' (1998)'"
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "El año no está escrito en el CSS"
+codigo = "/attr\\(\\s*data-ano\\s*\\)/.test(css) && !css.includes('1998')"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "css-variables"
+titulo = "Variables"
+teoria = '''
+El verde de la marca aparece en veinte reglas. El día que cambie, no quieres buscarlo veinte veces.
+
+```html
+<h1>Vivero El Samán</h1>
+<button>Comprar</button>
+```
+```css
+:root {
+  --marca: darkgreen;
+  --esquina: 10px;
+}
+
+h1 {
+  color: var(--marca);
+}
+
+button {
+  color: white;
+  background-color: var(--marca);
+  border-radius: var(--esquina);
+}
+```
+```pagina
+h1 tiene el estilo color "darkgreen"
+button tiene el estilo background-color "darkgreen"
+button tiene el estilo border-top-left-radius "10px"
+```
+
+- Se crea con **dos guiones**: `--marca: darkgreen;`.
+- Se usa con `var(--marca)`.
+- `:root` es la página completa. Lo que crees ahí se puede usar en todas partes.
+
+Cambia el color en `:root` y mira cómo cambian los dos.
+
+### Se heredan
+
+Una variable vale para el elemento y todo lo que tiene adentro. Si otro la vuelve a decir, cambia solo ahí:
+
+```html
+<section><button>Ver</button></section>
+<section class="peligro"><button>Borrar</button></section>
+```
+```css
+:root {
+  --tono: steelblue;
+}
+
+.peligro {
+  --tono: crimson;
+}
+
+button {
+  color: white;
+  background-color: var(--tono);
+}
+```
+```pagina
+section:nth-child(1) button tiene el estilo background-color "steelblue"
+.peligro button tiene el estilo background-color "crimson"
+```
+
+La regla del botón es una sola. Lo que cambia es el valor de `--tono` en cada lugar.
+
+### Con un plan B
+
+`var(--tono, gray)` usa `gray` si `--tono` no existe.
+
+También puedes hacer cuentas: `padding: calc(var(--espacio) * 2)`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿De qué color se ve el texto?"
+html = '''
+<div class="noche"><p>Luna llena</p></div>
+'''
+css = '''
+:root { --letra: black; }
+.noche { --letra: gold; }
+p { color: var(--letra); }
+'''
+en = "p"
+propiedad = "color"
+opciones = ["`gold`", "`black`", "`white`", "`gray`"]
+correcta = 0
+explica = "El párrafo toma el valor de lo más cercano que lo contiene: `.noche` la cambió."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál usa bien la variable `--aire`?"
+opciones = ["`padding: var(--aire);`", "`padding: --aire;`", "`padding: var(aire);`", "`padding: $aire;`"]
+correcta = 0
+explica = "Hacen falta `var()` y los dos guiones."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Cuántos píxeles de alto mide la caja?"
+html = '''
+<div class="caja"></div>
+'''
+css = '''
+:root { --paso: 8px; }
+.caja { height: calc(var(--paso) * 5); }
+'''
+en = ".caja"
+mide = "alto"
+respuesta = "40"
+explica = "`calc()` puede usar variables: 8 × 5 = 40."
+
+[lecciones.reto]
+titulo = "Un color, una vez"
+enunciado = '''
+Los mismos valores están repetidos por todo el CSS del vivero. Ordénalo con variables:
+
+- Crea en `:root` las variables `--marca`, con `#2f6b4f`, y `--espacio`, con `16px`.
+- Úsalas en todas las reglas donde aparecen esos valores.
+- El relleno de `.portada` es el doble de `--espacio`: calcúlalo.
+- En la sección `.oferta`, `--marca` vale `#b3541e`. No escribas ninguna otra regla para ella.
+'''
+pistas = [
+  "Después de tus cambios, `#2f6b4f` y `16px` aparecen una sola vez: en `:root`.",
+  "El doble es `calc(var(--espacio) * 2)`.",
+  "`.oferta { --marca: #b3541e; }` basta: el botón de adentro toma ese valor.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<header class="portada"><h1>Vivero El Samán</h1></header>
+<section>
+  <h2>Orquídeas</h2>
+  <button>Comprar</button>
+</section>
+<section class="oferta">
+  <h2>Helechos, a mitad de precio</h2>
+  <button>Comprar</button>
+</section>
+'''
+css = '''
+.portada {
+  padding: 32px;
+  color: white;
+  background-color: #2f6b4f;
+}
+
+section {
+  padding: 16px;
+}
+
+h2 {
+  color: #2f6b4f;
+}
+
+button {
+  padding: 16px;
+  color: white;
+  background-color: #2f6b4f;
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+:root {
+  --marca: #2f6b4f;
+  --espacio: 16px;
+}
+
+.portada {
+  padding: calc(var(--espacio) * 2);
+  color: white;
+  background-color: var(--marca);
+}
+
+section {
+  padding: var(--espacio);
+}
+
+.oferta {
+  --marca: #b3541e;
+}
+
+h2 {
+  color: var(--marca);
+}
+
+button {
+  padding: var(--espacio);
+  color: white;
+  background-color: var(--marca);
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Todo sigue viéndose igual"
+pasos = '''
+.portada tiene el estilo background-color "#2f6b4f"
+.portada tiene el estilo padding-top "32px"
+section:not(.oferta) h2 tiene el estilo color "#2f6b4f"
+section:not(.oferta) button tiene el estilo background-color "#2f6b4f"
+button tiene el estilo padding-left "16px"
+section tiene el estilo padding-left "16px"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La oferta tiene su propio color"
+pasos = '''
+.oferta h2 tiene el estilo color "#b3541e"
+.oferta button tiene el estilo background-color "#b3541e"
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Cada valor está escrito una sola vez"
+codigo = "[/#2f6b4f/gi, /\\b16px/g, /#b3541e/gi].every((v) => css.match(v)?.length === 1) && !css.includes('32px')"
+
+[[lecciones.reto.revisiones]]
+texto = "Las variables están en `:root`"
+codigo = "regla(':root', '--marca') !== '' && regla(':root', '--espacio') !== ''"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "css-has"
+titulo = "Mirar hacia adentro"
+teoria = '''
+Hasta hace poco, CSS solo sabía ir de afuera hacia adentro: «el enlace que está en el menú». Con `:has()` también puede preguntar al revés: «la tarjeta que **tiene** una foto».
+
+```html
+<article class="tarjeta">
+  <h2>Sin foto</h2>
+</article>
+<article class="tarjeta">
+  <img src="imagenes/puente.svg" alt="Un puente colgante" width="160">
+  <h2>Con foto</h2>
+</article>
+```
+```css
+.tarjeta:has(img) {
+  background-color: linen;
+}
+```
+```pagina
+.tarjeta:nth-child(2) tiene el estilo background-color "linen"
+.tarjeta:nth-child(1) no tiene el estilo background-color "linen"
+```
+
+El estilo va en la tarjeta, no en la foto. Lo que está entre paréntesis es solo la condición.
+
+### Reaccionar a lo que pasa adentro
+
+Junto con los estados, un padre puede cambiar por algo que hizo alguien:
+
+```html
+<label class="opcion"><input type="radio" name="ruta"> Por el río</label>
+<label class="opcion"><input type="radio" name="ruta"> Por el filo</label>
+```
+```css
+.opcion {
+  display: block;
+  padding: 12px;
+  border: 2px solid lightgray;
+}
+
+.opcion:has(:checked) {
+  border-color: seagreen;
+}
+```
+```pagina
+pulsa .opcion:nth-child(1) input
+.opcion:nth-child(1) tiene el estilo border-top-color "seagreen"
+.opcion:nth-child(2) tiene el estilo border-top-color "lightgray"
+```
+
+### Cuando no tiene
+
+Con `:not()` es al contrario: `.tarjeta:not(:has(img))` son las que no tienen foto.
+
+### Listas cortas
+
+`:is()` junta varias opciones sin repetir lo demás. Estas dos reglas son iguales:
+
+- `article h2, article h3, article h4 { ... }`
+- `article :is(h2, h3, h4) { ... }`
+
+`:where()` hace lo mismo, pero sin sumar nada a la precisión: cualquier otra regla le gana.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿A quién le cambia el fondo `li:has(a) { background-color: gold; }`?"
+opciones = ["A los `<li>` que tienen un enlace adentro", "A los enlaces que están en un `<li>`", "A todos los `<li>` y a todos los enlaces", "A la lista que tiene enlaces"]
+correcta = 0
+explica = "El estilo es para `li`. Lo que va entre paréntesis es la condición. Para los enlaces sería `li a`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál selector alcanza solo a la sección sin fotos?"
+html = '''
+<section><h2>Aves</h2><img src="imagenes/colibri.svg" alt="Un colibrí"></section>
+<section><h2>Reglas</h2><p>No hagas ruido.</p></section>
+'''
+alcanza = "section:nth-of-type(2)"
+opciones = ["`section:not(:has(img))`", "`section:has(:not(img))`", "`section:not(img)`", "`section:has(img)`"]
+correcta = 0
+explica = "«Que no tenga una imagen». `:has(:not(img))` son las que tienen algo que no es una imagen: las dos."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál es igual a `nav a:hover, footer a:hover`?"
+opciones = ["`:is(nav, footer) a:hover`", "`:is(nav footer) a:hover`", "`nav:is(footer) a:hover`", "`:has(nav, footer) a:hover`"]
+correcta = 0
+explica = "`:is()` recibe las opciones separadas por comas y se pone donde irían ellas."
+
+[lecciones.reto]
+titulo = "Los planes del domingo"
+enunciado = '''
+Cada plan es una tarjeta con una casilla. Sin tocar el HTML:
+
+- El plan que tiene la casilla marcada lleva el borde `seagreen` y el fondo `honeydew`.
+- El plan que tiene un `.agotado` adentro se ve a media fuerza: opacidad `0.5`.
+- Los `h2` y los `h3` que están dentro de un plan tienen `0` de margen. Escríbelo con una sola regla y `:is()`.
+- Si el formulario no tiene ningún plan marcado, el `.aviso` se ve. Si tiene alguno, desaparece.
+'''
+pistas = [
+  "El plan marcado es `.plan:has(:checked)`, y el agotado, `.plan:has(.agotado)`.",
+  "Para esconder el aviso, pregúntale al formulario: `form:has(:checked) .aviso`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<form>
+  <label class="plan"><h2>Cascada</h2> <input type="checkbox" name="plan" value="cascada"> 2 horas</label>
+  <label class="plan"><h2>Cueva</h2> <input type="checkbox" name="plan" value="cueva"> 4 horas</label>
+  <label class="plan"><h2>Nevado</h2> <h3 class="agotado">Sin cupos</h3></label>
+  <p class="aviso">Elige por lo menos un plan.</p>
+</form>
+'''
+css = '''
+.plan {
+  display: block;
+  margin-bottom: 12px;
+  padding: 16px;
+  border: 2px solid lightgray;
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+.plan {
+  display: block;
+  margin-bottom: 12px;
+  padding: 16px;
+  border: 2px solid lightgray;
+}
+
+.plan:has(:checked) {
+  border-color: seagreen;
+  background-color: honeydew;
+}
+
+.plan:has(.agotado) {
+  opacity: 0.5;
+}
+
+.plan :is(h2, h3) {
+  margin: 0;
+}
+
+form:has(:checked) .aviso {
+  display: none;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El plan elegido se nota"
+pasos = '''
+pulsa input[value="cueva"]
+.plan:nth-of-type(2) tiene el estilo border-top-color "seagreen"
+.plan:nth-of-type(2) tiene el estilo background-color "honeydew"
+.plan:nth-of-type(1) tiene el estilo border-top-color "lightgray"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El plan agotado se ve apagado"
+pasos = '''
+.plan:nth-of-type(3) tiene el estilo opacity "0.5"
+.plan:nth-of-type(1) tiene el estilo opacity "1"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Los títulos no tienen margen"
+pasos = '''
+todos los .plan h2 tienen el estilo margin-top "0px"
+.plan h3 tiene el estilo margin-bottom "0px"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El aviso aparece solo si hace falta"
+pasos = '''
+se ve .aviso
+pulsa input[value="cascada"]
+no se ve .aviso
+pulsa input[value="cascada"]
+se ve .aviso
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Los títulos se eligen con `:is()`"
+codigo = "/:is\\(\\s*h[23]\\s*,\\s*h[23]\\s*\\)/.test(css)"
+
+# ------------------------------------------------------------------ Lección 7
+[[lecciones]]
+id = "css-anidar"
+titulo = "Reglas dentro de reglas"
+teoria = '''
+Una tarjeta tiene su título, su enlace y sus estados. Escribir `.tarjeta` en cada selector cansa, y es fácil que una regla quede perdida lejos de las demás. Puedes poner unas dentro de otras.
+
+```html
+<article class="tarjeta">
+  <h2>Avistar aves</h2>
+  <a href="aves.html">Más</a>
+</article>
+```
+```css
+.tarjeta {
+  padding: 16px;
+  background-color: aliceblue;
+
+  h2 {
+    color: navy;
+  }
+
+  a {
+    color: teal;
+  }
+}
+```
+```pagina
+.tarjeta h2 tiene el estilo color "navy"
+.tarjeta a tiene el estilo color "teal"
+```
+
+La regla `h2` de adentro significa `.tarjeta h2`. Fuera de una tarjeta, los `h2` no cambian.
+
+### El mismo elemento: `&`
+
+`&` es «lo de afuera». Hace falta cuando no hablas de algo que está dentro, sino del mismo elemento:
+
+```html
+<button class="boton">Ir</button>
+<button class="boton claro">Volver</button>
+```
+```css
+.boton {
+  color: white;
+  background-color: navy;
+
+  &:hover {
+    background-color: royalblue;
+  }
+
+  &.claro {
+    color: navy;
+    background-color: lavender;
+  }
+}
+```
+```pagina
+pasa el mouse por .boton
+.boton tiene el estilo background-color "royalblue"
+.claro tiene el estilo background-color "lavender"
+```
+
+`&:hover` es `.boton:hover`, y `&.claro` es `.boton.claro`. Sin el `&`, `:hover` sería `.boton :hover`: algo que está dentro del botón.
+
+### Sin exagerar
+
+Con uno o dos niveles se lee bien. Con cuatro, nadie sabe a qué le está hablando la regla de más adentro, y cuesta mucho ganarle después.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿A qué selector equivale la regla de adentro?"
+css = '''
+.menu {
+  a {
+    color: brown;
+  }
+}
+'''
+opciones = ["`.menu a`", "`.menu > a`", "`a.menu`", "`a .menu`"]
+correcta = 0
+explica = "Lo de adentro se busca dentro de lo de afuera, a cualquier profundidad."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres que `.ficha` cambie cuando tiene también la clase `nueva`. ¿Qué escribes dentro de `.ficha { }`?"
+opciones = ["`&.nueva { ... }`", "`.nueva { ... }`", "`& .nueva { ... }`", "`nueva { ... }`"]
+correcta = 0
+explica = "`&.nueva` es la misma ficha con otra clase. `.nueva`, sola o con espacio, es algo que está dentro."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Arma `.ficha` con el estilo de su título y, después, el de cuando el mouse está encima."
+lenguaje = "css"
+html = '''
+<div class="ficha"><h3>Tapir</h3></div>
+<h3>Otros animales</h3>
+'''
+lineas = [".ficha {", "  h3 {", "    color: brown;", "  }", "  &:hover { opacity: 0.8; } }"]
+pasos = '''
+.ficha h3 tiene el estilo color "brown"
+.ficha no tiene el estilo color "brown"
+.ficha + h3 no tiene el estilo color "brown"
+.ficha tiene el estilo opacity "1"
+pasa el mouse por .ficha
+.ficha tiene el estilo opacity "0.8"
+'''
+explica = "La regla del título se abre y se cierra dentro de `.ficha`. `&:hover` es la ficha con el mouse encima."
+
+[lecciones.reto]
+titulo = "Todo en su sitio"
+enunciado = '''
+Las reglas de la tarjeta están regadas. Reúnelas en **una sola** regla `.tarjeta`, con las demás adentro:
+
+- El `h2` y el `p` conservan sus estilos.
+- Con el mouse encima, la tarjeta sigue teniendo el borde `teal`.
+- La tarjeta que también tiene la clase `nueva` sigue con el fondo `lightyellow`.
+- Agrega algo: con el mouse encima de la tarjeta, su `h2` se subraya.
+'''
+pistas = [
+  "Dentro de `.tarjeta { ... }` van `h2 { ... }`, `p { ... }`, `&:hover { ... }` y `&.nueva { ... }`.",
+  "Para el título subrayado: `&:hover h2 { ... }`, o un `h2 { ... }` dentro de `&:hover`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<article class="tarjeta">
+  <h2>Tejido en fique</h2>
+  <p>Martes en la tarde.</p>
+</article>
+<article class="tarjeta nueva">
+  <h2>Barro</h2>
+  <p>Jueves en la mañana.</p>
+</article>
+<h2>Otros talleres</h2>
+'''
+css = '''
+.tarjeta h2 {
+  color: teal;
+}
+
+.tarjeta:hover {
+  border-color: teal;
+}
+
+.tarjeta {
+  margin-bottom: 12px;
+  padding: 16px;
+  border: 2px solid lightgray;
+}
+
+.tarjeta.nueva {
+  background-color: lightyellow;
+}
+
+.tarjeta p {
+  color: dimgray;
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+.tarjeta {
+  margin-bottom: 12px;
+  padding: 16px;
+  border: 2px solid lightgray;
+
+  h2 {
+    color: teal;
+  }
+
+  p {
+    color: dimgray;
+  }
+
+  &:hover {
+    border-color: teal;
+
+    h2 {
+      text-decoration: underline;
+    }
+  }
+
+  &.nueva {
+    background-color: lightyellow;
+  }
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La tarjeta se ve igual que antes"
+pasos = '''
+.tarjeta h2 tiene el estilo color "teal"
+.tarjeta p tiene el estilo color "dimgray"
+.tarjeta tiene el estilo padding-top "16px"
+.tarjeta tiene el estilo border-top-color "lightgray"
+.nueva tiene el estilo background-color "lightyellow"
+.tarjeta no tiene el estilo background-color "lightyellow"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Con el mouse encima cambia el borde y se subraya el título"
+pasos = '''
+.tarjeta h2 tiene el estilo text-decoration-line "none"
+pasa el mouse por .tarjeta
+.tarjeta tiene el estilo border-top-color "teal"
+.tarjeta h2 tiene el estilo text-decoration-line "underline"
+.nueva h2 tiene el estilo text-decoration-line "none"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Los títulos de afuera no cambian"
+pasos = '''
+body > h2 no tiene el estilo color "teal"
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Hay una sola regla `.tarjeta`, con todo adentro"
+codigo = "(css.match(/\\.tarjeta\\b/g) ?? []).length === 1 && css.trim().startsWith('.tarjeta')"
+
+[lecciones.extra]
+titulo = "Lista de tareas sin programa"
+enunciado = '''
+Con lo que sabes de estados puedes hacer una lista de tareas que reacciona, sin una línea de JavaScript. El HTML no se toca:
+
+- La tarea terminada, la que tiene su casilla marcada, lleva el texto tachado y una opacidad de `0.6`.
+- Las tareas pares llevan el fondo `whitesmoke`.
+- Con el mouse encima, la tarea lleva el fondo `lightcyan`, sea par o impar.
+- `.listo` solo se ve cuando **no queda** ninguna casilla sin marcar.
+
+Escribe todo lo de las tareas dentro de una sola regla `.tarea`, y úsala con `&`.
+'''
+pistas = [
+  "La terminada es `&:has(:checked)`. Las pares, `&:nth-child(even)`, y la del mouse va después, `&:hover`.",
+  "«No queda ninguna sin marcar» es `ul:not(:has(input:not(:checked))) + .listo`.",
+]
+
+[lecciones.extra.inicial]
+html = '''
+<h1>Antes de cerrar el refugio</h1>
+<ul>
+  <li class="tarea"><label><input type="checkbox" id="a"> Apagar el fogón</label></li>
+  <li class="tarea"><label><input type="checkbox" id="b"> Cerrar el agua</label></li>
+  <li class="tarea"><label><input type="checkbox" id="c"> Guardar las llaves</label></li>
+</ul>
+<p class="listo">Todo listo. Buen viaje.</p>
+'''
+css = '''
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+.listo {
+  display: none;
+}
+
+.tarea {
+  padding: 8px;
+}
+'''
+
+[lecciones.extra.solucion]
+css = '''
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+.listo {
+  display: none;
+}
+
+ul:not(:has(input:not(:checked))) + .listo {
+  display: block;
+}
+
+.tarea {
+  padding: 8px;
+
+  &:nth-child(even) {
+    background-color: whitesmoke;
+  }
+
+  &:hover {
+    background-color: lightcyan;
+  }
+
+  &:has(:checked) {
+    text-decoration: line-through;
+    opacity: 0.6;
+  }
+}
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "La tarea terminada se tacha"
+pasos = '''
+pulsa #a
+.tarea:nth-child(1) tiene el estilo opacity "0.6"
+.tarea:nth-child(1) tiene el estilo text-decoration-line "line-through"
+.tarea:nth-child(2) tiene el estilo opacity "1"
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Las pares tienen fondo, y el mouse les gana"
+pasos = '''
+.tarea:nth-child(2) tiene el estilo background-color "whitesmoke"
+.tarea:nth-child(1) no tiene el estilo background-color "whitesmoke"
+pasa el mouse por .tarea:nth-child(2)
+.tarea:nth-child(2) tiene el estilo background-color "lightcyan"
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "El mensaje sale solo al terminar todo"
+pasos = '''
+no se ve .listo
+pulsa #a
+pulsa #b
+no se ve .listo
+pulsa #c
+se ve .listo
+pulsa #b
+no se ve .listo
+'''
+
+[[lecciones.extra.revisiones]]
+texto = "Las tareas tienen una sola regla"
+codigo = "(css.match(/\\.tarea\\b/g) ?? []).length === 1 && css.includes('&')"

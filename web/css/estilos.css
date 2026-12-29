@@ -128,8 +128,8 @@ button { cursor: pointer; }
 
 /* ------------------------------------------------------------------ inicio */
 
-.cursos { display: flex; gap: 28px; margin-bottom: 28px; }
-.curso-nombre { min-height: 44px; padding: 0; border: 0; background: none; color: var(--tinta-suave); font-family: var(--titulos); font-size: 1.15rem; font-weight: 600; }
+.cursos { display: flex; flex-wrap: wrap; gap: 0 28px; margin-bottom: 28px; }
+.curso-nombre { min-height: 44px; padding: 0; white-space: nowrap; border: 0; background: none; color: var(--tinta-suave); font-family: var(--titulos); font-size: 1.15rem; font-weight: 600; }
 .curso-nombre:hover, .curso-nombre[aria-pressed="true"] { color: var(--tinta); }
 .curso-nombre[aria-pressed="true"] { text-decoration: underline 2px var(--cuerda); text-underline-offset: 7px; }
 .portada { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 32px 48px; align-items: center; padding-bottom: 24px; }
@@ -279,14 +279,26 @@ a.punto-enlace:hover .punto-texto { text-decoration: underline; text-underline-o
 .partes-pagina .codigo { border-radius: 0; }
 
 /* Lo que se ve dentro es una página aparte: siempre clara, como cualquier página nueva. */
-.visor { border-top: 1px solid var(--linea); }
+.visor { container-type: inline-size; border-top: 1px solid var(--linea); }
 .reto-enunciado > .visor { overflow: hidden; margin-top: 24px; border: 1px solid var(--linea); border-radius: 12px; }
 .visor-barra { display: flex; align-items: center; min-height: 44px; padding: 0 14px 0 20px; color: var(--tinta-suave); font-size: .9rem; }
-.visor-barra > span { margin-right: auto; }
+.visor-titulo { overflow: hidden; margin-right: auto; white-space: nowrap; text-overflow: ellipsis; }
+.visor-titulo strong { color: var(--tinta); }
 .visor-barra .boton-icono { margin: 0; }
+.visor-barra .boton-icono[aria-pressed="true"] { color: var(--cuerda); }
+.visor-tamanos { display: flex; margin-right: 6px; }
+.visor-tamanos button { min-height: 44px; padding: 0 9px; border: 0; background: none; color: var(--tinta-suave); }
+.visor-tamanos button:hover, .visor-tamanos [aria-pressed="true"] { color: var(--tinta); }
+.visor-tamanos [aria-pressed="true"] { font-weight: 600; text-decoration: underline 2px var(--cuerda); text-underline-offset: 6px; }
 .visor-barra .boton-icono + .boton-icono { margin-right: -6px; }
-.visor-pagina { min-height: 48px; background: #fff; }
-.visor-pagina iframe { display: block; width: 100%; height: 48px; border: 0; }
+/* Donde no caben el título y los tamaños de pantalla, se quedan los tamaños. */
+@container (max-width: 440px) {
+  .visor-barra:has(.visor-tamanos) .visor-titulo { display: none; }
+  .visor-tamanos { margin: 0 auto 0 -9px; }
+}
+.visor-pagina { overflow: hidden; min-height: 48px; background: #fff; }
+.visor-pagina.pantalla { background: var(--suave); }
+.visor-pagina iframe { display: block; width: 100%; height: 48px; border: 0; background: #fff; transform-origin: 0 0; }
 .visor-nota { padding: 10px 20px; border-top: 1px solid var(--linea); color: var(--tinta-suave); }
 .visor-nota:empty { display: none; }
 .visor-consola > * { border: 0; border-top: 1px solid var(--linea); border-radius: 0; }
@@ -311,7 +323,7 @@ a.punto-enlace:hover .punto-texto { text-decoration: underline; text-underline-o
 .pasos-prueba .bien .icono { color: var(--bien); }
 .pasos-prueba .mal .icono { color: var(--mal); }
 .pasos-prueba .pendiente { color: var(--tinta-suave); }
-.paso-problema { display: grid; gap: 10px; margin: 8px 0; }
+.paso-problema { display: grid; gap: 10px; margin: 8px 0; overflow-wrap: anywhere; }
 
 /* --------------------------------------------------------------- preguntas */
 
@@ -326,6 +338,17 @@ a.punto-enlace:hover .punto-texto { text-decoration: underline; text-underline-o
 .opcion:disabled { cursor: default; color: var(--tinta-suave); }
 .opcion .icono { margin-left: auto; stroke-width: 2.4; }
 .opcion-literal { font-family: var(--mono); white-space: pre-wrap; }
+/* Dibujos de páginas: para mirar, no para usar. */
+.dibujo { display: block; flex: 1; min-width: 0; border-radius: 6px; }
+.dibujo iframe { pointer-events: none; }
+.pregunta-dibujo { overflow: hidden; padding: 6px; border: 1px solid var(--linea); border-radius: var(--radio); background: #fff; }
+.opciones.dibujos { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+.dibujos .opcion { align-items: stretch; padding: 10px; background: #fff; color: #14171a; }
+.dibujos .opcion:hover:enabled { background: #fff; }
+.dibujos .opcion.correcta { box-shadow: 0 0 0 2px var(--bien); }
+.dibujos .opcion.incorrecta { box-shadow: 0 0 0 2px var(--mal); }
+.dibujos .opcion .icono { align-self: center; color: #0b7350; }
+.dibujos .opcion.incorrecta .icono { color: #be1a2e; }
 .opcion.correcta, .campo.correcta { border-color: var(--bien); background: var(--bien-fondo); color: var(--tinta); }
 .opcion.correcta .icono { color: var(--bien); }
 .opcion.incorrecta, .campo.incorrecta { border-color: var(--mal); background: var(--mal-fondo); color: var(--tinta); }

@@ -1,0 +1,1135 @@
+id = "css-primeros-estilos"
+titulo = "Primeros estilos"
+resumen = "Reglas, colores y letras, y cómo elegir a quién le tocan."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "css-reglas"
+titulo = "Una regla de CSS"
+teoria = '''
+HTML dice qué es cada cosa. CSS dice cómo se ve.
+
+```html
+<h1>Panadería Aurora</h1>
+<p>Pan caliente a las seis.</p>
+```
+```css
+h1 {
+  color: sienna;
+}
+
+p {
+  font-size: 20px;
+}
+```
+```pagina
+h1 tiene el estilo color "sienna"
+p tiene el estilo font-size "20px"
+```
+
+Cada bloque es una **regla**, y tiene dos partes:
+
+- El **selector** dice a quién se aplica. `h1` alcanza a todos los `<h1>` de la página.
+- Entre las llaves van las **declaraciones**: una propiedad, dos puntos, un valor y punto y coma.
+
+Una regla puede tener muchas declaraciones, cada una en su línea:
+
+```css
+h1 {
+  color: sienna;
+  font-size: 40px;
+  text-align: center;
+}
+```
+```pagina
+h1 tiene el estilo font-size "40px"
+h1 tiene el estilo text-align "center"
+```
+
+### Dónde se escribe
+
+Va en su propio archivo, y el HTML lo enlaza desde `<head>`:
+
+```html
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Panadería Aurora</title>
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <h1>Panadería Aurora</h1>
+</body>
+</html>
+```
+```css
+h1 {
+  color: sienna;
+}
+```
+```pagina
+h1 tiene el estilo color "sienna"
+```
+
+Así, todas las páginas de un sitio pueden usar el mismo archivo: cambias un color una vez y cambia en todas.
+
+### Si algo está mal escrito
+
+El navegador se salta la declaración que no entiende y sigue con la próxima, sin decir nada. Aquí te avisamos, pero en tu computador tendrás que buscarlo tú.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál regla está bien escrita?"
+opciones = ["`p { color: teal; }`", "`p { color = teal; }`", "`p: { color teal }`", "`{ p color: teal; }`"]
+correcta = 0
+explica = "El selector va afuera. Adentro, la propiedad, dos puntos, el valor y punto y coma."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo se ve esta página?"
+vista = "opciones"
+html = '''
+<h2>Aviso</h2>
+<p>Hoy no hay pan.</p>
+'''
+opciones = ["h2 {\n  color: crimson;\n}", "p {\n  color: crimson;\n}", "h2 {\n  text-align: center;\n}", "h2 {\n  font-size: 40px;\n}"]
+correcta = 0
+explica = "La regla solo alcanza al `<h2>`, y solo cambia su color."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Arma una regla que pinte los párrafos de verde y después los centre."
+lenguaje = "css"
+html = '''
+<p>Pan de maíz</p>
+'''
+lineas = ["p {", "  color:", "    green;", "  text-align: center; }"]
+pasos = '''
+p tiene el estilo color "green"
+p tiene el estilo text-align "center"
+'''
+explica = "El selector abre la llave y el final la cierra. Cada declaración termina en punto y coma, aunque se parta en dos líneas."
+
+[lecciones.reto]
+titulo = "La panadería"
+enunciado = '''
+La página de la panadería se ve muy seria. Escribe tres reglas:
+
+- El `h1` va centrado y de color `sienna`.
+- Los `h2` son de color `peru`.
+- Los párrafos miden `18px`.
+'''
+pistas = [
+  "Son tres reglas, una después de la otra. La de `h1` tiene dos declaraciones.",
+  "Las propiedades son `text-align`, `color` y `font-size`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Panadería Aurora</h1>
+<h2>De sal</h2>
+<p>Almojábanas y pan de queso.</p>
+<h2>De dulce</h2>
+<p>Roscones y mantecadas.</p>
+'''
+css = '''
+h1 {
+
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+h1 {
+  color: sienna;
+  text-align: center;
+}
+
+h2 {
+  color: peru;
+}
+
+p {
+  font-size: 18px;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El título va centrado y color siena"
+pasos = '''
+h1 tiene el estilo color "sienna"
+h1 tiene el estilo text-align "center"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Los subtítulos tienen su color"
+pasos = '''
+todos los h2 tienen el estilo color "peru"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Los párrafos se leen más grandes"
+pasos = '''
+todos los p tienen el estilo font-size "18px"
+p no tiene el estilo text-align "center"
+'''
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "css-colores"
+titulo = "Colores"
+teoria = '''
+Dos propiedades se usan todo el tiempo: `color` pinta las letras y `background-color`, el fondo.
+
+```html
+<p>Reserva natural</p>
+```
+```css
+p {
+  color: white;
+  background-color: darkgreen;
+}
+```
+```pagina
+p tiene el estilo color "white"
+p tiene el estilo background-color "darkgreen"
+```
+
+### Tres formas de escribir un color
+
+- **Con su nombre**, en inglés: `tomato`, `gold`, `slategray`. Hay más de cien.
+- **En hexadecimal**: `#2f6b4f`. Son tres parejas: cuánto rojo, cuánto verde y cuánto azul, de `00` a `ff`. Es la que copias de un programa de dibujo.
+- **Con `hsl()`**: `hsl(150 40% 30%)`. El tono es un número de 0 a 360 alrededor de una rueda de colores; después van la intensidad y la luz.
+
+```html
+<p class="uno">hsl(150 40% 25%)</p>
+<p class="dos">hsl(150 40% 45%)</p>
+<p class="tres">hsl(150 40% 85%)</p>
+```
+```css
+.uno { background-color: hsl(150 40% 25%); color: white; }
+.dos { background-color: hsl(150 40% 45%); }
+.tres { background-color: hsl(150 40% 85%); }
+```
+```pagina
+.uno tiene el estilo background-color "hsl(150 40% 25%)"
+.tres tiene el estilo background-color "hsl(150 40% 85%)"
+```
+
+Con `hsl()` es fácil sacar una familia de colores: deja el tono igual y mueve la luz.
+
+### Que se transparente
+
+Después de una barra va cuánto se ve, de `0%` a `100%`:
+
+```html
+<p>Neblina</p>
+```
+```css
+p {
+  background-color: hsl(200 30% 50% / 25%);
+}
+```
+```pagina
+p tiene el estilo background-color "hsl(200 30% 50% / 25%)"
+```
+
+`transparent` es un color que no se ve.
+
+### Que se pueda leer
+
+Gris claro sobre blanco se ve elegante y no se lee bajo el sol. Entre la letra y el fondo tiene que haber **contraste**: una clara y el otro oscuro. Si pones un fondo, decide también el color de la letra.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál es un verde oscuro?"
+opciones = ["`#0b4d1c`", "`#c9f7d5`", "`#4d0b0b`", "`#0b1c4d`"]
+correcta = 0
+explica = "La segunda pareja, la del verde, es la mayor, y todas son bajas. `#c9f7d5` es un verde claro."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Tienes `hsl(20 60% 40%)` y quieres el mismo color, más claro. ¿Cuál escoges?"
+opciones = ["`hsl(20 60% 70%)`", "`hsl(50 60% 40%)`", "`hsl(20 90% 40%)`", "`hsl(20 60% 15%)`"]
+correcta = 0
+explica = "El último número es la luz: sube de 40% a 70%. El primero cambiaría el tono."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál CSS da esta página?"
+vista = "pregunta"
+html = '''
+<p>Sendero cerrado</p>
+'''
+opciones = [
+  "p {\n  color: gold;\n  background-color: black;\n}",
+  "p {\n  color: black;\n  background-color: gold;\n}",
+  "p {\n  color: gold;\n}",
+  "p {\n  background-color: black;\n}",
+]
+correcta = 0
+explica = "`color` pinta las letras y `background-color`, el fondo."
+
+[lecciones.reto]
+titulo = "Las banderas del río"
+enunciado = '''
+Junto al río hay tres avisos, según la corriente. Píntalos:
+
+- `.verde`: fondo `#2f7d4f` y letra blanca.
+- `.amarilla`: fondo `gold`. La letra se queda oscura, para que se lea.
+- `.roja`: fondo `hsl(0 70% 40%)` y letra blanca.
+
+La página completa lleva de fondo un azul muy claro: `hsl(200 60% 95%)`.
+'''
+pistas = [
+  "El fondo de toda la página se pone en `body`.",
+  "`.verde` y `.roja` llevan `color` y `background-color`. `.amarilla`, solo `background-color`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Hoy en el río</h1>
+<p class="verde">Verde: puedes nadar.</p>
+<p class="amarilla">Amarilla: solo en la orilla.</p>
+<p class="roja">Roja: no entres.</p>
+'''
+css = '''
+p {
+  padding: 12px;
+}
+
+.verde {
+
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+body {
+  background-color: hsl(200 60% 95%);
+}
+
+p {
+  padding: 12px;
+}
+
+.verde {
+  color: white;
+  background-color: #2f7d4f;
+}
+
+.amarilla {
+  background-color: gold;
+}
+
+.roja {
+  color: white;
+  background-color: hsl(0 70% 40%);
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El aviso verde"
+pasos = '''
+.verde tiene el estilo background-color "#2f7d4f"
+.verde tiene el estilo color "white"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El aviso amarillo, con letra oscura"
+pasos = '''
+.amarilla tiene el estilo background-color "gold"
+.amarilla no tiene el estilo color "white"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El aviso rojo"
+pasos = '''
+.roja tiene el estilo background-color "hsl(0 70% 40%)"
+.roja tiene el estilo color "white"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El fondo de la página es azul claro"
+pasos = '''
+body tiene el estilo background-color "hsl(200 60% 95%)"
+'''
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "css-clases"
+titulo = "Clases"
+teoria = '''
+Un selector como `p` alcanza a todos los párrafos. Casi siempre quieres hablarle solo a algunos: para eso les pones una **clase**.
+
+```html
+<p class="aviso">Lleva impermeable.</p>
+<p>Salimos a las siete.</p>
+<p class="aviso">No hay tienda en el camino.</p>
+```
+```css
+.aviso {
+  color: firebrick;
+}
+```
+```pagina
+hay 2 .aviso
+.aviso tiene el estilo color "firebrick"
+p:nth-child(2) no tiene el estilo color "firebrick"
+```
+
+En el HTML va el atributo `class`, con el nombre que tú inventes. En el CSS, el mismo nombre con un **punto** adelante.
+
+### Más de una clase
+
+Un elemento puede tener varias, separadas por un espacio. Se suman:
+
+```html
+<p class="aviso grande">Lleva impermeable.</p>
+<p class="aviso">No hay tienda en el camino.</p>
+```
+```css
+.aviso {
+  color: firebrick;
+}
+
+.grande {
+  font-size: 24px;
+}
+```
+```pagina
+.grande tiene el estilo color "firebrick"
+.grande tiene el estilo font-size "24px"
+```
+
+### Buenos nombres
+
+Di qué es, no cómo se ve. Si `.rojo` algún día es azul, el nombre miente; `.aviso` sigue sirviendo.
+
+Se escriben en minúsculas, y con guion si son dos palabras: `.aviso-corto`.
+
+### ¿Y el `id`?
+
+También se puede elegir por `id`, con `#`: `#precios { ... }`. Pero un `id` es de un solo elemento, y pesa tanto que después cuesta cambiarlo. Déjalo para los enlaces y los formularios, y usa clases para el estilo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál selector alcanza solo a las dos notas?"
+html = '''
+<p class="nota">Lleva agua.</p>
+<p>Hay sombra.</p>
+<p class="nota corta">Vuelve antes de las 4.</p>
+'''
+alcanza = ".nota"
+opciones = ["`.nota`", "`nota`", "`#nota`", "`.nota.corta`"]
+correcta = 0
+explica = "El punto dice que es una clase. `nota`, sin punto, buscaría una etiqueta `<nota>`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un elemento necesita las clases `tarjeta` y `nueva`. ¿Cómo se escribe?"
+opciones = ["`<div class=\"tarjeta nueva\">`", "`<div class=\"tarjeta\" class=\"nueva\">`", "`<div class=\"tarjeta, nueva\">`", "`<div class=\".tarjeta .nueva\">`"]
+correcta = 0
+explica = "Van en el mismo atributo, separadas por un espacio. El punto solo se usa en el CSS."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo se ve esta página?"
+vista = "opciones"
+html = '''
+<p class="dato">14 km</p>
+<p class="dato clave">6 horas</p>
+'''
+css = '''
+.dato {
+  color: gray;
+}
+'''
+opciones = [".clave {\n  font-size: 28px;\n}", ".dato {\n  font-size: 28px;\n}", ".clave {\n  color: black;\n}", ".clave {\n  text-align: right;\n}"]
+correcta = 0
+explica = "Las dos son grises. La segunda, además, tiene la clase `clave`, y crece."
+
+[lecciones.reto]
+titulo = "El menú de la semana"
+enunciado = '''
+En el restaurante de Dora hay platos nuevos y platos agotados. Usa clases para que se note:
+
+- Pon la clase `nuevo` a `Sopa de mute` y a `Trucha`.
+- Pon la clase `agotado` a `Trucha` y a `Arroz con pollo`. Sí: la trucha lleva las dos.
+- `.nuevo` tiene la letra de color `darkgreen`.
+- `.agotado` tiene la letra tachada: `text-decoration: line-through`.
+
+No toques `Ensalada`.
+'''
+pistas = [
+  "La trucha queda `<li class=\"nuevo agotado\">Trucha</li>`.",
+  "En el CSS van dos reglas, y cada selector empieza con un punto.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<h1>Menú de Dora</h1>
+<ul>
+  <li>Sopa de mute</li>
+  <li>Trucha</li>
+  <li>Arroz con pollo</li>
+  <li>Ensalada</li>
+</ul>
+'''
+css = '''
+
+'''
+
+[lecciones.reto.solucion]
+html = '''
+<h1>Menú de Dora</h1>
+<ul>
+  <li class="nuevo">Sopa de mute</li>
+  <li class="nuevo agotado">Trucha</li>
+  <li class="agotado">Arroz con pollo</li>
+  <li>Ensalada</li>
+</ul>
+'''
+css = '''
+.nuevo {
+  color: darkgreen;
+}
+
+.agotado {
+  text-decoration: line-through;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Los platos nuevos van en verde"
+pasos = '''
+.nuevo dicen "Sopa de mute", "Trucha"
+todos los .nuevo tienen el estilo color "darkgreen"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Los agotados van tachados"
+pasos = '''
+.agotado dicen "Trucha", "Arroz con pollo"
+todos los .agotado tienen el estilo text-decoration-line "line-through"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La ensalada no cambia"
+pasos = '''
+li:last-child dice "Ensalada"
+li:last-child no tiene el estilo color "darkgreen"
+li:last-child tiene el estilo text-decoration-line "none"
+li:first-child tiene el estilo text-decoration-line "none"
+'''
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "css-combinar"
+titulo = "Combinar selectores"
+teoria = '''
+Si le pones una clase a todo, el HTML se llena de ruido. Combinando selectores puedes elegir por el lugar donde está cada cosa.
+
+### Lo que está dentro de algo
+
+Un **espacio** significa «que esté dentro de»:
+
+```html
+<nav>
+  <a href="ruta.html">La ruta</a>
+</nav>
+<p>Mira también <a href="fotos.html">las fotos</a>.</p>
+```
+```css
+nav a {
+  color: darkorange;
+}
+```
+```pagina
+nav a tiene el estilo color "darkorange"
+p a no tiene el estilo color "darkorange"
+```
+
+Se lee de derecha a izquierda: los `a` que estén dentro de un `nav`, a cualquier profundidad.
+
+### Solo los hijos
+
+Con `>` cuentan los que están **directamente** adentro, no los nietos:
+
+```html
+<ul class="menu">
+  <li>Rutas
+    <ul>
+      <li>Corta</li>
+    </ul>
+  </li>
+</ul>
+```
+```css
+.menu > li {
+  background-color: lightyellow;
+}
+```
+```pagina
+.menu > li tiene el estilo background-color "lightyellow"
+li li no tiene el estilo background-color "lightyellow"
+```
+
+### Varias formas más
+
+- `h1, h2` alcanza a los dos: la **coma** junta selectores que comparten una regla.
+- `p.aviso`, todo pegado, es un `p` que además tiene la clase `aviso`.
+- `h2 + p` es el párrafo que viene justo después de un `h2`.
+
+```html
+<h2>El páramo</h2>
+<p>Aquí nace el agua.</p>
+<p>Hace frío todo el año.</p>
+```
+```css
+h2 + p {
+  font-size: 20px;
+}
+```
+```pagina
+p:nth-of-type(1) tiene el estilo font-size "20px"
+p:nth-of-type(2) no tiene el estilo font-size "20px"
+```
+
+Un espacio de más cambia todo: `p.aviso` es un párrafo con la clase; `p .aviso` es algo con la clase **dentro** de un párrafo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál selector alcanza solo a los enlaces del pie de página?"
+html = '''
+<header><a href="/">Inicio</a></header>
+<main><a href="/mapa">Mapa</a></main>
+<footer>
+  <p><a href="/correo">Correo</a></p>
+  <a href="/creditos">Créditos</a>
+</footer>
+'''
+alcanza = "footer a"
+opciones = ["`footer a`", "`footer > a`", "`footer, a`", "`a footer`"]
+correcta = 0
+explica = "El espacio llega a cualquier profundidad. Con `>` se quedaría por fuera el que está en el `<p>`, y con la coma entrarían todos."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué alcanza `li.activo`?"
+opciones = ["Los `<li>` que tienen la clase `activo`", "Lo que tenga la clase `activo` dentro de un `<li>`", "Todos los `<li>` y todo lo que tenga la clase `activo`", "Los `<li>` que están dentro de `.activo`"]
+correcta = 0
+explica = "Va todo pegado: es el mismo elemento. Con un espacio en medio sería algo dentro del `<li>`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál CSS da esta página?"
+vista = "pregunta"
+html = '''
+<h2>Lunes</h2>
+<p>Soleado.</p>
+<p>Sin viento.</p>
+<h2>Martes</h2>
+<p>Lluvia.</p>
+'''
+opciones = [
+  "h2 + p {\n  color: orangered;\n}",
+  "h2 p {\n  color: orangered;\n}",
+  "h2, p {\n  color: orangered;\n}",
+  "p + p {\n  color: orangered;\n}",
+]
+correcta = 0
+explica = "Solo cambia el párrafo que sigue a cada título. `h2 p` buscaría párrafos dentro del título, y no hay."
+
+[lecciones.reto]
+titulo = "Sin tocar el HTML"
+enunciado = '''
+El HTML de esta página no se puede cambiar, y no tiene clases. Dale estilo solo con CSS:
+
+- El `h1` y los `h2`, con una sola regla, son de color `darkslateblue`.
+- Los enlaces del menú son de color `darkgreen`. Los del texto, no.
+- El párrafo que sigue a cada `h2` mide `20px`.
+- Las `<strong>` que están dentro de una lista son de color `crimson`. La del párrafo, no.
+'''
+pistas = [
+  "Para los títulos, junta los dos selectores con una coma.",
+  "Para lo que está dentro de otra cosa, usa un espacio: `nav a`. Para lo que sigue, `+`.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<nav><a href="inicio.html">Inicio</a> <a href="aves.html">Aves</a></nav>
+<h1>El humedal</h1>
+<h2>Quiénes viven aquí</h2>
+<p>Más de <strong>cien</strong> especies.</p>
+<p>La lista completa está <a href="lista.html">aquí al lado</a>.</p>
+<ul>
+  <li>La tingua, <strong>en peligro</strong></li>
+  <li>El pato turrio</li>
+</ul>
+<h2>Cuándo venir</h2>
+<p>Muy temprano, y en silencio.</p>
+'''
+css = '''
+
+'''
+
+[lecciones.reto.solucion]
+css = '''
+h1, h2 {
+  color: darkslateblue;
+}
+
+nav a {
+  color: darkgreen;
+}
+
+h2 + p {
+  font-size: 20px;
+}
+
+ul strong {
+  color: crimson;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Todos los títulos tienen el mismo color"
+pasos = '''
+h1 tiene el estilo color "darkslateblue"
+todos los h2 tienen el estilo color "darkslateblue"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Solo cambian los enlaces del menú"
+pasos = '''
+todos los nav a tienen el estilo color "darkgreen"
+p a no tiene el estilo color "darkgreen"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El párrafo que sigue a un título es más grande"
+pasos = '''
+todos los h2 + p tienen el estilo font-size "20px"
+p + p tiene el estilo font-size "16px"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Solo resalta lo importante de la lista"
+pasos = '''
+li strong tiene el estilo color "crimson"
+p strong no tiene el estilo color "crimson"
+'''
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "css-cascada"
+titulo = "Quién gana"
+teoria = '''
+Dos reglas pueden decirle cosas distintas al mismo elemento. ¿A cuál le hace caso?
+
+### Primero, el selector más preciso
+
+```html
+<p class="aviso">Puente cerrado</p>
+```
+```css
+.aviso {
+  color: crimson;
+}
+
+p {
+  color: gray;
+}
+```
+```pagina
+p tiene el estilo color "crimson"
+```
+
+`p` está escrito después, y aun así pierde. Una clase es más precisa que una etiqueta. De menos a más:
+
+1. Etiquetas: `p`, `nav`.
+2. Clases y estados: `.aviso`, `:hover`.
+3. Un `id`: `#puente`.
+
+Cuando el selector es combinado, se cuentan las piezas: primero cuántos `id`, después cuántas clases y al final cuántas etiquetas. `.menu a` le gana a `.menu`, y un solo `id` le gana a cualquier cantidad de clases.
+
+### Si empatan, la última
+
+```html
+<p class="aviso">Puente cerrado</p>
+```
+```css
+p {
+  color: gray;
+}
+
+p {
+  color: navy;
+}
+```
+```pagina
+p tiene el estilo color "navy"
+```
+
+Por eso conviene ir de lo general a lo particular: primero `body` y las etiquetas, después las clases.
+
+### Lo que se hereda
+
+Un elemento toma de su padre lo que tiene que ver con el texto: `color`, `font-size`, `font-family`, `line-height`, `text-align`. Lo demás, como el fondo o los bordes, no:
+
+```html
+<article>
+  <h2>La cascada</h2>
+  <p>Se oye desde lejos.</p>
+</article>
+```
+```css
+article {
+  color: teal;
+  text-align: center;
+}
+```
+```pagina
+p tiene el estilo color "teal"
+h2 tiene el estilo text-align "center"
+```
+
+Lo heredado es lo más débil: cualquier regla que hable directamente del elemento le gana.
+
+### El atajo que se paga caro
+
+`color: red !important;` le gana a todo. La próxima vez vas a necesitar otro `!important` para ganarle a ese. Casi siempre es mejor buscar cuál selector está ganando y por qué.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿De qué color se ve el texto?"
+html = '''
+<p class="nota">Trae abrigo</p>
+'''
+css = '''
+.nota { color: green; }
+p { color: blue; }
+body { color: red; }
+'''
+en = "p"
+propiedad = "color"
+opciones = ["`green`", "`blue`", "`red`", "`black`"]
+correcta = 0
+explica = "La clase es más precisa que la etiqueta, sin importar el orden. Lo de `body` solo se hereda."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué tamaño tiene la letra del `<a>`?"
+html = '''
+<nav class="menu"><a class="enlace" href="#">Mapa</a></nav>
+'''
+css = '''
+.menu a { font-size: 22px; }
+.enlace { font-size: 14px; }
+'''
+en = "a"
+propiedad = "font-size"
+opciones = ["`22px`", "`14px`", "`16px`", "`36px`"]
+correcta = 0
+explica = "`.menu a` tiene una clase y una etiqueta; `.enlace`, solo una clase. Gana la primera, aunque vaya antes."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Pones `border: 1px solid` en un `<section>`. ¿Les sale borde a los párrafos de adentro?"
+opciones = ["No: los bordes no se heredan", "Sí: todo lo de adentro lo toma", "Solo al primero", "Solo si tienen una clase"]
+correcta = 0
+explica = "Se hereda lo que tiene que ver con el texto. Un borde o un fondo son de la caja donde los pones."
+
+[lecciones.reto]
+titulo = "El aviso que no cambia"
+enunciado = '''
+Hernán quiere que el aviso de peligro se vea rojo y grande, pero su regla no hace nada: otra le gana. Arréglalo sin usar `!important` y sin tocar el HTML:
+
+- El aviso de peligro es de color `crimson` y mide `24px`.
+- Los demás párrafos de `.sendero` siguen de color `dimgray` y de `16px`.
+- El color `darkgreen` del título debe salir por herencia de `.sendero`: bórrale su propia regla de color.
+'''
+pistas = [
+  "`.sendero p` tiene una clase y una etiqueta. `.peligro` tiene solo una clase, y por eso pierde.",
+  "Con `.sendero .peligro` son dos clases. Para el título, basta con que nadie le diga otro color.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<section class="sendero">
+  <h2>Sendero del cañón</h2>
+  <p>Son nueve kilómetros con sombra.</p>
+  <p class="peligro">Caída de rocas en el kilómetro 5.</p>
+</section>
+'''
+css = '''
+.sendero {
+  color: darkgreen;
+}
+
+.sendero h2 {
+  color: black;
+}
+
+.sendero p {
+  color: dimgray;
+  font-size: 16px;
+}
+
+.peligro {
+  color: crimson;
+  font-size: 24px;
+}
+'''
+
+[lecciones.reto.solucion]
+css = '''
+.sendero {
+  color: darkgreen;
+}
+
+.sendero p {
+  color: dimgray;
+  font-size: 16px;
+}
+
+.sendero .peligro {
+  color: crimson;
+  font-size: 24px;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El peligro se nota"
+pasos = '''
+.peligro tiene el estilo color "crimson"
+.peligro tiene el estilo font-size "24px"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El otro párrafo sigue igual"
+pasos = '''
+p:first-of-type tiene el estilo color "dimgray"
+p:first-of-type tiene el estilo font-size "16px"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El título toma el color de su sección"
+pasos = '''
+h2 tiene el estilo color "darkgreen"
+.sendero tiene el estilo color "darkgreen"
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Sin `!important`"
+codigo = "!/!\\s*important/.test(css)"
+
+[[lecciones.reto.revisiones]]
+texto = "El título no tiene su propia regla de color"
+codigo = "!reglas.some((r) => /h2/.test(r.selector) && r.estilo.color)"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "css-texto"
+titulo = "Letras y párrafos"
+teoria = '''
+Casi todo en la web es texto. Unas pocas propiedades separan una página cómoda de una que cansa.
+
+### La letra
+
+```html
+<h1>Cuentos de fogón</h1>
+<p>La abuela Ofelia apagaba la luz antes de empezar.</p>
+```
+```css
+body {
+  font-family: Georgia, serif;
+}
+
+h1 {
+  font-size: 40px;
+  font-weight: normal;
+}
+
+p {
+  font-size: 18px;
+  font-style: italic;
+}
+```
+```pagina
+h1 tiene el estilo font-weight "normal"
+p tiene el estilo font-style "italic"
+p tiene el estilo font-family "Georgia, serif"
+```
+
+- `font-family` es una lista: si el equipo no tiene la primera, prueba la siguiente. Termina en `serif`, `sans-serif` o `monospace`, que siempre existen.
+- `font-weight` es el grosor: `normal`, `bold`, o un número de 100 a 900.
+- `font-size` es el tamaño.
+
+Ponla en `body` y todo lo demás la hereda.
+
+### El renglón
+
+```html
+<p>Había una vez una laguna que se cambiaba de lugar cada noche, y al amanecer nadie sabía por dónde ir a buscar el agua.</p>
+```
+```css
+p {
+  line-height: 1.7;
+  max-width: 40ch;
+}
+```
+```pagina
+p tiene el estilo line-height "1.7"
+```
+
+- `line-height` es el alto de cada renglón. Escrito sin unidad, es cuántas veces el tamaño de la letra. Entre 1.5 y 1.8 se lee bien.
+- `max-width: 40ch` no deja que el renglón pase de unos 40 caracteres. Entre 45 y 75 es lo más cómodo.
+
+### Otros detalles
+
+- `text-align`: `left`, `center`, `right`. Centra títulos cortos, no párrafos largos.
+- `text-transform: uppercase` muestra mayúsculas sin cambiar el texto del HTML.
+- `letter-spacing: 1px` separa las letras. Les va bien a las mayúsculas pequeñas.
+- `text-decoration: none` le quita la raya a un enlace. Si va en medio de un párrafo, déjasela: es lo que dice que se puede pulsar.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Para qué termina la lista en `sans-serif`?"
+css = '''
+body {
+  font-family: "Fira Sans", Verdana, sans-serif;
+}
+'''
+opciones = ["Para tener una letra segura si faltan las otras dos", "Para mezclar las tres letras", "Para que los títulos usen otra letra", "Para quitarle los adornos a Verdana"]
+correcta = 0
+explica = "El navegador usa la primera que encuentre. `sans-serif` siempre existe: es la letra sin adornos del equipo."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Cuántos píxeles de alto mide el párrafo, que ocupa un solo renglón?"
+html = '''
+<p>Fin.</p>
+'''
+css = '''
+p {
+  font-size: 20px;
+  line-height: 1.5;
+}
+'''
+en = "p"
+mide = "alto"
+respuesta = "30"
+explica = "El renglón mide 1.5 veces la letra: 20 × 1.5 = 30."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál CSS da esta página?"
+vista = "pregunta"
+html = '''
+<p>capítulo dos</p>
+'''
+opciones = [
+  "p {\n  text-transform: uppercase;\n  letter-spacing: 3px;\n}",
+  "p {\n  text-transform: uppercase;\n}",
+  "p {\n  font-weight: bold;\n  letter-spacing: 3px;\n}",
+  "p {\n  text-transform: capitalize;\n  letter-spacing: 3px;\n}",
+]
+correcta = 0
+explica = "Está en mayúsculas y con las letras separadas. `capitalize` solo cambia la primera de cada palabra."
+
+[lecciones.reto]
+titulo = "El cuento de Ofelia"
+enunciado = '''
+El cuento se lee con dificultad. Mejóralo:
+
+- Toda la página usa la letra `Georgia`, y si no está, `serif`. Escríbelo una sola vez.
+- El título mide `36px`, va centrado y sin negrita.
+- Los párrafos miden `18px`, con renglones de `1.7` y un ancho máximo de `60ch`.
+- La clase `capitulo` va en mayúsculas, a `14px`, con las letras separadas `2px`.
+'''
+pistas = [
+  "La letra va en `body`: los demás la heredan.",
+  "Quitar la negrita es `font-weight: normal`. Las mayúsculas son `text-transform: uppercase`.",
+  "Si `.capitulo` no toma sus `14px`, mira qué regla le gana.",
+]
+
+[lecciones.reto.inicial]
+html = '''
+<div class="capitulo">Capítulo uno</div>
+<h1>La laguna que caminaba</h1>
+<p>Había una vez una laguna que se cambiaba de lugar cada noche. La gente salía al amanecer con sus baldes y no sabía por dónde ir a buscar el agua.</p>
+<p>Un día, una niña le amarró una cinta a un pato.</p>
+'''
+css = '''
+
+'''
+
+[lecciones.reto.solucion]
+css = '''
+body {
+  font-family: Georgia, serif;
+}
+
+h1 {
+  font-size: 36px;
+  font-weight: normal;
+  text-align: center;
+}
+
+p {
+  font-size: 18px;
+  line-height: 1.7;
+  max-width: 60ch;
+}
+
+.capitulo {
+  font-size: 14px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Toda la página usa la misma letra"
+pasos = '''
+h1 tiene el estilo font-family "Georgia, serif"
+todos los p tienen el estilo font-family "Georgia, serif"
+.capitulo tiene el estilo font-family "Georgia, serif"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El título es grande, delgado y centrado"
+pasos = '''
+h1 tiene el estilo font-size "36px"
+h1 tiene el estilo font-weight "normal"
+h1 tiene el estilo text-align "center"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Los párrafos se leen con comodidad"
+pasos = '''
+todos los p tienen el estilo font-size "18px"
+todos los p tienen el estilo line-height "1.7"
+todos los p tienen el estilo max-width "60ch"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El capítulo va en mayúsculas pequeñas"
+pasos = '''
+.capitulo tiene el estilo text-transform "uppercase"
+.capitulo tiene el estilo letter-spacing "2px"
+.capitulo tiene el estilo font-size "14px"
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "La letra se escribe una sola vez"
+codigo = "reglas.filter((r) => r.estilo.fontFamily).length === 1"

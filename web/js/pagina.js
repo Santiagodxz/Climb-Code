@@ -6,7 +6,11 @@ import { listaRevisiones, resumen, tarjetaAviso, tarjetaError, tarjetaPrueba } f
 
 export const ARCHIVOS = { html: 'index.html', css: 'estilos.css', js: 'programa.js' };
 const PARTES = Object.keys(ARCHIVOS);
+const SIN_PROGRAMA = ['html', 'css'];
 const PAUSA = 700; // milisegundos sin escribir antes de mostrar los cambios
+const PANTALLAS = { Celular: 360, Tableta: 768, Computador: 1200 };
+const MAXIMO = 480; // píxeles de alto que ocupa una página antes de poder bajar por ella
+const MINIMO = 48;
 
 export const paginaCompleta = (partes) => ({ html: '', css: '', js: '', ...partes });
 
@@ -18,9 +22,55 @@ export const partesPintadas = (pagina, cuales = PARTES) => {
     codigoPintado(pagina[p].trimEnd(), p)));
 };
 
-/** Una página que se puede usar, con lo que escribe en la consola debajo. */
-export function crearVisor({ titulo = 'Página', archivos = {}, maximo, descarga = null }) {
+/** Lo que cambia de una lección a otra: si sus páginas llevan programa y qué se puede cambiar al verlas. */
+export const modoDePagina = (leccion) => ({
+  editables: leccion.curso.id === 'html' ? SIN_PROGRAMA : PARTES,
+  opciones: { envios: leccion.curso.id === 'html', pantallas: leccion.pantallas, modos: leccion.modos },
+});
+
+/** Acomoda el marco en su lugar. Con `ancho`, la página se ve como en una pantalla de ese tamaño, más chica si no cabe. */
+function acomodador(lugar, maximo) {
+  let alto = MINIMO;
+  let ancho = null;
+  function acomodar() {
+    const marco = lugar.firstElementChild;
+    if (!marco) return;
+    const escala = ancho ? Math.min(1, lugar.clientWidth / ancho) : 1;
+    const real = Math.min(Math.max(alto, MINIMO), maximo / escala);
+    lugar.style.height = `${real * escala}px`;
+    Object.assign(marco.style, {
+      height: `${real}px`, width: ancho ? `${ancho}px` : '100%', marginInline: ancho && escala === 1 ? 'auto' : '0',
+      transform: escala < 1 ? `scale(${escala})` : '',
+    });
+  }
+  new ResizeObserver(acomodar).observe(lugar);
+  return {
+    ponerAlto(px) { alto = px; acomodar(); },
+    ponerAncho(px) { ancho = px; lugar.classList.toggle('pantalla', Boolean(px)); acomodar(); },
+  };
+}
+
+/** Una página quieta, para mirarla y nada más: las preguntas la usan como dibujo. */
+export function crearDibujo(pagina, titulo) {
+  const lugar = h('span.visor-pagina.dibujo');
+  const { ponerAlto } = acomodador(lugar, 340);
+  motorDePaginas().then((motor) => {
+    const vista = motor.crearPagina(titulo, { envios: true, avisar: (tipo, dato) => { if (tipo === 'alto') ponerAlto(dato); } });
+    vista.el.tabIndex = -1;
+    lugar.append(vista.el);
+    vista.abrir(pagina);
+  }).catch((error) => lugar.replaceChildren(explicarFalla(error)));
+  return lugar;
+}
+
+/**
+ * Una página que se puede usar, con lo que escribe en la consola debajo.
+ * `pantallas` deja verla en otros tamaños y `modos`, en modo oscuro.
+ */
+export function crearVisor({ titulo = 'Página', archivos = {}, maximo = MAXIMO, descarga = null, envios = false, pantallas = false, modos = false }) {
   const lugar = h('div.visor-pagina');
+  const { ponerAlto, ponerAncho } = acomodador(lugar, maximo);
+  const nombre = h('span.visor-titulo', null, titulo);
   const consola = h('div.visor-consola', { 'aria-live': 'polite' });
   const nota = h('p.visor-nota', { role: 'status' });
   let pagina = null; // la última que se pidió mostrar
@@ -28,7 +78,9 @@ export function crearVisor({ titulo = 'Página', archivos = {}, maximo, descarga
   let lineas = null;
 
   const avisos = {
-    limpiar() { consola.replaceChildren(); nota.replaceChildren(); lineas = null; },
+    limpiar() { consola.replaceChildren(); nota.replaceChildren(); nombre.replaceChildren(titulo); lineas = null; },
+    alto: ponerAlto,
+    titulo(texto) { nombre.replaceChildren('Pestaña: ', texto ? h('strong', null, texto) : 'sin título'); },
     consola(texto) {
       if (!lineas) {
         const caja = salida('', 'Consola');
@@ -43,7 +95,7 @@ export function crearVisor({ titulo = 'Página', archivos = {}, maximo, descarga
   };
 
   const lista = motorDePaginas().then((motor) => {
-    vista = motor.crearPagina(titulo, { archivos, maximo, avisar: (tipo, dato) => avisos[tipo](dato) });
+    vista = motor.crearPagina(titulo, { archivos, envios, avisar: (tipo, dato) => avisos[tipo](dato) });
     lugar.replaceChildren(vista.el);
     if (pagina) mostrar(pagina);
     return motor;
@@ -64,12 +116,27 @@ export function crearVisor({ titulo = 'Página', archivos = {}, maximo, descarga
     setTimeout(() => URL.revokeObjectURL(enlace.href), 1000);
   }
 
-  const boton = (nombre, trazo, onclick) => h('button.boton-icono', { type: 'button', 'aria-label': nombre, title: nombre, onclick }, icono(trazo));
+  const boton = (rotulo, trazo, onclick, props) => h('button.boton-icono', { type: 'button', 'aria-label': rotulo, title: rotulo, onclick, ...props }, icono(trazo));
+
+  function elegirPantalla(cual) {
+    for (const b of tamanos.children) b.setAttribute('aria-pressed', String(b.textContent === cual));
+    ponerAncho(PANTALLAS[cual]);
+  }
+  const tamanos = pantallas && h('div.visor-tamanos', { role: 'group', 'aria-label': 'Tamaño de la pantalla' },
+    Object.entries(PANTALLAS).map(([cual, ancho]) => h('button', { type: 'button', title: `${ancho} px de ancho`, onclick: () => elegirPantalla(cual) }, cual)));
+  if (pantallas) elegirPantalla('Celular');
+
+  const oscuro = modos && boton('Ver en modo oscuro', 'luna', () => {
+    const si = oscuro.getAttribute('aria-pressed') !== 'true';
+    oscuro.setAttribute('aria-pressed', String(si));
+    vista?.verOscuro(si);
+  }, { 'aria-pressed': 'false' });
+
   return {
     mostrar,
     caja: h('section.visor', { 'aria-label': titulo },
       h('div.visor-barra', null,
-        h('span', null, titulo),
+        nombre, tamanos, oscuro,
         descarga && boton('Descargar la página', 'descargar', descargar),
         boton('Abrir la página de nuevo', 'repaso', () => vista?.abrirDeNuevo())),
       lugar, nota, consola),
@@ -80,7 +147,7 @@ export function crearVisor({ titulo = 'Página', archivos = {}, maximo, descarga
  * Editor de una página: una pestaña por archivo y la página funcionando debajo.
  * Las partes que no están en `editables` solo se pueden leer.
  */
-export function crearTaller({ pagina, editables = PARTES, visor, etiqueta, alCambiar, alEnviar, alSalir }) {
+export function crearTaller({ pagina, editables, visor, etiqueta, alCambiar, alEnviar, alSalir }) {
   const partes = PARTES.filter((p) => editables.includes(p) || pagina[p].trim());
   const editores = {};
   let espera;

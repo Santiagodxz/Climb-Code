@@ -51,9 +51,15 @@ export function enLinea(texto) {
 /** Cómo llama CodeMirror a cada lenguaje, si no lo llama igual. */
 export const MODOS = { html: 'htmlmixed', js: 'javascript', sql: 'text/x-sqlite', typescript: 'text/typescript' };
 
+/** Escribe un código dentro de un elemento, con sus colores. */
+export function pintar(el, codigo, lenguaje) {
+  el.textContent = codigo;
+  if (window.CodeMirror?.runMode) window.CodeMirror.runMode(codigo, MODOS[lenguaje] ?? lenguaje, el);
+  return el;
+}
+
 export function codigoPintado(codigo, lenguaje, { numerado = false } = {}) {
-  const pre = h('pre.codigo', { tabindex: '0', 'aria-label': 'Código' }, codigo);
-  if (window.CodeMirror?.runMode) window.CodeMirror.runMode(codigo, MODOS[lenguaje] ?? lenguaje, pre);
+  const pre = pintar(h('pre.codigo', { tabindex: '0', 'aria-label': 'Código' }), codigo, lenguaje);
   if (!numerado) return pre;
   return h('div.numerado', null, h('pre.codigo', { 'aria-hidden': 'true' }, codigo.split('\n').map((_, i) => i + 1).join('\n')), pre);
 }

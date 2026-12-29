@@ -1,6 +1,6 @@
 # ClimbCode
 
-Plataforma para aprender Python, JavaScript, TypeScript y SQL paso a paso. Funciona en tu equipo, sin cuentas ni instalaciones: solo necesita Python 3.11 o superior y conexión a internet.
+Plataforma para aprender Python, HTML y CSS, JavaScript, TypeScript y SQL paso a paso. Funciona en tu equipo, sin cuentas ni instalaciones: solo necesita Python 3.11 o superior y conexión a internet.
 
 ## Abrirla
 
@@ -11,7 +11,8 @@ La conexión hace falta porque el navegador descarga de internet el motor de Pyt
 ## Los cursos
 
 - **Python**: 132 lecciones en tres partes, **Fundamentos**, **Datos y herramientas** y **Objetos y oficio**.
-- **JavaScript**: 81 lecciones en dos partes. **Fundamentos** va desde la primera línea hasta listas, objetos y funciones que se llaman más tarde. **Páginas web** sigue con HTML, CSS, clics, formularios y datos que llegan de afuera, y cada página se ve funcionando mientras la escribes.
+- **HTML y CSS**: 64 lecciones en tres partes. **Escribir páginas** enseña a decir qué es cada cosa: textos, imágenes, tablas y formularios. **Dar estilo** sigue con colores, letras, cajas y estados, y **Ordenar y mover** con filas, rejillas, todos los tamaños de pantalla y movimiento. Termina con la página completa de un festival. Cada página se ve mientras la escribes, y varias se pueden mirar en celular, tableta, computador y modo oscuro.
+- **JavaScript**: 81 lecciones en dos partes. **Fundamentos** va desde la primera línea hasta listas, objetos y funciones que se llaman más tarde. **Páginas web** sigue con clics, formularios y datos que llegan de afuera, y cada página se ve funcionando mientras la escribes.
 - **TypeScript**: 52 lecciones en tres partes. **Primeros tipos** enseña a decir qué es cada dato, **Dar forma a los datos** sigue con uniones, genéricos y clases, y **Tipos en la vida real** revisa lo que llega de afuera y termina con el diario de una expedición. Los errores se subrayan mientras escribes y se explican en español. Conviene hacer antes los Fundamentos de JavaScript.
 - **SQL**: 61 lecciones en tres partes. **Consultar** enseña a pedirle a una tabla lo que necesitas, **Resumir y unir** calcula y junta varias tablas, y **Construir** guarda datos, crea tablas y termina con la base de datos de una cooperativa.
 
@@ -25,7 +26,7 @@ Si ya sabes parte de los temas, activa **Abrir todas las lecciones** en esa mism
 
 ## Cambiar o agregar lecciones
 
-Cada capítulo es un archivo de `contenido/python/`, `contenido/javascript/`, `contenido/typescript/` o `contenido/sql/`. Edítalo, guarda y recarga la página.
+Cada capítulo es un archivo de `contenido/python/`, `contenido/html/`, `contenido/javascript/`, `contenido/typescript/` o `contenido/sql/`. Edítalo, guarda y recarga la página.
 
 Para agregar un capítulo, crea otro archivo con la misma forma y escribe su nombre en la parte que quieras del `curso.toml` de esa carpeta.
 
@@ -35,7 +36,7 @@ Después de cualquier cambio, comprueba que todo siga bien:
 python verificar.py
 ```
 
-Ejecuta cada ejemplo, pregunta y solución, y avisa si algo no coincide. Para las lecciones de JavaScript, TypeScript y SQL usa Chrome o Edge, sin abrir ninguna ventana.
+Ejecuta cada ejemplo, pregunta y solución, y avisa si algo no coincide. Tarda menos de un minuto. Para todo lo que no es Python usa Chrome o Edge, sin abrir ninguna ventana.
 
 ### Partes de una lección
 
@@ -58,30 +59,51 @@ Solo en Python. Cada programa se ejecuta en una carpeta temporal propia, que se 
 
 ### Lecciones con páginas web
 
-Solo en JavaScript. Una página tiene hasta tres partes, `html`, `css` y `js`, y funciona en un marco aislado: no puede tocar ClimbCode ni tu progreso.
+En HTML y CSS, y en la segunda parte de JavaScript. Una página tiene hasta tres partes, `html`, `css` y `js`, y funciona en un marco aislado: no puede tocar ClimbCode ni tu progreso.
 
 - En la teoría, uno o varios bloques seguidos `html`, `css` y `javascript`, y después un bloque `pagina`, muestran la página funcionando. Si faltan el HTML o el CSS, usa los del ejemplo anterior. Dentro de `pagina` van los pasos que la comprueban.
 - Un bloque `archivo refugios.json` es lo que responde `fetch('refugios.json')` en los ejemplos que siguen. En preguntas, retos y pruebas se usa `archivos`, igual que en Python.
 - En una pregunta, `html` y `css` acompañan a `codigo`. Para `escribe`, `pasos` dice qué se hace en la página y `en`, el selector de lo que se lee al final.
 - En un reto, `[lecciones.reto.inicial]` y `[lecciones.reto.solucion]` tienen `html`, `css` y `js`. Solo se pueden editar las partes que están en la solución. Cada prueba lleva `texto` y `pasos`.
-- Las imágenes de `web/imagenes/` se usan así: `<img src="imagenes/nevado.svg" alt="...">`.
+- Las imágenes de `web/imagenes/` se usan así: `<img src="imagenes/nevado.svg" alt="...">`, y en CSS, `url(imagenes/nevado.svg)`. Si agregas una, escribe su nombre en la lista `FOTOS` de `web/motor/paginas/paginas.js`.
+- El `html` puede ser un documento completo, desde `<!doctype html>`. Entonces los estilos solo se usan si el documento enlaza `estilos.css`.
+- Con `pantallas = true` en la lección, sus páginas llevan botones para verlas en celular, tableta y computador. Con `modos = true`, uno para el modo oscuro.
 
 Los pasos van uno por línea y se detienen en el primero que falle:
 
-| Hacer | Comprobar |
+| Hacer | |
 | --- | --- |
-| `pulsa #enviar` | `#total dice "14"` |
-| `escribe "Paz" en #nombre` | `li dicen "Rosa", "Teo"` |
-| `elige "bosque" en #lugar` | `#ficha contiene "Laguna"`, `#ficha no contiene "Laguna"` |
-| `tecla Enter en #nombre`, `tecla ArrowUp` | `hay 3 li`, `no hay .error` |
-| `envía #formulario` | `se ve #aviso`, `no se ve #aviso` |
-| `pasan 2 segundos`, `pasan 400 milisegundos` | `#total tiene la clase alto`, `#total no tiene la clase alto` |
-| `recarga` | `#caja tiene el estilo color "red"` |
-| `sin conexión` | `img tiene alt "Un nevado"`, `img no tiene alt` |
-| | `#enviar está desactivado`, también `activo`, `marcado`, `sin marcar` y `enfocado` |
-| | `la consola dice "Listo"` |
+| `pulsa #enviar`, `mantén pulsado #enviar` | `pasan 2 segundos`, `pasan 400 milisegundos` |
+| `escribe "Paz" en #nombre` | `recarga` |
+| `elige "bosque" en #lugar` | `sin conexión` |
+| `tecla Enter en #nombre`, `tecla ArrowUp` | `pantalla de 400 px` |
+| `envía #formulario` | `modo oscuro` |
+| `pasa el mouse por .tarjeta` | `menos movimiento` |
+| `enfoca #nombre` | `baja 300 px` |
 
-En las pruebas nadie espera de verdad: el tiempo solo avanza con `pasan`. Lo que responde `fetch` llega 400 milisegundos después.
+| Comprobar | |
+| --- | --- |
+| El texto | `#total dice "14"`, `li dicen "Rosa", "Teo"`, `#ficha contiene "Laguna"`, `#ficha no contiene "Laguna"` |
+| Cuántos hay | `hay 3 li`, `no hay .error` |
+| Si se ve | `se ve #aviso`, `no se ve #aviso`. Si cae dentro de la pantalla, `#pie está a la vista`, `#pie no está a la vista` |
+| Clases y atributos | `#total tiene la clase alto`, `img tiene alt "Un nevado"`, y lo contrario con `no tiene` |
+| Estado | `#enviar está desactivado`, también `activo`, `marcado`, `sin marcar` y `enfocado` |
+| Estilos | `p tiene el estilo color "red"`, `todos los li tienen el estilo color "red"`, `h2::before tiene el estilo content "•"` |
+| Medidas | `img mide 200 px de ancho`, `nav es tan ancho como main`, `los .tarjeta miden lo mismo de alto`, `entre los li hay 16 px` |
+| Lugar | `p está debajo de h1`, también `arriba`, `a la derecha` y `a la izquierda`. `los li van de a 3`, `.cinta tapa a img`, `.sello está pegado arriba en .foto` |
+| Centrado | `.caja está centrado en main`, de lado a lado, o `centrado del todo`. Para solo sus letras, `el texto de h1 está centrado en header` |
+| Toda la página | `nada se sale por los lados`, `la consola dice "Listo"` |
+| Formularios | `#correo acepta "a@b.co"`, `#correo rechaza "ana"`, `se envía "nombre=Paz, edad=9"`, `no se envía nada` |
+
+En las pruebas nadie espera de verdad: el tiempo solo avanza con `pasan`. Lo que responde `fetch` llega 400 milisegundos después. La pantalla mide 800 px de ancho mientras no se cambie, y al contenido le quedan 768.
+
+En el curso de HTML y CSS, las preguntas pueden usar además:
+
+- `vista`, en `opcion`: cada opción es un trozo de CSS que completa la página, o su HTML si agregas `lenguaje = "html"`. Con `"pregunta"` se ve el dibujo y se elige el código; con `"opciones"`, al revés.
+- `alcanza = "footer a"`, en `opcion`: solo la correcta es un selector que elige lo mismo que ese.
+- `propiedad = "color"` y `en = "p"`, en `opcion`: solo la correcta es lo que vale esa propiedad en ese elemento.
+- `mide = "ancho"`, en `escribe`: se pregunta cuántos píxeles mide `en`. También `"alto"`, y `"cuantos"`, que cuenta los elementos.
+- `lenguaje` y `pasos`, en `ordena`: de qué son las líneas, `html` o `css`, y qué debe cumplir la página con el orden correcto.
 
 ### Lecciones con tipos
 
@@ -125,7 +147,15 @@ En **JavaScript**:
 - `llamadas('console.log') === 2` y `metodo('push') >= 1`: cuántas veces se llama a una función o a una acción de un dato.
 - `valor('total') === 14`: cuánto vale una variable al terminar la primera prueba. También sirve con funciones: `valor('doble')(4) === 8`.
 - `igual(valor('lista'), [1, 2])`: compara listas y objetos por sus datos.
-- En las páginas web no hay `valor`, pero sí `hay('main h1')`, cuántos elementos del HTML coinciden, y los textos `html` y `css`.
+- En las páginas web no hay `valor`, pero sí lo de **HTML y CSS**.
+
+En **HTML y CSS**, escritas en JavaScript:
+
+- `hay('main h1') === 1`: cuántos elementos del HTML coinciden con ese selector.
+- `declara('display', 'grid')`: alguna regla usa esa propiedad con ese valor. Sin el valor, basta con que la use.
+- `regla('.menu', 'gap') === '16px'`: lo que dice la regla de ese selector sobre una propiedad.
+- `dentroDe('@media') >= 1`: cuántas reglas van dentro de una condición.
+- `reglas`: todas las reglas, con su `selector` y su `estilo`. `html` y `css` son los textos tal como se escribieron.
 
 En **TypeScript** sirven las de JavaScript, y además:
 

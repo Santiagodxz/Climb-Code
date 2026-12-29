@@ -1,6 +1,6 @@
 // Preguntas de los cuestionarios y del repaso.
-import { h, icono, enLinea, codigoPintado, archivo, mezclar } from './formato.js';
-import { partesPintadas } from './pagina.js';
+import { h, icono, enLinea, codigoPintado, archivo, mezclar, pintar } from './formato.js';
+import { crearDibujo, paginaCompleta, partesPintadas } from './pagina.js';
 import { dibujarTablas, leerTabla, miniatura, tablasNombradas } from './tablas.js';
 
 /**
@@ -67,28 +67,42 @@ function tarjeta(pregunta, { alResponder, alSeguir, ultima }) {
     Object.entries(pregunta.archivos ?? {}).map(([nombre, texto]) => archivo(nombre, texto)),
     pregunta.base && dibujarTablas(pregunta.base, pregunta.tablas ?? tablasNombradas(pregunta.base, pregunta.codigo ?? pregunta.lineas?.join('\n') ?? '')),
     pregunta.html || pregunta.css
-      ? h('div.partes-pagina', null, partesPintadas({ html: pregunta.html, css: pregunta.css, js: pregunta.codigo }))
+      ? h('div.partes-pagina', null, partesPintadas(pregunta.vista === 'opciones' ? paginaDeOpcion(pregunta, pregunta.correcta) : { html: pregunta.html, css: pregunta.css, js: pregunta.codigo }))
       : pregunta.codigo && codigoPintado(pregunta.codigo.trimEnd(), lenguajeDe(pregunta), { numerado: pregunta.mide === 'linea' }),
+    pregunta.vista === 'pregunta' && h('div.pregunta-dibujo', null, crearDibujo(paginaDeOpcion(pregunta, pregunta.correcta), 'Así se ve')),
     cuerpo,
     pie);
+}
+
+/**
+ * En las preguntas con `vista`, cada opción es un trozo de CSS que completa la
+ * página o, con `lenguaje = "html"`, su HTML. Se ve el dibujo y se elige el
+ * código (`vista = "pregunta"`), o al revés (`vista = "opciones"`).
+ */
+export function paginaDeOpcion({ html, css = '', lenguaje, opciones }, i) {
+  return paginaCompleta(lenguaje === 'html' ? { html: opciones[i], css } : { html, css: `${css}${css && '\n'}${opciones[i]}` });
 }
 
 /** Las preguntas sobre páginas también pueden mostrar HTML o CSS. */
 const lenguajeDe = (pregunta) => pregunta.lenguaje ?? pregunta.curso.id;
 
 /** Si la opción es lo que muestra el código, se ve igual que en la pantalla. En SQL es una tabla. */
-function textoOpcion(texto, { comprobar, base }) {
+function textoOpcion(pregunta, i) {
+  const { vista, comprobar, base, lenguaje = 'css', opciones: { [i]: texto } } = pregunta;
+  if (vista === 'opciones') return crearDibujo(paginaDeOpcion(pregunta, i), 'Una opción');
+  if (vista === 'pregunta') return pintar(h('span.opcion-literal'), texto.trim(), lenguaje);
   if (!comprobar) return h('span', null, enLinea(texto));
   return base ? miniatura(leerTabla(texto)) : h('span.opcion-literal', null, texto);
 }
 
 /** Lo que se dice antes de la respuesta correcta, según lo que se pregunta. */
-const ES = { filas: 'Son ', tipo: 'Es ', linea: 'Es la línea ' };
+const ES = { filas: 'Son ', tipo: 'Es ', linea: 'Es la línea ', cuantos: 'Son ', ancho: 'Mide ', alto: 'Mide ' };
+const EN_PIXELES = ['ancho', 'alto'];
 
 const CUERPOS = {
   opcion(pregunta, responder) {
     const botones = mezclar(pregunta.opciones.map((texto, i) => {
-      const boton = h('button.opcion', { type: 'button', onclick: () => elegir(boton, i) }, textoOpcion(texto, pregunta));
+      const boton = h('button.opcion', { type: 'button', onclick: () => elegir(boton, i) }, textoOpcion(pregunta, i));
       boton.esCorrecta = i === pregunta.correcta;
       return boton;
     }));
@@ -101,7 +115,8 @@ const CUERPOS = {
       if (!acierto) { elegido.classList.add('incorrecta'); elegido.append(icono('no'), h('span.oculto', null, '(tu respuesta)')); }
       responder(acierto);
     }
-    return h('div.opciones', null, botones);
+    if (pregunta.vista === 'opciones') botones.forEach((b, i) => b.setAttribute('aria-label', `Dibujo ${i + 1}`));
+    return h('div.opciones', { clase: pregunta.vista === 'opciones' ? 'dibujos' : '' }, botones);
   },
 
   escribe(pregunta, responder) {
@@ -118,11 +133,12 @@ const CUERPOS = {
         const acierto = dada === pregunta.respuesta
           || (Boolean(pregunta.base) && mismoNumero(dada, pregunta.respuesta))
           || (pregunta.mide === 'tipo' && mismoTipo(dada, pregunta.respuesta))
-          || (pregunta.mide === 'linea' && dada.replace(/^línea\s*/i, '') === pregunta.respuesta);
+          || (pregunta.mide === 'linea' && dada.replace(/^línea\s*/i, '') === pregunta.respuesta)
+          || (EN_PIXELES.includes(pregunta.mide) && mismoNumero(dada.replace(/\s*(px|p[ií]xeles)$/i, ''), pregunta.respuesta));
         campo.readOnly = true;
         campo.classList.add(acierto ? 'correcta' : 'incorrecta');
         boton.remove();
-        responder(acierto, h('p', null, ES[pregunta.mide] ?? 'Muestra ', h('code', null, pregunta.respuesta), '. ', pista(dada, pregunta.respuesta)));
+        responder(acierto, h('p', null, ES[pregunta.mide] ?? 'Muestra ', h('code', null, pregunta.respuesta), EN_PIXELES.includes(pregunta.mide) && ' px', '. ', pista(dada, pregunta.respuesta)));
       },
     }, h('label', { for: 'respuesta' }, 'Tu respuesta'), h('div.escribe-fila', null, campo, boton));
   },

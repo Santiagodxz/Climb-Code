@@ -1,16 +1,20 @@
 // Vive dentro del marco de cada página de práctica, separado de ClimbCode: por
 // eso el código de quien aprende no puede tocar su progreso. Habla con
 // paginas.js por mensajes. No es un módulo: paginas.js lo pega en el marco,
-// dentro de una función, después de consola.js, de donde sale `linea`.
+// dentro de una función, después de consola.js, medidas.js, simular.js y fotos.js.
 
 const MAX_VUELTAS = 200_000; // entre todos los bucles que se cumplen de una vez
 const MAX_CITAS = 5000; // funciones de setTimeout y setInterval que se atienden en una prueba
 const MAX_MOSTRADO = 4000; // letras de la consola que se ven debajo de la página
-const MAX_IMAGEN = 2000; // milisegundos que se espera a que cargue una imagen
+const MAX_ESPERA = 2000; // milisegundos que se espera a que cargue una imagen o cambie el ancho
 const DEMORA_RED = 400; // milisegundos que tarda en responder el servidor de práctica
 
 const avisar = (tipo, datos = {}) => parent.postMessage({ ...datos, tipo }, '*');
 const alTerminarTurno = window.setTimeout.bind(window);
+/** Espera de verdad, no con el reloj de las pruebas, a que algo se cumpla o a que se acabe el plazo. */
+async function esperarHasta(seCumple) {
+  for (let i = 0; i < MAX_ESPERA / 5 && !seCumple(); i++) await new Promise((seguir) => { alTerminarTurno(seguir, 5); });
+}
 const definir = (nombre, value) => Object.defineProperty(window, nombre, { value, configurable: true, writable: true });
 
 // ------------------------------------------------------------------- errores
@@ -101,6 +105,8 @@ const crearFetch = (servidor) => (direccion) => new Promise((resolver, rechazar)
 });
 
 let probando = false;
+let conEnvios = false; // en el curso de HTML, un formulario cuenta qué datos mandaría
+let envio = null;
 let seRecargo = false;
 function recargar(motivo) {
   if (probando) seRecargo = true;
@@ -110,7 +116,9 @@ function recargar(motivo) {
 addEventListener('submit', (evento) => {
   if (evento.defaultPrevented) return;
   evento.preventDefault();
-  recargar('formulario');
+  if (!conEnvios) { recargar('formulario'); return; }
+  envio = [...new FormData(evento.target, evento.submitter)].map(([nombre, valor]) => `${nombre}=${valor}`).join(', ');
+  avisar('envio', { datos: envio });
 });
 addEventListener('click', (evento) => {
   const destino = evento.target.closest?.('a[href]')?.getAttribute('href');
@@ -177,13 +185,12 @@ async function pasar(ms) {
 const limpio = (texto) => texto.replace(/\s+/g, ' ').trim();
 const textoDe = (el) => limpio(el.matches('input, textarea, select') ? el.value : el.textContent);
 const buscar = (selector) => [...document.querySelectorAll(selector)];
-const seVe = (el) => (el.checkVisibility ? el.checkVisibility({ visibilityProperty: true }) : el.offsetParent !== null);
+const noEsta = (selector) => ({ mensaje: `No encontré \`${selector}\` en la página.` });
 
 /** Hace algo con el primer elemento, o explica por qué no se puede. */
 const con = (accion) => (paso) => {
   const [el] = buscar(paso.selector);
-  if (!el) return { mensaje: `No encontré \`${paso.selector}\` en la página.` };
-  return accion(el, paso);
+  return el ? accion(el, paso) : noEsta(paso.selector);
 };
 /** Igual, pero con algo que una persona tocaría: debe verse y estar activo. */
 const tocar = (accion) => con((el, paso) => {
@@ -195,10 +202,67 @@ const comparar = (obtenido, esperado) => (obtenido === esperado ? null : { esper
 /** Mientras una imagen no carga, su lugar mide lo que mide su texto alternativo. */
 const imagenLista = (img) => img.complete || new Promise((lista) => {
   for (const tipo of ['load', 'error']) img.addEventListener(tipo, lista, { once: true });
-  alTerminarTurno(lista, MAX_IMAGEN);
+  alTerminarTurno(lista, MAX_ESPERA);
 });
+const imagenesListas = () => Promise.all(buscar('img').map(imagenLista));
+
+/** Mide con lo que está a la vista. `otro` es con quién se compara. */
+const midiendo = (tipo) => async (paso) => {
+  await imagenesListas();
+  const [suyos, otros] = [paso.selector, paso.otro].map((s) => (s ? buscar(s).filter(seVe) : []));
+  if (!suyos.length) return noEsta(paso.selector);
+  if (paso.otro && !otros.length) return noEsta(paso.otro);
+  return MEDIR[tipo](suyos, paso, otros);
+};
+
+/** El marco mide lo que diga paginas.js: aquí se pide y se espera a que cambie. */
+async function cambiarPantalla({ ancho }) {
+  avisar('pantalla', { ancho });
+  await esperarHasta(() => innerWidth === ancho);
+}
+
+/** Dos maneras de escribir lo mismo quedan iguales: así no importa cuál use quien aprende. */
+function igualar(propiedad, valor) {
+  if (propiedad === 'transform') return valor === 'matrix(1, 0, 0, 1, 0, 0)' ? 'none' : valor;
+  if (propiedad === 'text-align') return ({ start: 'left', end: 'right' })[valor] ?? valor;
+  return valor;
+}
+
+/** Lo que vale un estilo y lo que debería valer. `seudo` es '::before', por ejemplo. */
+function compararEstilo(el, seudo, propiedad, texto) {
+  // El navegador escribe los valores a su manera, así que se compara con un elemento igual.
+  const modelo = seudo || !el.parentElement ? el.appendChild(document.createElement('span')) : el.parentElement.insertBefore(el.cloneNode(false), el);
+  modelo.style.setProperty(propiedad, texto, 'important');
+  // Un `content` con attr() puede venir por partes o ya unido, según el navegador.
+  const valor = (estilo) => {
+    const real = conRutas(estilo.getPropertyValue(propiedad).trim());
+    return propiedad === 'content' ? real.replace(/attr\(\s*([\w-]+)\s*\)/g, (_, a) => JSON.stringify(el.getAttribute(a) ?? '')).replaceAll('" "', '') : igualar(propiedad, real);
+  };
+  const esperado = valor(getComputedStyle(modelo));
+  modelo.remove();
+  if (propiedad === 'color-scheme' && el === document.documentElement) return { esperado, obtenido: esquemaPropio() };
+  const estilo = getComputedStyle(el, seudo);
+  let obtenido = valor(estilo);
+  // Con varios fondos, cada valor es una lista: se mira el de la imagen, que va con las sombras o los degradados.
+  if (/^background-(size|position|repeat)$/.test(propiedad) && !esperado.includes(',') && obtenido.includes(',')) {
+    const capas = estilo.backgroundImage.split(/,\s*(?=url\(|\w+-gradient\(|none)/);
+    obtenido = obtenido.split(/,\s*/)[Math.max(0, capas.findIndex((capa) => capa.startsWith('url(')))] ?? obtenido;
+  }
+  return { esperado, obtenido };
+}
+
+/** Un color como se escribe en CSS: el navegador lo devuelve en rgb(). */
+const conHex = (valor) => valor.replace(/rgb\((\d+), (\d+), (\d+)\)/g, (_, r, g, b) => `#${[r, g, b].map((n) => Number(n).toString(16).padStart(2, '0')).join('')}`);
 const lanzar = (el, tipo) => el.dispatchEvent(new Event(tipo, { bubbles: true }));
-const escribirEn = (el, texto) => { el.value = texto; lanzar(el, 'input'); lanzar(el, 'change'); };
+const escribirEn = (el, texto) => { marcarTocado(el); ponerValor(el, texto); lanzar(el, 'input'); lanzar(el, 'change'); };
+
+/** El navegador solo revisa minlength y maxlength cuando escribe una persona, así que aquí se revisan aparte. */
+function ponerValor(el, texto) {
+  el.value = texto;
+  if (!(el.minLength > 0 || el.maxLength > 0)) return;
+  const cabe = !texto || (texto.length >= el.minLength && (el.maxLength < 0 || texto.length <= el.maxLength));
+  el.setCustomValidity(cabe ? '' : 'El largo no es el que se pide.');
+}
 
 const ESTADOS = {
   desactivado: (el) => el.disabled,
@@ -209,11 +273,15 @@ const ESTADOS = {
 };
 
 const HACER = {
-  pulsa: tocar((el) => { el.click(); }),
+  pulsa: tocar((el) => {
+    el.click();
+    el.closest('label')?.control?.focus(); // con el mouse de verdad, la etiqueta lleva a su campo
+  }),
   escribe: tocar((el, { texto }) => escribirEn(el, texto)),
   elige: tocar((el, { texto, selector }) => {
-    if (![...(el.options ?? [])].some((o) => o.value === texto)) return { mensaje: `\`${selector}\` no tiene ninguna opción con el valor «${texto}».` };
-    return escribirEn(el, texto);
+    const opciones = [...(el.options ?? [])];
+    const elegida = opciones.find((o) => o.value === texto) ?? opciones.find((o) => limpio(o.text) === limpio(texto));
+    return elegida ? escribirEn(el, elegida.value) : { mensaje: `\`${selector}\` no tiene ninguna opción «${texto}».` };
   }),
   tecla({ tecla, selector }) {
     const el = selector ? buscar(selector)[0] : document.body;
@@ -228,26 +296,47 @@ const HACER = {
   envia: con((el) => { el.requestSubmit(); }),
   pasa: ({ ms }) => pasar(ms).then(() => null),
   desconecta: () => { conectado = false; },
+  pantalla: cambiarPantalla,
+  mouse: tocar((el) => { ponerMouse(el); }),
+  manten: tocar((el) => { mantenerPulsado(el); }),
+  enfoca: tocar((el) => { enfocado = el; ponerFoco(el); }),
+  baja: ({ cuanto }) => { scrollBy(0, cuanto); },
+  prefiere: ({ que }) => { preferir({ [que]: true }); },
 
+  ...Object.fromEntries(Object.keys(MEDIR).map((tipo) => [tipo, midiendo(tipo)])),
+  cabe: () => imagenesListas().then(seSale),
+  seenvia: ({ datos }) => (envio === null && datos !== null ? { mensaje: 'El formulario no se envió.' }
+    : datos === null ? envio !== null && { mensaje: 'El formulario se envió, y no debía.' } : comparar(envio, datos)),
+  valida: con((el, { texto, si }) => {
+    const antes = el.value;
+    ponerValor(el, texto);
+    const acepta = el.checkValidity();
+    ponerValor(el, antes);
+    return acepta === si ? null : { mensaje: si ? `El campo rechaza ${texto === '' ? 'quedar vacío' : `«${texto}»`}, y debería aceptarlo.` : `El campo acepta ${texto === '' ? 'quedar vacío' : `«${texto}»`}, y debería rechazarlo.` };
+  }),
   consola: ({ texto }) => comparar(limpio(consola), limpio(texto)),
   hay: ({ selector, cuantos }) => comparar(String(buscar(selector).length), String(cuantos)),
   seve({ selector, si }) {
     const el = buscar(selector)[0];
-    if (!el) return si ? { mensaje: `No encontré \`${selector}\` en la página.` } : null;
+    if (!el) return si ? noEsta(selector) : null;
     return comparar(seVe(el) ? 'se ve' : 'está oculto', si ? 'se ve' : 'está oculto');
   },
   clase: con((el, { clase, si }) => (el.classList.contains(clase) === si ? null
     : { esperado: `${si ? 'con' : 'sin'} la clase ${clase}`, obtenido: el.classList.length ? `clases: ${[...el.classList].join(', ')}` : 'sin clases' })),
-  estilo: con(async (el, { propiedad, texto }) => {
-    // El navegador escribe los colores a su manera, así que se compara con un elemento igual.
-    const modelo = el.parentElement.insertBefore(el.cloneNode(false), el);
-    modelo.style.setProperty(propiedad, texto, 'important');
-    await Promise.all(buscar('img').map(imagenLista));
-    const esperado = getComputedStyle(modelo).getPropertyValue(propiedad);
-    modelo.remove();
-    const obtenido = getComputedStyle(el).getPropertyValue(propiedad);
-    return obtenido === esperado ? null : { esperado: `${propiedad}: ${texto}`, obtenido: `${propiedad}: ${obtenido}` };
-  }),
+  async estilo({ selector, propiedad, texto, si = true, todos = false }) {
+    const [, base, seudo = null] = selector.match(/^(.*?)(::[\w-]+)?$/);
+    const suyos = buscar(base);
+    if (!suyos.length) return noEsta(base);
+    await imagenesListas();
+    for (const el of todos ? suyos : [suyos[0]]) {
+      if (si && /^::(before|after)$/.test(seudo) && propiedad !== 'content' && ['none', 'normal'].includes(getComputedStyle(el, seudo).content)) {
+        return { mensaje: `\`${selector}\` no aparece: le falta \`content\`.` };
+      }
+      const { esperado, obtenido } = compararEstilo(el, seudo, propiedad, texto);
+      if ((obtenido === esperado) !== si) return { esperado: `${si ? '' : 'algo distinto a '}${propiedad}: ${texto}`, obtenido: `${propiedad}: ${conHex(obtenido)}` };
+    }
+    return null;
+  },
   atributo: con((el, { atributo, texto }) => (el.getAttribute(atributo) === texto ? null
     : { esperado: texto === null ? `sin ${atributo}` : `${atributo}="${texto}"`, obtenido: el.hasAttribute(atributo) ? `${atributo}="${el.getAttribute(atributo)}"` : `sin ${atributo}` })),
   esta: con((el, { como }) => (ESTADOS[como](el) ? null : { mensaje: `Debería estar ${como}.` })),
@@ -259,7 +348,16 @@ const HACER = {
   dice: con((el, { texto }) => comparar(textoDe(el), limpio(texto))),
 };
 
-/** Cumple los pasos en orden y se detiene en el primero que falle. Al final lee un elemento o la consola. */
+/** Lo que se lee al final de una prueba: un texto, una medida, cuántos hay, el aspecto completo o la consola. */
+const LEER = {
+  texto: ([el]) => el && textoDe(el),
+  ancho: ([el]) => el && String(Math.round(rect(el).width * 100) / 100),
+  alto: ([el]) => el && String(Math.round(rect(el).height * 100) / 100),
+  cuantos: (todos) => String(todos.length),
+  retrato: () => imagenesListas().then(retrato),
+};
+
+/** Cumple los pasos en orden y se detiene en el primero que falle. Al final lee lo que se pida. */
 async function probar({ pasos, leer }) {
   const detener = (paso) => {
     if (errores.length) return { paso, error: errores[0] };
@@ -274,27 +372,50 @@ async function probar({ pasos, leer }) {
     await pasar(0);
     fallo = detener(i) ?? (problema && { paso: i, ...problema });
   }
-  const leido = leer ? buscar(leer)[0] : null;
-  return { fallo, texto: leer ? leido && textoDe(leido) : consola };
+  return { fallo, texto: leer ? await LEER[leer.mide ?? 'texto'](buscar(leer.en ?? 'body')) : consola };
 }
 
 // ------------------------------------------------------------------- arranque
 
-function abrir({ html, css, js, servidor, guardado, enPrueba }) {
-  const agregarEstilos = (texto) => document.head.append(Object.assign(document.createElement('style'), { textContent: texto }));
+const hojaDe = (texto) => Object.assign(document.createElement('style'), { textContent: fotosEnCss(texto) });
+const agregarEstilos = (texto) => document.head.append(hojaDe(texto));
+
+/** Un documento completo trae su propio `<head>`, y su CSS solo vale si lo enlaza. */
+function ponerDocumento(html, css) {
+  const suyo = new DOMParser().parseFromString(html, 'text/html');
+  for (const propio of document.querySelectorAll('title, meta[charset], meta[name="viewport"]')) propio.remove();
+  document.documentElement.removeAttribute('lang');
+  for (const parte of ['documentElement', 'body']) for (const { name, value } of suyo[parte].attributes) document[parte].setAttribute(name, value);
+  for (const enlace of suyo.head.querySelectorAll('link[rel="stylesheet"]')) enlace.replaceWith(hojaDe(/^(\.\/)?estilos\.css$/.test(enlace.getAttribute('href')) ? css : ''));
+  document.head.append(...suyo.head.children);
+  document.body.innerHTML = suyo.body.innerHTML;
+  avisar('titulo', { titulo: document.title });
+}
+
+function abrir({ html, css, js, completo, envios, oscuro = false, servidor, guardado, enPrueba }) {
   probando = enPrueba;
+  conEnvios = envios;
   if (enPrueba) {
     ponerReloj();
     // El foco se anota sin moverlo: si no, se lo quitaría al editor.
     HTMLElement.prototype.focus = function () { enfocado = this; this.dispatchEvent(new Event('focus')); };
-    agregarEstilos('*, *::before, *::after { transition: none !important; animation: none !important; }');
+    addEventListener('invalid', (evento) => evento.preventDefault(), true); // igual con un campo mal lleno
+    agregarEstilos('*, *::before, *::after { transition-duration: 0s !important; transition-delay: 0s !important; animation-duration: 0s !important; animation-delay: 0s !important; scroll-behavior: auto !important; } html { scrollbar-width: none; }');
   }
   definir('localStorage', crearAlmacen(guardado, (datos) => avisar('guardado', { datos })));
   definir('sessionStorage', crearAlmacen({}, () => {}));
   definir('fetch', crearFetch(servidor));
 
-  agregarEstilos(css);
-  document.body.innerHTML = html;
+  // En las páginas con programa los campos ya vienen con la letra de la página. En las demás eso se aprende.
+  if (!envios) agregarEstilos('button, input, select, textarea { font: inherit; }');
+  if (completo) ponerDocumento(html, css);
+  else {
+    agregarEstilos(css);
+    document.body.innerHTML = html;
+  }
+  ponerFotos();
+  prepararReglas();
+  preferir({ oscuro });
   const programa = document.createElement('script');
   programa.textContent = js;
   document.head.append(programa); // se ejecuta aquí mismo
@@ -303,13 +424,17 @@ function abrir({ html, css, js, servidor, guardado, enPrueba }) {
   dispatchEvent(new Event('load'));
 }
 
+
 const medir = () => avisar('alto', { alto: document.documentElement.offsetHeight });
 
 addEventListener('message', async ({ data, source }) => {
   if (source !== parent) return;
   if (data.tipo === 'abrir') {
+    // Un marco recién puesto mide cero por un instante, sobre todo si el equipo está ocupado. Así nada se vería.
+    if (data.enPrueba) await esperarHasta(() => innerWidth > 0);
     abrir(data);
     if (data.enPrueba) avisar('resultado', await probar(data));
-    else new ResizeObserver(medir).observe(document.documentElement);
+    else { medir(); new ResizeObserver(medir).observe(document.documentElement); }
   }
+  if (data.tipo === 'preferir') preferir(data.que);
 });

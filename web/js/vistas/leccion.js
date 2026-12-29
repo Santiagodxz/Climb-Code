@@ -3,7 +3,7 @@ import { h, icono, formato, codigoPintado, salida, archivosQueQuedan } from '../
 import { crearEditor } from '../editor.js';
 import { motorDe, motorDePaginas, explicarFalla } from '../ejecutor.js';
 import { alEjecutar } from '../mensajes.js';
-import { crearTaller, crearVisor, partesPintadas } from '../pagina.js';
+import { crearTaller, crearVisor, modoDePagina, partesPintadas } from '../pagina.js';
 import { sesion } from '../preguntas.js';
 import { dibujarTablas, leerTabla, loQueHizo, tabla } from '../tablas.js';
 import { vistaReto } from '../reto.js';
@@ -67,7 +67,7 @@ const VISTAS = {
   lee: (leccion) => h('article.lectura', null,
     formato(leccion.teoria, {
       alPrograma: (datos) => ejemplo(datos, motorDe(datos.lenguaje), leccion.base),
-      alPagina: paginaDeEjemplo,
+      alPagina: (datos) => paginaDeEjemplo(datos, modoDePagina(leccion)),
       alTablas: (nombres) => dibujarTablas(leccion.base, nombres),
       alTabla: (texto, titulo) => tabla(leerTabla(texto), titulo),
     }),
@@ -170,8 +170,8 @@ function ejemplo({ codigo, lenguaje, muestra, entrada, archivos, quedan, tablas 
 }
 
 /** Una página de la teoría: se usa ahí mismo y también se puede modificar. */
-function paginaDeEjemplo({ pagina, mostradas, archivos }) {
-  const visor = crearVisor({ archivos });
+function paginaDeEjemplo({ pagina, mostradas, archivos }, { editables, opciones }) {
+  const visor = crearVisor({ archivos, ...opciones });
   const caja = h('div.ejemplo.de-pagina', null,
     h('div.ejemplo-codigo', null,
       partesPintadas(pagina, mostradas),
@@ -180,7 +180,7 @@ function paginaDeEjemplo({ pagina, mostradas, archivos }) {
   visor.mostrar(pagina);
 
   function editar() {
-    const taller = crearTaller({ pagina, visor, etiqueta: 'Ejemplo editable. Pulsa Escape para salir del editor.' });
+    const taller = crearTaller({ pagina, editables, visor, etiqueta: 'Ejemplo editable. Pulsa Escape para salir del editor.' });
     caja.replaceChildren(taller.caja);
     taller.enfocar();
   }

@@ -41,35 +41,7 @@ async function mostrado({ entrada = '' }, codigo) {
 
 // ------------------------------------------------------------------- páginas
 
-const paginas = enHilo ? null : { ...await import('/motor/paginas/paginas.js'), ...await import('/motor/paginas/pasos.js') };
-
-const contarFallo = ({ paso, error, ...resto }) => `paso ${paso + 1}, ${JSON.stringify(error ?? resto)}`;
-
-async function revisarPaginaDeTeoria(donde, { pagina, pasos, archivos }) {
-  cuenta.ejemplos++;
-  const { fallo } = await paginas.probarPagina(pagina, paginas.leerPasos(pasos), { archivos });
-  const codigo = Object.values(pagina).join('\n');
-  exigir(!fallo, donde, `la página falla en el ${fallo && contarFallo(fallo)}\n${codigo}`);
-  const aviso = paginas.crearPagina('').descuido(pagina);
-  exigir(!aviso, donde, `la página recibe un aviso: ${aviso}\n${codigo}`);
-}
-
-/** Lo que se lee en la página de una pregunta después de sus pasos, o null si falla. */
-async function leido(p, partes) {
-  const { fallo, texto } = await paginas.probarPagina({ html: p.html, css: p.css, js: p.codigo, ...partes }, paginas.leerPasos(p.pasos ?? ''), { archivos: p.archivos, leer: p.en });
-  return fallo ? null : texto;
-}
-
-async function revisarRetoDePagina(donde, reto) {
-  const { calificarPagina } = paginas;
-  const solucion = { ...reto.inicial, ...reto.solucion };
-  const conSolucion = await calificarPagina(solucion, reto);
-  exigir(conSolucion.ok, donde, `la solución no pasa: ${JSON.stringify(conSolucion)}`);
-  exigir(!conSolucion.aviso, donde, `la solución recibe un aviso: ${conSolucion.aviso}`);
-  exigir(!(await calificarPagina(reto.inicial, reto)).ok, donde, 'el código inicial ya pasa las pruebas');
-  exigir(reto.pruebas.every((p) => p.texto && p.pasos), donde, 'a una prueba le falta el texto o los pasos');
-  exigir(Object.keys(reto.solucion).every((parte) => parte in reto.inicial), donde, 'la solución cambia un archivo que no está en el código inicial');
-}
+const { leido, revisarPaginaDeTeoria, revisarRetoDePagina } = enHilo ? {} : await import('./paginas.js');
 
 // --------------------------------------------------------- preguntas y retos
 
