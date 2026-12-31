@@ -16,7 +16,7 @@ La conexión hace falta porque el navegador descarga de internet el motor de Pyt
 - **JavaScript**: 81 lecciones en dos partes. **Fundamentos** va desde la primera línea hasta listas, objetos y funciones que se llaman más tarde. **Páginas web** sigue con clics, formularios y datos que llegan de afuera, y cada página se ve funcionando mientras la escribes.
 - **TypeScript**: 52 lecciones en tres partes. **Primeros tipos** enseña a decir qué es cada dato, **Dar forma a los datos** sigue con uniones, genéricos y clases, y **Tipos en la vida real** revisa lo que llega de afuera y termina con el diario de una expedición. Los errores se subrayan mientras escribes y se explican en español. Conviene hacer antes los Fundamentos de JavaScript.
 - **React**: 61 lecciones en tres partes. **Componentes** enseña a armar una página con piezas, **Estado** sigue con clics, formularios y listas que cambian, y **Datos y oficio** con datos que llegan de afuera, hooks propios, reducers y lo que hace falta para un proyecto en tu computador. Termina con las reservas de un refugio. Cada página se ve funcionando mientras la escribes, y se avisa de los descuidos que React deja pasar. Conviene hacer antes el curso de JavaScript.
-- **SQL**: 61 lecciones en tres partes. **Consultar** enseña a pedirle a una tabla lo que necesitas, **Resumir y unir** calcula y junta varias tablas, y **Construir** guarda datos, crea tablas y termina con la base de datos de una cooperativa.
+- **SQL**: 111 lecciones en seis partes. **Consultar** enseña a pedirle a una tabla lo que necesitas, **Resumir y unir** calcula y junta varias tablas, y **Construir** guarda datos, crea tablas y termina con la base de datos de una cooperativa. **Analizar** sigue con ventanas, rachas y consultas que recorren árboles y caminos; **Automatizar**, con cambios en grande, disparadores, JSON y un buscador de textos, y **Afinar**, con índices, buen diseño y datos que llegan de afuera. Termina con el sistema de reservas de un refugio.
 - **Git y GitHub**: 61 lecciones en tres partes. **Guardar tu trabajo** enseña a hacer commits, comparar versiones y deshacer errores, **Trabajar con ramas** sigue con uniones, conflictos y cómo ordenar la historia, y **GitHub y el equipo** con pull requests, revisiones, issues y proyectos de otras personas. Se practica en una terminal y una copia sencilla de GitHub que están dentro de la página: no hace falta instalar Git ni tener una cuenta, y nada de lo que hagas toca tus archivos.
 
 Se cambia de uno a otro arriba, en **Ruta**. Ahí se ve cuántas lecciones tiene cada uno y, debajo, sus partes: solo se abre una a la vez. La altura, la racha y el repaso son los mismos para todos.
@@ -185,9 +185,12 @@ Solo en SQL. Las tablas de todas las lecciones están en `contenido/sql/bases.to
 
 - En la teoría, un bloque `tablas` muestra las que nombres, una por línea. Un bloque `sql` seguido de uno `tabla` muestra una consulta con su resultado. Usa `sql error` y `error` si debe fallar, y `sql aviso` si debe salir una advertencia.
 - Una tabla se escribe con una fila por línea y las columnas separadas con `|`. La primera línea son los títulos.
+- `valores = { buscado = "Rosa" }` son datos que llegan de afuera: una consulta los usa con `:buscado`. Puede ir en la lección, en un reto o en una prueba.
+- Un bloque de otro lenguaje, como `python`, solo se muestra: no se ejecuta.
 - En una pregunta se ven las tablas que nombra `codigo`. Con `tablas = ["ventas"]` escoges cuáles, y con `tablas = []` no se ve ninguna. En `escribe`, `mide = "filas"` pregunta cuántas filas salen. En `opcion`, `comprobar = true` indica que las opciones son tablas.
 - Un reto compara lo que hace el programa con lo que hace `solucion`: los resultados y cómo quedan las tablas. El orden de las filas solo cuenta si la solución usa `ORDER BY`.
 - Cada prueba puede cambiar los datos antes, con `antes`, o ejecutar algo al final, con `despues`. Sirve para revisar que una tabla rechace lo que no debe aceptar. `texto` es su título. Si el reto muestra filas, hacen falta dos pruebas con resultados distintos.
+- En el `codigo` de una revisión, `plan()` dice cómo haría SQLite las consultas del programa, igual que `EXPLAIN QUERY PLAN`. Así se puede pedir que use un índice: `!plan().includes('SCAN')`.
 
 ### Lecciones con terminal
 

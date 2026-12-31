@@ -1,0 +1,939 @@
+id = "sql-unir-mas"
+titulo = "Unir de otras formas"
+resumen = "Todas las combinaciones, lo que falta a cada lado, rangos de fechas y tablas cruzadas."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "sql-cross-join"
+titulo = "Todas las combinaciones"
+base = "turnos"
+teoria = '''
+Un refugio reparte los puestos de un festival. Estos son los días, los puestos y quién va a cada uno:
+
+```tablas
+dias
+puestos
+asignaciones
+```
+
+¿Qué turnos hay que cubrir? Todos los puestos, todos los días. `CROSS JOIN` junta **cada fila** de una tabla con **todas** las de la otra:
+
+```sql
+SELECT d.nombre AS dia, p.nombre AS puesto
+FROM dias d
+CROSS JOIN puestos p
+ORDER BY d.fecha, p.id;
+```
+```tabla
+dia | puesto
+viernes | Entrada
+viernes | Cocina
+viernes | Botiquín
+sábado | Entrada
+sábado | Cocina
+sábado | Botiquín
+domingo | Entrada
+domingo | Cocina
+domingo | Botiquín
+```
+
+Tres días por tres puestos: nueve filas. No lleva `ON`, porque no hay nada que comparar.
+
+### Encontrar lo que falta
+
+Una consulta solo muestra filas que existen. Un turno sin nadie no está en `asignaciones`, así que no se puede contar... a menos que primero armes la lista completa y después le pegues lo que hay con `LEFT JOIN`:
+
+```sql
+SELECT d.nombre AS dia, p.nombre AS puesto, COUNT(a.persona) AS personas
+FROM dias d
+CROSS JOIN puestos p
+LEFT JOIN asignaciones a ON a.fecha = d.fecha AND a.puesto_id = p.id
+GROUP BY d.fecha, p.id
+ORDER BY d.fecha, p.id;
+```
+```tabla
+dia | puesto | personas
+viernes | Entrada | 1
+viernes | Cocina | 0
+viernes | Botiquín | 0
+sábado | Entrada | 1
+sábado | Cocina | 2
+sábado | Botiquín | 0
+domingo | Entrada | 0
+domingo | Cocina | 1
+domingo | Botiquín | 1
+```
+
+Ahora los ceros se ven. Esta es la receta:
+
+1. `CROSS JOIN` para tener **todas** las casillas.
+2. `LEFT JOIN` para llenar las que tienen datos.
+3. `COUNT` de una columna de la segunda tabla, que no cuenta los `NULL`.
+
+### Cuidado con el tamaño
+
+Las filas se **multiplican**. Con 1000 clientes y 1000 productos sale un millón. Úsalo con listas cortas: días, tallas, puestos, meses.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+mide = "filas"
+enunciado = "¿Cuántas filas muestra?"
+codigo = '''
+SELECT d.nombre, p.nombre
+FROM dias d
+CROSS JOIN puestos p
+WHERE p.nombre <> 'Entrada';
+'''
+respuesta = "6"
+explica = "Tres días por dos puestos. El `WHERE` quita uno de los tres puestos."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres ver también los turnos que no tienen a nadie. ¿Por qué no basta con agrupar `asignaciones`?"
+opciones = ["Porque un turno vacío no tiene filas ahí", "Porque `GROUP BY` no acepta dos columnas", "Porque `COUNT` nunca da cero", "Porque hay personas repetidas"]
+correcta = 0
+explica = "Lo que no está guardado no aparece. La lista completa sale de cruzar los días con los puestos."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Hay 4 sabores y 3 tamaños. ¿Qué da un `CROSS JOIN` entre las dos tablas?"
+opciones = ["12 filas: cada sabor en cada tamaño", "7 filas: los sabores y, debajo, los tamaños", "4 filas: un tamaño por sabor", "Un error, porque falta `ON`"]
+correcta = 0
+explica = "4 por 3. Es la única unión que no necesita `ON`."
+
+[lecciones.reto]
+titulo = "Los turnos vacíos"
+enunciado = '''
+Haz la lista de los turnos que **todavía no tienen a nadie**, para buscar voluntarios:
+
+- `dia`: el nombre del día;
+- `puesto`: el nombre del puesto.
+
+Ordena por fecha y después por el `id` del puesto.
+
+```tabla
+dia | puesto
+viernes | Cocina
+viernes | Botiquín
+sábado | Botiquín
+domingo | Entrada
+```
+'''
+inicial = '''
+SELECT d.nombre AS dia, p.nombre AS puesto
+FROM dias d
+JOIN asignaciones a ON a.fecha = d.fecha
+JOIN puestos p ON a.puesto_id = p.id;
+'''
+solucion = '''
+SELECT d.nombre AS dia, p.nombre AS puesto
+FROM dias d
+CROSS JOIN puestos p
+LEFT JOIN asignaciones a ON a.fecha = d.fecha AND a.puesto_id = p.id
+WHERE a.persona IS NULL
+ORDER BY d.fecha, p.id;
+'''
+pistas = [
+  "Primero arma todas las casillas: `FROM dias d CROSS JOIN puestos p`.",
+  "Pega lo que hay con `LEFT JOIN asignaciones a ON ...`. Deben coincidir la fecha **y** el puesto.",
+  "Los que no encontraron pareja tienen `a.persona` en `NULL`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO puestos VALUES (4, 'Parqueadero'); INSERT INTO asignaciones VALUES ('2026-08-07', 3, 'Paz'), ('2026-08-09', 4, 'Leo');"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "sql-full-join"
+titulo = "Lo que falta a cada lado"
+base = "caja"
+teoria = '''
+La tienda anota sus recibos en una tabla, y el banco manda los pagos en otra. Deberían coincidir:
+
+```tablas
+recibos
+pagos
+```
+
+No coinciden. Hay recibos sin pagar y pagos que nadie sabe de qué son. `LEFT JOIN` conserva un solo lado. `FULL JOIN` conserva **los dos**:
+
+```sql
+SELECT r.numero, r.cliente, p.id AS pago, p.valor AS pagado
+FROM recibos r
+FULL JOIN pagos p ON p.recibo = r.numero;
+```
+```tabla
+numero | cliente | pago | pagado
+101 | Rosa | 1 | 45000
+102 | Teo | NULL | NULL
+103 | Luz | 2 | 80000
+104 | Iván | NULL | NULL
+105 | Ana | 3 | 60000
+NULL | NULL | 4 | 25000
+NULL | NULL | 5 | 12000
+```
+
+- Con pareja: 101, 103 y 105.
+- Solo a la izquierda: 102 y 104, que no se han pagado.
+- Solo a la derecha: los pagos 4 y 5.
+
+### Las cuatro uniones
+
+- `JOIN`: solo las que tienen pareja.
+- `LEFT JOIN`: además, todas las de la izquierda.
+- `RIGHT JOIN`: además, todas las de la derecha. Casi nadie la usa: es lo mismo que un `LEFT JOIN` con las tablas al revés.
+- `FULL JOIN`: además, todas las de los dos lados.
+
+### Solo las diferencias
+
+Para revisar cuentas sobran las filas que están bien. Quédate con las que no tienen pareja en alguno de los lados:
+
+```sql
+SELECT r.numero AS recibo, p.id AS pago,
+  COALESCE(r.valor, p.valor) AS valor
+FROM recibos r
+FULL JOIN pagos p ON p.recibo = r.numero
+WHERE r.numero IS NULL OR p.id IS NULL;
+```
+```tabla
+recibo | pago | valor
+102 | NULL | 30000
+104 | NULL | 15000
+NULL | 4 | 25000
+NULL | 5 | 12000
+```
+
+`COALESCE` toma el valor del lado que sí lo tiene. Es la pareja natural de `FULL JOIN`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+mide = "filas"
+enunciado = "¿Cuántas filas muestra?"
+codigo = '''
+SELECT r.numero, p.id
+FROM recibos r
+LEFT JOIN pagos p ON p.recibo = r.numero;
+'''
+respuesta = "5"
+explica = "Una por cada recibo, tenga pago o no. Los pagos sin recibo no salen."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Con cuál unión ves los recibos sin pago **y** los pagos sin recibo en una sola consulta?"
+opciones = ["`FULL JOIN`", "`JOIN`", "`LEFT JOIN`", "`CROSS JOIN`"]
+correcta = 0
+explica = "Es la que conserva las filas sin pareja de los dos lados."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En un `FULL JOIN`, ¿por qué sirve escribir `COALESCE(a.fecha, b.fecha)`?"
+opciones = ["Porque cualquiera de los dos lados puede venir en `NULL`", "Porque suma las dos fechas", "Porque así salen solo las filas que tienen pareja en los dos lados", "Porque `FULL JOIN` no acepta columnas repetidas"]
+correcta = 0
+explica = "Si la fila solo está a la derecha, `a.fecha` es `NULL`, y `COALESCE` pasa a la otra."
+
+[lecciones.reto]
+titulo = "Cuadrar la caja"
+enunciado = '''
+Prepara el informe de lo que **no cuadra** entre los recibos y los pagos:
+
+- `recibo`: el número del recibo, o `NULL` si el pago no tiene;
+- `pago`: el `id` del pago, o `NULL` si el recibo no tiene;
+- `problema`: `'sin pagar'`, `'pago sin recibo'` o `'valor distinto'`.
+
+Los que están bien no salen. El orden no importa.
+
+```tabla
+recibo | pago | problema
+102 | NULL | sin pagar
+103 | 2 | valor distinto
+104 | NULL | sin pagar
+NULL | 4 | pago sin recibo
+NULL | 5 | pago sin recibo
+```
+'''
+inicial = '''
+SELECT r.numero AS recibo, p.id AS pago
+FROM recibos r
+LEFT JOIN pagos p ON p.recibo = r.numero;
+'''
+solucion = '''
+SELECT r.numero AS recibo, p.id AS pago,
+  CASE
+    WHEN p.id IS NULL THEN 'sin pagar'
+    WHEN r.numero IS NULL THEN 'pago sin recibo'
+    ELSE 'valor distinto'
+  END AS problema
+FROM recibos r
+FULL JOIN pagos p ON p.recibo = r.numero
+WHERE p.id IS NULL OR r.numero IS NULL OR p.valor <> r.valor;
+'''
+pistas = [
+  "Necesitas los dos lados completos: cambia la unión por `FULL JOIN`.",
+  "El problema sale de un `CASE`: si `p.id` es `NULL`, está sin pagar. Si `r.numero` es `NULL`, el pago no tiene recibo.",
+  "En `WHERE` van las tres situaciones, unidas con `OR`. La última es `p.valor <> r.valor`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "UPDATE pagos SET valor = 82000 WHERE id = 2; UPDATE pagos SET recibo = 104 WHERE id = 5; DELETE FROM recibos WHERE numero = 101;"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "sql-using"
+titulo = "Unir por varias columnas"
+base = "clima"
+teoria = '''
+Dos estaciones del parque anotan el clima y cuántas personas entran:
+
+```tablas
+lecturas
+ingresos
+```
+
+Aquí ninguna columna basta para encontrar la pareja. Hay varias lecturas de Laguna y varias del 3 de abril. La que identifica una fila es la **combinación** de estación y fecha, así que la unión necesita las dos:
+
+```sql
+SELECT l.estacion, l.fecha, l.lluvia, i.personas
+FROM lecturas l
+JOIN ingresos i ON i.estacion = l.estacion AND i.fecha = l.fecha
+WHERE l.estacion = 'Portón';
+```
+```tabla
+estacion | fecha | lluvia | personas
+Portón | 2026-04-03 | 0 | 51
+Portón | 2026-04-04 | 25 | 12
+Portón | 2026-04-05 | 0 | 66
+```
+
+Si olvidas una de las dos condiciones, cada lectura se junta con los ingresos de **todos** los días, y los totales salen inflados.
+
+### USING: cuando se llaman igual
+
+Si las columnas tienen el mismo nombre en las dos tablas, hay una forma corta:
+
+```sql
+SELECT estacion, fecha, lluvia, personas
+FROM lecturas
+JOIN ingresos USING (estacion, fecha)
+WHERE lluvia > 0;
+```
+```tabla
+estacion | fecha | lluvia | personas
+Laguna | 2026-04-04 | 18 | 8
+Portón | 2026-04-04 | 25 | 12
+```
+
+Además, `estacion` y `fecha` quedan una sola vez, y ya no hay que decir de cuál tabla son.
+
+### ON y WHERE no son lo mismo
+
+Con un `LEFT JOIN`, el lugar de una condición cambia el resultado. En `ON` decide **quién es pareja**; las filas de la izquierda siguen saliendo:
+
+```sql
+SELECT l.fecha, l.lluvia, i.personas
+FROM lecturas l
+LEFT JOIN ingresos i ON i.estacion = l.estacion AND i.fecha = l.fecha AND i.personas > 20
+WHERE l.estacion = 'Laguna'
+ORDER BY l.fecha;
+```
+```tabla
+fecha | lluvia | personas
+2026-04-03 | 0 | 34
+2026-04-04 | 18 | NULL
+2026-04-05 | 6 | NULL
+```
+
+Si pasas `i.personas > 20` a `WHERE`, las filas con `NULL` se van: `NULL > 20` no es verdadero. El `LEFT JOIN` termina comportándose como un `JOIN`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+mide = "filas"
+enunciado = "Falta una condición en la unión. ¿Cuántas filas salen?"
+codigo = '''
+SELECT l.fecha, i.personas
+FROM lecturas l
+JOIN ingresos i ON i.estacion = l.estacion
+WHERE l.estacion = 'Laguna';
+'''
+respuesta = "6"
+explica = "Cada una de las tres lecturas de Laguna se junta con sus dos ingresos, sean del mismo día o no."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuándo se puede usar `USING (codigo)`?"
+opciones = ["Cuando las dos tablas tienen una columna que se llama `codigo`", "Cuando `codigo` es la clave primaria en las dos tablas que se unen", "Solo si la unión es de una columna", "Cuando `codigo` es un número"]
+correcta = 0
+explica = "`USING` solo mira el nombre. Si se llaman distinto, toca con `ON`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Haces un `LEFT JOIN` con `pedidos p` y agregas `WHERE p.estado = 'listo'`. ¿Qué pasa con los clientes sin pedidos?"
+opciones = ["Desaparecen, porque su `p.estado` es `NULL`", "Salen igual, con `NULL` en las columnas de `p`", "Salen repetidos", "La consulta da error"]
+correcta = 0
+explica = "Para conservarlos, esa condición va en el `ON`: así solo decide cuáles pedidos se pegan."
+
+[lecciones.reto]
+titulo = "Días sin conteo"
+enunciado = '''
+Quieren comparar la lluvia con las visitas. Muestra **todas** las lecturas, tengan ingresos o no:
+
+- `estacion`;
+- `fecha`;
+- `lluvia`;
+- `personas`: las que entraron. Si nadie las contó, `NULL`.
+
+Ordena por fecha y después por estación.
+
+```tabla
+estacion | fecha | lluvia | personas
+Laguna | 2026-04-03 | 0 | 34
+Portón | 2026-04-03 | 0 | 51
+Laguna | 2026-04-04 | 18 | 8
+Portón | 2026-04-04 | 25 | 12
+Laguna | 2026-04-05 | 6 | NULL
+Portón | 2026-04-05 | 0 | 66
+```
+'''
+inicial = '''
+SELECT estacion, fecha, lluvia
+FROM lecturas
+ORDER BY fecha, estacion;
+'''
+solucion = '''
+SELECT estacion, fecha, lluvia, personas
+FROM lecturas
+LEFT JOIN ingresos USING (estacion, fecha)
+ORDER BY fecha, estacion;
+'''
+pistas = [
+  "Como no debe perderse ninguna lectura, la unión es `LEFT JOIN`.",
+  "Las dos columnas se llaman igual en ambas tablas: `USING (estacion, fecha)`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "DELETE FROM ingresos WHERE estacion = 'Portón' AND fecha = '2026-04-03'; INSERT INTO lecturas VALUES ('Cueva', '2026-04-04', 7, 11); INSERT INTO ingresos VALUES ('Laguna', '2026-04-05', 19);"
+
+[lecciones.extra]
+titulo = "¿La lluvia espanta?"
+enunciado = '''
+Compara los días secos con los días de lluvia. Usa solo las lecturas que **sí tienen** ingresos:
+
+- `clima`: `'lluvia'` si llovió más de 0, y `'seco'` si no;
+- `dias`: cuántas lecturas hay de cada tipo;
+- `promedio`: el promedio de personas, redondeado a entero con `ROUND`.
+
+Ordena por `promedio`, de mayor a menor.
+
+```tabla
+clima | dias | promedio
+seco | 3 | 50.0
+lluvia | 2 | 10.0
+```
+'''
+inicial = '''
+-- Escribe aquí tu consulta
+'''
+solucion = '''
+SELECT
+  CASE WHEN lluvia > 0 THEN 'lluvia' ELSE 'seco' END AS clima,
+  COUNT(*) AS dias,
+  ROUND(AVG(personas)) AS promedio
+FROM lecturas
+JOIN ingresos USING (estacion, fecha)
+GROUP BY clima
+ORDER BY promedio DESC;
+'''
+pistas = [
+  "Un `JOIN` normal deja solo las que tienen ingresos.",
+  "Agrupa por el resultado del `CASE`: `GROUP BY clima`.",
+]
+
+[[lecciones.extra.pruebas]]
+
+[[lecciones.extra.pruebas]]
+antes = "UPDATE lecturas SET lluvia = 2 WHERE estacion = 'Portón' AND fecha = '2026-04-05';"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "sql-join-rangos"
+titulo = "Unir por un rango"
+base = "temporadas"
+teoria = '''
+El precio de una noche depende de la temporada, y cada temporada va de una fecha a otra:
+
+```tablas
+temporadas
+reservas
+```
+
+¿Qué une a una reserva con su temporada? No es una igualdad: es que la llegada **caiga dentro** del rango. En `ON` cabe cualquier condición:
+
+```sql
+SELECT r.cliente, r.llegada, t.nombre AS temporada, t.precio
+FROM reservas r
+JOIN temporadas t ON r.llegada BETWEEN t.desde AND t.hasta;
+```
+```tabla
+cliente | llegada | temporada | precio
+Rosa | 2026-03-10 | Descanso | 38000
+Teo | 2026-03-28 | Semana Santa | 70000
+Luz | 2026-04-05 | Semana Santa | 70000
+Iván | 2026-05-22 | Lluvias | 32000
+Ana | 2026-06-30 | Vacaciones | 65000
+```
+
+Las fechas se pueden comparar así porque están escritas como `AAAA-MM-DD`. Falta Leo: ninguna temporada cubre agosto. Con `LEFT JOIN` aparecería con `NULL`.
+
+### Que los rangos no se pisen
+
+Si dos temporadas comparten un día, esa reserva sale **dos veces**, una con cada precio. Si queda un día sin temporada, desaparece. Antes de confiar en una tabla de rangos, busca los que se cruzan:
+
+```sql
+SELECT a.nombre AS una, b.nombre AS otra
+FROM temporadas a
+JOIN temporadas b ON a.nombre < b.nombre
+  AND a.desde <= b.hasta
+  AND b.desde <= a.hasta;
+```
+```tabla
+una | otra
+```
+
+No sale ninguna: están bien. La condición se lee así: dos rangos se cruzan si **cada uno empieza antes de que termine el otro**. Vale la pena aprendérsela, porque sirve para reservas, turnos y reuniones.
+
+`a.nombre < b.nombre` evita comparar cada una consigo misma y mostrar cada pareja dos veces.
+
+### Otros rangos
+
+La misma idea sirve para notas (de 0 a 5, de 6 a 7...), descuentos por cantidad o edades. El rango va en una tabla y no en un `CASE`, y así se cambia sin tocar la consulta.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+SELECT t.precio * 2 AS total
+FROM temporadas t
+WHERE '2026-05-01' BETWEEN t.desde AND t.hasta;
+'''
+respuesta = "64000"
+explica = "El 1 de mayo cae en la temporada de lluvias, de 32000 la noche."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Dos temporadas incluyen el mismo 28 de marzo. ¿Qué pasa con una reserva de ese día al unir por rango?"
+opciones = ["Sale dos veces, una por cada temporada", "Sale una vez, con la más barata", "No sale", "La unión da error"]
+correcta = 0
+explica = "La condición se cumple con las dos, y cada pareja es una fila. Por eso los rangos no deben pisarse."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un turno va de `a1` a `a2` y otro de `b1` a `b2`. ¿Cuándo se cruzan?"
+opciones = ["`a1 <= b2 AND b1 <= a2`", "`a1 = b1 AND a2 = b2`", "`a1 <= b1 AND a2 <= b2`", "`a1 >= b2 OR b1 >= a2`"]
+correcta = 0
+explica = "Cada uno empieza antes de que termine el otro. La última dice lo contrario: que no se tocan."
+
+[lecciones.reto]
+titulo = "La cuenta de cada reserva"
+enunciado = '''
+Calcula lo que debe pagar cada reserva con el precio de la temporada en que **llega**:
+
+- `cliente`;
+- `temporada`: su nombre, o `'por definir'` si ninguna la cubre;
+- `total`: las noches por el precio, o `NULL` si no hay precio.
+
+Muestra **todas** las reservas, ordenadas por `llegada`.
+
+```tabla
+cliente | temporada | total
+Rosa | Descanso | 76000
+Teo | Semana Santa | 210000
+Luz | Semana Santa | 70000
+Iván | Lluvias | 64000
+Ana | Vacaciones | 260000
+Leo | por definir | NULL
+```
+'''
+inicial = '''
+SELECT r.cliente, r.llegada, r.noches
+FROM reservas r
+ORDER BY r.llegada;
+'''
+solucion = '''
+SELECT r.cliente,
+  COALESCE(t.nombre, 'por definir') AS temporada,
+  r.noches * t.precio AS total
+FROM reservas r
+LEFT JOIN temporadas t ON r.llegada BETWEEN t.desde AND t.hasta
+ORDER BY r.llegada;
+'''
+pistas = [
+  "Para no perder a Leo hace falta `LEFT JOIN`.",
+  "La condición es `ON r.llegada BETWEEN t.desde AND t.hasta`.",
+  "Multiplicar por `NULL` ya da `NULL`: el total no necesita nada especial. El nombre sí: `COALESCE(t.nombre, 'por definir')`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO temporadas VALUES ('Cosecha', '2026-07-21', '2026-09-30', 50000); INSERT INTO reservas VALUES (7, 'Paz', '2026-01-15', 1), (8, 'Mateo', '2026-07-20', 2);"
+
+[lecciones.extra]
+titulo = "Descuento por quedarse"
+enunciado = '''
+Hay descuentos según las noches. Están en un paso con `WITH`, que ya viene escrito.
+
+Muestra, para cada reserva:
+
+- `cliente`;
+- `noches`;
+- `descuento`: el porcentaje que le toca. Si no alcanza ninguno, `0`.
+
+El descuento de 4 noches en adelante no tiene límite: su `hasta` es `NULL`. Ordena por `noches` y después por `cliente`.
+
+```tabla
+cliente | noches | descuento
+Luz | 1 | 0
+Iván | 2 | 5
+Leo | 2 | 5
+Rosa | 2 | 5
+Teo | 3 | 5
+Ana | 4 | 12
+```
+'''
+inicial = '''
+WITH descuentos (desde, hasta, porcentaje) AS (
+  VALUES (2, 3, 5), (4, NULL, 12)
+)
+SELECT desde, hasta, porcentaje
+FROM descuentos;
+'''
+solucion = '''
+WITH descuentos (desde, hasta, porcentaje) AS (
+  VALUES (2, 3, 5), (4, NULL, 12)
+)
+SELECT r.cliente, r.noches, COALESCE(d.porcentaje, 0) AS descuento
+FROM reservas r
+LEFT JOIN descuentos d ON r.noches >= d.desde AND (d.hasta IS NULL OR r.noches <= d.hasta)
+ORDER BY r.noches, r.cliente;
+'''
+pistas = [
+  "`BETWEEN` no sirve si un límite es `NULL`: la comparación nunca es verdadera.",
+  "Escríbelo en dos partes: `r.noches >= d.desde AND (d.hasta IS NULL OR r.noches <= d.hasta)`.",
+]
+
+[[lecciones.extra.pruebas]]
+
+[[lecciones.extra.pruebas]]
+antes = "UPDATE reservas SET noches = 9 WHERE id = 1; UPDATE reservas SET noches = 1 WHERE id = 6;"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "sql-group-concat"
+titulo = "Una lista en una celda"
+base = "turnos"
+teoria = '''
+`COUNT` dice **cuántas** personas hay en cada turno. A veces hace falta saber **cuáles**, sin gastar una fila por cada una. `GROUP_CONCAT` junta los textos de un grupo:
+
+```sql
+SELECT fecha, GROUP_CONCAT(persona) AS personas
+FROM asignaciones
+WHERE fecha = '2026-08-08'
+GROUP BY fecha;
+```
+```tabla
+fecha | personas
+2026-08-08 | Teo,Iván,Luz
+```
+
+### Con el separador que quieras
+
+El segundo dato es lo que va entre uno y otro:
+
+```sql
+SELECT p.nombre AS puesto, GROUP_CONCAT(a.persona, ', ' ORDER BY a.persona) AS personas
+FROM puestos p
+JOIN asignaciones a ON a.puesto_id = p.id
+GROUP BY p.id
+ORDER BY p.id;
+```
+```tabla
+puesto | personas
+Entrada | Rosa, Teo
+Cocina | Ana, Iván, Luz
+Botiquín | Rosa
+```
+
+El `ORDER BY` de adentro decide el orden **dentro de la lista**. El de afuera ordena las filas. Sin el de adentro, los nombres pueden salir en cualquier orden, y mañana distintos a hoy.
+
+### Sin repetidos
+
+`DISTINCT` quita los repetidos, pero entonces no se puede elegir el separador: siempre es una coma.
+
+```sql
+SELECT GROUP_CONCAT(DISTINCT persona) AS equipo
+FROM asignaciones
+WHERE persona IN ('Rosa', 'Ana');
+```
+```tabla
+equipo
+Rosa,Ana
+```
+
+Si necesitas las dos cosas, quita los repetidos en un paso con `WITH` y júntalos después.
+
+### Para mostrar, no para guardar
+
+Una lista en una celda está bien en un informe. En una tabla es un problema: no se puede buscar, contar ni unir por lo que tiene adentro. Guarda una fila por cada dato y arma la lista al final.
+
+En otras bases de datos esta función se llama `STRING_AGG`. SQLite también la entiende con ese nombre.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+SELECT GROUP_CONCAT(nombre, '-' ORDER BY id DESC) AS lista
+FROM puestos;
+'''
+respuesta = "Botiquín-Cocina-Entrada"
+explica = "Va del `id` más alto al más bajo, con un guion entre cada nombre."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Dónde se pide que los nombres de la lista vayan en orden alfabético?"
+opciones = ["Dentro de los paréntesis de `GROUP_CONCAT`", "En el `ORDER BY` del final de la consulta", "En `GROUP BY`", "En ningún lado: `GROUP_CONCAT` ya los ordena"]
+correcta = 0
+explica = "El del final ordena las filas del resultado, no lo que va dentro de cada celda."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué no conviene guardar `'Rosa, Teo, Luz'` en una columna de una tabla?"
+opciones = ["Porque buscar o contar a cada persona se vuelve difícil", "Porque los textos no aceptan comas", "Porque un solo texto largo ocupa más espacio que tres filas cortas", "Porque `GROUP_CONCAT` solo funciona una vez"]
+correcta = 0
+explica = "Cada celda debe tener un solo dato. La lista se arma al consultar."
+
+[lecciones.reto]
+titulo = "El cartel de los turnos"
+enunciado = '''
+Haz el cartel que va en la puerta. Una fila por **día**, también si nadie se ha anotado:
+
+- `dia`: el nombre del día;
+- `equipo`: las personas de ese día, en orden alfabético y separadas por `' y '`. Si no hay nadie, `'Falta gente'`.
+
+Ordena por fecha.
+
+```tabla
+dia | equipo
+viernes | Rosa
+sábado | Iván y Luz y Teo
+domingo | Ana y Rosa
+```
+'''
+inicial = '''
+SELECT d.nombre AS dia, a.persona
+FROM dias d
+JOIN asignaciones a ON a.fecha = d.fecha
+ORDER BY d.fecha;
+'''
+solucion = '''
+SELECT d.nombre AS dia,
+  COALESCE(GROUP_CONCAT(a.persona, ' y ' ORDER BY a.persona), 'Falta gente') AS equipo
+FROM dias d
+LEFT JOIN asignaciones a ON a.fecha = d.fecha
+GROUP BY d.fecha
+ORDER BY d.fecha;
+'''
+pistas = [
+  "Agrupa por `d.fecha` y junta los nombres: `GROUP_CONCAT(a.persona, ' y ' ORDER BY a.persona)`.",
+  "Para que salgan los días sin nadie, cambia la unión por `LEFT JOIN`.",
+  "Una lista sin datos es `NULL`: envuélvela en `COALESCE(..., 'Falta gente')`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO dias VALUES ('2026-08-10', 'lunes'); INSERT INTO asignaciones VALUES ('2026-08-07', 2, 'Abel');"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "sql-filter"
+titulo = "Una tabla cruzada"
+base = "tienda"
+teoria = '''
+Un resumen por mes y por tipo de producto tiene muchas filas. En una hoja de cálculo lo verías al revés: un mes por fila y **un tipo por columna**. Eso es una tabla cruzada.
+
+Ya sabes contar con condiciones usando `CASE`. `FILTER` hace lo mismo y se lee mejor: cada cálculo mira solo las filas que cumplen **su** condición.
+
+```sql
+SELECT strftime('%m', fecha) AS mes,
+  SUM(cantidad) FILTER (WHERE tipo = 'café') AS cafe,
+  SUM(cantidad) FILTER (WHERE tipo = 'dulce') AS dulce,
+  SUM(cantidad) FILTER (WHERE tipo = 'lácteo') AS lacteo,
+  SUM(cantidad) AS todo
+FROM ventas
+GROUP BY mes
+ORDER BY mes;
+```
+```tabla
+mes | cafe | dulce | lacteo | todo
+01 | 7 | 7 | NULL | 14
+02 | 2 | 13 | 1 | 16
+03 | 11 | 1 | 3 | 15
+```
+
+En enero no se vendió nada lácteo, y por eso queda `NULL`: una suma sin filas no es cero. Con `COUNT` sí saldría 0.
+
+### Qué cambia frente a WHERE
+
+- `WHERE` quita filas de **toda** la consulta.
+- `FILTER` las quita de **un** cálculo.
+
+Así puedes comparar una parte con el total en la misma fila:
+
+```sql
+SELECT vendedor,
+  COUNT(*) AS ventas,
+  COUNT(*) FILTER (WHERE cantidad >= 5) AS grandes,
+  ROUND(100.0 * COUNT(*) FILTER (WHERE cantidad >= 5) / COUNT(*)) AS porcentaje
+FROM ventas
+WHERE vendedor IS NOT NULL
+GROUP BY vendedor
+ORDER BY vendedor;
+```
+```tabla
+vendedor | ventas | grandes | porcentaje
+Iván | 2 | 1 | 50.0
+Luz | 5 | 1 | 20.0
+Teo | 3 | 2 | 67.0
+```
+
+### Las columnas se escriben a mano
+
+En SQL, las columnas de un resultado están fijas desde que escribes la consulta. Si mañana aparece un tipo nuevo, no se agrega solo. Para eso está la columna `todo`: si no cuadra con las demás, falta alguna.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+SELECT COUNT(*) FILTER (WHERE precio > 20000) AS caras
+FROM ventas;
+'''
+respuesta = "2"
+explica = "Solo las dos ventas de miel, de 22000. Las de 20000 no pasan, porque el signo es `>`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué da `SUM(cantidad) FILTER (WHERE tipo = 'pan')` si no hay pan?"
+opciones = ["`NULL`", "0", "La suma de todo", "Un error"]
+correcta = 0
+explica = "Una suma sin filas es `NULL`. Si quieres un cero, usa `COALESCE`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres, en una fila, el total de ventas y cuántas fueron de Luz. ¿Dónde va la condición de Luz?"
+opciones = ["En un `FILTER`, solo para su cálculo", "En `WHERE`", "En `HAVING`", "En `GROUP BY`"]
+correcta = 0
+explica = "En `WHERE` dejaría solo las ventas de Luz, y el total sería también el de ella."
+
+[lecciones.reto]
+titulo = "Luz y Teo, lado a lado"
+enunciado = '''
+Arma una tabla cruzada con **un tipo de producto por fila** y lo que vendió cada quien:
+
+- `tipo`;
+- `luz`: el dinero de las ventas de Luz (`cantidad * precio`);
+- `teo`: el de las de Teo;
+- `otros`: el de las demás, incluidas las que no tienen vendedor.
+
+Donde no haya ventas debe salir `0`. Ordena por `tipo`.
+
+```tabla
+tipo | luz | teo | otros
+café | 194000 | 105000 | 72000
+dulce | 66000 | 22500 | 70000
+lácteo | 0 | 15000 | 45000
+```
+'''
+inicial = '''
+SELECT tipo, vendedor, SUM(cantidad * precio) AS total
+FROM ventas
+GROUP BY tipo, vendedor
+ORDER BY tipo;
+'''
+solucion = '''
+SELECT tipo,
+  COALESCE(SUM(cantidad * precio) FILTER (WHERE vendedor = 'Luz'), 0) AS luz,
+  COALESCE(SUM(cantidad * precio) FILTER (WHERE vendedor = 'Teo'), 0) AS teo,
+  COALESCE(SUM(cantidad * precio) FILTER (WHERE vendedor IS NULL OR vendedor NOT IN ('Luz', 'Teo')), 0) AS otros
+FROM ventas
+GROUP BY tipo
+ORDER BY tipo;
+'''
+pistas = [
+  "Agrupa solo por `tipo`, y haz una suma con `FILTER` por cada columna.",
+  "Una venta sin vendedor tiene `NULL`, y `NOT IN` no la encuentra: agrega `vendedor IS NULL OR ...`.",
+  "Envuelve cada suma en `COALESCE(..., 0)`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO ventas VALUES (13, '2026-04-02', 'Ruana', 'tejido', 1, 90000, NULL), (14, '2026-04-03', 'Queso', 'lácteo', 2, 15000, 'Iván');"
+
+[[lecciones.reto.revisiones]]
+texto = "Usa `FILTER`"
+codigo = "usa('FILTER')"
+
+[lecciones.extra]
+titulo = "Un trimestre en una fila"
+enunciado = '''
+Haz una tabla con un **producto** por fila y las unidades vendidas en cada mes:
+
+- `producto`;
+- `enero`, `febrero` y `marzo`: las unidades de cada mes, o `0`;
+- `total`: las de los tres.
+
+Deja solo los productos que se vendieron **en los tres meses o en dos de ellos**. Ordena por `total`, de mayor a menor.
+
+```tabla
+producto | enero | febrero | marzo | total
+Panela | 5 | 10 | 0 | 15
+Café molido | 7 | 0 | 6 | 13
+Café en grano | 0 | 2 | 5 | 7
+Queso | 0 | 1 | 3 | 4
+Miel | 2 | 0 | 1 | 3
+```
+'''
+inicial = '''
+-- Escribe aquí tu consulta
+'''
+solucion = '''
+SELECT producto,
+  COALESCE(SUM(cantidad) FILTER (WHERE strftime('%m', fecha) = '01'), 0) AS enero,
+  COALESCE(SUM(cantidad) FILTER (WHERE strftime('%m', fecha) = '02'), 0) AS febrero,
+  COALESCE(SUM(cantidad) FILTER (WHERE strftime('%m', fecha) = '03'), 0) AS marzo,
+  SUM(cantidad) AS total
+FROM ventas
+GROUP BY producto
+HAVING COUNT(DISTINCT strftime('%m', fecha)) >= 2
+ORDER BY total DESC, producto;
+'''
+pistas = [
+  "El mes de cada venta es `strftime('%m', fecha)`, un texto como `'01'`.",
+  "Para saber en cuántos meses se vendió, cuenta los meses distintos en `HAVING`: `COUNT(DISTINCT ...) >= 2`.",
+]
+
+[[lecciones.extra.pruebas]]
+
+[[lecciones.extra.pruebas]]
+antes = "INSERT INTO ventas VALUES (13, '2026-03-30', 'Arequipe', 'dulce', 20, 9000, 'Teo'), (14, '2026-01-30', 'Queso', 'lácteo', 7, 15000, 'Iván');"

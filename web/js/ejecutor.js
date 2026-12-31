@@ -61,14 +61,15 @@ function crearMotor(nombre, archivo, limite) {
   return {
     nombre,
     preparar,
+    /** `valores`, solo en SQL: los datos que llegan de afuera, por su nombre. */
     ejecutar: (codigo, { entrada = '', archivos = {}, base = '', ...mas } = {}) => pedir({ tipo: 'ejecutar', codigo, entrada, archivos, base, ...mas }),
     /** Solo en Python y en pseudocódigo: lo que hace cada línea y cómo queda la memoria. */
     seguir: (codigo, { entrada = '', archivos = {}, lenguaje } = {}) => pedir({ tipo: 'seguir', codigo, entrada, archivos, lenguaje }),
     /** Solo en TypeScript: los errores de tipos, sin ejecutar, y lo que se sabe de un nombre. */
     revisar: (codigo) => pedir({ tipo: 'revisar', codigo }),
     nombreEn: (codigo, posicion) => pedir({ tipo: 'nombre', codigo, posicion }),
-    calificar: (codigo, { solucion, pruebas, revisiones = [], archivos = {}, base, lenguaje }) =>
-      pedir({ tipo: 'calificar', codigo, solucion, pruebas, revisiones, archivos, base: base?.sql, lenguaje }),
+    calificar: (codigo, { solucion, pruebas, revisiones = [], archivos = {}, base, valores, lenguaje }) =>
+      pedir({ tipo: 'calificar', codigo, solucion, pruebas, revisiones, archivos, base: base?.sql, valores, lenguaje }),
   };
 }
 

@@ -34,3 +34,33 @@ capitulos = [
   "09-crear-tablas",
   "10-disenar",
 ]
+
+[[partes]]
+id = "sql-analizar"
+titulo = "Analizar"
+resumen = "Une de otras formas, sigue rachas y tendencias, y recorre árboles y caminos con una sola consulta."
+capitulos = [
+  "11-unir-mas",
+  "12-ventanas",
+  "13-recursion",
+]
+
+[[partes]]
+id = "sql-automatizar"
+titulo = "Automatizar"
+resumen = "Cambia muchos datos sin tropiezos, deja que la base se cuide sola y guarda textos y datos flexibles."
+capitulos = [
+  "14-cambios",
+  "15-reglas",
+  "16-json-y-busqueda",
+]
+
+[[partes]]
+id = "sql-afinar"
+titulo = "Afinar"
+resumen = "Haz consultas rápidas, mejora un diseño y arma el sistema de reservas de un refugio."
+capitulos = [
+  "17-rapidez",
+  "18-disenos",
+  "19-proyecto-reservas",
+]

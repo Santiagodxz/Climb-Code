@@ -7,15 +7,16 @@ import { leerInstrucciones, leerPiezas, niveles } from './lector.js';
 
 /**
  * Ejecuta un programa sobre `base`, que son las instrucciones que crean las
- * tablas. `despues` se ejecuta al final, aparte. Devuelve:
+ * tablas. `despues` se ejecuta al final, aparte. `valores` son los datos que
+ * llegan de afuera: { buscado: 'Rosa' } es lo que vale `:buscado`. Devuelve:
  * - resultados: [{ columnas, filas, conOrden }], uno por cada consulta.
  * - cambios: [{ accion, filas }], uno por cada INSERT, UPDATE o DELETE.
  * - tablas: cómo quedó todo. `cambiadas` y `borradas` son los nombres de las que ya no son iguales.
  * - error y aviso, ya explicados. `vacio`, si no había nada que ejecutar.
  * - luego: lo mismo, para `despues`.
  */
-export function ejecutar(codigo, { base = '', antes = '', despues = '', alReves = false } = {}) {
-  const db = abrirBase(`${base}\n${antes}`);
+export function ejecutar(codigo, { base = '', antes = '', despues = '', valores, alReves = false } = {}) {
+  const db = abrirBase(`${base}\n${antes}`, valores);
   try {
     if (alReves) db.ejecutar('PRAGMA reverse_unordered_selects = ON');
     const inicio = db.contenido();
@@ -124,7 +125,9 @@ export function compararTodo(bien, mio) {
   for (const n of bien.borradas) if (n in mio.tablas) partes.push({ ok: false, sobran: [], consejo: `La tabla \`${n}\` todavía existe.` });
   if (bien.luego) {
     const [suyo, tuyo] = [bien.luego, mio.luego ?? { error: null, resultados: [] }];
-    if (Boolean(suyo.error) !== Boolean(tuyo.error)) partes.push({ ok: false, sobran: [], consejo: null, texto: [resultado(suyo.error), resultado(tuyo.error)] });
+    // Si la solución rechaza algo, rechazarlo es lo que se pide.
+    const igual = Boolean(suyo.error) === Boolean(tuyo.error);
+    if (suyo.error || !igual) partes.push({ ok: igual, sobran: [], consejo: null, texto: [resultado(suyo.error), resultado(tuyo.error)] });
     else suyo.resultados.forEach((t, i) => agregar(null, t, tuyo.resultados[i] ?? null));
   }
   return partes;
@@ -132,30 +135,47 @@ export function compararTodo(bien, mio) {
 
 // --------------------------------------------------------------- calificación
 
+/** Cómo haría SQLite las consultas del programa, con los índices que haya en ese momento. Una línea por paso: «SCAN ventas». */
+function leerPlan(codigo, { base = '', antes = '', valores } = {}) {
+  const db = abrirBase(`${base}\n${antes}`, valores);
+  const lineas = [];
+  try {
+    for (const { texto, piezas } of leerInstrucciones(codigo)) {
+      if (['SELECT', 'WITH', 'UPDATE', 'DELETE'].includes(piezas[0].alta)) lineas.push(...db.ejecutar(`EXPLAIN QUERY PLAN ${texto}`).tabla.filas.map((f) => f[3]));
+      db.ejecutar(texto);
+    }
+  } catch { /* el error ya sale en las pruebas */ } finally {
+    db.cerrar();
+  }
+  return lineas.join('\n');
+}
+
 /** Nombres disponibles en el campo `codigo` de cada revisión. */
-export function ayudantes(codigo) {
+export function ayudantes(codigo, con) {
   const piezas = leerPiezas(codigo).map((p) => p.alta);
   const cuantos = (buscado) => {
     const suyas = leerPiezas(buscado).map((p) => p.alta);
     return piezas.filter((_, i) => suyas.every((s, k) => piezas[i + k] === s)).length;
   };
-  return { codigo, cuantos, usa: (buscado) => cuantos(buscado) > 0 };
+  let leido;
+  return { codigo, cuantos, usa: (buscado) => cuantos(buscado) > 0, plan: () => (leido ??= leerPlan(codigo, con)) };
 }
 
-/** Compara el programa con la solución en cada prueba, que puede cambiar las tablas antes de empezar. */
-export function calificar(codigo, { solucion, base = '', pruebas, revisiones = [] }) {
+/** Compara el programa con la solución en cada prueba, que puede cambiar las tablas antes de empezar y traer otros `valores`. */
+export function calificar(codigo, { solucion, base = '', valores, pruebas, revisiones = [] }) {
   const informe = { ok: false, error: null, pruebas: [], revisiones: [], aviso: null };
 
-  for (const [i, { texto, antes = '', despues = '' }] of pruebas.entries()) {
-    const mio = ejecutar(codigo, { base, antes, despues });
+  for (const [i, { texto, antes = '', despues = '', valores: suyos }] of pruebas.entries()) {
+    const con = { base, antes, despues, valores: { ...valores, ...suyos } };
+    const mio = ejecutar(codigo, con);
     if (mio.error && i === 0) return { ...informe, error: mio.error };
-    const bien = ejecutar(solucion, { base, antes, despues });
+    const bien = ejecutar(solucion, con);
     if (bien.error) throw new Error(`la solución falla: ${JSON.stringify(bien.error)}`);
     const partes = mio.error ? [] : compararTodo(bien, mio);
-    informe.pruebas.push({ texto, antes, despues, error: mio.error, partes, vacio: mio.vacio, ok: !mio.error && partes.every((p) => p.ok) });
+    informe.pruebas.push({ texto, antes, despues, valores: suyos, error: mio.error, partes, vacio: mio.vacio, ok: !mio.error && partes.every((p) => p.ok) });
     if (i === 0 && mio.aviso !== bien.aviso) informe.aviso = mio.aviso;
   }
-  const nombres = ayudantes(codigo);
+  const nombres = ayudantes(codigo, { base, antes: pruebas[0]?.antes, valores: { ...valores, ...pruebas[0]?.valores } });
   informe.revisiones = revisiones.map((revision) => ({ texto: revision.texto, ok: cumple(revision, nombres) }));
   informe.ok = informe.pruebas.every((p) => p.ok) && informe.revisiones.every((x) => x.ok);
   return informe;

@@ -1,0 +1,1050 @@
+id = "sql-cambios"
+titulo = "Cambios sin tropiezos"
+resumen = "Agrega o actualiza de una vez, limpia datos que llegan sucios y quita repetidos."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "sql-upsert"
+titulo = "Agregar o actualizar"
+base = "bodega"
+teoria = '''
+Llega mercancía a la bodega. Si el producto es nuevo, hay que **agregarlo**. Si ya existe, hay que **sumarle** lo que llegó.
+
+```tablas
+productos
+```
+
+Con un `INSERT` normal, un código repetido no entra:
+
+```sql error
+INSERT INTO productos (codigo, nombre, existencias, precio)
+VALUES ('MIE', 'Miel', 8, 22000);
+```
+```error
+La tabla no lo acepta, línea 1: UNIQUE constraint failed: productos.codigo
+```
+
+`ON CONFLICT` dice qué hacer en ese caso, en lugar de fallar:
+
+```sql
+INSERT INTO productos (codigo, nombre, existencias, precio)
+VALUES ('MIE', 'Miel', 8, 22000), ('ARE', 'Arequipe', 12, 9000)
+ON CONFLICT (codigo) DO UPDATE
+SET existencias = existencias + excluded.existencias;
+
+SELECT * FROM productos;
+```
+```tabla
+codigo | nombre | existencias | precio
+HUE | Huevos | 120 | 700
+QUE | Queso | 6 | 15000
+MIE | Miel | 8 | 22000
+PAN | Panela | 40 | 4500
+ARE | Arequipe | 12 | 9000
+```
+
+El arequipe entró como fila nueva, y la miel pasó de 0 a 8. Cada fila sigue su propio camino.
+
+### Las tres partes
+
+- `ON CONFLICT (codigo)`: la columna que no se puede repetir. Tiene que ser clave primaria o `UNIQUE`.
+- `DO UPDATE SET ...`: el cambio. No se repite el nombre de la tabla.
+- `excluded`: la fila que **no pudo entrar**. `existencias` a secas es lo que ya había; `excluded.existencias`, lo que llegó.
+
+### O no hacer nada
+
+`DO NOTHING` deja la fila como estaba y sigue con las demás:
+
+```sql
+INSERT INTO productos (codigo, nombre)
+VALUES ('QUE', 'Queso fresco'), ('CAF', 'Café')
+ON CONFLICT (codigo) DO NOTHING;
+
+SELECT codigo, nombre, existencias FROM productos;
+```
+```tabla
+codigo | nombre | existencias
+HUE | Huevos | 120
+QUE | Queso | 6
+MIE | Miel | 0
+PAN | Panela | 40
+CAF | Café | 0
+```
+
+### Una parecida que borra
+
+También existe `INSERT OR REPLACE`. Parece lo mismo, pero **borra** la fila vieja y pone la nueva: las columnas que no menciones se pierden. Prefiere `ON CONFLICT`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Hay 40 panelas y llegan 10 con este mismo código. ¿Qué cambio deja 50?"
+opciones = ["`SET existencias = existencias + excluded.existencias`", "`SET existencias = excluded.existencias`", "`SET existencias = existencias + existencias`", "`SET excluded.existencias = 50`"]
+correcta = 0
+explica = "A lo que había se le suma lo que traía la fila que no pudo entrar."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué columna puede ir en `ON CONFLICT (...)`?"
+opciones = ["Una clave primaria o una columna `UNIQUE`", "Cualquiera, mientras no tenga datos repetidos hoy", "La primera de la tabla", "Solo una que se llame `id`"]
+correcta = 0
+explica = "El conflicto es que ese valor ya está. Solo puede pasar donde no se aceptan repetidos."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Ya hay miel con el código `MIE`. ¿Cuántos productos quedan?"
+codigo = '''
+INSERT INTO productos (codigo, nombre)
+VALUES ('MIE', 'Miel de monte'), ('SAL', 'Sal')
+ON CONFLICT (codigo) DO NOTHING;
+
+SELECT COUNT(*) AS n FROM productos;
+'''
+respuesta = "5"
+explica = "Había cuatro. Solo entró la sal."
+
+[lecciones.reto]
+titulo = "Llegaron dos cajas"
+enunciado = '''
+Llegaron dos productos. Regístralos con **una sola instrucción**:
+
+- `'QUE'`, Queso, 10 unidades, a 16000;
+- `'CAF'`, Café molido, 25 unidades, a 18000.
+
+Si el código es nuevo, se agrega la fila. Si ya existe, se **suman** las unidades y queda el **precio nuevo**.
+'''
+inicial = '''
+INSERT INTO productos (codigo, nombre, existencias, precio)
+VALUES ('QUE', 'Queso', 10, 16000), ('CAF', 'Café molido', 25, 18000);
+'''
+solucion = '''
+INSERT INTO productos (codigo, nombre, existencias, precio)
+VALUES ('QUE', 'Queso', 10, 16000), ('CAF', 'Café molido', 25, 18000)
+ON CONFLICT (codigo) DO UPDATE
+SET existencias = existencias + excluded.existencias,
+  precio = excluded.precio;
+'''
+pistas = [
+  "Quita el punto y coma y agrega `ON CONFLICT (codigo) DO UPDATE SET ...`.",
+  "Son dos cambios separados por una coma. Para las unidades, `existencias + excluded.existencias`.",
+  "El precio nuevo es el de la fila que no pudo entrar: `precio = excluded.precio`.",
+]
+
+[[lecciones.reto.pruebas]]
+texto = "El queso ya estaba y el café es nuevo"
+
+[[lecciones.reto.pruebas]]
+texto = "Funciona también si el café ya estaba y el queso no"
+antes = "DELETE FROM productos WHERE codigo = 'QUE'; INSERT INTO productos VALUES ('CAF', 'Café molido', 3, 17000);"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "sql-upsert-tabla"
+titulo = "Una tabla dentro de otra"
+base = "bodega"
+teoria = '''
+Las entregas del día están en su propia tabla. Hay que pasarlas todas a `productos`, sin escribir los datos a mano:
+
+```tablas
+productos
+entregas
+```
+
+En lugar de `VALUES`, el `INSERT` recibe un `SELECT`. Pero junto con `ON CONFLICT` hay un tropiezo:
+
+```sql error
+INSERT INTO productos (codigo, nombre, existencias, precio)
+SELECT codigo, nombre, cantidad, precio
+FROM entregas
+ON CONFLICT (codigo) DO NOTHING;
+```
+```error
+Error de escritura, línea 4: near "DO": syntax error
+```
+
+Después de `FROM entregas`, SQLite cree que ese `ON` es el de un `JOIN`. Se arregla cerrando la consulta con un `WHERE`, aunque no filtre nada:
+
+```sql
+INSERT INTO productos (codigo, nombre, existencias, precio)
+SELECT codigo, nombre, cantidad, precio
+FROM entregas
+WHERE true
+ON CONFLICT (codigo) DO UPDATE
+SET existencias = existencias + excluded.existencias;
+
+SELECT codigo, nombre, existencias FROM productos;
+```
+```tabla
+codigo | nombre | existencias
+HUE | Huevos | 210
+QUE | Queso | 6
+MIE | Miel | 8
+PAN | Panela | 40
+ARE | Arequipe | 12
+```
+
+Los huevos venían en dos entregas, de 60 y 30. Cada una encontró la fila y le sumó lo suyo: 120 + 60 + 30.
+
+### Actualizar solo a veces
+
+`DO UPDATE` acepta su propio `WHERE`. Si no se cumple, la fila se queda como estaba. Así, un precio solo cambia si el nuevo es **más alto**:
+
+```sql
+INSERT INTO productos (codigo, nombre, precio)
+VALUES ('HUE', 'Huevos', 750), ('PAN', 'Panela', 4000)
+ON CONFLICT (codigo) DO UPDATE
+SET precio = excluded.precio
+WHERE excluded.precio > precio;
+
+SELECT codigo, precio FROM productos WHERE codigo IN ('HUE', 'PAN');
+```
+```tabla
+codigo | precio
+HUE | 750
+PAN | 4500
+```
+
+Los huevos subieron a 750 y la panela no bajó.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Para qué sirve ese `WHERE true` antes de `ON CONFLICT`?"
+opciones = ["Para que SQLite no confunda ese `ON` con el de una unión", "Para copiar solo las filas verdaderas", "Para que el `INSERT` revise las filas antes de copiarlas a la tabla", "Para revisar que la tabla exista"]
+correcta = 0
+explica = "No filtra nada: solo marca que la consulta ya terminó. Si ya tiene un `WHERE` propio, no hace falta."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "`DO UPDATE SET n = excluded.n WHERE excluded.n > n`. La fila que llega tiene un `n` menor. ¿Qué pasa?"
+opciones = ["La fila guardada se queda igual", "Se guarda el menor", "La instrucción falla por valor repetido", "Se agrega una segunda fila"]
+correcta = 0
+explica = "La condición no se cumple, así que no hay cambio, y tampoco hay error."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Cuántas unidades de miel quedan?"
+codigo = '''
+INSERT INTO productos (codigo, nombre, existencias)
+SELECT codigo, nombre, cantidad
+FROM entregas
+WHERE codigo = 'MIE'
+ON CONFLICT (codigo) DO UPDATE
+SET existencias = existencias + 2 * excluded.existencias;
+
+SELECT existencias FROM productos WHERE codigo = 'MIE';
+'''
+respuesta = "16"
+explica = "Había 0, llegan 8 y se suman dos veces. Como la consulta ya tiene un `WHERE`, no necesitó otro."
+
+[lecciones.reto]
+titulo = "La entrega del día"
+enunciado = '''
+Pasa **todas** las entregas a `productos`, en una sola instrucción:
+
+- si el producto es nuevo, entra con su nombre, su cantidad y su precio;
+- si ya existe, se suma la cantidad y se guarda el precio de la entrega **solo si es más alto** que el actual.
+
+Pista para el precio: `MAX(a, b)`, con dos datos, da el mayor de los dos.
+'''
+inicial = '''
+INSERT INTO productos (codigo, nombre, existencias, precio)
+SELECT codigo, nombre, cantidad, precio
+FROM entregas;
+'''
+solucion = '''
+INSERT INTO productos (codigo, nombre, existencias, precio)
+SELECT codigo, nombre, cantidad, precio
+FROM entregas
+WHERE true
+ON CONFLICT (codigo) DO UPDATE
+SET existencias = existencias + excluded.existencias,
+  precio = MAX(precio, excluded.precio);
+'''
+pistas = [
+  "Termina la consulta con `WHERE true` y sigue con `ON CONFLICT (codigo) DO UPDATE`.",
+  "Un `WHERE` después del `SET` dejaría sin sumar la cantidad cuando el precio no sube. Por eso la condición va dentro del cambio de `precio`.",
+  "`precio = MAX(precio, excluded.precio)` se queda con el más alto.",
+]
+
+[[lecciones.reto.pruebas]]
+texto = "Con las entregas de hoy"
+
+[[lecciones.reto.pruebas]]
+texto = "Con una entrega más barata"
+antes = "DELETE FROM entregas; INSERT INTO entregas VALUES (1, 'QUE', 'Queso', 4, 14000), (2, 'PAN', 'Panela', 10, 4900), (3, 'SAL', 'Sal', 30, 1200);"
+
+[lecciones.extra]
+titulo = "Las mejores marcas"
+base = "marcas"
+enunciado = '''
+`marcas` guarda el mejor tiempo de cada corredor. En la carrera del 13 de septiembre de 2026 se anotaron las `llegadas`.
+
+Actualiza `marcas` con una sola instrucción:
+
+- quien corre por primera vez entra con su tiempo y la fecha `'2026-09-13'`;
+- quien **mejoró** (menos minutos) cambia su tiempo y su fecha;
+- los demás se quedan igual. Empatar no es mejorar.
+'''
+inicial = '''
+-- Escribe aquí tu instrucción
+'''
+solucion = '''
+INSERT INTO marcas (corredor, minutos, fecha)
+SELECT corredor, minutos, '2026-09-13'
+FROM llegadas
+WHERE true
+ON CONFLICT (corredor) DO UPDATE
+SET minutos = excluded.minutos, fecha = excluded.fecha
+WHERE excluded.minutos < minutos;
+'''
+pistas = [
+  "La fecha va escrita dentro del `SELECT`, como una columna más.",
+  "Aquí sí sirve el `WHERE` de `DO UPDATE`: tiempo y fecha cambian juntos o no cambian.",
+]
+
+[[lecciones.extra.pruebas]]
+texto = "Con las llegadas de la carrera"
+
+[[lecciones.extra.pruebas]]
+texto = "Con otras llegadas"
+antes = "UPDATE llegadas SET minutos = 120 WHERE corredor = 'Teo'; UPDATE llegadas SET minutos = 150 WHERE corredor = 'Rosa'; INSERT INTO llegadas VALUES ('Leo', 160);"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "sql-returning"
+titulo = "Ver lo que cambiaste"
+base = "bodega"
+teoria = '''
+Después de un `UPDATE` casi siempre viene un `SELECT` para ver cómo quedó. `RETURNING` hace las dos cosas en una: cambia las filas y las muestra.
+
+```sql
+UPDATE productos
+SET precio = precio + 300
+WHERE precio < 5000
+RETURNING nombre, precio;
+```
+```tabla
+nombre | precio
+Huevos | 1000
+Panela | 4800
+```
+
+Muestra **solo** las filas que cambiaron, ya con los datos nuevos. Si no sale ninguna, tu `WHERE` no encontró nada.
+
+### Al agregar
+
+El `id` de una fila nueva lo pone la base de datos. ¿Cuál fue? Con `RETURNING` te enteras ahí mismo:
+
+```sql
+INSERT INTO entregas (codigo, nombre, cantidad, precio)
+VALUES ('SAL', 'Sal', 20, 1200)
+RETURNING id, nombre;
+```
+```tabla
+id | nombre
+5 | Sal
+```
+
+Es lo que hace un programa después de guardar un pedido: necesita su número para seguir.
+
+### Al borrar
+
+Muestra las filas **como eran**, por última vez:
+
+```sql
+DELETE FROM productos
+WHERE existencias = 0
+RETURNING codigo, nombre;
+```
+```tabla
+codigo | nombre
+MIE | Miel
+```
+
+### Lo que no puede hacer
+
+- No promete ningún orden, y no acepta `ORDER BY`.
+- No resume: `RETURNING COUNT(*)` da error.
+- No se puede poner dentro de otra consulta.
+
+`RETURNING *` trae todas las columnas.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué precio muestra `UPDATE productos SET precio = 5000 WHERE codigo = 'PAN' RETURNING precio`?"
+opciones = ["5000, el que quedó", "4500, el que había", "Los dos", "Nada: un `UPDATE` no muestra filas"]
+correcta = 0
+explica = "`RETURNING` muestra la fila después del cambio. Solo en `DELETE` muestra lo que había, porque ya no queda nada."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+mide = "filas"
+enunciado = "¿Cuántas filas muestra?"
+codigo = '''
+UPDATE productos
+SET existencias = existencias - 10
+WHERE existencias >= 10
+RETURNING codigo;
+'''
+respuesta = "2"
+explica = "Solo los huevos y la panela tienen 10 o más. Muestra las filas que cambiaron, no toda la tabla."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Para qué sirve `RETURNING id` en un `INSERT`?"
+opciones = ["Para saber qué número le puso la base a la fila nueva", "Para deshacer el `INSERT` si algo sale mal", "Para escoger tú el número y que la base no lo cambie después", "Para evitar que el `id` se repita"]
+correcta = 0
+explica = "Si no escribes el `id`, lo elige SQLite. Así lo conoces sin hacer otra consulta."
+
+[lecciones.reto]
+titulo = "Fin de mes en la bodega"
+enunciado = '''
+Haz dos cambios, y que **cada uno muestre** lo que hizo:
+
+1. Retira del catálogo los productos **sin existencias**. Muestra `codigo` y `nombre` de los que se fueron.
+2. Sube **10 %** el precio de los que cuestan menos de 10000: `precio * 110 / 100`. Muestra `nombre` y `precio` nuevos.
+
+El primer resultado queda así:
+
+```tabla
+codigo | nombre
+MIE | Miel
+```
+'''
+inicial = '''
+DELETE FROM productos
+WHERE existencias = 0;
+
+SELECT nombre, precio
+FROM productos
+WHERE precio < 10000;
+'''
+solucion = '''
+DELETE FROM productos
+WHERE existencias = 0
+RETURNING codigo, nombre;
+
+UPDATE productos
+SET precio = precio * 110 / 100
+WHERE precio < 10000
+RETURNING nombre, precio;
+'''
+pistas = [
+  "Al `DELETE` le falta una línea al final: `RETURNING codigo, nombre`.",
+  "El segundo es un `UPDATE` con `RETURNING nombre, precio`. Ya no hace falta el `SELECT`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "UPDATE productos SET existencias = 0 WHERE codigo = 'PAN'; INSERT INTO productos VALUES ('SAL', 'Sal', 5, 1200);"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "sql-update-from"
+titulo = "Actualizar con otra tabla"
+base = "bodega"
+teoria = '''
+El proveedor manda una lista de precios. Hay que pasarlos a `productos`:
+
+```tablas
+productos
+precios_nuevos
+```
+
+`UPDATE` también acepta `FROM`. Une la tabla que cambias con otra y toma los datos de ahí:
+
+```sql
+UPDATE productos
+SET precio = n.precio
+FROM precios_nuevos n
+WHERE n.codigo = productos.codigo;
+
+SELECT codigo, nombre, precio FROM productos;
+```
+```tabla
+codigo | nombre | precio
+HUE | Huevos | 700
+QUE | Queso | 16500
+MIE | Miel | 22000
+PAN | Panela | 4800
+```
+
+- La tabla que cambia va en `UPDATE`, y **no** se repite en `FROM`.
+- La condición que las une va en `WHERE`. No hay `ON`.
+- Solo cambian las que encontraron pareja. El café está en la lista, pero no es un producto: se ignora.
+
+### Si falta la condición
+
+Sin el `WHERE`, cada producto se junta con **todas** las filas de la lista y se queda con el precio de una cualquiera. Prueba primero con un `SELECT` y un `JOIN`: si las filas salen bien, pasa la condición al `UPDATE`.
+
+### Una sola pareja por fila
+
+Si una fila encuentra varias parejas, SQLite usa **una** y no dice cuál. No suma ni repite. Los huevos tienen dos entregas; para sumarlas, resúmelas antes:
+
+```sql
+UPDATE productos
+SET existencias = existencias + e.total
+FROM (
+  SELECT codigo, SUM(cantidad) AS total
+  FROM entregas
+  GROUP BY codigo
+) e
+WHERE e.codigo = productos.codigo;
+
+SELECT codigo, existencias FROM productos;
+```
+```tabla
+codigo | existencias
+HUE | 210
+QUE | 6
+MIE | 8
+PAN | 40
+```
+
+La consulta de adentro deja una fila por código, y ya no hay duda.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En `UPDATE a SET ... FROM b`, ¿dónde se dice cómo se unen `a` y `b`?"
+opciones = ["En `WHERE`", "En `ON`", "En `SET`", "Se unen solas por la clave primaria"]
+correcta = 0
+explica = "Es el mismo `WHERE` que filtra. Si falta, cada fila de `a` se junta con todas las de `b`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un producto tiene tres entregas y haces `SET existencias = existencias + e.cantidad FROM entregas e WHERE ...`. ¿Qué se suma?"
+opciones = ["Solo una de las tres", "Las tres, una por una", "El promedio", "Nada: da error"]
+correcta = 0
+explica = "Cada fila cambia una sola vez. Para sumar las tres, hay que resumirlas antes con `GROUP BY`."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Pon los precios nuevos en `productos`."
+lineas = ["UPDATE productos", "SET precio = n.precio", "FROM precios_nuevos n", "WHERE n.codigo = productos.codigo;"]
+explica = "Primero qué tabla cambia y cómo. Después, de dónde salen los datos."
+
+[lecciones.reto]
+titulo = "Despachar el pedido"
+base = "cooperativa"
+enunciado = '''
+Sale el pedido **3**. Descuenta de las `existencias` de cada producto la cantidad que va en ese pedido.
+
+Los productos de otros pedidos no se tocan.
+'''
+inicial = '''
+SELECT p.nombre, p.existencias, d.cantidad
+FROM productos p
+JOIN detalles d ON d.producto_id = p.id
+WHERE d.pedido_id = 3;
+'''
+solucion = '''
+UPDATE productos
+SET existencias = existencias - d.cantidad
+FROM detalles d
+WHERE d.producto_id = productos.id AND d.pedido_id = 3;
+'''
+pistas = [
+  "El `SELECT` que ya está muestra las filas correctas. Conviértelo en un `UPDATE productos`.",
+  "Los detalles van en `FROM detalles d`, y las dos condiciones, en `WHERE`.",
+  "El cambio es `SET existencias = existencias - d.cantidad`.",
+]
+
+[[lecciones.reto.pruebas]]
+texto = "Descuenta la miel y la panela"
+
+[[lecciones.reto.pruebas]]
+texto = "Funciona con otros detalles"
+antes = "DELETE FROM detalles WHERE pedido_id = 3; INSERT INTO detalles VALUES (3, 1, 24), (3, 2, 5), (3, 4, 1);"
+
+[lecciones.extra]
+titulo = "Las salidas que se llenan"
+base = "club"
+enunciado = '''
+El club va a subir **10 %** el precio de las salidas con **tres o más inscritos**: `precio * 110 / 100`.
+
+Hazlo con un solo `UPDATE`.
+'''
+inicial = '''
+SELECT salida_id, COUNT(*) AS inscritos
+FROM inscripciones
+GROUP BY salida_id;
+'''
+solucion = '''
+UPDATE salidas
+SET precio = precio * 110 / 100
+FROM (
+  SELECT salida_id, COUNT(*) AS inscritos
+  FROM inscripciones
+  GROUP BY salida_id
+) c
+WHERE c.salida_id = salidas.id AND c.inscritos >= 3;
+'''
+pistas = [
+  "La consulta que ya está va dentro de `FROM (...) c`.",
+  "En `WHERE` van la unión, `c.salida_id = salidas.id`, y la condición, `c.inscritos >= 3`.",
+]
+
+[[lecciones.extra.pruebas]]
+texto = "Suben la primera y la tercera"
+
+[[lecciones.extra.pruebas]]
+texto = "Funciona con otras inscripciones"
+antes = "INSERT INTO inscripciones VALUES (2, 1, 35000), (5, 6, 0); DELETE FROM inscripciones WHERE salida_id = 1 AND caminante_id = 3;"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "sql-limpiar"
+titulo = "Datos que llegan sucios"
+base = "planilla"
+teoria = '''
+Alguien pasó a la computadora una planilla escrita a mano:
+
+```tablas
+planilla
+```
+
+Tiene mayúsculas revueltas, teléfonos escritos de tres formas, celdas vacías y edades que no son números. Y hay algo que no se ve. Encierra los textos entre corchetes y aparece:
+
+```sql
+SELECT '[' || nombre || ']' AS nombre, '[' || correo || ']' AS correo
+FROM planilla;
+```
+```tabla
+nombre | correo
+[  Rosa Pinto ] | [Rosa@Correo.example]
+[Teo Arango] | [ teo@correo.example]
+[Luz Rivas ] | []
+[ Iván Mora] | [IVAN@correo.example ]
+[] | [nadie@correo.example]
+```
+
+Hay espacios de sobra, y `'Teo '` no es igual a `'Teo'`.
+
+### Primero mirar, después guardar
+
+No arregles la planilla: déjala como llegó, por si te equivocas. Escribe un `SELECT` que muestre los datos limpios y, cuando se vea bien, úsalo en un `INSERT` a la tabla definitiva.
+
+- `TRIM(texto)` quita los espacios de los lados.
+- `LOWER(texto)` pasa a minúsculas. Los correos se comparan mejor así.
+- `REPLACE(texto, '-', '')` quita un signo.
+- `NULLIF(texto, '')` convierte un texto vacío en `NULL`: no hay dato.
+
+Se pueden meter unas dentro de otras. Se leen de adentro hacia afuera:
+
+```sql
+SELECT TRIM(nombre) AS nombre,
+  NULLIF(LOWER(TRIM(correo)), '') AS correo
+FROM planilla
+WHERE fila <= 3;
+```
+```tabla
+nombre | correo
+Rosa Pinto | rosa@correo.example
+Teo Arango | teo@correo.example
+Luz Rivas | NULL
+```
+
+### Números escondidos en un texto
+
+`CAST(edad AS INTEGER)` lee los dígitos del comienzo y se detiene en lo demás. Si no hay ninguno, da 0:
+
+```sql
+SELECT edad, CAST(edad AS INTEGER) AS numero
+FROM planilla;
+```
+```tabla
+edad | numero
+34 | 34
+n/a | 0
+29 | 29
+41 años | 41
+50 | 50
+```
+
+Una edad de 0 aquí quiere decir "no se sabe". Con `NULLIF(CAST(edad AS INTEGER), 0)` queda en `NULL`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = "SELECT REPLACE(REPLACE('555-01 42', '-', ''), ' ', '') AS t;"
+respuesta = "5550142"
+explica = "El de adentro quita el guion y el de afuera, el espacio."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué conviene guardar un correo vacío como `NULL` y no como `''`?"
+opciones = ["Porque `NULL` dice que falta el dato, y `''` parece un dato", "Porque `''` ocupa más espacio", "Porque `LOWER` falla con `''`", "Porque `NULL` se puede comparar con `=`, y un texto vacío no se puede"]
+correcta = 0
+explica = "Además, una columna `UNIQUE` acepta muchos `NULL`, pero un solo `''`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué da `CAST('aprox. 30' AS INTEGER)`?"
+opciones = ["0, porque no empieza con un número", "30, porque busca el número en el texto", "`NULL`", "Un error"]
+correcta = 0
+explica = "Solo lee los dígitos del comienzo. Por eso conviene mirar los resultados antes de guardar."
+
+[lecciones.reto]
+titulo = "De la planilla a la base"
+enunciado = '''
+Pasa la planilla a la tabla `personas`, ya limpia:
+
+- `nombre`: sin espacios a los lados. Las filas **sin nombre** no pasan;
+- `correo`: sin espacios y en minúsculas, o `NULL` si está vacío;
+- `telefono`: sin guiones ni espacios, o `NULL` si está vacío;
+- `edad`: como número, o `NULL` si no se sabe.
+
+Guárdalas en el orden de `fila`. El `id` se pone solo.
+'''
+inicial = '''
+SELECT TRIM(nombre) AS nombre
+FROM planilla
+ORDER BY fila;
+'''
+solucion = '''
+INSERT INTO personas (nombre, correo, telefono, edad)
+SELECT TRIM(nombre),
+  NULLIF(LOWER(TRIM(correo)), ''),
+  NULLIF(REPLACE(REPLACE(telefono, '-', ''), ' ', ''), ''),
+  NULLIF(CAST(edad AS INTEGER), 0)
+FROM planilla
+WHERE TRIM(nombre) <> ''
+ORDER BY fila;
+'''
+pistas = [
+  "Arma primero el `SELECT` con las cuatro columnas y míralo con «Solo ejecutar».",
+  "El teléfono necesita dos `REPLACE`, uno para el guion y otro para el espacio, y por fuera `NULLIF(..., '')`.",
+  "Cuando se vea bien, ponle encima `INSERT INTO personas (nombre, correo, telefono, edad)`.",
+]
+
+[[lecciones.reto.pruebas]]
+texto = "Con esta planilla"
+
+[[lecciones.reto.pruebas]]
+texto = "Con otra planilla"
+antes = "DELETE FROM planilla; INSERT INTO planilla VALUES (1, 'Ana Pinto  ', ' ', '555 01-77', '7 meses'), (2, '   ', '', '', ''), (3, 'Leo Castaño', 'LEO@CORREO.example', ' ', 'no dice');"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "sql-duplicados"
+titulo = "Quitar repetidos"
+base = "inscritos"
+teoria = '''
+Alguien oprimió el botón de inscribirse varias veces:
+
+```tablas
+inscritos
+```
+
+`DISTINCT` no ayuda: las filas no son iguales, porque cambian el `id`, la fecha y hasta el nombre. Tú decides **qué** hace que dos filas sean la misma persona. Aquí, el correo.
+
+### Encontrarlos
+
+```sql
+SELECT correo, COUNT(*) AS veces
+FROM inscritos
+GROUP BY correo
+HAVING COUNT(*) > 1
+ORDER BY correo;
+```
+```tabla
+correo | veces
+rosa@correo.example | 3
+teo@correo.example | 2
+```
+
+### Quedarse con la primera
+
+La primera de cada correo es la de menor `id`. Se borra todo lo que **no** esté en esa lista:
+
+```sql
+DELETE FROM inscritos
+WHERE id NOT IN (
+  SELECT MIN(id) FROM inscritos GROUP BY correo
+);
+
+SELECT * FROM inscritos;
+```
+```tabla
+id | nombre | correo | fecha
+1 | Rosa | rosa@correo.example | 2026-05-02
+2 | Teo | teo@correo.example | 2026-05-02
+4 | Luz | luz@correo.example | 2026-05-03
+```
+
+### Quedarse con otra
+
+Si la que vale es otra, numera las filas de cada grupo poniendo de primera la que quieres conservar, y borra las demás. `WITH` también va antes de un `DELETE`:
+
+```sql
+WITH numeradas AS (
+  SELECT id, ROW_NUMBER() OVER (PARTITION BY correo ORDER BY length(nombre) DESC, id) AS n
+  FROM inscritos
+)
+DELETE FROM inscritos
+WHERE id IN (SELECT id FROM numeradas WHERE n > 1);
+
+SELECT * FROM inscritos;
+```
+```tabla
+id | nombre | correo | fecha
+4 | Luz | luz@correo.example | 2026-05-03
+5 | Rosa Pinto | rosa@correo.example | 2026-05-06
+6 | Teo Arango | teo@correo.example | 2026-05-07
+```
+
+Aquí se conservó la que tenía el nombre más completo.
+
+### Que no vuelva a pasar
+
+Borrar repetidos cada semana no es una solución. Un índice único cierra la puerta:
+
+`CREATE UNIQUE INDEX un_correo ON inscritos (correo);`
+
+Solo se puede crear cuando ya no quedan repetidos. Es como un `UNIQUE`, pero agregado después.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Antes de borrar repetidos, ¿qué hay que decidir?"
+opciones = ["Qué columnas hacen que dos filas sean la misma, y cuál se queda", "En qué orden se guardaron, porque siempre sobra la más reciente", "Cuántos índices tiene la tabla", "Si la tabla tiene `NULL`"]
+correcta = 0
+explica = "Eso no lo sabe la base de datos. Dos personas con el mismo nombre pueden ser distintas."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Cuántas filas **quedarían** en la tabla?"
+codigo = '''
+DELETE FROM inscritos
+WHERE id NOT IN (
+  SELECT MAX(id) FROM inscritos GROUP BY correo
+);
+
+SELECT COUNT(*) AS quedan FROM inscritos;
+'''
+respuesta = "3"
+explica = "Una por cada correo distinto. Con `MAX` se conserva la última y con `MIN`, la primera."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Intentas crear un índice `UNIQUE` y falla. ¿Qué suele pasar?"
+opciones = ["Todavía hay valores repetidos en esa columna", "La tabla tiene demasiadas filas", "La columna es un texto", "La tabla ya tiene clave primaria, y es única"]
+correcta = 0
+explica = "La base no puede prometer algo que ya no se cumple. Primero se limpia y después se cierra la puerta."
+
+[lecciones.reto]
+titulo = "Una inscripción por persona"
+enunciado = '''
+Deja **una sola** inscripción por correo: la de fecha **más reciente**.
+
+Después, crea el índice único `un_correo` sobre `correo`, para que no se vuelvan a repetir.
+'''
+inicial = '''
+DELETE FROM inscritos
+WHERE id NOT IN (
+  SELECT MIN(id) FROM inscritos GROUP BY correo
+);
+'''
+solucion = '''
+WITH numeradas AS (
+  SELECT id, ROW_NUMBER() OVER (PARTITION BY correo ORDER BY fecha DESC, id DESC) AS n
+  FROM inscritos
+)
+DELETE FROM inscritos
+WHERE id IN (SELECT id FROM numeradas WHERE n > 1);
+
+CREATE UNIQUE INDEX un_correo ON inscritos (correo);
+'''
+pistas = [
+  "Numera las filas de cada correo empezando por la más reciente: `ORDER BY fecha DESC`.",
+  "Borra las que tengan un número mayor que 1.",
+  "Al final: `CREATE UNIQUE INDEX un_correo ON inscritos (correo);`.",
+]
+
+[[lecciones.reto.pruebas]]
+texto = "Queda la más reciente de cada correo"
+
+[[lecciones.reto.pruebas]]
+texto = "Funciona aunque la más reciente no sea la de mayor `id`"
+antes = "UPDATE inscritos SET fecha = '2026-05-09' WHERE id = 1; UPDATE inscritos SET fecha = '2026-05-01' WHERE id = 6;"
+
+[[lecciones.reto.pruebas]]
+texto = "Ya no se acepta un correo repetido"
+despues = "INSERT INTO inscritos VALUES (20, 'Otra Luz', 'luz@correo.example', '2026-06-01');"
+
+[lecciones.extra]
+titulo = "Sin perder los pagos"
+base = "inscritos_pagos"
+enunciado = '''
+Ahora cada inscripción puede tener pagos, y esos pagos no se pueden perder.
+
+1. Haz que cada pago señale a la **primera** inscripción (el menor `id`) de esa misma persona. Dos inscripciones son de la misma persona si tienen el mismo `correo`.
+2. Borra las inscripciones repetidas.
+'''
+inicial = '''
+-- Escribe aquí las dos instrucciones
+'''
+solucion = '''
+UPDATE pagos
+SET inscrito_id = (
+  SELECT MIN(primera.id)
+  FROM inscritos suya
+  JOIN inscritos primera ON primera.correo = suya.correo
+  WHERE suya.id = pagos.inscrito_id
+)
+WHERE id > 0;
+
+DELETE FROM inscritos
+WHERE id NOT IN (SELECT MIN(id) FROM inscritos GROUP BY correo);
+'''
+pistas = [
+  "Si borras primero, falla: hay pagos que señalan a las repetidas.",
+  "Une `inscritos` consigo misma por el correo. Una es la inscripción del pago; de la otra sacas el `MIN(id)`.",
+  "Con eso haces el `UPDATE` de `inscrito_id`. El borrado es el de la lección.",
+]
+
+[[lecciones.extra.pruebas]]
+texto = "Con estos pagos"
+
+[[lecciones.extra.pruebas]]
+texto = "Con otra repetida"
+antes = "INSERT INTO inscritos VALUES (6, 'Luz R.', 'luz@correo.example'); INSERT INTO pagos VALUES (5, 6, 9000), (6, 2, 1000);"
+
+# ------------------------------------------------------------------ Lección 7
+[[lecciones]]
+id = "sql-savepoint"
+titulo = "Volver a un punto"
+base = "fondo"
+teoria = '''
+`ROLLBACK` deshace **toda** la transacción. En un trabajo largo, a veces solo quieres deshacer lo último, como cuando en una escalada caes hasta el seguro más cercano y no hasta el suelo.
+
+`SAVEPOINT` pone uno de esos seguros:
+
+```sql
+BEGIN;
+UPDATE cuentas SET saldo = saldo - 50000 WHERE nombre = 'Rescate';
+SAVEPOINT antes_del_arreglo;
+UPDATE cuentas SET saldo = 0 WHERE nombre = 'Senderos';
+ROLLBACK TO antes_del_arreglo;
+COMMIT;
+
+SELECT * FROM cuentas;
+```
+```tabla
+id | nombre | saldo
+1 | Senderos | 500000
+2 | Refugio | 180000
+3 | Rescate | 270000
+```
+
+El cambio de Senderos se deshizo. El de Rescate se conservó y quedó guardado con el `COMMIT`.
+
+### Las tres instrucciones
+
+- `SAVEPOINT nombre`: marca un punto.
+- `ROLLBACK TO nombre`: deshace lo que pasó **después** de esa marca. La transacción sigue abierta.
+- `RELEASE nombre`: quita la marca y conserva lo hecho.
+
+Un `ROLLBACK` a secas sigue deshaciendo todo, y un `COMMIT` guarda todo lo que quede.
+
+### Para qué sirve
+
+Imagina que cargas cien archivos en una sola transacción y uno viene dañado. Con una marca antes de cada archivo, deshaces ese y sigues con los demás.
+
+También sirve para ensayar: haces un cambio, miras el resultado con un `SELECT` y, si no te gusta, vuelves a la marca sin perder lo anterior.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué queda abierto después de `ROLLBACK TO punto`?"
+opciones = ["La transacción: todavía falta un `COMMIT` o un `ROLLBACK`", "Un `SAVEPOINT` nuevo, con otro nombre", "Solo la tabla que cambiaste", "Nada: `ROLLBACK TO` deshace y guarda al mismo tiempo"]
+correcta = 0
+explica = "Solo vuelve a la marca. Lo anterior sigue pendiente de guardar."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué saldo muestra?"
+codigo = '''
+BEGIN;
+UPDATE cuentas SET saldo = 100 WHERE id = 1;
+SAVEPOINT a;
+UPDATE cuentas SET saldo = 200 WHERE id = 1;
+ROLLBACK TO a;
+UPDATE cuentas SET saldo = saldo + 5 WHERE id = 1;
+COMMIT;
+
+SELECT saldo FROM cuentas WHERE id = 1;
+'''
+respuesta = "105"
+explica = "El 200 se deshizo y volvió a 100. Después se sumaron 5 y se guardó."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Cargas diez archivos en una transacción. ¿Cómo haces para que uno dañado no eche a perder los demás?"
+opciones = ["Un `SAVEPOINT` antes de cada archivo", "Un `ROLLBACK` después de cada archivo", "Un solo `SAVEPOINT` al final", "No usar `COMMIT`"]
+correcta = 0
+explica = "Si uno falla, vuelves a su marca y sigues con el próximo."
+
+[lecciones.reto]
+titulo = "El aporte equivocado"
+enunciado = '''
+Este programa mueve dinero entre fondos, pero el segundo movimiento está **mal**: esos 80000 no eran para Refugio, sino para **Rescate**.
+
+Sin borrar ni cambiar las líneas que ya están:
+
+1. pon una marca justo antes del segundo movimiento;
+2. después de él, vuelve a la marca;
+3. haz el movimiento correcto: 80000 de Senderos a Rescate;
+4. guarda todo.
+'''
+inicial = '''
+BEGIN;
+-- Primer movimiento: 40000 de Senderos a Refugio
+UPDATE cuentas SET saldo = saldo - 40000 WHERE nombre = 'Senderos';
+UPDATE cuentas SET saldo = saldo + 40000 WHERE nombre = 'Refugio';
+
+-- Segundo movimiento
+UPDATE cuentas SET saldo = saldo - 80000 WHERE nombre = 'Senderos';
+UPDATE cuentas SET saldo = saldo + 80000 WHERE nombre = 'Refugio';
+'''
+solucion = '''
+BEGIN;
+-- Primer movimiento: 40000 de Senderos a Refugio
+UPDATE cuentas SET saldo = saldo - 40000 WHERE nombre = 'Senderos';
+UPDATE cuentas SET saldo = saldo + 40000 WHERE nombre = 'Refugio';
+
+SAVEPOINT segundo;
+-- Segundo movimiento
+UPDATE cuentas SET saldo = saldo - 80000 WHERE nombre = 'Senderos';
+UPDATE cuentas SET saldo = saldo + 80000 WHERE nombre = 'Refugio';
+ROLLBACK TO segundo;
+
+UPDATE cuentas SET saldo = saldo - 80000 WHERE nombre = 'Senderos';
+UPDATE cuentas SET saldo = saldo + 80000 WHERE nombre = 'Rescate';
+COMMIT;
+'''
+pistas = [
+  "La marca va antes del segundo movimiento: `SAVEPOINT segundo;`.",
+  "Al final de lo que hay, escribe `ROLLBACK TO segundo;` y después los dos `UPDATE` correctos.",
+  "Sin `COMMIT` al final, nada queda guardado.",
+]
+
+[[lecciones.reto.pruebas]]
+texto = "Cada fondo queda con lo suyo"
+
+[[lecciones.reto.pruebas]]
+texto = "Funciona con otros saldos"
+antes = "UPDATE cuentas SET saldo = 130000 WHERE nombre = 'Senderos';"
+
+[[lecciones.reto.revisiones]]
+texto = "Usa una marca y vuelve a ella"
+codigo = "usa('SAVEPOINT') && usa('ROLLBACK TO')"
+
+[[lecciones.reto.revisiones]]
+texto = "Conserva el movimiento equivocado, ya deshecho"
+codigo = "cuantos('UPDATE') >= 6"

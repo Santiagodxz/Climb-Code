@@ -416,7 +416,7 @@ despues = "SELECT seqno + 1 AS posicion, name AS columna FROM pragma_index_info(
 id = "sql-proyecto-tablas"
 titulo = "Proyecto: las tablas"
 teoria = '''
-Para cerrar el curso vas a armar la base de datos de una **cooperativa** de campesinos que vende sus productos. Lo harás en tres lecciones: las tablas, los pedidos y los informes.
+Para cerrar esta parte vas a armar la base de datos de una **cooperativa** de campesinos que vende sus productos. Lo harás en tres lecciones: las tablas, los pedidos y los informes.
 
 ### Lo que te cuentan
 

@@ -1,0 +1,760 @@
+id = "sql-rapidez"
+titulo = "Consultas rápidas"
+resumen = "Mira cómo trabaja SQLite por dentro y ayúdale a leer lo menos posible."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "sql-plan"
+titulo = "Leer el plan"
+base = "excursiones"
+teoria = '''
+Una consulta se demora y no sabes por qué. No adivines: pregúntale a SQLite cómo la va a hacer.
+
+```tablas
+guias
+excursiones
+```
+
+```sql
+EXPLAIN QUERY PLAN
+SELECT g.nombre, e.fecha
+FROM guias g
+JOIN excursiones e ON e.guia_id = g.id
+WHERE g.nombre = 'Rosa'
+ORDER BY e.fecha;
+```
+```tabla
+id | parent | notused | detail
+4 | 0 | 216 | SCAN e
+6 | 0 | 45 | SEARCH g USING INTEGER PRIMARY KEY (rowid=?)
+16 | 0 | 0 | USE TEMP B-TREE FOR ORDER BY
+```
+
+Se lee de arriba hacia abajo, y basta con `detail`. Cada línea es un paso:
+
+- `SCAN e`: recorre **todas** las excursiones. Es lo que hace lenta una consulta cuando la tabla crece.
+- `SEARCH g USING INTEGER PRIMARY KEY`: por cada una, va **directo** a su guía, por la clave primaria.
+- `USE TEMP B-TREE FOR ORDER BY`: junta los resultados aparte para ordenarlos.
+
+El primer paso es el que manda: los demás se repiten por cada fila que él encuentra. Aquí lee todas las excursiones para quedarse con las de una sola persona.
+
+### Las uniones necesitan índices
+
+Lo natural sería al revés: buscar a Rosa y, de ahí, ir a sus excursiones. No puede, porque no hay cómo encontrar rápido las de un guía. La clave foránea no tiene índice. Se lo damos:
+
+```sql
+CREATE INDEX excursiones_por_guia ON excursiones (guia_id);
+
+EXPLAIN QUERY PLAN
+SELECT g.nombre, e.fecha
+FROM guias g
+JOIN excursiones e ON e.guia_id = g.id
+WHERE g.nombre = 'Rosa'
+ORDER BY e.fecha;
+```
+```tabla
+id | parent | notused | detail
+5 | 0 | 216 | SCAN g
+9 | 0 | 61 | SEARCH e USING INDEX excursiones_por_guia (guia_id=?)
+20 | 0 | 0 | USE TEMP B-TREE FOR ORDER BY
+```
+
+Se dio vuelta: ahora recorre los guías, que son pocos, y va directo a las excursiones de Rosa.
+
+### Un aviso escondido
+
+Si ves `AUTOMATIC INDEX`, SQLite armó un índice de paso solo para esa consulta y lo va a tirar al terminar. Es su manera de decirte que ahí hace falta uno de verdad.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "El plan dice `SCAN pedidos` y la tabla tiene cinco millones de filas. ¿Qué significa?"
+opciones = ["Va a leer los cinco millones", "Va directo a las filas que necesita", "Va a ordenar la tabla", "Va a crear un índice"]
+correcta = 0
+explica = "`SCAN` recorre todo. `SEARCH` es el que va directo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una unión es lenta. ¿Qué columna conviene revisar primero?"
+opciones = ["La clave foránea, que no tiene índice si no se lo das", "La clave primaria, que no tiene índice hasta que lo creas a mano", "La primera columna del `SELECT`", "La columna con los textos más largos"]
+correcta = 0
+explica = "La clave primaria ya viene con su propio camino. La foránea, no."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué hace `EXPLAIN QUERY PLAN` antes de un `DELETE`?"
+opciones = ["Muestra el plan, sin borrar nada", "Borra las filas y muestra el plan", "Da error: solo sirve con `SELECT`", "Pide confirmación antes de borrar"]
+correcta = 0
+explica = "Solo cuenta lo que haría. Se puede usar sin miedo."
+
+[lecciones.reto]
+titulo = "Ni un solo SCAN"
+enunciado = '''
+Esta consulta busca las excursiones de un guía por su nombre. Está bien escrita, pero recorre una tabla completa.
+
+Crea **antes de ella** los índices que hagan falta para que no recorra ninguna. Los nombres los eliges tú. No cambies la consulta.
+
+Para ver cómo vas, escríbele encima `EXPLAIN QUERY PLAN` y oprime «Solo ejecutar».
+'''
+inicial = '''
+-- Crea aquí los índices
+
+SELECT g.nombre, e.fecha, e.destino
+FROM guias g
+JOIN excursiones e ON e.guia_id = g.id
+WHERE g.nombre = 'Rosa'
+ORDER BY e.fecha;
+'''
+solucion = '''
+CREATE INDEX guias_por_nombre ON guias (nombre);
+CREATE INDEX excursiones_por_guia ON excursiones (guia_id);
+
+SELECT g.nombre, e.fecha, e.destino
+FROM guias g
+JOIN excursiones e ON e.guia_id = g.id
+WHERE g.nombre = 'Rosa'
+ORDER BY e.fecha;
+'''
+pistas = [
+  "Son dos índices: uno para encontrar a Rosa y otro para encontrar sus excursiones.",
+  "El de `excursiones` es sobre la clave foránea, `guia_id`.",
+  "El otro es `CREATE INDEX guias_por_nombre ON guias (nombre);`.",
+]
+
+[[lecciones.reto.pruebas]]
+texto = "El resultado sigue siendo el mismo"
+
+[[lecciones.reto.pruebas]]
+texto = "También con otras excursiones"
+antes = "INSERT INTO excursiones VALUES (11, 1, '2026-01-03', 'Cueva', 6, 'hecha'); DELETE FROM excursiones WHERE id = 3;"
+
+[[lecciones.reto.revisiones]]
+texto = "La consulta no recorre completa ninguna tabla"
+codigo = "!plan().includes('SCAN')"
+
+[[lecciones.reto.revisiones]]
+texto = "No necesita índices de paso (`AUTOMATIC`)"
+codigo = "plan() !== '' && !plan().includes('AUTOMATIC')"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "sql-plan-condiciones"
+titulo = "Condiciones que sí usan el índice"
+base = "excursiones"
+teoria = '''
+Hay un índice en `fecha`, y aun así la consulta recorre toda la tabla:
+
+```sql
+CREATE INDEX por_fecha ON excursiones (fecha);
+
+EXPLAIN QUERY PLAN
+SELECT * FROM excursiones
+WHERE strftime('%Y-%m', fecha) = '2026-03';
+```
+```tabla
+id | parent | notused | detail
+2 | 0 | 216 | SCAN excursiones
+```
+
+El índice tiene ordenadas las **fechas**, no los meses. Para saber el mes de cada una, SQLite tiene que calcularlo fila por fila.
+
+La solución es dejar la columna **sola** y pasar el trabajo al otro lado. Marzo es un rango de fechas:
+
+```sql
+CREATE INDEX por_fecha ON excursiones (fecha);
+
+EXPLAIN QUERY PLAN
+SELECT * FROM excursiones
+WHERE fecha >= '2026-03-01' AND fecha < '2026-04-01';
+```
+```tabla
+id | parent | notused | detail
+3 | 0 | 164 | SEARCH excursiones USING INDEX por_fecha (fecha>? AND fecha<?)
+```
+
+El resultado es el mismo, y ahora dice `SEARCH`.
+
+### La regla
+
+A un lado, la columna sola. Al otro, algo que se pueda calcular **una sola vez**, antes de empezar:
+
+- `personas * 1000 > 9000` recorre todo. `personas > 9000 / 1000` usa el índice.
+- `date(fecha, '+7 days') > '2026-06-01'` recorre todo. `fecha > date('2026-06-01', '-7 days')`, no.
+
+### Con LIKE
+
+`LIKE '%guna'` no puede usar un índice: es como buscar en un diccionario las palabras que *terminan* en «guna». Para buscar dentro de los textos ya conoces FTS5.
+
+`LIKE 'Lag%'` sí podría, pero `LIKE` no distingue mayúsculas y un índice normal sí. Hay que crearlo con `COLLATE NOCASE`:
+
+```sql
+CREATE INDEX por_destino ON excursiones (destino COLLATE NOCASE);
+
+EXPLAIN QUERY PLAN
+SELECT * FROM excursiones WHERE destino LIKE 'lag%';
+```
+```tabla
+id | parent | notused | detail
+3 | 0 | 164 | SEARCH excursiones USING INDEX por_destino (destino>? AND destino<?)
+```
+
+### Con OR
+
+`destino = 'Cueva' OR personas > 9` necesita un índice en **cada** columna. Si falta uno, el otro no sirve de nada: igual hay que recorrerlo todo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Hay un índice en `precio`. ¿Cuál condición lo puede usar?"
+opciones = ["`WHERE precio < 20000 / 2`", "`WHERE precio * 2 < 20000`", "`WHERE ROUND(precio) = 10000`", "`WHERE precio + 0 < 10000`"]
+correcta = 0
+explica = "Es la única que deja `precio` solo. La cuenta del otro lado se hace una vez."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué `LIKE '%ado'` no puede aprovechar un índice?"
+opciones = ["Porque el índice está ordenado por el comienzo del texto", "Porque `LIKE` solo funciona con números", "Porque el `%` da error en los índices", "Porque los índices solo guardan las tres primeras letras"]
+correcta = 0
+explica = "Sin saber cómo empieza, no hay por dónde entrar."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres las filas del año 2025, y hay un índice en `fecha`. ¿Qué escribes?"
+opciones = ["`fecha >= '2025-01-01' AND fecha < '2026-01-01'`", "`strftime('%Y', fecha) = '2025'`", "`SUBSTR(fecha, 1, 4) = '2025'`", "`fecha LIKE '%2025%'`"]
+correcta = 0
+explica = "Las cuatro dan lo mismo, pero solo el rango deja la columna sola."
+
+[lecciones.reto]
+titulo = "Dos consultas distraídas"
+enunciado = '''
+Los índices ya están, pero ninguna de las dos consultas los usa. Vuelve a escribir sus **condiciones** para que den lo mismo sin recorrer la tabla:
+
+1. las excursiones de **mayo de 2026**;
+2. las que necesitan más de **diez** almuerzos. Se llevan dos de más, para los guías.
+
+No cambies los índices.
+'''
+inicial = '''
+CREATE INDEX por_fecha ON excursiones (fecha);
+CREATE INDEX por_personas ON excursiones (personas);
+
+SELECT id, fecha, destino
+FROM excursiones
+WHERE strftime('%Y-%m', fecha) = '2026-05'
+ORDER BY fecha;
+
+SELECT id, destino, personas
+FROM excursiones
+WHERE personas + 2 > 10
+ORDER BY personas;
+'''
+solucion = '''
+CREATE INDEX por_fecha ON excursiones (fecha);
+CREATE INDEX por_personas ON excursiones (personas);
+
+SELECT id, fecha, destino
+FROM excursiones
+WHERE fecha >= '2026-05-01' AND fecha < '2026-06-01'
+ORDER BY fecha;
+
+SELECT id, destino, personas
+FROM excursiones
+WHERE personas > 10 - 2
+ORDER BY personas;
+'''
+pistas = [
+  "Mayo es un rango: desde el primero de mayo hasta **antes** del primero de junio.",
+  "En la segunda, pasa el 2 al otro lado. ¿Cuántas personas son más de diez almuerzos?",
+]
+
+[[lecciones.reto.pruebas]]
+texto = "Los resultados son los mismos"
+
+[[lecciones.reto.pruebas]]
+texto = "También con fechas y grupos en el borde"
+antes = "INSERT INTO excursiones VALUES (11, 1, '2026-05-01', 'Cueva', 8, 'hecha'), (12, 2, '2026-05-31', 'Cueva', 9, 'hecha'), (13, 2, '2026-06-01', 'Laguna', 1, 'hecha');"
+
+[[lecciones.reto.revisiones]]
+texto = "Ninguna de las dos recorre la tabla completa"
+codigo = "plan().split('SEARCH').length >= 3 && !plan().includes('SCAN')"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "sql-indices-compuestos"
+titulo = "Un índice que lo hace todo"
+base = "excursiones"
+teoria = '''
+Las excursiones de un guía, por fecha. Con un índice en `guia_id` las encuentra rápido, pero todavía tiene que ordenarlas:
+
+```sql
+CREATE INDEX por_guia ON excursiones (guia_id);
+
+EXPLAIN QUERY PLAN
+SELECT * FROM excursiones WHERE guia_id = 1 ORDER BY fecha;
+```
+```tabla
+id | parent | notused | detail
+4 | 0 | 61 | SEARCH excursiones USING INDEX por_guia (guia_id=?)
+18 | 0 | 0 | USE TEMP B-TREE FOR ORDER BY
+```
+
+Con un índice de **dos columnas**, las de cada guía ya están juntas y en orden. Sobra un paso:
+
+```sql
+CREATE INDEX por_guia_y_fecha ON excursiones (guia_id, fecha);
+
+EXPLAIN QUERY PLAN
+SELECT * FROM excursiones WHERE guia_id = 1 ORDER BY fecha;
+```
+```tabla
+id | parent | notused | detail
+4 | 0 | 62 | SEARCH excursiones USING INDEX por_guia_y_fecha (guia_id=?)
+```
+
+### En qué orden van
+
+1. Primero, las columnas que comparas con `=`.
+2. Después, **una** que uses en un rango o en `ORDER BY`.
+
+Al revés funciona mucho peor. En `(fecha, guia_id)` las excursiones de un guía quedan regadas por todo el índice.
+
+### El que cubre
+
+Si el índice tiene **todas** las columnas que la consulta menciona, SQLite ni siquiera abre la tabla. El plan dice `COVERING INDEX`:
+
+```sql
+CREATE INDEX por_guia_y_personas ON excursiones (guia_id, personas);
+
+EXPLAIN QUERY PLAN
+SELECT SUM(personas) AS total FROM excursiones WHERE guia_id = 1;
+```
+```tabla
+id | parent | notused | detail
+3 | 0 | 53 | SEARCH excursiones USING COVERING INDEX por_guia_y_personas (guia_id=?)
+```
+
+Es una razón más para no pedir `SELECT *` cuando solo necesitas dos columnas.
+
+### Los que sobran
+
+Un índice en `(guia_id, fecha)` también sirve para buscar solo por `guia_id`: es su comienzo. Entonces, uno que tenga solo `guia_id` está de más. Ocupa espacio y hace más lento cada cambio. Se quita con `DROP INDEX por_guia;`.
+
+Tampoco hace falta uno en la clave primaria: ya lo tiene.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué índice ayuda más a `WHERE zona = 'Sur' AND altura > 2000`?"
+opciones = ["`(zona, altura)`", "`(altura, zona)`", "`(altura)`", "`(zona || altura)`"]
+correcta = 0
+explica = "Primero la que se compara con `=` y después la del rango."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Hay un índice en `(ciudad, edad)`. ¿Cuál de estos está de más?"
+opciones = ["`(ciudad)`", "`(edad)`", "`(edad, ciudad)`", "`(ciudad, nombre)`"]
+correcta = 0
+explica = "`ciudad` es el comienzo del que ya existe, y ese sirve igual."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "El plan dice `USING COVERING INDEX`. ¿Qué quiere decir?"
+opciones = ["Que todo lo que pide la consulta está en el índice", "Que el índice tiene una copia de todas las filas de la tabla", "Que el índice se va a borrar al terminar", "Que falta un índice"]
+correcta = 0
+explica = "No tiene que ir a la tabla por los demás datos. Es de lo más rápido que hay."
+
+[lecciones.reto]
+titulo = "El informe de cada hora"
+enunciado = '''
+Esta consulta se ejecuta a toda hora. Crea antes de ella **un solo índice**, con el nombre que quieras, para que:
+
+- vaya directo a las filas;
+- no tenga que ordenar nada;
+- no tenga que abrir la tabla.
+
+No cambies la consulta.
+'''
+inicial = '''
+-- Crea aquí el índice
+
+SELECT fecha, personas
+FROM excursiones
+WHERE destino = 'Laguna' AND fecha >= '2026-03-01'
+ORDER BY fecha;
+'''
+solucion = '''
+CREATE INDEX para_el_informe ON excursiones (destino, fecha, personas);
+
+SELECT fecha, personas
+FROM excursiones
+WHERE destino = 'Laguna' AND fecha >= '2026-03-01'
+ORDER BY fecha;
+'''
+pistas = [
+  "Va primero la columna que se compara con `=`, y luego la del rango, que es también la del orden.",
+  "Para que no abra la tabla, el índice debe tener las tres columnas que la consulta menciona.",
+]
+
+[[lecciones.reto.pruebas]]
+texto = "El resultado sigue siendo el mismo"
+
+[[lecciones.reto.pruebas]]
+texto = "También con otras excursiones"
+antes = "INSERT INTO excursiones VALUES (11, 1, '2026-04-04', 'Laguna', 2, 'hecha'), (12, 2, '2026-03-01', 'Laguna', 7, 'hecha');"
+
+[[lecciones.reto.revisiones]]
+texto = "Va directo, por destino y por fecha"
+codigo = "plan().includes('destino=? AND fecha>?')"
+
+[[lecciones.reto.revisiones]]
+texto = "No ordena aparte"
+codigo = "plan() !== '' && !plan().includes('TEMP B-TREE')"
+
+[[lecciones.reto.revisiones]]
+texto = "El índice cubre la consulta"
+codigo = "plan().includes('COVERING INDEX')"
+
+[[lecciones.reto.revisiones]]
+texto = "Es un solo índice"
+codigo = "cuantos('CREATE INDEX') === 1"
+
+[lecciones.extra]
+titulo = "Los índices que sobran"
+enunciado = '''
+Con los años, la tabla `excursiones` se llenó de índices, y ahora guardar una excursión se demora. Las consultas del programa buscan así:
+
+- por guía;
+- por guía y fecha;
+- por destino.
+
+Agrega al final los `DROP INDEX` de los que **no hacen falta**. Todas esas búsquedas deben seguir siendo directas.
+'''
+inicial = '''
+CREATE INDEX por_id ON excursiones (id);
+CREATE INDEX por_guia ON excursiones (guia_id);
+CREATE INDEX por_guia_y_fecha ON excursiones (guia_id, fecha);
+CREATE INDEX por_destino ON excursiones (destino);
+CREATE INDEX por_estado ON excursiones (estado);
+'''
+solucion = '''
+CREATE INDEX por_id ON excursiones (id);
+CREATE INDEX por_guia ON excursiones (guia_id);
+CREATE INDEX por_guia_y_fecha ON excursiones (guia_id, fecha);
+CREATE INDEX por_destino ON excursiones (destino);
+CREATE INDEX por_estado ON excursiones (estado);
+
+DROP INDEX por_id;
+DROP INDEX por_guia;
+DROP INDEX por_estado;
+'''
+pistas = [
+  "Son tres. Uno repite lo que ya hace la clave primaria.",
+  "Otro es el comienzo de uno más completo. Y hay uno que ninguna búsqueda usa.",
+]
+
+[[lecciones.extra.pruebas]]
+texto = "Quedan solo los necesarios"
+despues = "SELECT name AS indice FROM sqlite_schema WHERE type = 'index' ORDER BY name;"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "sql-indices-a-la-medida"
+titulo = "Índices a la medida"
+base = "excursiones"
+teoria = '''
+### Solo de algunas filas
+
+De miles de excursiones, solo unas pocas están pendientes, y son las que se buscan a diario. Un índice con `WHERE` guarda **solo esas**:
+
+```sql
+CREATE INDEX pendientes ON excursiones (fecha) WHERE estado = 'pendiente';
+
+EXPLAIN QUERY PLAN
+SELECT * FROM excursiones
+WHERE estado = 'pendiente' AND fecha < '2026-06-01';
+```
+```tabla
+id | parent | notused | detail
+3 | 0 | 194 | SEARCH excursiones USING INDEX pendientes (fecha<?)
+```
+
+Es más pequeño, y las excursiones hechas ni lo tocan. Se usa cuando la consulta tiene **esa misma condición**.
+
+### De algo calculado
+
+Alguien escribió su correo con mayúscula, y quieres encontrarlo igual. `LOWER(correo) = 'rosa@correo.example'` no puede usar un índice en `correo`, pero sí uno hecho con ese mismo cálculo:
+
+```sql
+CREATE INDEX por_correo ON guias (LOWER(correo));
+
+EXPLAIN QUERY PLAN
+SELECT * FROM guias WHERE LOWER(correo) = 'rosa@correo.example';
+```
+```tabla
+id | parent | notused | detail
+3 | 0 | 61 | SEARCH guias USING INDEX por_correo (<expr>=?)
+```
+
+La consulta debe escribir el cálculo **igual**. Con `UPPER(correo)` ya no sirve.
+
+### Reglas que un UNIQUE no puede
+
+Un índice puede ser `UNIQUE`, y ahí los dos trucos se vuelven reglas. «Cada guía puede tener muchas excursiones, pero **una sola pendiente**»:
+
+```sql error
+CREATE UNIQUE INDEX una_pendiente ON excursiones (guia_id) WHERE estado = 'pendiente';
+
+INSERT INTO excursiones VALUES (11, 2, '2026-07-04', 'Mirador', 6, 'pendiente');
+```
+```error
+La tabla no lo acepta, línea 3: UNIQUE constraint failed: excursiones.guia_id
+```
+
+Teo ya tiene una. Entre las que están hechas, en cambio, `guia_id` se puede repetir sin problema.
+
+Con `UNIQUE` y `LOWER(correo)` tampoco entrarían `Rosa@...` y `rosa@...` como si fueran dos personas.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Hay un índice en `(fecha) WHERE pagado = 0`. ¿Cuál consulta lo puede usar?"
+opciones = ["`WHERE pagado = 0 AND fecha < '2026-06-01'`", "`WHERE fecha < '2026-06-01'`", "`WHERE pagado = 1 AND fecha < '2026-06-01'`", "`WHERE pagado = 1`"]
+correcta = 0
+explica = "El índice solo conoce las filas sin pagar. La consulta tiene que pedir exactamente esas."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "«Un libro se puede prestar muchas veces, pero no a dos personas al mismo tiempo». ¿Cómo lo cuidas?"
+opciones = ["Índice `UNIQUE` en `libro_id`, solo donde la devolución es `NULL`", "`UNIQUE` en la columna `libro_id`", "`CHECK (libro_id = 1)`", "Índice normal en `libro_id` y en la fecha de devolución, los dos juntos"]
+correcta = 0
+explica = "`UNIQUE` en toda la columna impediría prestar un libro por segunda vez en la vida."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué un índice parcial ocupa menos?"
+opciones = ["Porque solo guarda las filas que cumplen su condición", "Porque deja por fuera las columnas que no se buscan", "Porque comprime los textos", "Porque se borra al cerrar la base y se vuelve a armar después"]
+correcta = 0
+explica = "Y, además, los cambios en las demás filas no lo tocan."
+
+[lecciones.reto]
+titulo = "Las taquillas"
+base = "taquillas"
+enunciado = '''
+En el refugio se prestan taquillas para guardar el morral. Mientras no la devuelvan, `hasta` está en `NULL`.
+
+Crea dos índices **únicos**, para que la base cuide estas reglas:
+
+1. `taquilla_ocupada`: una taquilla no se puede prestar a dos personas a la vez;
+2. `una_por_persona`: nadie puede tener dos taquillas a la vez. `'ana'` y `'Ana'` son la misma persona.
+
+Los préstamos ya devueltos no cuentan.
+'''
+inicial = '''
+CREATE UNIQUE INDEX taquilla_ocupada ON prestamos (taquilla);
+'''
+solucion = '''
+CREATE UNIQUE INDEX taquilla_ocupada ON prestamos (taquilla) WHERE hasta IS NULL;
+CREATE UNIQUE INDEX una_por_persona ON prestamos (LOWER(persona)) WHERE hasta IS NULL;
+'''
+pistas = [
+  "Como está, el índice falla: la taquilla 4 se ha prestado dos veces, en fechas distintas. Le falta el `WHERE`.",
+  "Los que cuentan son los que no se han devuelto: `WHERE hasta IS NULL`.",
+  "El segundo va sobre `LOWER(persona)`.",
+]
+
+[[lecciones.reto.pruebas]]
+texto = "No deja prestar una taquilla ocupada"
+despues = "INSERT INTO prestamos VALUES (5, 7, 'Luz', '2026-05-12', NULL);"
+
+[[lecciones.reto.pruebas]]
+texto = "No deja que alguien tenga dos"
+despues = "INSERT INTO prestamos VALUES (5, 9, 'PAZ', '2026-05-12', NULL);"
+
+[[lecciones.reto.pruebas]]
+texto = "Sí deja prestar una que ya devolvieron"
+despues = "INSERT INTO prestamos VALUES (5, 2, 'Ana', '2026-05-13', NULL); SELECT COUNT(*) AS n FROM prestamos;"
+
+[[lecciones.reto.pruebas]]
+texto = "Al devolverla, queda libre"
+despues = "UPDATE prestamos SET hasta = '2026-05-14' WHERE id = 2; INSERT INTO prestamos VALUES (5, 7, 'Leo', '2026-05-15', NULL); SELECT COUNT(*) AS n FROM prestamos;"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "sql-paginar"
+titulo = "Página por página"
+base = "fotos"
+teoria = '''
+Un álbum muestra las fotos de cuatro en cuatro, primero las más nuevas:
+
+```sql
+SELECT id, titulo, subida
+FROM fotos
+ORDER BY subida DESC, id DESC
+LIMIT 4;
+```
+```tabla
+id | titulo | subida
+11 | Lluvia | 2026-08-15
+10 | El refugio | 2026-08-12
+9 | Mula cargada | 2026-08-12
+8 | Huellas | 2026-08-11
+```
+
+Fíjate en el `id DESC`: hay fotos del mismo día. Sin ese desempate, SQLite podría darlas hoy en un orden y mañana en otro.
+
+### Saltar
+
+Para la página 2 se saltan cuatro con `OFFSET`:
+
+```sql
+SELECT id, titulo, subida
+FROM fotos
+ORDER BY subida DESC, id DESC
+LIMIT 4 OFFSET 4;
+```
+```tabla
+id | titulo | subida
+7 | Fogata | 2026-08-08
+6 | La laguna | 2026-08-08
+5 | Cumbre | 2026-08-08
+4 | Neblina | 2026-08-05
+```
+
+Es fácil, y para listas cortas está bien. Pero tiene dos problemas:
+
+- **Es más lento cada vez.** Para saltarse cien mil filas, tiene que leerlas y botarlas.
+- **Se corre.** Si alguien sube una foto mientras miras la página 1, todas bajan un puesto, y la 2 empieza con una que ya viste.
+
+### Seguir desde la última
+
+En lugar de contar cuántas saltar, recuerda **cuál fue la última** y pide las que siguen. La página 1 terminó en la foto 8, del 11 de agosto:
+
+```sql
+SELECT id, titulo, subida
+FROM fotos
+WHERE (subida, id) < ('2026-08-11', 8)
+ORDER BY subida DESC, id DESC
+LIMIT 4;
+```
+```tabla
+id | titulo | subida
+7 | Fogata | 2026-08-08
+6 | La laguna | 2026-08-08
+5 | Cumbre | 2026-08-08
+4 | Neblina | 2026-08-05
+```
+
+`(subida, id) < (...)` compara de a dos: primero la fecha y, si es la misma, el `id`. Es el mismo criterio del `ORDER BY`.
+
+Con un índice en `(subida, id)`, va directo a ese punto, sea la página 2 o la 2000. A cambio, no se puede brincar a la página 37 sin pasar por las anteriores. Por eso lo verás en listas que siguen y siguen al bajar.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué es lento `LIMIT 10 OFFSET 500000`?"
+opciones = ["Porque lee 500010 filas y bota 500000", "Porque `LIMIT` ordena dos veces", "Porque `OFFSET` no deja usar ningún índice de la tabla", "Porque 10 filas son demasiado pocas"]
+correcta = 0
+explica = "No hay un camino directo a la fila número 500001: hay que contarlas."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra? 1 es que sí y 0, que no."
+codigo = "SELECT ('2026-08-03', 9) < ('2026-08-05', 2) AS r;"
+respuesta = "1"
+explica = "La primera fecha es menor, y con eso basta. El segundo dato solo se mira si las fechas son iguales."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Ordenas por `precio` y hay muchos productos del mismo precio. ¿Qué le falta al `ORDER BY` para paginar bien?"
+opciones = ["Un desempate que no se repita, como el `id`", "Un `DISTINCT`", "Otro `LIMIT`", "Nada: SQLite respeta el orden en que se guardaron"]
+correcta = 0
+explica = "Sin desempate, un producto puede salir en dos páginas y otro, en ninguna."
+
+[lecciones.reto]
+titulo = "La página que sigue"
+enunciado = '''
+La página que alguien está viendo terminó en la foto **7**, del `'2026-08-08'`.
+
+Muestra las **tres** que siguen: `id`, `titulo` y `subida`, con el mismo orden de la lección (primero las más nuevas). Hazlo sin `OFFSET`.
+
+```tabla
+id | titulo | subida
+6 | La laguna | 2026-08-08
+5 | Cumbre | 2026-08-08
+4 | Neblina | 2026-08-05
+```
+'''
+inicial = '''
+SELECT id, titulo, subida
+FROM fotos
+ORDER BY subida DESC, id DESC
+LIMIT 3 OFFSET 5;
+'''
+solucion = '''
+SELECT id, titulo, subida
+FROM fotos
+WHERE (subida, id) < ('2026-08-08', 7)
+ORDER BY subida DESC, id DESC
+LIMIT 3;
+'''
+pistas = [
+  "Quita el `OFFSET` y agrega un `WHERE` que compare de a dos.",
+  "`WHERE subida < '2026-08-08'` se saltaría las otras fotos de ese mismo día. Hace falta también el `id`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+texto = "No se corre si alguien borra fotos"
+antes = "DELETE FROM fotos WHERE id IN (5, 10);"
+
+[[lecciones.reto.pruebas]]
+texto = "Ni si suben fotos nuevas y borran una"
+antes = "INSERT INTO fotos VALUES (12, 'Niebla otra vez', '2026-08-16'), (13, 'Cascada', '2026-08-17'); DELETE FROM fotos WHERE id = 6;"
+
+[[lecciones.reto.revisiones]]
+texto = "No usa `OFFSET`"
+codigo = "!usa('OFFSET')"
+
+[lecciones.extra]
+titulo = "La página anterior"
+enunciado = '''
+Ahora la persona se quiere **devolver**. Su página empieza en la foto **5**, del `'2026-08-08'`.
+
+Muestra las **tres** que van justo antes: `id`, `titulo` y `subida`. Deben salir como en el álbum: primero las más nuevas.
+
+```tabla
+id | titulo | subida
+8 | Huellas | 2026-08-11
+7 | Fogata | 2026-08-08
+6 | La laguna | 2026-08-08
+```
+'''
+inicial = '''
+SELECT id, titulo, subida
+FROM fotos
+WHERE (subida, id) > ('2026-08-08', 5)
+ORDER BY subida DESC, id DESC
+LIMIT 3;
+'''
+solucion = '''
+SELECT id, titulo, subida
+FROM (
+  SELECT id, titulo, subida
+  FROM fotos
+  WHERE (subida, id) > ('2026-08-08', 5)
+  ORDER BY subida, id
+  LIMIT 3
+)
+ORDER BY subida DESC, id DESC;
+'''
+pistas = [
+  "Como está, muestra las tres más nuevas de todas, no las tres más cercanas a la foto 5.",
+  "Para tomar las más cercanas hay que ordenar al derecho: `ORDER BY subida, id`. Después se le da la vuelta.",
+  "Pon esa consulta entre paréntesis en un `FROM`, y ordena otra vez por fuera.",
+]
+
+[[lecciones.extra.pruebas]]
+
+[[lecciones.extra.pruebas]]
+antes = "DELETE FROM fotos WHERE id = 7; INSERT INTO fotos VALUES (12, 'Otra', '2026-08-20');"

@@ -40,8 +40,18 @@ export function tablasNombradas(base, codigo) {
 
 export const dibujarTablas = (base, nombres) => nombres.map((n) => tabla(base.tablas[n], `\`${n}\``));
 
-/** Todas las tablas de un reto, cerradas si son varias para que quepan. */
-export function tablasDelReto(base) {
+/** Los datos que llegan de afuera, con el nombre que tienen en la consulta. */
+const queLlegan = (valores) => tabla({ columnas: ['nombre', 'valor'], filas: Object.entries(valores).map(([n, v]) => [`:${n}`, typeof v === 'number' ? { numero: String(v) } : v]) });
+
+/** Todas las tablas de un reto, cerradas si son varias para que quepan, y los valores que recibe. */
+export function tablasDelReto(base, valores) {
+  return [
+    Object.keys(valores).length > 0 && h('div.archivos', null, h('h3', null, 'Los valores que llegan'), queLlegan(valores)),
+    lasTablas(base),
+  ];
+}
+
+function lasTablas(base) {
   const todas = Object.entries(base.tablas);
   if (todas.length === 1) return h('div.archivos', null, h('h3', null, 'La tabla'), dibujarTablas(base, [todas[0][0]]));
   return todas.length > 0 && h('div.archivos', null, h('h3', null, 'Las tablas'), todas.map(([nombre, t]) =>
@@ -82,6 +92,7 @@ export function detalleSQL(informe, error) {
   if (primera < 0) return [...partes, listaRevisiones(revisiones)];
   return [...partes, ...pruebas.map((p, i) =>
     tarjetaPrueba({ ok: p.ok, titulo: p.texto ? enLinea(p.texto) : (i === 0 ? 'Con las tablas del reto' : 'Con otros datos'), abierta: i === primera },
+      p.valores && queLlegan(p.valores),
       p.partes.filter((x) => p.ok || !x.ok).map(comparacion)))];
 }
 

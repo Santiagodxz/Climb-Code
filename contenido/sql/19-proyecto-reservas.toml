@@ -1,0 +1,814 @@
+id = "sql-proyecto-reservas"
+titulo = "Proyecto: el refugio"
+resumen = "Arma el sistema de reservas de un refugio de montaña, de las tablas al informe del mes."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "sql-reservas-tablas"
+titulo = "Refugio: las tablas"
+teoria = '''
+Un refugio de montaña anota sus reservas en un cuaderno, y ya prometió dos veces la misma habitación. Vas a armar su base de datos en cinco lecciones: las tablas, los cruces, la ocupación, las cuentas y el informe.
+
+### Lo que te cuentan
+
+*«Tenemos tres habitaciones, con distinto número de camas y distinto precio por noche. La gente reserva una habitación desde un día hasta otro. A veces cancelan, y nos sirve saber cuándo lo hicieron. En las fiestas cobramos más.»*
+
+### Las decisiones
+
+- **`habitaciones`**: el número de la puerta ya la identifica. Es una buena clave primaria: no cambia y no se repite.
+- **`huespedes`**: dos personas pueden llamarse igual, así que llevan `id`.
+- **`reservas`**: señala a las otras dos. Lleva `llegada` y `salida`.
+- **Cancelar no es borrar**: una fecha en `cancelada`, o `NULL` si sigue en pie.
+
+### Llegada y salida
+
+Quien llega el 4 y sale el 7 duerme las noches del 4, el 5 y el 6. El día 7 la habitación se desocupa en la mañana, y otra persona puede llegar **ese mismo día**. Tenlo presente, porque todo el proyecto depende de esa idea: la llegada cuenta y la salida, no.
+
+Las noches son los días entre las dos fechas, así que se calculan. No se guardan a mano:
+
+```sql
+CREATE TABLE prueba (
+  llegada TEXT,
+  salida TEXT,
+  noches INTEGER GENERATED ALWAYS AS (CAST(julianday(salida) - julianday(llegada) AS INTEGER))
+);
+INSERT INTO prueba (llegada, salida) VALUES ('2026-12-04', '2026-12-07'), ('2026-12-30', '2027-01-02');
+
+SELECT * FROM prueba;
+```
+```tabla
+llegada | salida | noches
+2026-12-04 | 2026-12-07 | 3
+2026-12-30 | 2027-01-02 | 3
+```
+
+### Reglas de la tabla
+
+Una salida antes de la llegada no tiene sentido. Un `CHECK` puede comparar dos columnas de la misma fila si se escribe aparte, al final: `CHECK (salida > llegada)`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Rosa llega el 10 y sale el 12. Teo quiere la misma habitación desde el 12. ¿Se puede?"
+opciones = ["Sí: Rosa ya no duerme ahí el 12", "No: los dos usarían la habitación el día 12", "Solo si es otra habitación", "Solo si Rosa cancela"]
+correcta = 0
+explica = "La noche del 12 ya es de Teo. La salida no cuenta."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué `noches` es una columna calculada y no un dato que se escribe?"
+opciones = ["Porque así nunca contradice las fechas", "Porque SQLite no sabe restar fechas", "Porque cambia todos los días", "Porque un número ocupa menos que dos fechas"]
+correcta = 0
+explica = "Si alguien mueve la salida, las noches se corrigen solas."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Dónde se escribe un `CHECK` que compara `llegada` con `salida`?"
+opciones = ["Al final, como una regla de toda la tabla", "En una tabla aparte", "En un disparador, porque son dos columnas", "En la tabla `habitaciones`"]
+correcta = 0
+explica = "Las dos columnas son de la misma fila, así que basta con un `CHECK`."
+
+[lecciones.reto]
+titulo = "Las tres tablas"
+enunciado = '''
+Crea las tablas del refugio:
+
+- `habitaciones`: `numero`, clave primaria; `camas` y `precio`, enteros obligatorios mayores que 0.
+- `huespedes`: `id`, clave primaria; `nombre`, texto obligatorio; `correo`, texto que no se repite.
+- `reservas`: `id`, clave primaria; `habitacion`, obligatoria, que señala a `habitaciones (numero)`; `huesped_id`, obligatorio, que señala a `huespedes (id)`; `llegada` y `salida`, textos obligatorios; `cancelada`, texto.
+
+Además, la `salida` debe ser posterior a la `llegada`.
+'''
+inicial = '''
+CREATE TABLE habitaciones (
+  numero INTEGER PRIMARY KEY
+);
+'''
+solucion = '''
+CREATE TABLE habitaciones (
+  numero INTEGER PRIMARY KEY,
+  camas INTEGER NOT NULL CHECK (camas > 0),
+  precio INTEGER NOT NULL CHECK (precio > 0)
+);
+
+CREATE TABLE huespedes (
+  id INTEGER PRIMARY KEY,
+  nombre TEXT NOT NULL,
+  correo TEXT UNIQUE
+);
+
+CREATE TABLE reservas (
+  id INTEGER PRIMARY KEY,
+  habitacion INTEGER NOT NULL REFERENCES habitaciones (numero),
+  huesped_id INTEGER NOT NULL REFERENCES huespedes (id),
+  llegada TEXT NOT NULL,
+  salida TEXT NOT NULL,
+  cancelada TEXT,
+  CHECK (salida > llegada)
+);
+'''
+pistas = [
+  "Crea `reservas` de última, porque señala a las otras dos.",
+  "Una regla sobre una columna va en su línea: `camas INTEGER NOT NULL CHECK (camas > 0)`.",
+  "La que compara dos columnas va al final de `reservas`: `CHECK (salida > llegada)`.",
+]
+
+[[lecciones.reto.pruebas]]
+texto = "Las tablas aceptan una reserva normal"
+despues = "INSERT INTO habitaciones VALUES (1, 2, 80000); INSERT INTO huespedes VALUES (1, 'Rosa', 'rosa@correo.example'); INSERT INTO reservas (id, habitacion, huesped_id, llegada, salida) VALUES (1, 1, 1, '2026-12-04', '2026-12-07'); SELECT * FROM reservas; SELECT * FROM habitaciones; SELECT * FROM huespedes;"
+
+[[lecciones.reto.pruebas]]
+texto = "Nadie puede salir antes de llegar"
+despues = "INSERT INTO habitaciones VALUES (1, 2, 80000); INSERT INTO huespedes VALUES (1, 'Rosa', NULL); INSERT INTO reservas VALUES (1, 1, 1, '2026-12-07', '2026-12-04', NULL);"
+
+[[lecciones.reto.pruebas]]
+texto = "No se reserva una habitación que no existe"
+despues = "INSERT INTO huespedes VALUES (1, 'Rosa', NULL); INSERT INTO reservas VALUES (1, 9, 1, '2026-12-04', '2026-12-07', NULL);"
+
+[[lecciones.reto.pruebas]]
+texto = "Toda reserva tiene un huésped"
+despues = "INSERT INTO habitaciones VALUES (1, 2, 80000); INSERT INTO reservas VALUES (1, 1, NULL, '2026-12-04', '2026-12-07', NULL);"
+
+[[lecciones.reto.pruebas]]
+texto = "Una habitación sin camas se rechaza"
+despues = "INSERT INTO habitaciones VALUES (1, 0, 80000);"
+
+[[lecciones.reto.pruebas]]
+texto = "El correo no se repite"
+despues = "INSERT INTO huespedes VALUES (1, 'Rosa', 'a@correo.example'), (2, 'Teo', 'a@correo.example');"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "sql-reservas-cruces"
+titulo = "Refugio: los cruces"
+base = "refugio"
+teoria = '''
+Aquí están las tablas, con las primeras reservas:
+
+```tablas
+habitaciones
+reservas
+```
+
+### ¿Cuándo se cruzan dos reservas?
+
+Parece que hubiera muchos casos: una empieza antes, otra queda por dentro, una termina a la mitad... Piénsalo al revés. **No** se cruzan solo en dos casos: cuando una sale antes de que la otra llegue, o al contrario. Todo lo demás es un cruce, y cabe en una línea:
+
+`a.llegada < b.salida AND b.llegada < a.salida`
+
+Cada una empieza antes de que la otra termine. Con `<` y no `<=`, porque el día de salida la habitación ya está libre.
+
+¿Qué reservas chocan con alguien que quiere la habitación 1 del 6 al 8?
+
+```sql
+SELECT id, llegada, salida
+FROM reservas
+WHERE habitacion = 1
+  AND cancelada IS NULL
+  AND llegada < '2026-12-08'
+  AND '2026-12-06' < salida;
+```
+```tabla
+id | llegada | salida
+1 | 2026-12-04 | 2026-12-07
+3 | 2026-12-07 | 2026-12-09
+```
+
+Choca con las dos: la noche del 6 es de Rosa, y la del 7, de Luz.
+
+### Que la base lo impida
+
+Se podría revisar antes de cada `INSERT`, pero ya sabes cómo termina eso. Un `CHECK` no sirve, porque hay que mirar **otras** filas. Un índice único tampoco: las fechas no son iguales, solo se montan una sobre otra. Es trabajo para un disparador que diga que no.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Hay una reserva del 10 al 15. ¿Cuál **no** se cruza con ella?"
+opciones = ["Del 15 al 18", "Del 12 al 13", "Del 8 al 11", "Del 5 al 20"]
+correcta = 0
+explica = "Llega el día en que la otra sale. Las demás comparten al menos una noche."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué la condición lleva `cancelada IS NULL`?"
+opciones = ["Porque una reserva cancelada ya no ocupa la habitación", "Porque las canceladas no tienen fechas", "Porque así la consulta ordena mejor", "Porque un `NULL` ahí quiere decir que la reserva se canceló"]
+correcta = 0
+explica = "La fila sigue ahí, para la historia, pero su lugar quedó libre."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+mide = "filas"
+enunciado = "Alguien quiere la habitación 2 del 8 al 10. ¿Cuántas reservas chocan?"
+codigo = '''
+SELECT id
+FROM reservas
+WHERE habitacion = 2 AND cancelada IS NULL
+  AND llegada < '2026-12-10' AND '2026-12-08' < salida;
+'''
+tablas = ["reservas"]
+respuesta = "0"
+explica = "Teo sale justo el 8, y eso no es un cruce."
+
+[lecciones.reto]
+titulo = "Ni una habitación prometida dos veces"
+enunciado = '''
+Crea el disparador `sin_cruces`: antes de agregar una reserva, revisa si hay otra **no cancelada** de la **misma habitación** que se cruce con ella. Si la hay, no la deja entrar, con el mensaje que quieras.
+'''
+inicial = '''
+CREATE TRIGGER sin_cruces
+BEFORE INSERT ON reservas
+WHEN EXISTS (
+  SELECT 1
+  FROM reservas r
+  WHERE r.habitacion = NEW.habitacion
+)
+BEGIN
+  SELECT RAISE(ABORT, 'Esa habitación ya está reservada');
+END;
+'''
+solucion = '''
+CREATE TRIGGER sin_cruces
+BEFORE INSERT ON reservas
+WHEN EXISTS (
+  SELECT 1
+  FROM reservas r
+  WHERE r.habitacion = NEW.habitacion
+    AND r.cancelada IS NULL
+    AND r.llegada < NEW.salida
+    AND NEW.llegada < r.salida
+)
+BEGIN
+  SELECT RAISE(ABORT, 'Esa habitación ya está reservada en esas fechas');
+END;
+'''
+pistas = [
+  "Como está, no deja reservar dos veces una habitación en toda la vida. Le faltan condiciones a la consulta de adentro.",
+  "La reserva que quiere entrar es `NEW`. Se cruzan si `r.llegada < NEW.salida AND NEW.llegada < r.salida`.",
+  "Las canceladas no cuentan: `r.cancelada IS NULL`.",
+]
+
+[[lecciones.reto.pruebas]]
+texto = "Rechaza una que empieza en medio de otra"
+despues = "INSERT INTO reservas VALUES (20, 1, 2, '2026-12-05', '2026-12-10', NULL);"
+
+[[lecciones.reto.pruebas]]
+texto = "Rechaza una que envuelve a otra"
+despues = "INSERT INTO reservas VALUES (20, 3, 2, '2026-12-10', '2026-12-30', NULL);"
+
+[[lecciones.reto.pruebas]]
+texto = "Acepta una que llega el día en que otra sale"
+despues = "INSERT INTO reservas VALUES (20, 1, 2, '2026-12-09', '2026-12-11', NULL); SELECT COUNT(*) AS n FROM reservas;"
+
+[[lecciones.reto.pruebas]]
+texto = "Acepta una donde otra canceló"
+despues = "INSERT INTO reservas VALUES (20, 3, 2, '2026-12-04', '2026-12-08', NULL); SELECT COUNT(*) AS n FROM reservas;"
+
+[[lecciones.reto.pruebas]]
+texto = "Acepta las mismas fechas en otra habitación"
+despues = "INSERT INTO reservas VALUES (20, 3, 1, '2026-12-05', '2026-12-08', NULL); SELECT COUNT(*) AS n FROM reservas;"
+
+[lecciones.extra]
+titulo = "¿Qué hay libre?"
+valores = { llegada = "2026-12-06", salida = "2026-12-08", personas = 2 }
+enunciado = '''
+La página del refugio pregunta cuándo llegan, cuándo salen y cuántas personas son. Los datos llegan como `:llegada`, `:salida` y `:personas`.
+
+Muestra `numero`, `camas` y `precio` de las habitaciones donde **quepan** y que estén **libres** todas esas noches. Ordena por `precio`.
+
+```tabla
+numero | camas | precio
+3 | 6 | 150000
+```
+'''
+inicial = '''
+SELECT numero, camas, precio
+FROM habitaciones
+WHERE camas >= :personas
+ORDER BY precio;
+'''
+solucion = '''
+SELECT h.numero, h.camas, h.precio
+FROM habitaciones h
+WHERE h.camas >= :personas
+  AND NOT EXISTS (
+    SELECT 1
+    FROM reservas r
+    WHERE r.habitacion = h.numero
+      AND r.cancelada IS NULL
+      AND r.llegada < :salida
+      AND :llegada < r.salida
+  )
+ORDER BY h.precio;
+'''
+pistas = [
+  "Una habitación está libre si **no existe** una reserva que se cruce con esas fechas.",
+  "La condición del cruce es la misma de la lección, con `:llegada` y `:salida`.",
+]
+
+[[lecciones.extra.pruebas]]
+
+[[lecciones.extra.pruebas]]
+valores = { llegada = "2026-12-09", salida = "2026-12-12", personas = 1 }
+
+[[lecciones.extra.pruebas]]
+valores = { llegada = "2026-12-21", salida = "2026-12-23", personas = 3 }
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "sql-reservas-ocupacion"
+titulo = "Refugio: la ocupación"
+base = "refugio"
+teoria = '''
+En la cocina preguntan todas las semanas: *¿cuántas habitaciones hay ocupadas cada noche?* La tabla tiene reservas, no noches. Hay que ponerle a cada día sus reservas, incluidos los días sin ninguna.
+
+### Los días
+
+Ya sabes hacer un calendario con `WITH RECURSIVE`:
+
+```sql
+WITH RECURSIVE dias(dia) AS (
+  SELECT '2026-12-04'
+  UNION ALL
+  SELECT date(dia, '+1 day') FROM dias WHERE dia < '2026-12-07'
+)
+SELECT dia FROM dias;
+```
+```tabla
+dia
+2026-12-04
+2026-12-05
+2026-12-06
+2026-12-07
+```
+
+### Unir por un rango
+
+Una reserva ocupa un día si llegó ese día o antes, y todavía no ha salido:
+
+`r.llegada <= d.dia AND d.dia < r.salida`
+
+Otra vez, la llegada cuenta y la salida, no. Con `LEFT JOIN`, los días vacíos también salen:
+
+```sql
+WITH RECURSIVE dias(dia) AS (
+  SELECT '2026-12-04'
+  UNION ALL
+  SELECT date(dia, '+1 day') FROM dias WHERE dia < '2026-12-07'
+)
+SELECT d.dia, r.habitacion, r.id AS reserva
+FROM dias d
+LEFT JOIN reservas r ON r.llegada <= d.dia AND d.dia < r.salida AND r.cancelada IS NULL
+ORDER BY d.dia, r.habitacion;
+```
+```tabla
+dia | habitacion | reserva
+2026-12-04 | 1 | 1
+2026-12-05 | 1 | 1
+2026-12-05 | 2 | 2
+2026-12-06 | 1 | 1
+2026-12-06 | 2 | 2
+2026-12-07 | 1 | 3
+2026-12-07 | 2 | 2
+```
+
+El 7, la habitación 1 pasa de la reserva 1 a la 3 sin cruzarse. `cancelada IS NULL` va en el `ON` y no en un `WHERE`: si lo único de un día fuera una reserva cancelada, el `WHERE` borraría el día completo.
+
+De aquí al resumen solo falta agrupar por día.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una reserva va del 18 al 22. ¿Cuántas filas da al unirla con el calendario?"
+opciones = ["4, una por cada noche", "5, contando el día de salida", "2, la llegada y la salida", "1"]
+correcta = 0
+explica = "Las noches del 18, 19, 20 y 21. El 22 ya no está."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un día no tiene reservas. ¿Qué da `COUNT(r.id)` en ese día, después del `LEFT JOIN`?"
+opciones = ["0", "1", "`NULL`", "El día no sale"]
+correcta = 0
+explica = "`COUNT` de una columna no cuenta los `NULL`. `COUNT(*)` daría 1, porque sí hay una fila."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Cuántas habitaciones están ocupadas la noche del 7?"
+codigo = '''
+SELECT COUNT(*) AS n
+FROM reservas
+WHERE cancelada IS NULL
+  AND llegada <= '2026-12-07' AND '2026-12-07' < salida;
+'''
+tablas = ["reservas"]
+respuesta = "2"
+explica = "La 2, de Teo, y la 1, donde Luz acaba de llegar. Rosa salió en la mañana."
+
+[lecciones.reto]
+titulo = "Noche por noche"
+enunciado = '''
+Muestra la ocupación de cada noche, del `'2026-12-04'` al `'2026-12-10'`, los dos incluidos:
+
+- `dia`;
+- `ocupadas`: cuántas habitaciones, o 0;
+- `libres`: cuántas quedan, de las que tenga el refugio.
+
+Las reservas canceladas no cuentan. Ordena por `dia`.
+
+```tabla
+dia | ocupadas | libres
+2026-12-04 | 1 | 2
+2026-12-05 | 2 | 1
+2026-12-06 | 2 | 1
+2026-12-07 | 2 | 1
+2026-12-08 | 1 | 2
+2026-12-09 | 0 | 3
+2026-12-10 | 0 | 3
+```
+'''
+inicial = '''
+WITH RECURSIVE dias(dia) AS (
+  SELECT '2026-12-04'
+  UNION ALL
+  SELECT date(dia, '+1 day') FROM dias WHERE dia < '2026-12-10'
+)
+SELECT dia
+FROM dias
+ORDER BY dia;
+'''
+solucion = '''
+WITH RECURSIVE dias(dia) AS (
+  SELECT '2026-12-04'
+  UNION ALL
+  SELECT date(dia, '+1 day') FROM dias WHERE dia < '2026-12-10'
+)
+SELECT d.dia,
+  COUNT(r.id) AS ocupadas,
+  (SELECT COUNT(*) FROM habitaciones) - COUNT(r.id) AS libres
+FROM dias d
+LEFT JOIN reservas r ON r.llegada <= d.dia AND d.dia < r.salida AND r.cancelada IS NULL
+GROUP BY d.dia
+ORDER BY d.dia;
+'''
+pistas = [
+  "Une con `LEFT JOIN` como en la lección y agrupa por `d.dia`.",
+  "Cuenta con `COUNT(r.id)`, para que los días vacíos den 0.",
+  "El total de habitaciones es `(SELECT COUNT(*) FROM habitaciones)`. Réstale las ocupadas.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO habitaciones VALUES (4, 3, 95000); INSERT INTO reservas VALUES (7, 4, 2, '2026-11-30', '2026-12-10', NULL); UPDATE reservas SET cancelada = '2026-12-01' WHERE id = 2;"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "sql-reservas-cuentas"
+titulo = "Refugio: las cuentas"
+base = "refugio_tarifas"
+teoria = '''
+*«En las fiestas cobramos más»*. Eso ya está en una tabla. El recargo es un porcentaje:
+
+```tablas
+habitaciones
+tarifas
+```
+
+El problema es que una reserva puede empezar en días normales y terminar en vacaciones. No sirve mirar solo la llegada: hay que cobrar **noche por noche**.
+
+### Una fila por noche
+
+La recursión también puede salir de una tabla. Cada reserva empieza en su primera noche y va sumando un día mientras no llegue a la salida:
+
+```sql
+WITH RECURSIVE noches(reserva, habitacion, noche, salida) AS (
+  SELECT id, habitacion, llegada, salida
+  FROM reservas
+  WHERE id = 5
+  UNION ALL
+  SELECT reserva, habitacion, date(noche, '+1 day'), salida
+  FROM noches
+  WHERE date(noche, '+1 day') < salida
+)
+SELECT reserva, habitacion, noche FROM noches;
+```
+```tabla
+reserva | habitacion | noche
+5 | 3 | 2026-12-18
+5 | 3 | 2026-12-19
+5 | 3 | 2026-12-20
+5 | 3 | 2026-12-21
+```
+
+### El precio de cada una
+
+Con cada noche en su fila, el recargo es una unión por rango. `LEFT JOIN`, porque en los días normales no hay ninguno:
+
+```sql
+WITH RECURSIVE noches(reserva, habitacion, noche, salida) AS (
+  SELECT id, habitacion, llegada, salida FROM reservas WHERE id = 5
+  UNION ALL
+  SELECT reserva, habitacion, date(noche, '+1 day'), salida
+  FROM noches WHERE date(noche, '+1 day') < salida
+)
+SELECT n.noche, h.precio, COALESCE(t.recargo, 0) AS recargo,
+  h.precio * (100 + COALESCE(t.recargo, 0)) / 100 AS valor
+FROM noches n
+JOIN habitaciones h ON h.numero = n.habitacion
+LEFT JOIN tarifas t ON n.noche BETWEEN t.desde AND t.hasta
+ORDER BY n.noche;
+```
+```tabla
+noche | precio | recargo | valor
+2026-12-18 | 150000 | 0 | 150000
+2026-12-19 | 150000 | 0 | 150000
+2026-12-20 | 150000 | 50 | 225000
+2026-12-21 | 150000 | 50 | 225000
+```
+
+Un recargo de 50 es pagar 150 de cada 100. Se multiplica primero y se divide después, para no perder los decimales a mitad de camino.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué no basta con mirar la tarifa del día de llegada?"
+opciones = ["Porque una misma reserva puede tener noches normales y noches con recargo", "Porque la llegada puede ser `NULL`", "Porque las tarifas cambian de nombre", "Porque la noche de llegada no se cobra: se empieza a contar desde la otra"]
+correcta = 0
+explica = "La reserva 5 llega el 18, con precio normal, y desde el 20 ya hay recargo."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Una noche de 80000 con un recargo de 25. ¿Qué muestra?"
+codigo = "SELECT 80000 * (100 + 25) / 100 AS valor;"
+respuesta = "100000"
+explica = "La cuarta parte de 80000 son 20000 más."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué pasaría con las noches normales si usas `JOIN tarifas` en vez de `LEFT JOIN`?"
+opciones = ["Desaparecerían, y se cobraría de menos", "Se cobrarían con el recargo más alto", "Saldrían repetidas", "Nada: daría igual"]
+correcta = 0
+explica = "No encuentran pareja en `tarifas`, y un `JOIN` normal las deja por fuera."
+
+[lecciones.reto]
+titulo = "La cuenta de cada reserva"
+enunciado = '''
+Calcula lo que debe pagar cada reserva **no cancelada**, noche por noche:
+
+- `reserva`: el `id`;
+- `huesped`: el nombre;
+- `noches`: cuántas;
+- `total`: la suma de todas sus noches, con el recargo de cada una.
+
+Ordena por `reserva`.
+
+```tabla
+reserva | huesped | noches | total
+1 | Rosa | 3 | 280000
+2 | Teo | 3 | 450000
+3 | Luz | 2 | 200000
+5 | Rosa | 4 | 750000
+6 | Luz | 2 | 360000
+```
+'''
+inicial = '''
+WITH RECURSIVE noches(reserva, noche) AS (
+  SELECT id, llegada
+  FROM reservas
+  WHERE cancelada IS NULL
+  UNION ALL
+  SELECT n.reserva, date(n.noche, '+1 day')
+  FROM noches n
+  JOIN reservas r ON r.id = n.reserva
+  WHERE date(n.noche, '+1 day') < r.salida
+)
+SELECT reserva, COUNT(*) AS noches
+FROM noches
+GROUP BY reserva
+ORDER BY reserva;
+'''
+solucion = '''
+WITH RECURSIVE noches(reserva, noche) AS (
+  SELECT id, llegada
+  FROM reservas
+  WHERE cancelada IS NULL
+  UNION ALL
+  SELECT n.reserva, date(n.noche, '+1 day')
+  FROM noches n
+  JOIN reservas r ON r.id = n.reserva
+  WHERE date(n.noche, '+1 day') < r.salida
+)
+SELECT n.reserva, g.nombre AS huesped,
+  COUNT(*) AS noches,
+  SUM(h.precio * (100 + COALESCE(t.recargo, 0)) / 100) AS total
+FROM noches n
+JOIN reservas r ON r.id = n.reserva
+JOIN habitaciones h ON h.numero = r.habitacion
+JOIN huespedes g ON g.id = r.huesped_id
+LEFT JOIN tarifas t ON n.noche BETWEEN t.desde AND t.hasta
+GROUP BY n.reserva
+ORDER BY n.reserva;
+'''
+pistas = [
+  "Las noches ya están. Une ahí `reservas`, y desde ella `habitaciones` y `huespedes`.",
+  "Las tarifas van de últimas: `LEFT JOIN tarifas t ON n.noche BETWEEN t.desde AND t.hasta`.",
+  "El total es un `SUM` del valor de cada noche. La cuenta es la misma de la lección.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "UPDATE tarifas SET hasta = '2026-12-06' WHERE nombre = 'Puente'; INSERT INTO reservas VALUES (7, 1, 4, '2026-12-19', '2026-12-21', NULL); UPDATE reservas SET cancelada = '2026-12-01' WHERE id = 3;"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "sql-reservas-informe"
+titulo = "Refugio: el informe"
+base = "refugio_cuentas"
+teoria = '''
+Es fin de año y el refugio quiere saber cómo le fue. Las cuentas ya cobradas están aquí:
+
+```tablas
+cuentas
+```
+
+Un buen informe se arma **por pasos**, cada uno en su `WITH`: primero se resume y, sobre ese resumen, se comparan los meses.
+
+```sql
+WITH por_mes AS (
+  SELECT strftime('%Y-%m', llegada) AS mes, SUM(total) AS ingresos
+  FROM cuentas
+  GROUP BY mes
+)
+SELECT mes, ingresos,
+  ingresos - LAG(ingresos) OVER (ORDER BY mes) AS cambio
+FROM por_mes
+ORDER BY mes;
+```
+```tabla
+mes | ingresos | cambio
+2026-09 | 280000 | NULL
+2026-10 | 620000 | 340000
+2026-11 | 400000 | -220000
+2026-12 | 1480000 | 1080000
+```
+
+Septiembre no tiene con quién compararse, y por eso su `cambio` es `NULL`. Octubre fue bueno, noviembre bajó y diciembre subió mucho.
+
+### Un porcentaje
+
+¿Cuánto pesa cada habitación en el total? Una ventana sin nada por dentro, `OVER ()`, abarca **todas** las filas:
+
+```sql
+WITH por_habitacion AS (
+  SELECT habitacion, SUM(total) AS ingresos
+  FROM cuentas
+  GROUP BY habitacion
+)
+SELECT habitacion, ingresos,
+  ROUND(100.0 * ingresos / SUM(ingresos) OVER (), 1) AS porcentaje
+FROM por_habitacion
+ORDER BY ingresos DESC;
+```
+```tabla
+habitacion | ingresos | porcentaje
+3 | 1290000 | 46.4
+2 | 810000 | 29.1
+1 | 680000 | 24.5
+```
+
+El `100.0`, con decimales, evita que la división se quede solo con el entero.
+
+### Hasta aquí
+
+Empezaste preguntándole cosas a una tabla. Ahora diseñas la base, la cuidas con reglas, la llenas sin tropiezos y le sacas informes que un programa entero tardaría en armar. Queda uno más, y es tuyo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué hace `SUM(ingresos) OVER ()`?"
+opciones = ["Pone el total de todas las filas al lado de cada una", "Suma solo la fila anterior", "Deja una sola fila con el total", "Va acumulando de arriba hacia abajo, en el orden de la tabla"]
+correcta = 0
+explica = "Sin `PARTITION BY` ni `ORDER BY`, la ventana es la tabla completa."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué se resume primero en un `WITH` y se compara después?"
+opciones = ["Porque así cada paso se lee y se prueba por separado", "Porque `LAG` no funciona con `ORDER BY`", "Porque un `WITH` guarda los datos en la tabla", "Porque SQLite no permite dos columnas calculadas en la misma consulta"]
+correcta = 0
+explica = "Un informe largo se entiende, y se corrige, si cada parte hace una sola cosa."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = "SELECT ROUND(100.0 * 1 / 3, 1) AS p;"
+respuesta = "33.3"
+explica = "Con `100` en lugar de `100.0` daría 33: la división de enteros bota los decimales."
+
+[lecciones.reto]
+titulo = "Los mejores huéspedes"
+enunciado = '''
+El refugio quiere agradecerles a quienes más lo visitan. Muestra una fila por cada huésped que tenga cuentas:
+
+- `puesto`: según lo que ha pagado en total; el que más pagó es el 1;
+- `nombre`;
+- `visitas`: cuántas cuentas tiene;
+- `pagado`: la suma de sus totales;
+- `porcentaje`: cuánto es eso del total del refugio, con **un** decimal;
+- `ultima`: la fecha de su llegada más reciente.
+
+Ordena por `puesto`.
+
+```tabla
+puesto | nombre | visitas | pagado | porcentaje | ultima
+1 | Rosa | 4 | 1270000 | 45.7 | 2026-12-18
+2 | Luz | 2 | 700000 | 25.2 | 2026-11-14
+3 | Teo | 2 | 570000 | 20.5 | 2026-12-05
+4 | Iván | 1 | 240000 | 8.6 | 2026-11-07
+```
+'''
+inicial = '''
+WITH por_huesped AS (
+  SELECT huesped_id, COUNT(*) AS visitas
+  FROM cuentas
+  GROUP BY huesped_id
+)
+SELECT h.nombre, p.visitas
+FROM por_huesped p
+JOIN huespedes h ON h.id = p.huesped_id;
+'''
+solucion = '''
+WITH por_huesped AS (
+  SELECT huesped_id, COUNT(*) AS visitas, SUM(total) AS pagado, MAX(llegada) AS ultima
+  FROM cuentas
+  GROUP BY huesped_id
+)
+SELECT RANK() OVER (ORDER BY p.pagado DESC) AS puesto,
+  h.nombre, p.visitas, p.pagado,
+  ROUND(100.0 * p.pagado / SUM(p.pagado) OVER (), 1) AS porcentaje,
+  p.ultima
+FROM por_huesped p
+JOIN huespedes h ON h.id = p.huesped_id
+ORDER BY puesto;
+'''
+pistas = [
+  "Agrega al `WITH` lo que falta resumir: `SUM(total) AS pagado` y `MAX(llegada) AS ultima`.",
+  "El puesto es una ventana: `RANK() OVER (ORDER BY p.pagado DESC)`.",
+  "El porcentaje es igual al de la lección, con `SUM(p.pagado) OVER ()`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO huespedes VALUES (5, 'Paz'); INSERT INTO cuentas VALUES (10, 3, 5, '2026-12-27', 5, 1125000); DELETE FROM cuentas WHERE id = 8;"
+
+[lecciones.extra]
+titulo = "El año en una tabla"
+enunciado = '''
+Para cerrar, un cuadro de ingresos: los meses hacia abajo y las habitaciones hacia los lados.
+
+- `mes`: como `'2026-09'`;
+- `hab_1`, `hab_2` y `hab_3`: lo que entró por cada habitación ese mes, o 0;
+- `total`: lo del mes;
+- `acumulado`: lo que va del año, contando ese mes.
+
+Ordena por `mes`.
+
+```tabla
+mes | hab_1 | hab_2 | hab_3 | total | acumulado
+2026-09 | 160000 | 120000 | 0 | 280000 | 280000
+2026-10 | 80000 | 0 | 540000 | 620000 | 900000
+2026-11 | 160000 | 240000 | 0 | 400000 | 1300000
+2026-12 | 280000 | 450000 | 750000 | 1480000 | 2780000
+```
+'''
+inicial = '''
+SELECT strftime('%Y-%m', llegada) AS mes, SUM(total) AS total
+FROM cuentas
+GROUP BY mes
+ORDER BY mes;
+'''
+solucion = '''
+WITH por_mes AS (
+  SELECT strftime('%Y-%m', llegada) AS mes,
+    COALESCE(SUM(total) FILTER (WHERE habitacion = 1), 0) AS hab_1,
+    COALESCE(SUM(total) FILTER (WHERE habitacion = 2), 0) AS hab_2,
+    COALESCE(SUM(total) FILTER (WHERE habitacion = 3), 0) AS hab_3,
+    SUM(total) AS total
+  FROM cuentas
+  GROUP BY mes
+)
+SELECT mes, hab_1, hab_2, hab_3, total,
+  SUM(total) OVER (ORDER BY mes) AS acumulado
+FROM por_mes
+ORDER BY mes;
+'''
+pistas = [
+  "Cada habitación es una suma con su propio filtro: `SUM(total) FILTER (WHERE habitacion = 1)`.",
+  "Si no hubo nada, esa suma da `NULL`. Cámbialo por 0 con `COALESCE`.",
+  "Pon todo eso en un `WITH` y, por fuera, acumula con `SUM(total) OVER (ORDER BY mes)`.",
+]
+
+[[lecciones.extra.pruebas]]
+
+[[lecciones.extra.pruebas]]
+antes = "INSERT INTO cuentas VALUES (10, 3, 4, '2026-08-20', 1, 150000); DELETE FROM cuentas WHERE id = 6;"

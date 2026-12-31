@@ -69,7 +69,8 @@ const actualizarPasos = (leccion, activo) => document.querySelector('.pasos')?.r
 const VISTAS = {
   lee: (leccion) => h('article.lectura', null,
     formato(leccion.teoria, {
-      alPrograma: (datos) => ejemplo(datos, motorDe(datos.lenguaje), leccion),
+      // Un programa de otro lenguaje solo se lee: aquí no hay con qué ejecutarlo.
+      alPrograma: (datos) => (leccion.base && datos.lenguaje !== 'sql' ? codigoPintado(datos.codigo, datos.lenguaje) : ejemplo(datos, motorDe(datos.lenguaje), leccion)),
       alPagina: (datos) => paginaDeEjemplo(datos, modoDePagina(leccion)),
       alTablas: (nombres) => dibujarTablas(leccion.base, nombres),
       alTabla: (texto, titulo) => tabla(leerTabla(texto), titulo),
@@ -116,9 +117,10 @@ const VISTAS = {
 
 /**
  * Un ejemplo de la teoría que se puede modificar y ejecutar ahí mismo. Con la
- * marca `pasos` también se sigue línea por línea. `base` son las tablas, si es de SQL.
+ * marca `pasos` también se sigue línea por línea. `base` son las tablas, si es de SQL,
+ * y `valores`, los datos que llegan de afuera.
  */
-function ejemplo({ codigo, lenguaje, marca, muestra, entrada, archivos, quedan, tablas, rastro, vista }, motor, { base }) {
+function ejemplo({ codigo, lenguaje, marca, muestra, entrada, archivos, quedan, tablas, rastro, vista }, motor, { base, valores }) {
   const conPasos = marca === 'pasos';
   const caja = h('div.ejemplo', null,
     codigoPintado(codigo, lenguaje, { numerado: Boolean(rastro) }),
@@ -187,6 +189,7 @@ function ejemplo({ codigo, lenguaje, marca, muestra, entrada, archivos, quedan, 
       entrada: datos ? datos.value : '',
       archivos: { ...archivos, ...Object.fromEntries(usados.map(([nombre, caja]) => [nombre, caja.value && `${caja.value}\n`])) },
       base: base?.sql,
+      valores,
     });
     const correr = () => esperar(boton, async () => {
       const r = await motor.ejecutar(editor.leer(), opciones());

@@ -1,0 +1,799 @@
+id = "sql-textos"
+titulo = "JSON y búsqueda de textos"
+resumen = "Lee y arma datos en JSON, y busca palabras dentro de textos largos."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "sql-json-leer"
+titulo = "Leer JSON"
+base = "sensores"
+teoria = '''
+Muchos aparatos y páginas mandan sus datos en **JSON**: un texto con nombres y valores, donde cabe una cosa dentro de otra. A veces se guarda tal como llega:
+
+```sql
+SELECT datos FROM mensajes WHERE id = 3;
+```
+```tabla
+datos
+{"sitio": "Laguna", "bateria": 86, "aire": {"temp": 1, "humedad": 95}, "alertas": ["helada", "niebla"]}
+```
+
+- Entre llaves `{ }` va un **objeto**: pares de nombre y valor.
+- Entre corchetes `[ ]` va una **lista**.
+
+Aquí `aire` es un objeto dentro del otro, y `alertas`, una lista.
+
+### Sacar un dato
+
+La flecha doble, `->>`, saca un valor por su nombre:
+
+```sql
+SELECT id, datos ->> 'sitio' AS sitio, datos ->> 'bateria' AS bateria
+FROM mensajes;
+```
+```tabla
+id | sitio | bateria
+1 | Laguna | 88
+2 | Mirador | 41
+3 | Laguna | 86
+4 | Mirador | 37
+5 | Laguna | 84
+```
+
+Para llegar más adentro se escribe el camino completo. Empieza por `$`, que es todo el JSON, y sigue con puntos:
+
+```sql
+SELECT id, datos ->> '$.aire.temp' AS temp, datos ->> '$.alertas[0]' AS primera
+FROM mensajes;
+```
+```tabla
+id | temp | primera
+1 | 4 | NULL
+2 | 9 | viento
+3 | 1 | helada
+4 | NULL | viento
+5 | 3 | niebla
+```
+
+Las listas empiezan en **0**. Donde no hay nada sale `NULL`, sin error: el mensaje 4 no trae `aire`.
+
+### Una flecha o dos
+
+- `->>` entrega un **dato** de SQL: `Laguna`, `88`.
+- `->` entrega un pedazo de **JSON**: `"Laguna"`, con sus comillas.
+
+Para mostrar, comparar y calcular, usa `->>`. Con una sola flecha, `datos -> 'sitio' = 'Laguna'` nunca se cumple, por las comillas.
+
+### Se usa como cualquier dato
+
+```sql
+SELECT datos ->> 'sitio' AS sitio, MIN(datos ->> '$.aire.temp') AS minima
+FROM mensajes
+GROUP BY sitio;
+```
+```tabla
+sitio | minima
+Laguna | 1
+Mirador | 9
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+SELECT '{"ruta": {"km": 12, "nivel": "medio"}}' ->> '$.ruta.nivel' AS n;
+'''
+respuesta = "medio"
+explica = "Entra a `ruta` y de ahí saca `nivel`. Con dos flechas sale sin comillas."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo sacas el **segundo** elemento de la lista `alertas`?"
+opciones = ["`datos ->> '$.alertas[1]'`", "`datos ->> '$.alertas[2]'`", "`datos ->> 'alertas.2'`", "`datos ->> '$.alertas'`"]
+correcta = 0
+explica = "La cuenta empieza en 0: el primero es `[0]` y el segundo, `[1]`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "`WHERE datos -> 'sitio' = 'Laguna'` no encuentra nada. ¿Por qué?"
+opciones = ["Porque `->` deja las comillas: compara con `\"Laguna\"`", "Porque falta el `$`", "Porque un dato sacado de un JSON no se puede comparar", "Porque `sitio` es una lista"]
+correcta = 0
+explica = "Con `->>` sale el texto sin comillas, y la comparación funciona."
+
+[lecciones.reto]
+titulo = "Baterías bajas"
+enunciado = '''
+Hay que cambiar las baterías que estén por debajo de **50**. Muestra los mensajes que lo indican:
+
+- `recibido`;
+- `sitio`;
+- `bateria`;
+- `temp`: la temperatura del aire, o `'sin dato'` si el mensaje no la trae.
+
+Ordena por `bateria`.
+
+```tabla
+recibido | sitio | bateria | temp
+2026-07-02 | Mirador | 37 | sin dato
+2026-07-01 | Mirador | 41 | 9
+```
+'''
+inicial = '''
+SELECT recibido, datos -> 'sitio' AS sitio
+FROM mensajes;
+'''
+solucion = '''
+SELECT recibido,
+  datos ->> 'sitio' AS sitio,
+  datos ->> 'bateria' AS bateria,
+  COALESCE(datos ->> '$.aire.temp', 'sin dato') AS temp
+FROM mensajes
+WHERE datos ->> 'bateria' < 50
+ORDER BY bateria;
+'''
+pistas = [
+  "Usa `->>` en todas, para que salgan sin comillas.",
+  "La temperatura está adentro de `aire`: `'$.aire.temp'`.",
+  "El filtro es `WHERE datos ->> 'bateria' < 50`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = '''INSERT INTO mensajes VALUES (6, '2026-07-04', '{"sitio": "Cueva", "bateria": 12, "aire": {"temp": 11}}'), (7, '2026-07-04', '{"sitio": "Laguna", "bateria": 50}');'''
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "sql-json-abrir"
+titulo = "Una fila por elemento"
+base = "sensores"
+teoria = '''
+¿Cuál es la alerta más frecuente? Están en listas, varias en una misma celda, y así no se pueden contar. `JSON_EACH` abre una lista y la convierte en **filas**:
+
+```sql
+SELECT key, value
+FROM JSON_EACH('["viento", "niebla", "helada"]');
+```
+```tabla
+key | value
+0 | viento
+1 | niebla
+2 | helada
+```
+
+`value` es el elemento y `key`, su posición.
+
+### Junto con una tabla
+
+Se pone en `FROM`, después de la tabla y de una coma. Así se abre la lista **de cada fila**:
+
+```sql
+SELECT m.id, m.datos ->> 'sitio' AS sitio, a.value AS alerta
+FROM mensajes m, JSON_EACH(m.datos, '$.alertas') a
+ORDER BY m.id, a.key;
+```
+```tabla
+id | sitio | alerta
+2 | Mirador | viento
+3 | Laguna | helada
+3 | Laguna | niebla
+4 | Mirador | viento
+4 | Mirador | niebla
+5 | Laguna | niebla
+```
+
+El segundo dato, `'$.alertas'`, dice qué parte abrir. El mensaje 1 tiene la lista vacía y no aparece, igual que en un `JOIN` cuando no hay pareja.
+
+Ahora ya son filas, y se cuentan como siempre:
+
+```sql
+SELECT a.value AS alerta, COUNT(*) AS veces
+FROM mensajes m, JSON_EACH(m.datos, '$.alertas') a
+GROUP BY alerta
+ORDER BY veces DESC, alerta;
+```
+```tabla
+alerta | veces
+niebla | 3
+viento | 2
+helada | 1
+```
+
+### ¿Tiene este elemento?
+
+Para preguntar si una lista contiene algo, combínalo con `EXISTS` o con `IN`:
+
+```sql
+SELECT id, recibido
+FROM mensajes
+WHERE 'helada' IN (SELECT value FROM JSON_EACH(datos, '$.alertas'));
+```
+```tabla
+id | recibido
+3 | 2026-07-02
+```
+
+### ¿JSON o tablas?
+
+Guarda JSON cuando los datos cambian de forma o llegan de afuera. Si vas a buscar por un dato todos los días, sácalo a su propia columna o a su propia tabla: es más rápido, y ahí sí hay reglas que lo cuiden.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+mide = "filas"
+enunciado = "¿Cuántas filas muestra?"
+codigo = '''
+SELECT m.id, a.value
+FROM mensajes m, JSON_EACH(m.datos, '$.alertas') a
+WHERE m.datos ->> 'sitio' = 'Laguna';
+'''
+respuesta = "3"
+explica = "Los mensajes 1, 3 y 5 son de la Laguna, con 0, 2 y 1 alertas."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué pasa con una fila que tiene la lista vacía al usar `FROM tabla, JSON_EACH(...)`?"
+opciones = ["No sale en el resultado", "Sale una vez, con `NULL`", "Sale una vez, con la lista vacía", "Da error"]
+correcta = 0
+explica = "No hay ningún elemento con qué juntarla. Si la necesitas, usa `LEFT JOIN JSON_EACH(...) ON true`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué hay en la columna `key` al abrir una lista?"
+opciones = ["La posición, empezando en 0", "El `id` de la fila donde estaba", "El tipo del dato", "El largo de la lista"]
+correcta = 0
+explica = "Si abres un objeto en vez de una lista, `key` es el nombre de cada dato."
+
+[lecciones.reto]
+titulo = "La lista del mercado"
+base = "recetas"
+enunciado = '''
+Para comprar de una vez, junta los ingredientes de todas las recetas:
+
+- `ingrediente`;
+- `recetas`: en cuántas recetas aparece;
+- `cuales`: los nombres de esas recetas, en orden alfabético y separados por `', '`.
+
+Muestra solo los que están en **dos recetas o más**. Ordena por `recetas`, de mayor a menor, y después por `ingrediente`.
+
+```tabla
+ingrediente | recetas | cuales
+sal | 3 | Almojábanas, Arepas, Caldo
+huevo | 2 | Almojábanas, Caldo
+maíz | 2 | Almojábanas, Arepas
+queso | 2 | Almojábanas, Arepas
+```
+'''
+inicial = '''
+SELECT r.nombre, i.value AS ingrediente
+FROM recetas r, JSON_EACH(r.ingredientes) i;
+'''
+solucion = '''
+SELECT i.value AS ingrediente,
+  COUNT(*) AS recetas,
+  GROUP_CONCAT(r.nombre, ', ' ORDER BY r.nombre) AS cuales
+FROM recetas r, JSON_EACH(r.ingredientes) i
+GROUP BY ingrediente
+HAVING COUNT(*) >= 2
+ORDER BY recetas DESC, ingrediente;
+'''
+pistas = [
+  "Lo que ya está da una fila por cada ingrediente de cada receta. Agrupa por `ingrediente`.",
+  "La lista de nombres sale con `GROUP_CONCAT(r.nombre, ', ' ORDER BY r.nombre)`.",
+  "Para dejar los que se repiten: `HAVING COUNT(*) >= 2`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = '''INSERT INTO recetas VALUES (5, 'Limonada', '["limón", "panela", "agua"]'), (6, 'Nada', '[]');'''
+
+[lecciones.extra]
+titulo = "De JSON a tabla"
+enunciado = '''
+Se va a buscar por alerta todos los días. Pásalas a su propia tabla:
+
+1. Crea `alertas`: `mensaje_id`, entero que señala a `mensajes (id)`; `tipo`, texto. La clave primaria son las dos juntas.
+2. Llénala con todas las alertas de los mensajes que ya hay.
+'''
+inicial = '''
+-- Escribe aquí la tabla y el INSERT
+'''
+solucion = '''
+CREATE TABLE alertas (
+  mensaje_id INTEGER REFERENCES mensajes (id),
+  tipo TEXT,
+  PRIMARY KEY (mensaje_id, tipo)
+);
+
+INSERT INTO alertas (mensaje_id, tipo)
+SELECT m.id, a.value
+FROM mensajes m, JSON_EACH(m.datos, '$.alertas') a;
+'''
+pistas = [
+  "Una clave de dos columnas se escribe al final: `PRIMARY KEY (mensaje_id, tipo)`.",
+  "Llénala con un `INSERT INTO alertas SELECT ...`, abriendo la lista con `JSON_EACH`.",
+]
+
+[[lecciones.extra.pruebas]]
+texto = "Quedan todas las alertas"
+
+[[lecciones.extra.pruebas]]
+texto = "Funciona con otros mensajes"
+antes = '''INSERT INTO mensajes VALUES (6, '2026-07-04', '{"sitio": "Cueva", "alertas": ["humo", "helada"]}');'''
+
+[[lecciones.extra.pruebas]]
+texto = "No se repite una alerta en el mismo mensaje"
+despues = "INSERT INTO alertas VALUES (2, 'viento');"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "sql-json-armar"
+titulo = "Armar y cambiar JSON"
+base = "club"
+teoria = '''
+Una página web suele pedir los datos en JSON. SQL puede entregarlos ya armados.
+
+`JSON_OBJECT` hace un objeto: nombre, valor, nombre, valor...
+
+```sql
+SELECT JSON_OBJECT('cerro', nombre, 'altura', altura) AS ficha
+FROM cerros
+WHERE id <= 2;
+```
+```tabla
+ficha
+{"cerro":"Alto del Viento","altura":3420}
+{"cerro":"La Cuchilla","altura":2890}
+```
+
+### Juntar varias filas
+
+`JSON_GROUP_ARRAY` resume un grupo en una lista. Es como `GROUP_CONCAT`, pero en JSON:
+
+```sql
+SELECT z.nombre AS zona,
+  JSON_GROUP_ARRAY(c.nombre ORDER BY c.altura) AS cerros
+FROM zonas z
+JOIN cerros c ON c.zona_id = z.id
+GROUP BY z.id
+ORDER BY z.id;
+```
+```tabla
+zona | cerros
+Norte | ["La Cuchilla","Alto del Viento","Peña Blanca"]
+Sur | ["Loma Verde","Mirador del Río"]
+```
+
+Y se pueden meter uno dentro del otro. Así sale, en una sola celda, lo que normalmente ocupa varias filas:
+
+```sql
+SELECT JSON_OBJECT(
+  'zona', z.nombre,
+  'cerros', JSON_GROUP_ARRAY(JSON_OBJECT('nombre', c.nombre, 'altura', c.altura) ORDER BY c.id)
+) AS datos
+FROM zonas z
+JOIN cerros c ON c.zona_id = z.id
+WHERE z.nombre = 'Sur'
+GROUP BY z.id;
+```
+```tabla
+datos
+{"zona":"Sur","cerros":[{"nombre":"Mirador del Río","altura":1950},{"nombre":"Loma Verde","altura":1720}]}
+```
+
+### Cambiar un dato
+
+`JSON_SET` entrega una copia con el dato cambiado. Si no existía, lo agrega:
+
+```sql
+SELECT JSON_SET('{"sitio": "Laguna", "bateria": 88}', '$.bateria', 100, '$.revisado', 'sí') AS nuevo;
+```
+```tabla
+nuevo
+{"sitio":"Laguna","bateria":100,"revisado":"sí"}
+```
+
+Es una **copia**. Para que quede guardada, va en un `UPDATE`: `SET datos = JSON_SET(datos, '$.bateria', 100)`. `JSON_REMOVE(datos, '$.bateria')` quita un dato.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+SELECT JSON_SET('{"a": 1}', '$.a', 5) ->> 'a' AS n;
+'''
+respuesta = "5"
+explica = "`JSON_SET` cambia el 1 por un 5, y la flecha lo saca."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Con qué conviertes varias filas en una lista de JSON?"
+opciones = ["`JSON_GROUP_ARRAY`", "`JSON_EACH`", "`JSON_OBJECT`", "`JSON_SET`"]
+correcta = 0
+explica = "Resume un grupo. `JSON_EACH` hace lo contrario: abre una lista en filas."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Ejecutas `SELECT JSON_SET(datos, '$.bateria', 100) FROM mensajes`. ¿Qué cambia en la tabla?"
+opciones = ["Nada: solo muestra cómo quedaría", "La batería de todos los mensajes", "Solo la del primero", "La columna `datos` se vacía"]
+correcta = 0
+explica = "Un `SELECT` nunca cambia datos. Para guardarlo hace falta un `UPDATE`."
+
+[lecciones.reto]
+titulo = "Datos para la página"
+enunciado = '''
+La página del club pide cada salida en JSON. Muestra, para cada una, dos columnas:
+
+- `id`: el de la salida;
+- `datos`: un objeto con `cerro` (el nombre), `fecha` y `personas`: la lista de nombres de los inscritos, en orden alfabético.
+
+Deja solo las salidas **con inscritos**, ordenadas por `id`.
+
+```tabla
+id | datos
+1 | {"cerro":"Alto del Viento","fecha":"2026-02-07","personas":["Luz","Rosa","Teo"]}
+2 | {"cerro":"Mirador del Río","fecha":"2026-02-14","personas":["Ana","Teo"]}
+3 | {"cerro":"Peña Blanca","fecha":"2026-03-07","personas":["Iván","Luz","Rosa"]}
+4 | {"cerro":"Alto del Viento","fecha":"2026-03-21","personas":["Ana","Rosa"]}
+```
+'''
+inicial = '''
+SELECT s.id, JSON_OBJECT('cerro', c.nombre, 'fecha', s.fecha) AS datos
+FROM salidas s
+JOIN cerros c ON c.id = s.cerro_id
+ORDER BY s.id;
+'''
+solucion = '''
+SELECT s.id,
+  JSON_OBJECT(
+    'cerro', c.nombre,
+    'fecha', s.fecha,
+    'personas', JSON_GROUP_ARRAY(p.nombre ORDER BY p.nombre)
+  ) AS datos
+FROM salidas s
+JOIN cerros c ON c.id = s.cerro_id
+JOIN inscripciones i ON i.salida_id = s.id
+JOIN caminantes p ON p.id = i.caminante_id
+GROUP BY s.id
+ORDER BY s.id;
+'''
+pistas = [
+  "Une también `inscripciones` y `caminantes`. Con `JOIN`, las salidas sin nadie quedan por fuera.",
+  "Agrupa por `s.id` para que haya una fila por salida.",
+  "Dentro del objeto agrega `'personas', JSON_GROUP_ARRAY(p.nombre ORDER BY p.nombre)`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO inscripciones VALUES (5, 6, 30000), (5, 2, 30000); DELETE FROM inscripciones WHERE salida_id = 2;"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "sql-busqueda"
+titulo = "Buscar palabras"
+base = "diario"
+teoria = '''
+El diario de un refugio tiene años de notas:
+
+```tablas
+notas
+```
+
+¿Dónde se habla del río? Con `LIKE '%rio%'` hay varios problemas: no encuentra `río`, con tilde; encontraría también `diario`, y tiene que leer **todos** los textos, letra por letra.
+
+SQLite trae un buscador, parecido al de internet. Se llama **FTS5**, y funciona con una tabla especial:
+
+```sql
+CREATE VIRTUAL TABLE buscador USING fts5(titulo, texto);
+
+INSERT INTO buscador (rowid, titulo, texto)
+SELECT id, titulo, texto FROM notas;
+
+SELECT rowid AS nota, titulo
+FROM buscador
+WHERE buscador MATCH 'rio';
+```
+```tabla
+nota | titulo
+1 | Puente nuevo
+2 | Mucha lluvia
+```
+
+- `CREATE VIRTUAL TABLE ... USING fts5(...)`: solo lleva los nombres de las columnas, sin tipos.
+- `rowid` es el número de cada fila. Ponle el `id` de la nota, para poder volver a ella.
+- `MATCH` busca **palabras completas**, en todas las columnas. A la izquierda va el nombre de la tabla.
+
+No le importan las mayúsculas ni las tildes.
+
+### Combinar palabras
+
+- `'puente rio'`: las dos palabras, en cualquier orden.
+- `'puente OR lluvia'`: una u otra. `OR` va en mayúsculas.
+- `'sendero NOT lluvia'`: la primera sin la segunda.
+- `'"piedras del rio"'`: la frase exacta, entre comillas dobles.
+- `'arregl*'`: palabras que **empiezan** así: arreglo, arregló, arreglar.
+
+```sql
+CREATE VIRTUAL TABLE buscador USING fts5(titulo, texto);
+INSERT INTO buscador (rowid, titulo, texto) SELECT id, titulo, texto FROM notas;
+
+SELECT rowid AS nota, titulo
+FROM buscador
+WHERE buscador MATCH 'sendero NOT lluvia';
+```
+```tabla
+nota | titulo
+3 | Aves en la laguna
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué encuentra `MATCH 'lluvia sendero'`?"
+opciones = ["Las filas que tienen las dos palabras, en cualquier orden", "Las que tienen una o la otra", "Las que tienen esa frase exacta, con las palabras seguidas", "Las que empiezan por `lluvia`"]
+correcta = 0
+explica = "Separadas por un espacio, se exigen las dos. Para una u otra se escribe `OR`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+mide = "filas"
+enunciado = "¿Cuántas filas muestra?"
+codigo = '''
+CREATE VIRTUAL TABLE b USING fts5(palabra);
+INSERT INTO b VALUES ('río'), ('Río'), ('diario'), ('ríos');
+
+SELECT palabra FROM b WHERE b MATCH 'rio';
+'''
+respuesta = "2"
+explica = "Busca la palabra completa, sin mirar tildes ni mayúsculas. `ríos` y `diario` son otras palabras."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres encontrar `pato`, `patos` y `patitos` con una sola búsqueda. ¿Cuál sirve?"
+opciones = ["`MATCH 'pat*'`", "`MATCH '*pat'`", "`MATCH 'pato'`", "`MATCH '%pat%'`"]
+correcta = 0
+explica = "El asterisco va al final y completa el comienzo de una palabra. Los `%` son de `LIKE`."
+
+[lecciones.reto]
+titulo = "El buscador del diario"
+enunciado = '''
+1. Crea la tabla de búsqueda `buscador`, con las columnas `titulo` y `texto`.
+2. Llénala con todas las notas. El `rowid` de cada una debe ser su `id`.
+3. Muestra las notas que hablen de **lluvia** o de **puente**: `id`, `fecha` y `titulo`, ordenadas por fecha.
+
+La fecha no está en el buscador: une su resultado con la tabla `notas`.
+
+```tabla
+id | fecha | titulo
+1 | 2026-06-03 | Puente nuevo
+2 | 2026-06-08 | Mucha lluvia
+4 | 2026-06-21 | Arreglo del sendero
+```
+'''
+inicial = '''
+SELECT id, fecha, titulo
+FROM notas
+WHERE texto LIKE '%lluvia%'
+ORDER BY fecha;
+'''
+solucion = '''
+CREATE VIRTUAL TABLE buscador USING fts5(titulo, texto);
+
+INSERT INTO buscador (rowid, titulo, texto)
+SELECT id, titulo, texto FROM notas;
+
+SELECT n.id, n.fecha, n.titulo
+FROM buscador
+JOIN notas n ON n.id = buscador.rowid
+WHERE buscador MATCH 'lluvia OR puente'
+ORDER BY n.fecha;
+'''
+pistas = [
+  "Los dos primeros pasos son iguales a los de la lección.",
+  "Une con `JOIN notas n ON n.id = buscador.rowid`.",
+  "La búsqueda es `'lluvia OR puente'`, con `OR` en mayúsculas.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO notas VALUES (6, '2026-07-02', 'Lluvia otra vez', 'Nada que contar.'), (7, '2026-07-03', 'Un paseo', 'Pasamos por los puentes viejos.');"
+
+[[lecciones.reto.revisiones]]
+texto = "Busca con `MATCH`"
+codigo = "usa('MATCH')"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "sql-busqueda-orden"
+titulo = "Lo más parecido, primero"
+base = "diario"
+teoria = '''
+Un buscador no solo encuentra: pone primero lo que más se parece a lo que pediste. FTS5 calcula ese parecido en una columna escondida, `rank`:
+
+```sql
+CREATE VIRTUAL TABLE buscador USING fts5(titulo, texto);
+INSERT INTO buscador (rowid, titulo, texto) SELECT id, titulo, texto FROM notas;
+
+SELECT rowid AS nota, titulo
+FROM buscador
+WHERE buscador MATCH 'puente'
+ORDER BY rank;
+```
+```tabla
+nota | titulo
+1 | Puente nuevo
+4 | Arreglo del sendero
+```
+
+La nota 1 lo dice en el título y en el texto. La 4 lo dice una sola vez. Los números de `rank` son negativos, y el más pequeño es el mejor, así que se ordena normal, sin `DESC`.
+
+### Mostrar dónde está
+
+`HIGHLIGHT` marca las palabras encontradas. `SNIPPET` recorta el pedazo donde aparecen:
+
+```sql
+CREATE VIRTUAL TABLE buscador USING fts5(titulo, texto);
+INSERT INTO buscador (rowid, titulo, texto) SELECT id, titulo, texto FROM notas;
+
+SELECT HIGHLIGHT(buscador, 0, '[', ']') AS titulo,
+  SNIPPET(buscador, 1, '[', ']', '...', 6) AS pedazo
+FROM buscador
+WHERE buscador MATCH 'sendero'
+ORDER BY rank;
+```
+```tabla
+titulo | pedazo
+Arreglo del [sendero] | Se arregló el [sendero] después de...
+Mucha lluvia | ...en el [sendero]. El río creció...
+Aves en la laguna | ...Hay nidos cerca del [sendero].
+```
+
+Los dos reciben la tabla, el número de la columna (empezando en 0) y qué poner antes y después de cada palabra. En una página web serían etiquetas, como `<mark>`. `SNIPPET` lleva además lo que indica el corte y cuántas palabras mostrar.
+
+### Que no se quede atrás
+
+El buscador es una **copia**: si agregas una nota después, no la conoce. Ya sabes cómo arreglarlo, con un disparador:
+
+```sql
+CREATE VIRTUAL TABLE buscador USING fts5(titulo, texto);
+CREATE TRIGGER al_buscador AFTER INSERT ON notas
+BEGIN
+  INSERT INTO buscador (rowid, titulo, texto) VALUES (NEW.id, NEW.titulo, NEW.texto);
+END;
+
+INSERT INTO notas VALUES (6, '2026-07-02', 'Neblina', 'No se veía el camino.');
+
+SELECT titulo FROM buscador WHERE buscador MATCH 'camino';
+```
+```tabla
+titulo
+Neblina
+```
+
+Para estar completo, haría falta otro para `UPDATE` y otro para `DELETE`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo pones los mejores resultados de primeros?"
+opciones = ["`ORDER BY rank`", "`ORDER BY rank DESC`", "`ORDER BY rowid`", "`ORDER BY MATCH`"]
+correcta = 0
+explica = "El mejor parecido tiene el número más pequeño. Con `DESC` quedarían al revés."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Corriges el texto de una nota y el buscador sigue encontrando lo viejo. ¿Por qué?"
+opciones = ["El buscador guarda su propia copia, y nadie la actualizó", "`MATCH` tarda un tiempo en actualizarse", "Las tablas `fts5` no aceptan cambios: solo filas nuevas", "Falta un `ORDER BY rank`"]
+correcta = 0
+explica = "Se resuelve con un disparador `AFTER UPDATE` que cambie también la copia."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+CREATE VIRTUAL TABLE b USING fts5(texto);
+INSERT INTO b VALUES ('sube al mirador');
+
+SELECT HIGHLIGHT(b, 0, '*', '*') AS t FROM b WHERE b MATCH 'mirador';
+'''
+respuesta = "sube al *mirador*"
+explica = "Marca solo la palabra encontrada, con lo que le diste para antes y después."
+
+[lecciones.reto]
+titulo = "Resultados como los de internet"
+enunciado = '''
+La tabla `buscador` ya se crea y se llena en las primeras líneas. Agrega la consulta que muestra los resultados de buscar **sendero**:
+
+- `nota`: el `rowid`;
+- `titulo`: con la palabra marcada entre `«` y `»`;
+- `pedazo`: un trozo del `texto` de **5** palabras, con la misma marca y `'…'` en los cortes.
+
+Primero los mejores.
+
+```tabla
+nota | titulo | pedazo
+4 | Arreglo del «sendero» | Se arregló el «sendero» después…
+2 | Mucha lluvia | …en el «sendero». El río…
+3 | Aves en la laguna | …Hay nidos cerca del «sendero».
+```
+'''
+inicial = '''
+CREATE VIRTUAL TABLE buscador USING fts5(titulo, texto);
+INSERT INTO buscador (rowid, titulo, texto) SELECT id, titulo, texto FROM notas;
+
+SELECT rowid AS nota, titulo
+FROM buscador
+WHERE buscador MATCH 'sendero';
+'''
+solucion = '''
+CREATE VIRTUAL TABLE buscador USING fts5(titulo, texto);
+INSERT INTO buscador (rowid, titulo, texto) SELECT id, titulo, texto FROM notas;
+
+SELECT rowid AS nota,
+  HIGHLIGHT(buscador, 0, '«', '»') AS titulo,
+  SNIPPET(buscador, 1, '«', '»', '…', 5) AS pedazo
+FROM buscador
+WHERE buscador MATCH 'sendero'
+ORDER BY rank;
+'''
+pistas = [
+  "`titulo` es la columna 0: `HIGHLIGHT(buscador, 0, '«', '»')`.",
+  "`texto` es la columna 1: `SNIPPET(buscador, 1, '«', '»', '…', 5)`.",
+  "Los mejores van primero con `ORDER BY rank`, sin `DESC`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "DELETE FROM notas WHERE id = 2; UPDATE notas SET titulo = 'Aves del sendero' WHERE id = 3;"
+
+[lecciones.extra]
+titulo = "Un buscador al día"
+enunciado = '''
+Deja el buscador funcionando para siempre. Crea:
+
+1. la tabla de búsqueda `buscador (titulo, texto)`, llena con las notas que ya hay (el `rowid` es el `id`);
+2. el disparador `nota_nueva`, que agregue al buscador cada nota nueva;
+3. el disparador `nota_borrada`, que la quite del buscador cuando se borre.
+'''
+inicial = '''
+CREATE VIRTUAL TABLE buscador USING fts5(titulo, texto);
+'''
+solucion = '''
+CREATE VIRTUAL TABLE buscador USING fts5(titulo, texto);
+
+INSERT INTO buscador (rowid, titulo, texto)
+SELECT id, titulo, texto FROM notas;
+
+CREATE TRIGGER nota_nueva
+AFTER INSERT ON notas
+BEGIN
+  INSERT INTO buscador (rowid, titulo, texto) VALUES (NEW.id, NEW.titulo, NEW.texto);
+END;
+
+CREATE TRIGGER nota_borrada
+AFTER DELETE ON notas
+BEGIN
+  DELETE FROM buscador WHERE rowid = OLD.id;
+END;
+'''
+pistas = [
+  "El de agregar está en la lección. Primero llena el buscador con lo que ya existe.",
+  "Para quitar una nota: `DELETE FROM buscador WHERE rowid = OLD.id;`, en un disparador `AFTER DELETE`.",
+]
+
+[[lecciones.extra.pruebas]]
+texto = "Encuentra las notas que ya estaban"
+despues = "SELECT rowid AS nota FROM buscador WHERE buscador MATCH 'laguna' ORDER BY rowid;"
+
+[[lecciones.extra.pruebas]]
+texto = "Encuentra las nuevas"
+despues = "INSERT INTO notas VALUES (6, '2026-07-02', 'Otra laguna', 'Encontramos una más pequeña.'); SELECT rowid AS nota FROM buscador WHERE buscador MATCH 'laguna' ORDER BY rowid;"
+
+[[lecciones.extra.pruebas]]
+texto = "Olvida las borradas"
+despues = "DELETE FROM notas WHERE id = 3; SELECT COUNT(*) AS n FROM buscador WHERE buscador MATCH 'laguna';"

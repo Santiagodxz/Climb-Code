@@ -23,11 +23,14 @@ export async function cargarCursos() {
   preguntas = new Map(lecciones.flatMap((l) => l.preguntas.map((p, i) => [`${l.id}:${i}`, p])));
 }
 
-/** En SQL, cada lección dice con qué base de datos trabaja. Una pregunta o un reto pueden usar otra. */
+/** En SQL, cada lección dice con qué base de datos trabaja y, si hacen falta, los `valores` que llegan de afuera. Una pregunta o un reto pueden usar otros. */
 function ponerBases(leccion) {
   const buscarBase = (nombre) => leccion.curso.bases[nombre] ?? { sql: '', tablas: {} };
   const partes = [leccion.reto, leccion.extra, ...leccion.preguntas].filter(Boolean);
-  for (const parte of partes) parte.base = buscarBase(parte.base ?? leccion.base);
+  for (const parte of partes) {
+    parte.base = buscarBase(parte.base ?? leccion.base);
+    parte.valores ??= leccion.valores;
+  }
   leccion.base = buscarBase(leccion.base);
 }
 

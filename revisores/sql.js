@@ -21,14 +21,14 @@ function exigirTablas(donde, tablas, r, codigo) {
   exigir(iguales, donde, `las tablas no coinciden con lo que muestra:\n${codigo}\n→\n${r.resultados.map(escribir).join('\n\n')}`);
 }
 
-function revisarTeoria(donde, teoria, base) {
+function revisarTeoria(donde, teoria, base, valores) {
   const bloques = leerBloques(teoria);
   for (const [i, b] of bloques.entries()) {
     exigir(['texto', 'programa', 'tablas', 'tabla', 'error'].includes(b.tipo), donde, `bloque desconocido «${b.tipo}»`);
     if (b.tipo === 'tablas') for (const n of b.contenido.trim().split('\n')) exigir(n in base.tablas, donde, `no existe la tabla «${n}»`);
-    if (b.tipo !== 'programa') continue;
+    if (b.tipo !== 'programa' || b.lenguaje !== 'sql') continue;
     cuenta.ejemplos++;
-    const r = ejecutar(b.codigo, { base: base.sql });
+    const r = ejecutar(b.codigo, { base: base.sql, valores });
     if (b.marca === 'error') {
       const mensaje = bloques[i + 1]?.tipo === 'error' && bloques[i + 1].contenido.trim();
       const real = r.error && `${r.error.tipo}, línea ${r.error.linea}: ${r.error.detalle}`;
@@ -45,9 +45,9 @@ function revisarTeoria(donde, teoria, base) {
 /** ¿Dos programas hacen lo mismo? */
 const hacenLoMismo = (bien, otro) => !otro.error && compararTodo(bien, otro).every((p) => p.ok);
 
-function revisarPregunta(donde, p, base) {
+function revisarPregunta(donde, p, base, valores) {
   cuenta.preguntas++;
-  const correr = (codigo) => ejecutar(codigo, { base: base.sql });
+  const correr = (codigo) => ejecutar(codigo, { base: base.sql, valores });
   exigir(p.explica, donde, 'falta la explicación');
   for (const n of p.tablas ?? []) exigir(n in base.tablas, donde, `no existe la tabla «${n}»`);
   if (p.codigo && !p.falla) exigir(!correr(p.codigo).error, donde, `el código falla: ${JSON.stringify(correr(p.codigo).error)}`);
@@ -78,18 +78,18 @@ function revisarPregunta(donde, p, base) {
   } else exigir(false, donde, `tipo de pregunta desconocido: ${p.tipo}`);
 }
 
-function revisarReto(donde, reto, base) {
+function revisarReto(donde, reto, base, valores) {
   const { solucion, inicial, pruebas, pistas, revisiones } = reto;
   cuenta.pruebas += pruebas.length;
   exigir(pruebas.length && pistas.length, donde, 'faltan pruebas o pistas');
-  const conBase = { solucion, pruebas, revisiones, base: base.sql };
+  const conBase = { solucion, pruebas, revisiones, base: base.sql, valores };
   const informeBien = calificar(solucion, conBase);
   exigir(informeBien.ok, donde, `la solución no pasa: ${JSON.stringify(informeBien)}`);
   const vacias = informeBien.pruebas.filter((p) => !p.partes.length);
   exigir(!vacias.length, donde, 'una prueba no compara nada');
   exigir(!calificar(inicial, conBase).ok, donde, 'el código inicial ya pasa las pruebas');
 
-  const hechos = pruebas.map(({ antes }) => [false, true].map((alReves) => ejecutar(solucion, { base: base.sql, antes, alReves })));
+  const hechos = pruebas.map(({ antes, valores: suyos }) => [false, true].map((alReves) => ejecutar(solucion, { base: base.sql, antes, alReves, valores: { ...valores, ...suyos } })));
   for (const [bien, alReves] of hechos) {
     // Con dos filas empatadas en el orden, una respuesta buena podría darlas al revés.
     exigir(bien.resultados.every((t, i) => comparar(t, alReves.resultados[i], t.conOrden).ok), donde, `el resultado depende del orden en que se guardaron las filas:\n${bien.resultados.map(escribir).join('\n\n')}`);
@@ -98,7 +98,7 @@ function revisarReto(donde, reto, base) {
   exigir(!aviso || !resultados.length, donde, `la solución recibe un aviso: ${aviso}`);
   if (resultados.length) {
     const distintos = new Set(hechos.map(([r]) => JSON.stringify(r.resultados))).size;
-    const datos = new Set(pruebas.map((p) => p.antes ?? '')).size; // las que solo cambian en `despues` parten de lo mismo
+    const datos = new Set(pruebas.map((p) => JSON.stringify([p.antes, p.valores]))).size; // las que solo cambian en `despues` parten de lo mismo
     exigir(datos > 1 && distintos === datos, donde, 'hacen falta dos pruebas con resultados distintos');
     exigir(resultados.every((t) => t.filas.length), donde, 'la solución no muestra ninguna fila');
   }
@@ -111,14 +111,15 @@ for (const capitulo of capitulos) {
   for (const leccion of capitulo.lecciones) {
     const donde = `${capitulo.id}/${leccion.id}`;
     const suya = (parte) => baseDe(donde, parte.base ?? leccion.base);
+    const llegan = (parte) => parte.valores ?? leccion.valores ?? {};
     cuenta.lecciones++;
-    revisarTeoria(donde, leccion.teoria, suya(leccion));
-    for (const [i, p] of leccion.preguntas.entries()) revisarPregunta(`${donde} pregunta ${i + 1}`, p, suya(p));
+    revisarTeoria(donde, leccion.teoria, suya(leccion), llegan(leccion));
+    for (const [i, p] of leccion.preguntas.entries()) revisarPregunta(`${donde} pregunta ${i + 1}`, p, suya(p), llegan(p));
     cuenta.retos++;
-    revisarReto(`${donde} reto`, leccion.reto, suya(leccion.reto));
+    revisarReto(`${donde} reto`, leccion.reto, suya(leccion.reto), llegan(leccion.reto));
     if (!leccion.extra) continue;
     cuenta.extras++;
-    revisarReto(`${donde} extra`, leccion.extra, suya(leccion.extra));
+    revisarReto(`${donde} extra`, leccion.extra, suya(leccion.extra), llegan(leccion.extra));
   }
 }
 postMessage(informe);

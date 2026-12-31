@@ -1,0 +1,880 @@
+id = "sql-recursion"
+titulo = "Consultas que se repiten"
+resumen = "Cuenta, arma calendarios y recorre árboles y caminos con `WITH RECURSIVE`."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "sql-recursiva"
+titulo = "Contar con WITH RECURSIVE"
+teoria = '''
+Hasta ahora, todas las filas salían de una tabla. Con `WITH RECURSIVE` una consulta puede **fabricar** las suyas: empieza con una y, a partir de ella, saca la siguiente.
+
+```sql
+WITH RECURSIVE numeros (n) AS (
+  SELECT 1
+  UNION ALL
+  SELECT n + 1 FROM numeros WHERE n < 5
+)
+SELECT n FROM numeros;
+```
+```tabla
+n
+1
+2
+3
+4
+5
+```
+
+Tiene dos consultas unidas con `UNION ALL`:
+
+1. **El comienzo**: `SELECT 1`. Se ejecuta una sola vez.
+2. **El paso**: toma una fila que ya salió y produce la siguiente. Se nombra a sí misma: `FROM numeros`.
+
+El paso se repite con cada fila nueva. Con el 1 saca el 2, con el 2 saca el 3... Al llegar al 5, `WHERE n < 5` ya no se cumple, no sale ninguna fila y ahí termina.
+
+### El freno
+
+Ese `WHERE` es lo más importante. Sin él, la consulta no terminaría nunca. Aquí la detengo cuando pasa de miles de filas. Si dudas mientras pruebas, agrega `LIMIT 20` al final de la consulta de adentro.
+
+### Más de una columna
+
+Cada fila puede llevar varios datos, y el paso los calcula todos. Un tanque de 100 litros pierde la mitad cada día:
+
+```sql
+WITH RECURSIVE tanque (dia, litros) AS (
+  SELECT 0, 100.0
+  UNION ALL
+  SELECT dia + 1, litros / 2 FROM tanque WHERE litros > 10
+)
+SELECT dia, litros FROM tanque;
+```
+```tabla
+dia | litros
+0 | 100.0
+1 | 50.0
+2 | 25.0
+3 | 12.5
+4 | 6.25
+```
+
+El freno mira la fila **de antes**. La de 12.5 cumple que es más de 10, y por eso alcanza a salir una más, la de 6.25.
+
+Los nombres de las columnas van junto al del paso: `tanque (dia, litros)`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+mide = "filas"
+enunciado = "¿Cuántas filas muestra?"
+codigo = '''
+WITH RECURSIVE pasos (n) AS (
+  SELECT 10
+  UNION ALL
+  SELECT n - 3 FROM pasos WHERE n > 0
+)
+SELECT n FROM pasos;
+'''
+respuesta = "5"
+explica = "Salen 10, 7, 4, 1 y -2. El 1 todavía es mayor que 0, así que saca uno más."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué hace que una consulta recursiva termine?"
+opciones = ["Que el paso ya no produzca ninguna fila", "Que ya haya recorrido todas las filas de la tabla", "El `UNION ALL`", "El `ORDER BY` del final"]
+correcta = 0
+explica = "El paso se repite mientras haya filas nuevas. El `WHERE` es el que logra que en algún momento no las haya."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Arma los números pares del 2 al 10."
+lineas = ["WITH RECURSIVE pares (n) AS (", "  SELECT 2", "  UNION ALL", "  SELECT n + 2 FROM pares WHERE n < 10", ")", "SELECT n FROM pares;"]
+explica = "Primero el comienzo, después `UNION ALL` y el paso que se nombra a sí mismo."
+
+[lecciones.reto]
+titulo = "¿Para cuántos meses alcanza?"
+base = "fondo"
+enunciado = '''
+El fondo **Senderos** gasta 90000 cada mes. Muestra cómo va bajando su saldo hasta que ya no alcance para otro mes:
+
+- `mes`: empieza en 0, con el saldo que tiene hoy;
+- `queda`: el saldo al terminar ese mes.
+
+El saldo de hoy sale de la tabla. Ordena por `mes`.
+
+```tabla
+mes | queda
+0 | 500000
+1 | 410000
+2 | 320000
+3 | 230000
+4 | 140000
+5 | 50000
+```
+'''
+inicial = '''
+WITH RECURSIVE gastos (mes, queda) AS (
+  SELECT 0, saldo FROM cuentas WHERE nombre = 'Senderos'
+)
+SELECT mes, queda
+FROM gastos
+ORDER BY mes;
+'''
+solucion = '''
+WITH RECURSIVE gastos (mes, queda) AS (
+  SELECT 0, saldo FROM cuentas WHERE nombre = 'Senderos'
+  UNION ALL
+  SELECT mes + 1, queda - 90000 FROM gastos WHERE queda >= 90000
+)
+SELECT mes, queda
+FROM gastos
+ORDER BY mes;
+'''
+pistas = [
+  "El comienzo ya está. Agrega `UNION ALL` y el paso, dentro de los mismos paréntesis.",
+  "El paso avanza un mes y resta: `SELECT mes + 1, queda - 90000 FROM gastos`.",
+  "El freno: solo se puede gastar si alcanza, `WHERE queda >= 90000`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "UPDATE cuentas SET saldo = 270000 WHERE nombre = 'Senderos';"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "sql-recursiva-calendario"
+titulo = "Un calendario sin huecos"
+base = "tienda"
+teoria = '''
+Un informe por fecha solo muestra los días que tienen datos. Los demás no salen, y en una gráfica parecería que no existieron. La solución es fabricar **todas** las fechas y pegarles lo que haya.
+
+Una fecha avanza un día con `date(fecha, '+1 day')`:
+
+```sql
+WITH RECURSIVE dias (fecha) AS (
+  SELECT '2026-03-02'
+  UNION ALL
+  SELECT date(fecha, '+1 day') FROM dias WHERE fecha < '2026-03-09'
+)
+SELECT d.fecha, COALESCE(SUM(v.cantidad), 0) AS unidades
+FROM dias d
+LEFT JOIN ventas v ON v.fecha = d.fecha
+GROUP BY d.fecha
+ORDER BY d.fecha;
+```
+```tabla
+fecha | unidades
+2026-03-02 | 1
+2026-03-03 | 0
+2026-03-04 | 0
+2026-03-05 | 0
+2026-03-06 | 0
+2026-03-07 | 0
+2026-03-08 | 0
+2026-03-09 | 6
+```
+
+Es la misma receta de los turnos: primero todas las casillas, después un `LEFT JOIN`.
+
+### Otros pasos
+
+- De semana en semana: `date(fecha, '+7 days')`.
+- De mes en mes: `date(fecha, '+1 month')`. Empieza siempre por el día 1: sumarle un mes al 31 de enero da el 3 de marzo.
+
+### Que los límites salgan de los datos
+
+Escribir las fechas a mano obliga a cambiar la consulta cada mes. También se pueden pedir a la tabla:
+
+```sql
+WITH RECURSIVE meses (mes) AS (
+  SELECT strftime('%Y-%m-01', MIN(fecha)) FROM ventas
+  UNION ALL
+  SELECT date(mes, '+1 month') FROM meses
+  WHERE date(mes, '+1 month') <= (SELECT MAX(fecha) FROM ventas)
+)
+SELECT mes FROM meses;
+```
+```tabla
+mes
+2026-01-01
+2026-02-01
+2026-03-01
+```
+
+Fíjate en el freno: pregunta por el mes **siguiente**, para no pasarse.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué el calendario va a la **izquierda** del `LEFT JOIN`?"
+opciones = ["Porque hay que conservar todos los días, tengan ventas o no", "Porque las fechas se escriben primero", "Porque las consultas recursivas no pueden ir a la derecha", "Porque así los días salen en orden sin tener que escribir `ORDER BY`"]
+correcta = 0
+explica = "`LEFT JOIN` conserva las filas de la tabla que va en `FROM`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+mide = "filas"
+enunciado = "¿Cuántas filas muestra?"
+codigo = '''
+WITH RECURSIVE semanas (inicio) AS (
+  SELECT '2026-06-01'
+  UNION ALL
+  SELECT date(inicio, '+7 days') FROM semanas WHERE inicio < '2026-06-22'
+)
+SELECT inicio FROM semanas;
+'''
+respuesta = "4"
+explica = "El 1, el 8, el 15 y el 22 de junio."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con el calendario ya unido, ¿qué cuenta bien las ventas de cada día?"
+opciones = ["`COUNT(v.id)`", "`COUNT(*)`", "`COUNT(d.fecha)`", "`COUNT(1)`"]
+correcta = 0
+explica = "Un día sin ventas tiene una fila con `NULL`. Las otras tres la contarían como si fuera una venta."
+
+[lecciones.reto]
+titulo = "El semestre completo"
+enunciado = '''
+La cooperativa pide el informe del **primer semestre de 2026**, con los seis meses, aunque en algunos no haya ventas:
+
+- `mes`: como `2026-01`;
+- `total`: el dinero de sus ventas (`cantidad * precio`), o `0`.
+
+Ordena por `mes`.
+
+```tabla
+mes | total
+2026-01 | 192500
+2026-02 | 125000
+2026-03 | 272000
+2026-04 | 0
+2026-05 | 0
+2026-06 | 0
+```
+'''
+inicial = '''
+SELECT strftime('%Y-%m', fecha) AS mes, SUM(cantidad * precio) AS total
+FROM ventas
+GROUP BY mes
+ORDER BY mes;
+'''
+solucion = '''
+WITH RECURSIVE meses (inicio) AS (
+  SELECT '2026-01-01'
+  UNION ALL
+  SELECT date(inicio, '+1 month') FROM meses WHERE inicio < '2026-06-01'
+)
+SELECT strftime('%Y-%m', m.inicio) AS mes, COALESCE(SUM(v.cantidad * v.precio), 0) AS total
+FROM meses m
+LEFT JOIN ventas v ON strftime('%Y-%m', v.fecha) = strftime('%Y-%m', m.inicio)
+GROUP BY m.inicio
+ORDER BY mes;
+'''
+pistas = [
+  "Fabrica los seis meses: empieza en `'2026-01-01'` y avanza con `date(inicio, '+1 month')` mientras sea menor que `'2026-06-01'`.",
+  "Una venta pertenece a un mes si `strftime('%Y-%m', ...)` da lo mismo en las dos fechas.",
+  "La suma de un mes sin ventas es `NULL`: `COALESCE(SUM(...), 0)`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO ventas VALUES (13, '2026-05-30', 'Miel', 'dulce', 3, 22000, 'Luz'), (14, '2026-07-02', 'Queso', 'lácteo', 1, 15000, 'Teo'), (15, '2025-06-10', 'Panela', 'dulce', 9, 4000, 'Teo');"
+
+[lecciones.extra]
+titulo = "Los lunes sin ventas"
+enunciado = '''
+La tienda abre los lunes, pero a veces no vende nada. Busca los **lunes sin ventas** entre el 5 de enero y el 30 de marzo de 2026:
+
+- `fecha`.
+
+El 5 de enero es lunes. Ordena por fecha.
+
+```tabla
+fecha
+2026-01-05
+2026-01-12
+2026-01-19
+2026-01-26
+2026-02-02
+2026-02-09
+2026-02-16
+2026-02-23
+2026-03-23
+2026-03-30
+```
+'''
+inicial = '''
+-- Escribe aquí tu consulta
+'''
+solucion = '''
+WITH RECURSIVE lunes (fecha) AS (
+  SELECT '2026-01-05'
+  UNION ALL
+  SELECT date(fecha, '+7 days') FROM lunes WHERE fecha < '2026-03-30'
+)
+SELECT l.fecha
+FROM lunes l
+LEFT JOIN ventas v ON v.fecha = l.fecha
+WHERE v.id IS NULL
+ORDER BY l.fecha;
+'''
+pistas = [
+  "Avanza de siete en siete días, desde `'2026-01-05'`.",
+  "Únelos con las ventas usando `LEFT JOIN` y quédate con los que no encontraron pareja.",
+]
+
+[[lecciones.extra.pruebas]]
+
+[[lecciones.extra.pruebas]]
+antes = "INSERT INTO ventas VALUES (13, '2026-01-12', 'Miel', 'dulce', 3, 22000, 'Luz'); DELETE FROM ventas WHERE fecha = '2026-03-16';"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "sql-recursiva-arbol"
+titulo = "Recorrer un árbol"
+base = "almacen"
+teoria = '''
+En un almacén, cada categoría puede estar dentro de otra. Se guarda con una sola columna, `padre_id`:
+
+```tablas
+categorias
+articulos
+```
+
+Montaña tiene adentro Dormir, y Dormir tiene Carpas. ¿Qué hay **dentro** de Montaña, a cualquier profundidad? Con un `JOIN` de la tabla consigo misma bajas un nivel. Con dos, dos niveles. Pero no sabes cuántos hay.
+
+La recursión baja hasta donde haga falta:
+
+```sql
+WITH RECURSIVE dentro (id, nombre) AS (
+  SELECT id, nombre FROM categorias WHERE nombre = 'Montaña'
+  UNION ALL
+  SELECT c.id, c.nombre
+  FROM dentro d
+  JOIN categorias c ON c.padre_id = d.id
+)
+SELECT id, nombre FROM dentro;
+```
+```tabla
+id | nombre
+1 | Montaña
+4 | Cocinar
+3 | Dormir
+7 | Estufas
+6 | Bolsas de dormir
+5 | Carpas
+```
+
+1. **El comienzo** es la raíz: Montaña.
+2. **El paso** busca las hijas de cada categoría que ya salió.
+
+No hay ningún `WHERE` que frene. No hace falta: cuando una categoría no tiene hijas, el `JOIN` no encuentra nada, y esa rama termina sola.
+
+### Usar lo encontrado
+
+El resultado es una lista de `id`, y con ella se busca lo demás:
+
+```sql
+WITH RECURSIVE dentro (id) AS (
+  SELECT id FROM categorias WHERE nombre = 'Dormir'
+  UNION ALL
+  SELECT c.id FROM dentro d JOIN categorias c ON c.padre_id = d.id
+)
+SELECT nombre, precio
+FROM articulos
+WHERE categoria_id IN (SELECT id FROM dentro);
+```
+```tabla
+nombre | precio
+Carpa para dos | 320000
+Carpa familiar | 540000
+Bolsa liviana | 180000
+```
+
+### Árboles por todas partes
+
+Los comentarios que responden a otros, las carpetas de un computador, las personas y quién las dirige, las piezas de una máquina: todo eso es una tabla que se señala a sí misma, y se recorre igual.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuándo deja de bajar esta consulta?"
+opciones = ["Cuando las categorías que salieron ya no tienen hijas", "Al llegar al tercer nivel", "Cuando aparece un `padre_id` con `NULL`", "Nunca: necesita un `LIMIT`"]
+correcta = 0
+explica = "Sin hijas, el `JOIN` no da filas nuevas y no hay nada más que repetir."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+mide = "filas"
+enunciado = "¿Cuántas filas muestra?"
+codigo = '''
+WITH RECURSIVE dentro (id) AS (
+  SELECT id FROM categorias WHERE nombre = 'Cocinar'
+  UNION ALL
+  SELECT c.id FROM dentro d JOIN categorias c ON c.padre_id = d.id
+)
+SELECT id FROM dentro;
+'''
+respuesta = "2"
+explica = "Cocinar y Estufas. El comienzo también cuenta."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres subir en vez de bajar: de Carpas a Dormir y de ahí a Montaña. ¿Qué une el paso?"
+opciones = ["`categorias c ON c.id = d.padre_id`", "`categorias c ON c.padre_id = d.id`", "`categorias c ON c.id = d.id`", "`categorias c ON c.nombre = d.nombre`"]
+correcta = 0
+explica = "Se busca la fila cuyo `id` es el padre de la que ya tienes. Para eso, el paso debe llevar también `padre_id`."
+
+[lecciones.reto]
+titulo = "Todo lo de montaña"
+enunciado = '''
+Hay promoción en **Montaña** y en todo lo que tenga adentro, a cualquier profundidad. Muestra sus artículos:
+
+- `articulo`: el nombre;
+- `categoria`: el nombre de su categoría;
+- `oferta`: el precio con 10 % de descuento, como número entero (`precio * 9 / 10`).
+
+Ordena por `oferta`.
+
+```tabla
+articulo | categoria | oferta
+Olla de aluminio | Cocinar | 37800
+Bastón | Montaña | 54000
+Estufa de gas | Estufas | 85500
+Bolsa liviana | Bolsas de dormir | 162000
+Carpa para dos | Carpas | 288000
+Carpa familiar | Carpas | 486000
+```
+'''
+inicial = '''
+SELECT a.nombre AS articulo, c.nombre AS categoria, a.precio * 9 / 10 AS oferta
+FROM articulos a
+JOIN categorias c ON c.id = a.categoria_id
+WHERE c.nombre = 'Montaña'
+ORDER BY oferta;
+'''
+solucion = '''
+WITH RECURSIVE dentro (id, nombre) AS (
+  SELECT id, nombre FROM categorias WHERE nombre = 'Montaña'
+  UNION ALL
+  SELECT c.id, c.nombre
+  FROM dentro d
+  JOIN categorias c ON c.padre_id = d.id
+)
+SELECT a.nombre AS articulo, d.nombre AS categoria, a.precio * 9 / 10 AS oferta
+FROM articulos a
+JOIN dentro d ON d.id = a.categoria_id
+ORDER BY oferta;
+'''
+pistas = [
+  "Arma primero la lista de categorías que hay dentro de Montaña, como en la lección.",
+  "Si ese paso lleva `id` y `nombre`, puedes unirlo con `articulos` en lugar de la tabla `categorias`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO categorias VALUES (9, 'Repuestos', 7); INSERT INTO articulos VALUES (8, 'Boquilla', 9, 8000), (9, 'Regadera', 2, 25000); DELETE FROM articulos WHERE id = 4;"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "sql-recursiva-camino"
+titulo = "El camino completo"
+base = "almacen"
+teoria = '''
+Al bajar por un árbol, cada fila puede llevar consigo de dónde viene. Así se arma el camino que ves en las tiendas de internet: *Montaña > Dormir > Carpas*.
+
+```sql
+WITH RECURSIVE arbol (id, nivel, camino) AS (
+  SELECT id, 1, nombre FROM categorias WHERE padre_id IS NULL
+  UNION ALL
+  SELECT c.id, a.nivel + 1, a.camino || ' > ' || c.nombre
+  FROM arbol a
+  JOIN categorias c ON c.padre_id = a.id
+)
+SELECT nivel, camino
+FROM arbol
+ORDER BY camino;
+```
+```tabla
+nivel | camino
+1 | Huerta
+2 | Huerta > Semillas
+1 | Montaña
+2 | Montaña > Cocinar
+3 | Montaña > Cocinar > Estufas
+2 | Montaña > Dormir
+3 | Montaña > Dormir > Bolsas de dormir
+3 | Montaña > Dormir > Carpas
+```
+
+- El comienzo son **todas** las raíces: las que no tienen padre.
+- `nivel` suma uno en cada bajada.
+- `camino` toma el del padre y le pega el nombre propio.
+
+Ordenar por `camino` deja cada categoría debajo de la suya, como un índice.
+
+### Con sangría
+
+Ese orden y el nivel bastan para dibujar el árbol. `substr` saca tantos espacios como haga falta:
+
+```sql
+WITH RECURSIVE arbol (id, nombre, nivel, camino) AS (
+  SELECT id, nombre, 0, nombre FROM categorias WHERE padre_id IS NULL
+  UNION ALL
+  SELECT c.id, c.nombre, a.nivel + 1, a.camino || ' > ' || c.nombre
+  FROM arbol a
+  JOIN categorias c ON c.padre_id = a.id
+)
+SELECT substr('........', 1, nivel * 2) || nombre AS indice
+FROM arbol
+ORDER BY camino;
+```
+```tabla
+indice
+Huerta
+..Semillas
+Montaña
+..Cocinar
+....Estufas
+..Dormir
+....Bolsas de dormir
+....Carpas
+```
+
+Aquí usé puntos para que se vean.
+
+### Subir
+
+También se puede partir de una hoja y subir hasta la raíz. El comienzo es una sola fila, y el paso busca al padre: `JOIN categorias c ON c.id = a.padre_id`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+WITH RECURSIVE arbol (id, nivel) AS (
+  SELECT id, 1 FROM categorias WHERE padre_id IS NULL
+  UNION ALL
+  SELECT c.id, a.nivel + 1 FROM arbol a JOIN categorias c ON c.padre_id = a.id
+)
+SELECT COUNT(*) AS n
+FROM arbol
+WHERE nivel = 2;
+'''
+respuesta = "3"
+explica = "En el segundo nivel están Dormir, Cocinar y Semillas."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué lleva `camino` en la fila de una categoría?"
+opciones = ["El camino de su padre, más su propio nombre", "Su propio nombre, más los de todas sus hijas", "Los `id` de todas las raíces", "Solo su nombre"]
+correcta = 0
+explica = "Cada paso alarga el texto de la fila de donde viene."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué el comienzo dice `WHERE padre_id IS NULL`?"
+opciones = ["Para empezar por las que no están dentro de otra", "Para quitar las filas dañadas", "Para que la consulta termine al llegar a la última", "Porque `NULL` va de primero al ordenar"]
+correcta = 0
+explica = "Son las raíces. Si empezaras por todas, cada categoría saldría varias veces."
+
+[lecciones.reto]
+titulo = "Dónde está cada cosa"
+enunciado = '''
+Para la página de la tienda, muestra cada artículo con su camino:
+
+- `articulo`;
+- `donde`: el camino de su categoría, separado por `' / '`.
+
+Ordena por `donde` y después por `articulo`.
+
+```tabla
+articulo | donde
+Semillas de lechuga | Huerta / Semillas
+Bastón | Montaña
+Olla de aluminio | Montaña / Cocinar
+Estufa de gas | Montaña / Cocinar / Estufas
+Bolsa liviana | Montaña / Dormir / Bolsas de dormir
+Carpa familiar | Montaña / Dormir / Carpas
+Carpa para dos | Montaña / Dormir / Carpas
+```
+'''
+inicial = '''
+SELECT a.nombre AS articulo, c.nombre AS donde
+FROM articulos a
+JOIN categorias c ON c.id = a.categoria_id
+ORDER BY donde, articulo;
+'''
+solucion = '''
+WITH RECURSIVE arbol (id, camino) AS (
+  SELECT id, nombre FROM categorias WHERE padre_id IS NULL
+  UNION ALL
+  SELECT c.id, t.camino || ' / ' || c.nombre
+  FROM arbol t
+  JOIN categorias c ON c.padre_id = t.id
+)
+SELECT a.nombre AS articulo, t.camino AS donde
+FROM articulos a
+JOIN arbol t ON t.id = a.categoria_id
+ORDER BY donde, articulo;
+'''
+pistas = [
+  "Arma el árbol con dos columnas: `id` y `camino`.",
+  "El paso pega el nombre: `t.camino || ' / ' || c.nombre`.",
+  "Al final, une `articulos` con ese paso por `categoria_id`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO categorias VALUES (9, 'De hamaca', 5); INSERT INTO articulos VALUES (8, 'Hamaca con toldo', 9, 210000); UPDATE categorias SET nombre = 'Campamento' WHERE id = 3;"
+
+[lecciones.extra]
+titulo = "Cuánto hay en cada rama"
+enunciado = '''
+Cuenta los artículos de **cada categoría**, sumando los que están en las que tiene adentro, a cualquier profundidad:
+
+- `nombre`: el de la categoría;
+- `articulos`: cuántos hay. Si no hay ninguno, `0`.
+
+Ordena por `articulos`, de mayor a menor, y después por `nombre`.
+
+```tabla
+nombre | articulos
+Montaña | 6
+Dormir | 3
+Carpas | 2
+Cocinar | 2
+Bolsas de dormir | 1
+Estufas | 1
+Huerta | 1
+Semillas | 1
+```
+'''
+inicial = '''
+-- Escribe aquí tu consulta
+'''
+solucion = '''
+WITH RECURSIVE dentro (raiz, id) AS (
+  SELECT id, id FROM categorias
+  UNION ALL
+  SELECT d.raiz, c.id
+  FROM dentro d
+  JOIN categorias c ON c.padre_id = d.id
+)
+SELECT r.nombre, COUNT(a.id) AS articulos
+FROM dentro d
+JOIN categorias r ON r.id = d.raiz
+LEFT JOIN articulos a ON a.categoria_id = d.id
+GROUP BY r.id
+ORDER BY articulos DESC, r.nombre;
+'''
+pistas = [
+  "Aquí sí se empieza por **todas** las categorías. Cada fila lleva dos datos: de cuál salió (`raiz`) y en cuál va (`id`).",
+  "En el paso, `raiz` se copia igual y solo cambia `id`.",
+  "Al final hay una fila por cada pareja. Une los artículos por `id` y agrupa por `raiz`.",
+]
+
+[[lecciones.extra.pruebas]]
+
+[[lecciones.extra.pruebas]]
+antes = "INSERT INTO categorias VALUES (9, 'De hamaca', 5); INSERT INTO articulos VALUES (8, 'Hamaca con toldo', 9, 210000), (9, 'Semillas de cilantro', 8, 3000);"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "sql-recursiva-senderos"
+titulo = "Rutas por los senderos"
+base = "senderos"
+teoria = '''
+Un mapa no es un árbol: a un lugar se puede llegar por varios lados, y hay senderos que **vuelven**.
+
+```tablas
+tramos
+```
+
+Del Mirador se puede bajar al Puente, y del Puente subir otra vez al Mirador. Con `UNION ALL`, la consulta daría vueltas ahí para siempre.
+
+### ¿A dónde se puede llegar?
+
+`UNION`, sin `ALL`, descarta las filas que ya salieron. Al volver a un lugar conocido no hay nada nuevo, y termina:
+
+```sql
+WITH RECURSIVE alcanza (lugar) AS (
+  SELECT 'Portón'
+  UNION
+  SELECT t.hasta FROM alcanza a JOIN tramos t ON t.desde = a.lugar
+)
+SELECT lugar FROM alcanza;
+```
+```tabla
+lugar
+Portón
+Bosque
+Puente
+Mirador
+Laguna
+Cumbre
+```
+
+La Cueva no está: tiene un sendero que sale, pero ninguno que llegue.
+
+### ¿Por dónde y en cuánto tiempo?
+
+Si cada fila lleva también los minutos, `UNION` ya no protege: la segunda vuelta por el Mirador tiene **otro tiempo**, así que es una fila distinta. Entonces cada fila lleva su ruta, y el paso no entra a un lugar que ya esté en ella:
+
+```sql
+WITH RECURSIVE rutas (lugar, ruta, minutos) AS (
+  SELECT 'Portón', 'Portón', 0
+  UNION ALL
+  SELECT t.hasta, r.ruta || ' > ' || t.hasta, r.minutos + t.minutos
+  FROM rutas r
+  JOIN tramos t ON t.desde = r.lugar
+  WHERE instr(r.ruta, t.hasta) = 0
+)
+SELECT ruta, minutos
+FROM rutas
+WHERE lugar = 'Mirador'
+ORDER BY minutos;
+```
+```tabla
+ruta | minutos
+Portón > Bosque > Mirador | 60
+Portón > Puente > Mirador | 65
+```
+
+`instr(texto, pedazo)` dice en qué posición aparece un pedazo dentro de un texto. Si da 0, no está.
+
+### Hasta dónde llega esto
+
+Con un mapa pequeño funciona muy bien. En uno grande, la cantidad de rutas crece muchísimo, porque las prueba **todas**. Para eso hay algoritmos especiales, como el de Dijkstra.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué `UNION` evita dar vueltas sin fin y `UNION ALL` no?"
+opciones = ["Porque descarta las filas que ya habían salido", "Porque es más rápido", "Porque ordena las filas", "Porque repite el paso una sola vez por cada fila de la tabla"]
+correcta = 0
+explica = "Al volver a un lugar conocido no aparece ninguna fila nueva, y el paso se queda sin trabajo."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+mide = "filas"
+enunciado = "¿Cuántas filas muestra?"
+codigo = '''
+WITH RECURSIVE alcanza (lugar) AS (
+  SELECT 'Bosque'
+  UNION
+  SELECT t.hasta FROM alcanza a JOIN tramos t ON t.desde = a.lugar
+)
+SELECT lugar FROM alcanza;
+'''
+respuesta = "5"
+explica = "Bosque, Mirador, Laguna, Puente y Cumbre. El comienzo también es una fila."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Agregas los kilómetros a cada fila y la consulta con `UNION` deja de terminar. ¿Por qué?"
+opciones = ["Cada vuelta suma kilómetros, y la fila ya no es igual a la de antes", "`UNION` no acepta dos columnas", "`UNION` no compara bien los números con decimales, como los kilómetros", "Falta un `ORDER BY`"]
+correcta = 0
+explica = "Para `UNION`, dos filas son la misma solo si **todas** sus columnas coinciden."
+
+[lecciones.reto]
+titulo = "Del portón a la laguna"
+enunciado = '''
+Muestra todas las rutas del **Portón** a la **Laguna** que no pasen dos veces por el mismo lugar:
+
+- `ruta`: los lugares, separados por `' > '`;
+- `minutos`: el tiempo total;
+- `tramos`: cuántos tramos tiene.
+
+Ordena por `minutos`.
+
+```tabla
+ruta | minutos | tramos
+Portón > Bosque > Mirador > Laguna | 100 | 3
+Portón > Puente > Mirador > Laguna | 105 | 3
+```
+'''
+inicial = '''
+WITH RECURSIVE rutas (lugar, ruta, minutos) AS (
+  SELECT 'Portón', 'Portón', 0
+)
+SELECT ruta, minutos
+FROM rutas
+ORDER BY minutos;
+'''
+solucion = '''
+WITH RECURSIVE rutas (lugar, ruta, minutos, tramos) AS (
+  SELECT 'Portón', 'Portón', 0, 0
+  UNION ALL
+  SELECT t.hasta, r.ruta || ' > ' || t.hasta, r.minutos + t.minutos, r.tramos + 1
+  FROM rutas r
+  JOIN tramos t ON t.desde = r.lugar
+  WHERE instr(r.ruta, t.hasta) = 0
+)
+SELECT ruta, minutos, tramos
+FROM rutas
+WHERE lugar = 'Laguna'
+ORDER BY minutos;
+'''
+pistas = [
+  "El paso es el de la lección, con una columna más que suma 1 en cada tramo.",
+  "Agrega `tramos` al nombre del paso, `rutas (lugar, ruta, minutos, tramos)`, y empieza en 0.",
+  "Al final, quédate con las filas donde `lugar = 'Laguna'`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO tramos VALUES ('Puente', 'Laguna', 95), ('Laguna', 'Bosque', 50);"
+
+[lecciones.extra]
+titulo = "Lo más rápido a cada lugar"
+enunciado = '''
+Para el mapa de la entrada, muestra a dónde se puede llegar desde el **Portón** y en cuánto tiempo, por la ruta más rápida:
+
+- `lugar`;
+- `minutos`: los de la ruta que menos tarda.
+
+El Portón no sale. Ordena por `minutos`.
+
+```tabla
+lugar | minutos
+Puente | 20
+Bosque | 35
+Mirador | 60
+Laguna | 100
+Cumbre | 190
+```
+'''
+inicial = '''
+-- Escribe aquí tu consulta
+'''
+solucion = '''
+WITH RECURSIVE rutas (lugar, ruta, minutos) AS (
+  SELECT 'Portón', 'Portón', 0
+  UNION ALL
+  SELECT t.hasta, r.ruta || ' > ' || t.hasta, r.minutos + t.minutos
+  FROM rutas r
+  JOIN tramos t ON t.desde = r.lugar
+  WHERE instr(r.ruta, t.hasta) = 0
+)
+SELECT lugar, MIN(minutos) AS minutos
+FROM rutas
+WHERE lugar <> 'Portón'
+GROUP BY lugar
+ORDER BY minutos;
+'''
+pistas = [
+  "Saca todas las rutas, como en la lección. Un mismo lugar aparece una vez por cada ruta.",
+  "Agrupa por `lugar` y toma el `MIN` de los minutos.",
+]
+
+[[lecciones.extra.pruebas]]
+
+[[lecciones.extra.pruebas]]
+antes = "INSERT INTO tramos VALUES ('Portón', 'Cueva', 70); UPDATE tramos SET minutos = 5 WHERE desde = 'Portón' AND hasta = 'Bosque';"

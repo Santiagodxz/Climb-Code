@@ -1,0 +1,1006 @@
+id = "sql-ventanas-a-fondo"
+titulo = "Ventanas a fondo"
+resumen = "Promedios que se mueven, la última fila de cada grupo, rachas y repartos."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "sql-ventana-ultima"
+titulo = "La última de cada grupo"
+base = "carrera"
+teoria = '''
+En una carrera de montaña hay puntos de control. Cada vez que alguien pasa por uno, se anota la hora:
+
+```tablas
+corredores
+controles
+```
+
+¿Dónde va cada quien? Interesa solo la **última** anotación de cada persona. `GROUP BY` da la hora más tarde, pero no de qué punto es. Mejor numera las filas de cada persona, empezando por la más reciente:
+
+```sql
+SELECT corredor_id, punto, hora,
+  ROW_NUMBER() OVER (PARTITION BY corredor_id ORDER BY hora DESC) AS n
+FROM controles;
+```
+```tabla
+corredor_id | punto | hora | n
+1 | Mirador | 09:15 | 1
+1 | Puente | 08:20 | 2
+2 | Laguna | 09:40 | 1
+2 | Mirador | 09:02 | 2
+2 | Puente | 08:14 | 3
+3 | Laguna | 09:51 | 1
+3 | Mirador | 09:09 | 2
+3 | Puente | 08:16 | 3
+5 | Puente | 08:31 | 1
+```
+
+La que tiene el 1 es la última de cada persona. Para filtrar por ese número hace falta un paso antes, porque `WHERE` se resuelve **antes** que las ventanas:
+
+```sql
+WITH numeradas AS (
+  SELECT corredor_id, punto, hora,
+    ROW_NUMBER() OVER (PARTITION BY corredor_id ORDER BY hora DESC) AS n
+  FROM controles
+)
+SELECT c.nombre, u.punto, u.hora
+FROM numeradas u
+JOIN corredores c ON c.id = u.corredor_id
+WHERE u.n = 1
+ORDER BY u.hora;
+```
+```tabla
+nombre | punto | hora
+Ana | Puente | 08:31
+Rosa | Mirador | 09:15
+Teo | Laguna | 09:40
+Luz | Laguna | 09:51
+```
+
+Es un patrón que vas a repetir mucho: el último pago de cada cliente, el precio vigente de cada producto, el mensaje más reciente de cada conversación.
+
+### ¿ROW_NUMBER o RANK?
+
+- `ROW_NUMBER` garantiza **una sola** fila por grupo, aunque haya empate.
+- `RANK` trae a **todos** los empatados.
+
+Si usas `ROW_NUMBER` y puede haber empates, agrega algo que desempate, como el `id`: `ORDER BY hora DESC, id DESC`. Si no, ganaría una cualquiera.
+
+### Las primeras tres
+
+Con `WHERE n <= 3` salen las tres primeras de cada grupo. `LIMIT 3` no sirve para eso: cuenta las filas de todo el resultado.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+mide = "filas"
+enunciado = "¿Cuántas filas muestra?"
+codigo = '''
+WITH numerados AS (
+  SELECT nombre, categoria,
+    ROW_NUMBER() OVER (PARTITION BY categoria ORDER BY minutos, id) AS n
+  FROM corredores
+)
+SELECT nombre
+FROM numerados
+WHERE n <= 2;
+'''
+respuesta = "4"
+explica = "Hay dos categorías, y salen dos personas de cada una."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué da error `WHERE ROW_NUMBER() OVER (...) = 1`?"
+opciones = ["Porque `WHERE` se resuelve antes que las ventanas", "Porque a una ventana siempre le hace falta su `GROUP BY`", "Porque `ROW_NUMBER` empieza en 0", "Porque `OVER` solo va con `RANK`"]
+correcta = 0
+explica = "Cuando se filtran las filas, los números todavía no existen. Calcúlalos en un paso con `WITH`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Dos personas empatan en el primer lugar y quieres premiar a las dos. ¿Qué usas?"
+opciones = ["`RANK()`, y las del puesto 1", "`ROW_NUMBER()`, y la del número 1", "`LIMIT 1`", "`MIN(minutos)` con `GROUP BY nombre`"]
+correcta = 0
+explica = "`RANK` les da el mismo puesto. `ROW_NUMBER` dejaría a una por fuera."
+
+[lecciones.reto]
+titulo = "El tablero de la meta"
+enunciado = '''
+En la meta hay un tablero con **todos** los corredores y su último punto. Muestra:
+
+- `nombre`;
+- `punto`: el último por donde pasó, o `'sin reporte'` si no ha pasado por ninguno;
+- `hora`: la de ese paso, o `NULL`.
+
+Ordena por `nombre`.
+
+```tabla
+nombre | punto | hora
+Ana | Puente | 08:31
+Iván | sin reporte | NULL
+Leo | sin reporte | NULL
+Luz | Laguna | 09:51
+Mateo | sin reporte | NULL
+Paz | sin reporte | NULL
+Rosa | Mirador | 09:15
+Teo | Laguna | 09:40
+```
+'''
+inicial = '''
+SELECT c.nombre, x.punto, x.hora
+FROM corredores c
+JOIN controles x ON x.corredor_id = c.id
+ORDER BY c.nombre;
+'''
+solucion = '''
+WITH numerados AS (
+  SELECT corredor_id, punto, hora,
+    ROW_NUMBER() OVER (PARTITION BY corredor_id ORDER BY hora DESC) AS n
+  FROM controles
+)
+SELECT c.nombre, COALESCE(u.punto, 'sin reporte') AS punto, u.hora
+FROM corredores c
+LEFT JOIN numerados u ON u.corredor_id = c.id AND u.n = 1
+ORDER BY c.nombre;
+'''
+pistas = [
+  "Numera los controles de cada persona en un paso con `WITH`, del más reciente al más antiguo.",
+  "Une a los corredores con ese paso usando `LEFT JOIN`, para que salgan todos.",
+  "La condición `u.n = 1` va en el `ON`. En `WHERE` quitaría a quienes no tienen ningún control.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO controles VALUES (10, 7, 'Puente', '08:35'), (11, 7, 'Mirador', '09:33'), (12, 1, 'Laguna', '10:02');"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "sql-ventana-marco"
+titulo = "Una ventana que se mueve"
+base = "lluvias"
+teoria = '''
+La lluvia de un solo día dice poco. Para saber si el suelo está cargado de agua importa lo que cayó en los **últimos tres días**. Eso es una ventana que avanza con cada fila:
+
+```sql
+SELECT fecha, mm,
+  SUM(mm) OVER (ORDER BY fecha ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) AS tres_dias
+FROM lluvias
+ORDER BY fecha;
+```
+```tabla
+fecha | mm | tres_dias
+2026-04-01 | 12 | 12
+2026-04-02 | 5 | 17
+2026-04-03 | 0 | 17
+2026-04-04 | 18 | 23
+2026-04-05 | 6 | 24
+2026-04-06 | 21 | 45
+2026-04-07 | 0 | 27
+2026-04-08 | 0 | 21
+2026-04-09 | 9 | 9
+2026-04-10 | 3 | 12
+```
+
+`ROWS BETWEEN 2 PRECEDING AND CURRENT ROW` quiere decir: desde dos filas atrás hasta esta. El 6 de abril suma 18, 6 y 21.
+
+### Los límites
+
+- `2 PRECEDING`: dos filas antes. `2 FOLLOWING`: dos después.
+- `CURRENT ROW`: esta fila.
+- `UNBOUNDED PRECEDING`: desde el comienzo. `UNBOUNDED FOLLOWING`: hasta el final.
+
+### Promedio móvil
+
+Para ver la tendencia de unos datos que saltan mucho, se promedia cada fila con sus vecinas:
+
+```sql
+SELECT fecha, mm,
+  ROUND(AVG(mm) OVER (ORDER BY fecha ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING), 1) AS suave
+FROM lluvias
+WHERE fecha <= '2026-04-05'
+ORDER BY fecha;
+```
+```tabla
+fecha | mm | suave
+2026-04-01 | 12 | 8.5
+2026-04-02 | 5 | 5.7
+2026-04-03 | 0 | 7.7
+2026-04-04 | 18 | 8.0
+2026-04-05 | 6 | 12.0
+```
+
+### En los bordes hay menos filas
+
+El primer día no tiene dos anteriores, así que su suma es de un solo día. No es un error, pero puede engañar. Si solo quieres ventanas completas, cuenta cuántas filas tuvo cada una con `COUNT(*) OVER (...)` y quédate con las de 3.
+
+### Son filas, no días
+
+`ROWS` cuenta **filas**. Si falta un día en la tabla, "dos filas atrás" pueden ser cinco días atrás. En el próximo capítulo verás cómo llenar esos huecos.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué suma `SUM(mm) OVER (ORDER BY fecha ROWS BETWEEN 6 PRECEDING AND CURRENT ROW)`?"
+opciones = ["Esta fila y las seis anteriores", "Las seis filas anteriores, sin esta", "Todas las filas menos seis", "Desde el comienzo hasta esta fila"]
+correcta = 0
+explica = "Son siete filas en total. Si hay una por día, es la última semana."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+WITH datos (dia, n) AS (
+  VALUES (1, 4), (2, 6), (3, 10)
+), movil AS (
+  SELECT dia, SUM(n) OVER (ORDER BY dia ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS s
+  FROM datos
+)
+SELECT s
+FROM movil
+WHERE dia = 3;
+'''
+respuesta = "16"
+explica = "El día 3 suma su propio dato, 10, y el de la fila anterior, 6."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En la tabla faltan el martes y el miércoles. ¿Qué toma `1 PRECEDING` en la fila del jueves?"
+opciones = ["La fila del lunes", "La del miércoles, con 0", "Nada: queda en `NULL`", "La del viernes"]
+correcta = 0
+explica = "Toma la fila anterior que exista. `ROWS` no sabe de fechas."
+
+[lecciones.reto]
+titulo = "Alerta de deslizamiento"
+enunciado = '''
+Si en tres días seguidos caen **24 mm o más**, se cierra el camino de la laguna. Muestra los días de alerta:
+
+- `fecha`;
+- `mm`: lo que llovió ese día;
+- `acumulado`: la suma de ese día y los dos anteriores.
+
+Ordena por fecha.
+
+```tabla
+fecha | mm | acumulado
+2026-04-05 | 6 | 24
+2026-04-06 | 21 | 45
+2026-04-07 | 0 | 27
+```
+'''
+inicial = '''
+SELECT fecha, mm
+FROM lluvias
+WHERE mm >= 24
+ORDER BY fecha;
+'''
+solucion = '''
+WITH tres AS (
+  SELECT fecha, mm,
+    SUM(mm) OVER (ORDER BY fecha ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) AS acumulado
+  FROM lluvias
+)
+SELECT fecha, mm, acumulado
+FROM tres
+WHERE acumulado >= 24
+ORDER BY fecha;
+'''
+pistas = [
+  "Calcula primero la suma móvil en un paso con `WITH`, y después filtra.",
+  "La ventana es `ROWS BETWEEN 2 PRECEDING AND CURRENT ROW`, dentro de `OVER` y después de `ORDER BY fecha`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "UPDATE lluvias SET mm = 30 WHERE fecha = '2026-04-08'; UPDATE lluvias SET mm = 0 WHERE fecha = '2026-04-04';"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "sql-ventana-primero"
+titulo = "El primero y el último"
+base = "carrera"
+teoria = '''
+¿A cuántos minutos del primero llegó cada quien? Hay que tener, en **cada fila**, un dato que está en otra: la del ganador. `FIRST_VALUE` lo trae:
+
+```sql
+SELECT nombre, minutos,
+  FIRST_VALUE(nombre) OVER (ORDER BY minutos, id) AS primero,
+  minutos - FIRST_VALUE(minutos) OVER (ORDER BY minutos, id) AS diferencia
+FROM corredores
+WHERE categoria = 'mayores'
+ORDER BY minutos, id;
+```
+```tabla
+nombre | minutos | primero | diferencia
+Luz | 133 | Luz | 0
+Rosa | 141 | Luz | 8
+Paz | 149 | Luz | 16
+Ana | 156 | Luz | 23
+```
+
+Para los minutos habría servido `MIN`. La ventaja de `FIRST_VALUE` es que puede traer **otra columna** de esa misma fila, como el nombre.
+
+### La trampa de LAST_VALUE
+
+Parece que `LAST_VALUE` debería dar al último. Mira lo que pasa:
+
+```sql
+SELECT nombre, minutos,
+  LAST_VALUE(nombre) OVER (ORDER BY minutos) AS ultimo
+FROM corredores
+WHERE categoria = 'mayores'
+ORDER BY minutos;
+```
+```tabla
+nombre | minutos | ultimo
+Luz | 133 | Luz
+Rosa | 141 | Rosa
+Paz | 149 | Paz
+Ana | 156 | Ana
+```
+
+Cada persona es su propia última. ¿Por qué? Cuando `OVER` tiene `ORDER BY`, la ventana va del comienzo **hasta esta fila**, igual que en una suma acumulada. La última fila de esa ventana eres tú.
+
+Hay dos arreglos. El más claro es darle la vuelta al orden y pedir la primera: `FIRST_VALUE(nombre) OVER (ORDER BY minutos DESC)`. El otro es abrir la ventana hasta el final:
+
+```sql
+SELECT nombre, minutos,
+  LAST_VALUE(nombre) OVER (
+    ORDER BY minutos
+    ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING
+  ) AS ultimo
+FROM corredores
+WHERE categoria = 'mayores'
+ORDER BY minutos;
+```
+```tabla
+nombre | minutos | ultimo
+Luz | 133 | Ana
+Rosa | 141 | Ana
+Paz | 149 | Ana
+Ana | 156 | Ana
+```
+
+### Una cualquiera
+
+`NTH_VALUE(nombre, 2)` trae el dato de la segunda fila de la ventana. Le pasa lo mismo que a `LAST_VALUE`: si la ventana todavía no llega hasta ahí, da `NULL`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Hasta dónde llega la ventana de `OVER (ORDER BY fecha)`, sin decir nada más?"
+opciones = ["Hasta la fila actual", "Hasta la última fila", "Hasta la fila siguiente", "Solo tiene la fila actual"]
+correcta = 0
+explica = "Por eso `SUM` va acumulando, y por eso `LAST_VALUE` da la fila en la que estás."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres, en cada venta, el nombre del producto más caro. ¿Qué usas?"
+opciones = ["`FIRST_VALUE(producto) OVER (ORDER BY precio DESC)`", "`MAX(producto) OVER ()`", "`LAST_VALUE(producto) OVER (ORDER BY precio)`", "`MAX(precio) OVER (ORDER BY producto)`"]
+correcta = 0
+explica = "`MAX(producto)` da el último en orden alfabético, que no tiene que ver con el precio."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+WITH notas (dia, nota) AS (
+  VALUES (1, 'sol'), (2, 'nube'), (3, 'lluvia')
+), junto AS (
+  SELECT dia, FIRST_VALUE(nota) OVER (ORDER BY dia DESC) AS f
+  FROM notas
+)
+SELECT f
+FROM junto
+WHERE dia = 1;
+'''
+respuesta = "lluvia"
+explica = "Con el orden al revés, la primera fila es la del día 3."
+
+[lecciones.reto]
+titulo = "Los tiempos de cada categoría"
+enunciado = '''
+Prepara la tabla de llegadas, **por categoría**:
+
+- `categoria`;
+- `nombre`;
+- `minutos`;
+- `del_primero`: a cuántos minutos llegó del primero de su categoría;
+- `del_anterior`: a cuántos de quien llegó justo antes en su categoría. Para el primero, `0`.
+
+Ordena por categoría, minutos y nombre. Usa ese mismo orden (minutos y nombre) para decidir quién va antes.
+
+```tabla
+categoria | nombre | minutos | del_primero | del_anterior
+juvenil | Leo | 128 | 0 | 0
+juvenil | Teo | 128 | 0 | 0
+juvenil | Iván | 135 | 7 | 7
+juvenil | Mateo | 162 | 34 | 27
+mayores | Luz | 133 | 0 | 0
+mayores | Rosa | 141 | 8 | 8
+mayores | Paz | 149 | 16 | 8
+mayores | Ana | 156 | 23 | 7
+```
+'''
+inicial = '''
+SELECT categoria, nombre, minutos,
+  minutos - FIRST_VALUE(minutos) OVER (ORDER BY minutos, nombre) AS del_primero
+FROM corredores
+ORDER BY categoria, minutos, nombre;
+'''
+solucion = '''
+SELECT categoria, nombre, minutos,
+  minutos - FIRST_VALUE(minutos) OVER (PARTITION BY categoria ORDER BY minutos, nombre) AS del_primero,
+  COALESCE(minutos - LAG(minutos) OVER (PARTITION BY categoria ORDER BY minutos, nombre), 0) AS del_anterior
+FROM corredores
+ORDER BY categoria, minutos, nombre;
+'''
+pistas = [
+  "Para que cada categoría tenga su primero, agrega `PARTITION BY categoria` antes de `ORDER BY`.",
+  "Quien llegó antes sale con `LAG(minutos) OVER (...)`, con la misma ventana.",
+  "El primero no tiene a nadie antes, y la resta da `NULL`: envuélvela en `COALESCE(..., 0)`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO corredores VALUES (9, 'Nora', 'mayores', 129), (10, 'Simón', 'veteranos', 170); UPDATE corredores SET minutos = 131 WHERE id = 6;"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "sql-ventana-nombre"
+titulo = "Ponerle nombre a la ventana"
+base = "lluvias"
+teoria = '''
+Cuando varios cálculos miran las mismas filas, la ventana se repite y la consulta se llena de paréntesis. `WINDOW` le pone nombre, una sola vez:
+
+```sql
+SELECT fecha, mm,
+  SUM(mm) OVER hasta_hoy AS acumulado,
+  MAX(mm) OVER hasta_hoy AS record
+FROM lluvias
+WHERE fecha <= '2026-04-06'
+WINDOW hasta_hoy AS (ORDER BY fecha)
+ORDER BY fecha;
+```
+```tabla
+fecha | mm | acumulado | record
+2026-04-01 | 12 | 12 | 12
+2026-04-02 | 5 | 17 | 12
+2026-04-03 | 0 | 17 | 12
+2026-04-04 | 18 | 35 | 18
+2026-04-05 | 6 | 41 | 18
+2026-04-06 | 21 | 62 | 21
+```
+
+Al usarla no lleva paréntesis: `OVER hasta_hoy`. La definición va después de `WHERE`, `GROUP BY` y `HAVING`, y antes de `ORDER BY`.
+
+Si mañana cambia la ventana, se cambia en un solo lugar. Y ya no puede pasar que dos columnas usen ventanas casi iguales por un descuido.
+
+### Contar solo algunas
+
+`FILTER` también funciona con ventanas. Va **antes** de `OVER`:
+
+```sql
+SELECT fecha, mm,
+  COUNT(*) OVER hasta_hoy AS dias,
+  COUNT(*) FILTER (WHERE mm > 0) OVER hasta_hoy AS con_lluvia
+FROM lluvias
+WHERE fecha <= '2026-04-06'
+WINDOW hasta_hoy AS (ORDER BY fecha)
+ORDER BY fecha;
+```
+```tabla
+fecha | mm | dias | con_lluvia
+2026-04-01 | 12 | 1 | 1
+2026-04-02 | 5 | 2 | 2
+2026-04-03 | 0 | 3 | 2
+2026-04-04 | 18 | 4 | 3
+2026-04-05 | 6 | 5 | 4
+2026-04-06 | 21 | 6 | 5
+```
+
+El 3 de abril no llovió: `dias` avanza y `con_lluvia` se queda igual. Solo se puede con cálculos que resumen, como `SUM` o `COUNT`. Con `RANK` o `LAG` no tiene sentido y da error.
+
+### Varias ventanas
+
+Se separan con comas: `WINDOW a AS (...), b AS (...)`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena la consulta."
+lineas = ["SELECT fecha, SUM(mm) OVER w AS total", "FROM lluvias", "WHERE mm > 0", "WINDOW w AS (ORDER BY fecha)", "ORDER BY total DESC;"]
+explica = "La ventana se define después de filtrar y antes de ordenar el resultado."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué ganas al usar `WINDOW`?"
+opciones = ["Escribir la ventana una vez y usarla en varios cálculos", "Que la consulta muestre menos filas", "Poder usar ventanas dentro de `WHERE`", "Guardar la ventana en la base, para usarla en otras consultas"]
+correcta = 0
+explica = "Solo vive en esa consulta. El resultado es el mismo que repitiendo los paréntesis."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Dónde va `FILTER` en un cálculo con ventana?"
+opciones = ["Entre el cálculo y `OVER`", "Dentro de los paréntesis de `OVER`", "Después de `OVER`", "En la definición de `WINDOW`"]
+correcta = 0
+explica = "`COUNT(*) FILTER (WHERE mm > 0) OVER w`: primero qué filas cuentan y después cuál ventana."
+
+[lecciones.reto]
+titulo = "El diario de la lluvia"
+enunciado = '''
+Para cada día, muestra cómo va el mes:
+
+- `fecha`;
+- `mm`;
+- `total`: lo que ha llovido desde el comienzo hasta ese día;
+- `maximo`: el día de más lluvia hasta ese momento, en mm;
+- `secos`: cuántos días sin lluvia van.
+
+Ordena por fecha. Los tres cálculos miran las mismas filas: define la ventana una sola vez.
+
+```tabla
+fecha | mm | total | maximo | secos
+2026-04-01 | 12 | 12 | 12 | 0
+2026-04-02 | 5 | 17 | 12 | 0
+2026-04-03 | 0 | 17 | 12 | 1
+2026-04-04 | 18 | 35 | 18 | 1
+2026-04-05 | 6 | 41 | 18 | 1
+2026-04-06 | 21 | 62 | 21 | 1
+2026-04-07 | 0 | 62 | 21 | 2
+2026-04-08 | 0 | 62 | 21 | 3
+2026-04-09 | 9 | 71 | 21 | 3
+2026-04-10 | 3 | 74 | 21 | 3
+```
+'''
+inicial = '''
+SELECT fecha, mm,
+  SUM(mm) OVER (ORDER BY fecha) AS total
+FROM lluvias
+ORDER BY fecha;
+'''
+solucion = '''
+SELECT fecha, mm,
+  SUM(mm) OVER w AS total,
+  MAX(mm) OVER w AS maximo,
+  COUNT(*) FILTER (WHERE mm = 0) OVER w AS secos
+FROM lluvias
+WINDOW w AS (ORDER BY fecha)
+ORDER BY fecha;
+'''
+pistas = [
+  "Escribe `WINDOW w AS (ORDER BY fecha)` entre `FROM` y `ORDER BY`, y usa `OVER w` en cada cálculo.",
+  "Los días secos son un conteo con filtro: `COUNT(*) FILTER (WHERE mm = 0) OVER w`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "UPDATE lluvias SET mm = 0 WHERE fecha = '2026-04-01'; INSERT INTO lluvias VALUES ('2026-04-11', 40);"
+
+[[lecciones.reto.revisiones]]
+texto = "Define la ventana una sola vez, con `WINDOW`"
+codigo = "cuantos('WINDOW') === 1 && !usa('OVER (')"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "sql-ventana-repartir"
+titulo = "Repartir en grupos"
+base = "carrera"
+teoria = '''
+Son ocho corredores y el camino es angosto. Hay que hacerlos salir en tres tandas parecidas, de los más rápidos a los más lentos. `NTILE(3)` reparte las filas en tres grupos:
+
+```sql
+SELECT nombre, minutos,
+  NTILE(3) OVER (ORDER BY minutos, id) AS tanda
+FROM corredores
+ORDER BY minutos, id;
+```
+```tabla
+nombre | minutos | tanda
+Teo | 128 | 1
+Leo | 128 | 1
+Luz | 133 | 1
+Iván | 135 | 2
+Rosa | 141 | 2
+Paz | 149 | 2
+Ana | 156 | 3
+Mateo | 162 | 3
+```
+
+Ocho no se divide entre tres: las primeras tandas se quedan con una fila de más.
+
+### En qué lugar del grupo estás
+
+`PERCENT_RANK` dice qué parte de las filas tienes por debajo, de 0 a 1. Aquí, con el orden al revés, es la parte a la que le ganaste:
+
+```sql
+SELECT nombre, minutos,
+  ROUND(100 * PERCENT_RANK() OVER (ORDER BY minutos DESC)) AS le_gano_al
+FROM corredores
+ORDER BY minutos, id;
+```
+```tabla
+nombre | minutos | le_gano_al
+Teo | 128 | 86.0
+Leo | 128 | 86.0
+Luz | 133 | 71.0
+Iván | 135 | 57.0
+Rosa | 141 | 43.0
+Paz | 149 | 29.0
+Ana | 156 | 14.0
+Mateo | 162 | 0.0
+```
+
+Rosa le ganó al 43 % de los demás. Los empatados comparten el mismo valor.
+
+### El de la mitad
+
+Un promedio se deja arrastrar por los extremos. La **mediana** es el valor que queda en la mitad al ordenarlos:
+
+```sql
+SELECT AVG(minutos) AS promedio, MEDIAN(minutos) AS mediana
+FROM corredores;
+```
+```tabla
+promedio | mediana
+141.5 | 138.0
+```
+
+Si alguien se pierde y tarda 600 minutos, el promedio salta y la mediana casi no se mueve. Por eso los salarios y los precios de las casas se resumen con ella.
+
+`MEDIAN` es reciente en SQLite, y no todas las instalaciones la traen.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Cuántas personas quedan en la primera tanda?"
+codigo = '''
+WITH tandas AS (
+  SELECT NTILE(3) OVER (ORDER BY minutos, id) AS tanda
+  FROM corredores
+)
+SELECT COUNT(*) AS cuantas
+FROM tandas
+WHERE tanda = 1;
+'''
+respuesta = "3"
+explica = "Ocho entre tres da 2 y sobran 2, que van a las primeras tandas: 3, 3 y 2."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Los datos son 10, 12, 13, 15 y 200. ¿Cuál es la mediana?"
+opciones = ["13", "50", "200", "10"]
+correcta = 0
+explica = "Es el que queda en la mitad. El promedio, 50, no se parece a casi ninguno."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué quiere decir el número en `NTILE(4)`?"
+opciones = ["Que se hacen cuatro grupos", "Que cada grupo tiene cuatro filas", "Que se muestran las primeras cuatro", "Que se salta de cuatro en cuatro"]
+correcta = 0
+explica = "Dice cuántos grupos hay. Cuántas filas le tocan a cada uno depende de cuántas haya."
+
+[lecciones.reto]
+titulo = "Las tandas de salida"
+enunciado = '''
+Prepara el cartel de salida, con **cuatro** tandas de los más rápidos a los más lentos. Una fila por tanda:
+
+- `tanda`;
+- `corredores`: sus nombres, en el orden en que quedaron, separados por `', '`;
+- `el_mas_lento`: los minutos del más lento de la tanda.
+
+Para el orden usa los minutos y, si empatan, el `id`. Ordena por `tanda`.
+
+```tabla
+tanda | corredores | el_mas_lento
+1 | Teo, Leo | 128
+2 | Luz, Iván | 135
+3 | Rosa, Paz | 149
+4 | Ana, Mateo | 162
+```
+'''
+inicial = '''
+SELECT nombre, minutos,
+  NTILE(3) OVER (ORDER BY minutos, id) AS tanda
+FROM corredores
+ORDER BY tanda;
+'''
+solucion = '''
+WITH tandas AS (
+  SELECT id, nombre, minutos,
+    NTILE(4) OVER (ORDER BY minutos, id) AS tanda
+  FROM corredores
+)
+SELECT tanda,
+  GROUP_CONCAT(nombre, ', ' ORDER BY minutos, id) AS corredores,
+  MAX(minutos) AS el_mas_lento
+FROM tandas
+GROUP BY tanda
+ORDER BY tanda;
+'''
+pistas = [
+  "Pon la consulta que ya tienes en un paso con `WITH`, con cuatro tandas en vez de tres.",
+  "Después agrupa por `tanda` y junta los nombres con `GROUP_CONCAT`.",
+  "El orden de la lista va adentro: `GROUP_CONCAT(nombre, ', ' ORDER BY minutos, id)`. Para eso, el paso también debe traer `id`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO corredores VALUES (9, 'Nora', 'mayores', 129), (10, 'Simón', 'mayores', 170);"
+
+[lecciones.extra]
+titulo = "Los de la mitad"
+enunciado = '''
+Compara cada categoría con su propia mediana. Muestra:
+
+- `categoria`;
+- `mediana`: la de sus minutos;
+- `mas_rapidos`: cuántas personas tardaron **menos** que esa mediana.
+
+Ordena por `categoria`.
+
+```tabla
+categoria | mediana | mas_rapidos
+juvenil | 131.5 | 2
+mayores | 145.0 | 2
+```
+'''
+inicial = '''
+SELECT categoria, MEDIAN(minutos) AS mediana
+FROM corredores
+GROUP BY categoria
+ORDER BY categoria;
+'''
+solucion = '''
+WITH medianas AS (
+  SELECT categoria, MEDIAN(minutos) AS mediana
+  FROM corredores
+  GROUP BY categoria
+)
+SELECT m.categoria, m.mediana, COUNT(*) FILTER (WHERE c.minutos < m.mediana) AS mas_rapidos
+FROM medianas m
+JOIN corredores c ON c.categoria = m.categoria
+GROUP BY m.categoria
+ORDER BY m.categoria;
+'''
+pistas = [
+  "Calcula las medianas en un paso con `WITH` y une ese paso con `corredores` por la categoría.",
+  "Cuenta con condición: `COUNT(*) FILTER (WHERE c.minutos < m.mediana)`.",
+]
+
+[[lecciones.extra.pruebas]]
+
+[[lecciones.extra.pruebas]]
+antes = "INSERT INTO corredores VALUES (9, 'Nora', 'mayores', 120), (10, 'Simón', 'veteranos', 170); UPDATE corredores SET minutos = 128 WHERE id = 4;"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "sql-ventana-rachas"
+titulo = "Rachas"
+base = "lluvias"
+teoria = '''
+¿Cuántos días seguidos llovió? Una racha son filas **vecinas** que se parecen. `GROUP BY` no sirve directamente: juntaría todos los días de lluvia, aunque estén separados por días secos.
+
+Se resuelve en tres pasos.
+
+### 1. Marcar dónde empieza cada racha
+
+Una racha empieza cuando algo cambia frente a la fila de antes:
+
+```sql
+SELECT fecha, mm, mm > 0 AS llueve,
+  CASE WHEN (mm > 0) = LAG(mm > 0) OVER (ORDER BY fecha) THEN 0 ELSE 1 END AS empieza
+FROM lluvias
+ORDER BY fecha;
+```
+```tabla
+fecha | mm | llueve | empieza
+2026-04-01 | 12 | 1 | 1
+2026-04-02 | 5 | 1 | 0
+2026-04-03 | 0 | 0 | 1
+2026-04-04 | 18 | 1 | 1
+2026-04-05 | 6 | 1 | 0
+2026-04-06 | 21 | 1 | 0
+2026-04-07 | 0 | 0 | 1
+2026-04-08 | 0 | 0 | 0
+2026-04-09 | 9 | 1 | 1
+2026-04-10 | 3 | 1 | 0
+```
+
+`mm > 0` vale 1 si se cumple y 0 si no. En la primera fila `LAG` da `NULL`, la comparación no se cumple y queda 1, que es justo lo que se necesita.
+
+### 2. Darle un número a cada racha
+
+Suma esas marcas, acumulando. El número sube cada vez que empieza una nueva:
+
+```sql
+WITH marcas AS (
+  SELECT fecha, mm > 0 AS llueve,
+    CASE WHEN (mm > 0) = LAG(mm > 0) OVER (ORDER BY fecha) THEN 0 ELSE 1 END AS empieza
+  FROM lluvias
+)
+SELECT fecha, llueve, SUM(empieza) OVER (ORDER BY fecha) AS racha
+FROM marcas
+WHERE fecha <= '2026-04-07'
+ORDER BY fecha;
+```
+```tabla
+fecha | llueve | racha
+2026-04-01 | 1 | 1
+2026-04-02 | 1 | 1
+2026-04-03 | 0 | 2
+2026-04-04 | 1 | 3
+2026-04-05 | 1 | 3
+2026-04-06 | 1 | 3
+2026-04-07 | 0 | 4
+```
+
+### 3. Agrupar por ese número
+
+Ahora sí, cada racha es un grupo:
+
+```sql
+WITH marcas AS (
+  SELECT fecha, mm > 0 AS llueve,
+    CASE WHEN (mm > 0) = LAG(mm > 0) OVER (ORDER BY fecha) THEN 0 ELSE 1 END AS empieza
+  FROM lluvias
+), rachas AS (
+  SELECT fecha, llueve, SUM(empieza) OVER (ORDER BY fecha) AS racha
+  FROM marcas
+)
+SELECT MIN(fecha) AS desde, MAX(fecha) AS hasta, llueve, COUNT(*) AS dias
+FROM rachas
+GROUP BY racha
+ORDER BY desde;
+```
+```tabla
+desde | hasta | llueve | dias
+2026-04-01 | 2026-04-02 | 1 | 2
+2026-04-03 | 2026-04-03 | 0 | 1
+2026-04-04 | 2026-04-06 | 1 | 3
+2026-04-07 | 2026-04-08 | 0 | 2
+2026-04-09 | 2026-04-10 | 1 | 2
+```
+
+Parece mucho, pero cada paso hace una sola cosa. Si algo sale mal, ejecuta el primero solo y mira qué da.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué no basta con `GROUP BY llueve` para encontrar las rachas?"
+opciones = ["Porque junta todos los días de lluvia, aunque no sean seguidos", "Porque no se puede agrupar por 0 y 1", "Porque se pierden los días secos, y sin ellos no se sabe dónde se corta", "Porque falta un `ORDER BY`"]
+correcta = 0
+explica = "Daría dos grupos en total. A cada racha le hace falta su propio número."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Estas son las marcas de seis filas. ¿Qué número de racha tiene la última?"
+codigo = '''
+WITH marcas (fila, empieza) AS (
+  VALUES (1, 1), (2, 0), (3, 1), (4, 1), (5, 0), (6, 0)
+), rachas AS (
+  SELECT fila, SUM(empieza) OVER (ORDER BY fila) AS racha
+  FROM marcas
+)
+SELECT racha
+FROM rachas
+WHERE fila = 6;
+'''
+respuesta = "3"
+explica = "La suma acumulada va 1, 1, 2, 3, 3, 3: hay tres rachas, y la última tiene tres filas."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres las rachas de **cada persona**. ¿Qué agregas a las dos ventanas?"
+opciones = ["`PARTITION BY persona`", "`ORDER BY persona`", "`FILTER (WHERE persona)`", "`ROWS BETWEEN 1 PRECEDING AND CURRENT ROW`"]
+correcta = 0
+explica = "Así la primera fila de cada persona no se compara con la última de otra."
+
+[lecciones.reto]
+titulo = "La mejor racha de cada quien"
+base = "asistencia"
+enunciado = '''
+Un taller tuvo ocho sesiones. `vino` es 1 si la persona asistió y 0 si no.
+
+Para cada persona, busca su racha más larga de sesiones **seguidas a las que vino**:
+
+- `persona`;
+- `mejor`: cuántas sesiones tiene esa racha.
+
+Ordena por `mejor`, de mayor a menor, y después por `persona`. El primer paso ya está hecho.
+
+```tabla
+persona | mejor
+Teo | 4
+Rosa | 3
+Luz | 2
+```
+'''
+inicial = '''
+WITH marcas AS (
+  SELECT persona, sesion, vino,
+    CASE WHEN vino = LAG(vino) OVER (PARTITION BY persona ORDER BY sesion) THEN 0 ELSE 1 END AS empieza
+  FROM asistencia
+)
+SELECT *
+FROM marcas;
+'''
+solucion = '''
+WITH marcas AS (
+  SELECT persona, sesion, vino,
+    CASE WHEN vino = LAG(vino) OVER (PARTITION BY persona ORDER BY sesion) THEN 0 ELSE 1 END AS empieza
+  FROM asistencia
+), numeradas AS (
+  SELECT persona, vino,
+    SUM(empieza) OVER (PARTITION BY persona ORDER BY sesion) AS racha
+  FROM marcas
+), rachas AS (
+  SELECT persona, racha, COUNT(*) AS sesiones
+  FROM numeradas
+  WHERE vino = 1
+  GROUP BY persona, racha
+)
+SELECT persona, MAX(sesiones) AS mejor
+FROM rachas
+GROUP BY persona
+ORDER BY mejor DESC, persona;
+'''
+pistas = [
+  "Segundo paso: `SUM(empieza) OVER (PARTITION BY persona ORDER BY sesion) AS racha`.",
+  "Tercer paso: deja las filas con `vino = 1`, agrupa por `persona, racha` y cuenta.",
+  "Al final, agrupa por persona y toma el `MAX` de esos conteos.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "UPDATE asistencia SET vino = 1 WHERE persona = 'Luz' AND sesion = 4; UPDATE asistencia SET vino = 0 WHERE persona = 'Teo' AND sesion = 2;"
+
+[lecciones.extra]
+titulo = "Los aguaceros"
+enunciado = '''
+Encuentra cada temporada de lluvia: días **seguidos con más de 0 mm**. Muestra:
+
+- `desde` y `hasta`: el primer día y el último;
+- `dias`: cuántos fueron;
+- `total`: los mm que cayeron en toda la racha.
+
+Las rachas secas no salen. Ordena por `total`, de mayor a menor.
+
+```tabla
+desde | hasta | dias | total
+2026-04-04 | 2026-04-06 | 3 | 45
+2026-04-01 | 2026-04-02 | 2 | 17
+2026-04-09 | 2026-04-10 | 2 | 12
+```
+'''
+inicial = '''
+-- Escribe aquí tu consulta
+'''
+solucion = '''
+WITH marcas AS (
+  SELECT fecha, mm,
+    CASE WHEN (mm > 0) = LAG(mm > 0) OVER (ORDER BY fecha) THEN 0 ELSE 1 END AS empieza
+  FROM lluvias
+), rachas AS (
+  SELECT fecha, mm, SUM(empieza) OVER (ORDER BY fecha) AS racha
+  FROM marcas
+)
+SELECT MIN(fecha) AS desde, MAX(fecha) AS hasta, COUNT(*) AS dias, SUM(mm) AS total
+FROM rachas
+WHERE mm > 0
+GROUP BY racha
+ORDER BY total DESC;
+'''
+pistas = [
+  "Son los mismos tres pasos de la lección. Lleva `mm` en cada uno, porque al final hay que sumarlo.",
+  "Las rachas secas se quitan al final, con `WHERE mm > 0`. Si las quitas al comienzo, las rachas se pegan entre sí.",
+]
+
+[[lecciones.extra.pruebas]]
+
+[[lecciones.extra.pruebas]]
+antes = "UPDATE lluvias SET mm = 7 WHERE fecha = '2026-04-03'; UPDATE lluvias SET mm = 0 WHERE fecha = '2026-04-10';"

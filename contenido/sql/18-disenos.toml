@@ -1,0 +1,739 @@
+id = "sql-disenos"
+titulo = "Diseños que aguantan"
+resumen = "Separa lo que está mezclado, guarda la historia y recibe datos de afuera sin peligro."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "sql-listas-en-celda"
+titulo = "Una celda, un dato"
+base = "fincas"
+teoria = '''
+Esta tabla funciona, hasta que alguien le hace una pregunta:
+
+```tablas
+fincas
+```
+
+*¿Qué fincas tienen agua?* Con una lista metida en una celda solo queda buscar dentro del texto:
+
+```sql
+SELECT nombre, servicios
+FROM fincas
+WHERE servicios LIKE '%agua%';
+```
+```tabla
+nombre | servicios
+La Ceiba | agua, luz
+El Naranjo | agua caliente, luz, internet
+Buenavista | agua
+Los Pinos | luz, agua, bodega
+```
+
+Salió El Naranjo, que anotó «agua caliente», otro servicio. Tampoco hay cómo impedir un `'awa'`, ni quitar un servicio sin reescribir toda la lista.
+
+### Y tampoco columnas numeradas
+
+`telefono1`, `telefono2` y `telefono3` son la misma lista, acostada. Para buscar un número hay que mirar las tres columnas, y el día que alguien tenga cuatro, no cabe.
+
+### Una fila por cada dato
+
+Las dos se arreglan igual: con **otra tabla**, donde cada elemento es una fila que señala a su finca.
+
+```sql
+CREATE TABLE telefonos (
+  finca_id INTEGER REFERENCES fincas (id),
+  numero TEXT,
+  PRIMARY KEY (finca_id, numero)
+);
+
+INSERT INTO telefonos
+SELECT id, telefono1 FROM fincas WHERE telefono1 IS NOT NULL
+UNION ALL
+SELECT id, telefono2 FROM fincas WHERE telefono2 IS NOT NULL
+UNION ALL
+SELECT id, telefono3 FROM fincas WHERE telefono3 IS NOT NULL;
+
+SELECT * FROM telefonos;
+```
+```tabla
+finca_id | numero
+1 | 555-0101
+2 | 555-0103
+4 | 555-0104
+1 | 555-0102
+4 | 555-0105
+4 | 555-0106
+```
+
+Ahora caben los que sean. Buscar un número es un `WHERE`, y contarlos, un `COUNT`.
+
+A esto se le llama **primera forma normal**: en cada celda, un solo dato. Un nombre completo cuenta como uno si nunca necesitas sus partes. Si las necesitas, son varios.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál columna está pidiendo a gritos su propia tabla?"
+opciones = ["`etiquetas`, con `'rural, barato, nuevo'`", "`fecha`, con `'2026-05-02'`", "`descripcion`, con tres párrafos de texto", "`precio`, con `45000`"]
+correcta = 0
+explica = "Son varios datos en una celda. La descripción es larga, pero es una sola."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una tabla tiene `hijo1`, `hijo2` y `hijo3`. ¿Cuál es el problema?"
+opciones = ["Con cuatro hijos no cabe, y para buscar hay que mirar las tres", "Ninguno: cada celda tiene un solo dato, y esa es la única regla", "Las columnas no pueden llevar números", "Que ocupa menos espacio del que debería"]
+correcta = 0
+explica = "Es una lista repartida en columnas. El arreglo es el mismo: una fila por hijo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál clave primaria evita que una finca tenga dos veces el mismo teléfono?"
+opciones = ["`(finca_id, numero)`", "`(finca_id)`", "`(numero, numero)`", "Ninguna: se necesita un disparador"]
+correcta = 0
+explica = "La pareja no se puede repetir. Con solo `finca_id`, cada finca tendría un único teléfono."
+
+[lecciones.reto]
+titulo = "Sacar los servicios"
+enunciado = '''
+Alguien ya pasó la lista de servicios a un `WITH` llamado `partes`, con una fila por cada uno.
+
+1. Crea la tabla `servicios`: `finca_id`, que señala a `fincas (id)`; `servicio`, texto obligatorio. La pareja no se puede repetir: es la clave primaria.
+2. Llénala con lo que da `partes`.
+3. Muestra el `nombre` de las fincas que tienen **exactamente** `'agua'`, en orden alfabético.
+
+```tabla
+nombre
+Buenavista
+La Ceiba
+Los Pinos
+```
+'''
+inicial = '''
+WITH partes AS (
+  SELECT f.id AS finca_id, p.value AS servicio
+  FROM fincas f, JSON_EACH('["' || REPLACE(f.servicios, ', ', '","') || '"]') p
+)
+SELECT finca_id, servicio
+FROM partes;
+'''
+solucion = '''
+CREATE TABLE servicios (
+  finca_id INTEGER REFERENCES fincas (id),
+  servicio TEXT NOT NULL,
+  PRIMARY KEY (finca_id, servicio)
+);
+
+WITH partes AS (
+  SELECT f.id AS finca_id, p.value AS servicio
+  FROM fincas f, JSON_EACH('["' || REPLACE(f.servicios, ', ', '","') || '"]') p
+)
+INSERT INTO servicios (finca_id, servicio)
+SELECT finca_id, servicio
+FROM partes;
+
+SELECT f.nombre
+FROM fincas f
+JOIN servicios s ON s.finca_id = f.id
+WHERE s.servicio = 'agua'
+ORDER BY f.nombre;
+'''
+pistas = [
+  "El truco del `WITH` convierte `agua, luz` en la lista `[\"agua\",\"luz\"]` y la abre en filas.",
+  "Entre el `WITH` y el `SELECT` se puede poner `INSERT INTO servicios (finca_id, servicio)`.",
+  "Al final, une `fincas` con `servicios` y busca con `=`, no con `LIKE`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "UPDATE fincas SET servicios = 'agua, establo' WHERE id = 2; UPDATE fincas SET servicios = 'luz' WHERE id = 1;"
+
+[[lecciones.reto.pruebas]]
+texto = "No se repite un servicio en la misma finca"
+despues = "INSERT INTO servicios VALUES (3, 'agua');"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "sql-dependencias"
+titulo = "¿De qué depende cada dato?"
+base = "cursos"
+teoria = '''
+En la casa de la cultura, cada fila es una persona en un curso. La clave son **las dos cosas juntas**:
+
+```tablas
+matriculas
+```
+
+Toma cada columna y pregúntate qué necesitas saber para averiguarla:
+
+- `nota`: necesitas el curso **y** la persona. Está donde debe.
+- `profe` y `salon`: te basta con el **curso**. La persona da igual.
+- `correo_profe`: te basta con el **profe**. Ni el curso ni la persona importan.
+
+Una columna que no depende de toda la clave, o que depende de otra columna, está en la tabla equivocada.
+
+### Qué pasa si se queda ahí
+
+Alguien cambia el salón de Guitarra, pero solo en una fila:
+
+```sql
+UPDATE matriculas SET salon = 5 WHERE curso = 'Guitarra' AND persona = 'Leo';
+
+SELECT curso, COUNT(DISTINCT salon) AS salones
+FROM matriculas
+GROUP BY curso
+HAVING COUNT(DISTINCT salon) > 1;
+```
+```tabla
+curso | salones
+Guitarra | 2
+```
+
+La base se contradice, y no hay cómo saber cuál es el bueno. Esa consulta sirve para revisar cualquier tabla: si un dato depende solo del curso, no puede haber dos distintos para el mismo curso.
+
+### Cada cosa a su tabla
+
+- `profes (nombre, correo)`: el correo depende del profe.
+- `cursos (nombre, profe, salon)`: dependen del curso.
+- `matriculas (curso, persona, nota)`: la nota depende de los dos.
+
+Así, el salón está escrito **una** vez. Esto es lo que los libros llaman segunda y tercera forma normal. Más que los nombres, recuerda la frase: *cada columna depende de la clave, de toda la clave y de nada más que la clave*.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En `detalles (pedido_id, producto_id, cantidad, nombre_producto)`, la clave son las dos primeras. ¿Qué columna sobra?"
+opciones = ["`nombre_producto`, que depende solo del producto", "`cantidad`, que depende solo del pedido y va en su tabla", "`pedido_id`, que se repite", "Ninguna"]
+correcta = 0
+explica = "La cantidad sí necesita los dos: cuánto de este producto en este pedido."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una tabla de `clientes` tiene `municipio` y `departamento`. El departamento se sabe por el municipio. ¿Qué harías?"
+opciones = ["Una tabla `municipios` que diga su departamento", "Dejarlo así: las dos columnas hablan del cliente", "Juntarlas en una sola columna", "Agregar el departamento a la clave"]
+correcta = 0
+explica = "Una columna depende de otra que no es la clave. Si no se separa, un día habrá un municipio en dos departamentos."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+mide = "filas"
+enunciado = "Busca cursos con más de un profe. ¿Cuántas filas muestra?"
+codigo = '''
+SELECT curso
+FROM matriculas
+GROUP BY curso
+HAVING COUNT(DISTINCT profe) > 1;
+'''
+respuesta = "0"
+explica = "Cada curso tiene uno solo. Los datos están sanos y se pueden separar sin perder nada."
+
+[lecciones.reto]
+titulo = "Separar la casa de la cultura"
+enunciado = '''
+Crea y llena dos tablas, a partir de `matriculas`:
+
+1. `profes`: `nombre`, clave primaria; `correo`.
+2. `cursos`: `nombre`, clave primaria; `profe`, que señala a `profes (nombre)`; `salon`, entero.
+
+Después, quita de `matriculas` las tres columnas que ya no van ahí: `profe`, `correo_profe` y `salon`.
+'''
+inicial = '''
+SELECT DISTINCT profe, correo_profe
+FROM matriculas;
+'''
+solucion = '''
+CREATE TABLE profes (
+  nombre TEXT PRIMARY KEY,
+  correo TEXT
+);
+INSERT INTO profes
+SELECT DISTINCT profe, correo_profe FROM matriculas;
+
+CREATE TABLE cursos (
+  nombre TEXT PRIMARY KEY,
+  profe TEXT REFERENCES profes (nombre),
+  salon INTEGER
+);
+INSERT INTO cursos
+SELECT DISTINCT curso, profe, salon FROM matriculas;
+
+ALTER TABLE matriculas DROP COLUMN profe;
+ALTER TABLE matriculas DROP COLUMN correo_profe;
+ALTER TABLE matriculas DROP COLUMN salon;
+'''
+pistas = [
+  "Empieza por `profes`, porque `cursos` la señala.",
+  "`SELECT DISTINCT` deja una sola fila por cada profe y por cada curso.",
+  "Las columnas se quitan de a una, y al final: `ALTER TABLE matriculas DROP COLUMN profe;`.",
+]
+
+[[lecciones.reto.pruebas]]
+texto = "Cada dato queda en su tabla"
+
+[[lecciones.reto.pruebas]]
+texto = "Funciona con otras matrículas"
+antes = "INSERT INTO matriculas VALUES ('Danza', 'Paz', 'Nora', 'nora@correo.example', 4, 4.4), ('Danza', 'Ana', 'Nora', 'nora@correo.example', 4, 3.9);"
+
+[[lecciones.reto.pruebas]]
+texto = "No se acepta un curso con un profe que no existe"
+despues = "INSERT INTO cursos VALUES ('Cocina', 'Nadie', 6);"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "sql-precios-historia"
+titulo = "Precios con historia"
+base = "precios"
+teoria = '''
+Un producto cambia de precio varias veces al año. Si lo guardas en una sola columna, cada cambio borra el anterior y las cuentas viejas dejan de cuadrar. Mejor, guarda **desde cuándo** vale cada precio:
+
+```tablas
+precios
+ventas
+```
+
+Nada se corrige ni se borra: un precio nuevo es una fila nueva.
+
+### ¿Cuánto valía ese día?
+
+El precio de una fecha es el **último** que empezó antes de ella, o ese mismo día:
+
+```sql
+SELECT precio
+FROM precios
+WHERE producto = 'Miel' AND desde <= '2026-06-20'
+ORDER BY desde DESC
+LIMIT 1;
+```
+```tabla
+precio
+22000
+```
+
+Esa consulta, metida entre paréntesis, busca el precio de **cada venta**:
+
+```sql
+SELECT v.id, v.producto, v.fecha, (
+  SELECT p.precio
+  FROM precios p
+  WHERE p.producto = v.producto AND p.desde <= v.fecha
+  ORDER BY p.desde DESC
+  LIMIT 1
+) AS precio
+FROM ventas v
+ORDER BY v.id;
+```
+```tabla
+id | producto | fecha | precio
+1 | Miel | 2026-02-20 | 20000
+2 | Queso | 2026-05-09 | 15000
+3 | Miel | 2026-04-01 | 22000
+4 | Queso | 2026-05-10 | 14000
+5 | Miel | 2026-08-02 | 25000
+```
+
+Si una venta es anterior al primer precio, sale `NULL`: no se sabe.
+
+### Dos maneras de no perderlo
+
+- **Con historia**, como aquí: sirve para preguntar por cualquier fecha, y para dejar listo hoy el precio del mes que viene.
+- **Copiado en la venta**: cada venta guarda el precio que se cobró. Es lo que le faltó al proyecto de la cooperativa: si hoy sube la miel, cambian los totales de los pedidos viejos.
+
+No es repetir un dato: «cuánto vale» y «cuánto se cobró» son cosas distintas. Muchas tiendas guardan las dos.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué precio muestra?"
+codigo = '''
+SELECT precio
+FROM precios
+WHERE producto = 'Queso' AND desde <= '2026-05-10'
+ORDER BY desde DESC
+LIMIT 1;
+'''
+respuesta = "14000"
+explica = "Ese mismo día empezó el precio nuevo, y `<=` lo incluye."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál es la clave primaria de `precios`?"
+opciones = ["El producto y la fecha, juntos", "El producto, que nunca se repite", "Solo la fecha", "El precio"]
+correcta = 0
+explica = "Un producto tiene varios precios y en una fecha pueden cambiar varios, pero un producto no estrena dos precios el mismo día."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "El primero de octubre sube la miel. ¿Qué haces hoy, 20 de septiembre?"
+opciones = ["Agregar una fila con `desde = '2026-10-01'`", "Esperar al primero y cambiar el precio con un `UPDATE`", "Cambiar el último precio desde ya", "Borrar los precios viejos"]
+correcta = 0
+explica = "Las consultas de hoy no la ven, porque su fecha todavía no llega. El primero empieza a valer sola."
+
+[lecciones.reto]
+titulo = "Lo que entró de verdad"
+enunciado = '''
+Muestra cuánto dinero dejó cada venta, con el precio que valía **ese día**:
+
+- `id`, `producto` y `fecha`;
+- `total`: la cantidad por el precio de ese día.
+
+Ordena por `id`.
+
+```tabla
+id | producto | fecha | total
+1 | Miel | 2026-02-20 | 40000
+2 | Queso | 2026-05-09 | 45000
+3 | Miel | 2026-04-01 | 22000
+4 | Queso | 2026-05-10 | 14000
+5 | Miel | 2026-08-02 | 100000
+```
+'''
+inicial = '''
+SELECT v.id, v.producto, v.fecha, v.cantidad * p.precio AS total
+FROM ventas v
+JOIN precios p ON p.producto = v.producto
+ORDER BY v.id;
+'''
+solucion = '''
+SELECT v.id, v.producto, v.fecha, v.cantidad * (
+  SELECT p.precio
+  FROM precios p
+  WHERE p.producto = v.producto AND p.desde <= v.fecha
+  ORDER BY p.desde DESC
+  LIMIT 1
+) AS total
+FROM ventas v
+ORDER BY v.id;
+'''
+pistas = [
+  "Como está, cada venta sale una vez por cada precio que ha tenido el producto.",
+  "Cambia el `JOIN` por una consulta entre paréntesis que busque un solo precio.",
+  "La cantidad se multiplica por esa consulta: `v.cantidad * (SELECT ...) AS total`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+antes = "INSERT INTO precios VALUES ('Miel', '2026-02-20', 21000), ('Queso', '2026-09-01', 16000); INSERT INTO ventas VALUES (6, 'Queso', '2026-10-01', 2);"
+
+[lecciones.extra]
+titulo = "Desde y hasta"
+enunciado = '''
+Arma la lista de precios completa, con el período en que valió cada uno:
+
+- `producto`, `precio` y `desde`;
+- `hasta`: el **día anterior** al siguiente precio de ese producto, o `'hoy'` si todavía vale;
+- `cambio`: cuánto subió o bajó frente al anterior. En el primero va `NULL`.
+
+Ordena por `producto` y `desde`.
+
+```tabla
+producto | precio | desde | hasta | cambio
+Miel | 20000 | 2026-01-01 | 2026-03-31 | NULL
+Miel | 22000 | 2026-04-01 | 2026-07-14 | 2000
+Miel | 25000 | 2026-07-15 | hoy | 3000
+Queso | 15000 | 2026-01-01 | 2026-05-09 | NULL
+Queso | 14000 | 2026-05-10 | hoy | -1000
+```
+'''
+inicial = '''
+SELECT producto, precio, desde
+FROM precios
+ORDER BY producto, desde;
+'''
+solucion = '''
+SELECT producto, precio, desde,
+  COALESCE(date(LEAD(desde) OVER w, '-1 day'), 'hoy') AS hasta,
+  precio - LAG(precio) OVER w AS cambio
+FROM precios
+WINDOW w AS (PARTITION BY producto ORDER BY desde)
+ORDER BY producto, desde;
+'''
+pistas = [
+  "`LEAD(desde)` trae la fecha de la fila siguiente, y `LAG(precio)`, el precio de la anterior.",
+  "Un día antes es `date(fecha, '-1 day')`. Si no hay siguiente, da `NULL`: cámbialo con `COALESCE`.",
+]
+
+[[lecciones.extra.pruebas]]
+
+[[lecciones.extra.pruebas]]
+antes = "INSERT INTO precios VALUES ('Panela', '2026-03-01', 4500), ('Queso', '2026-01-02', 15500);"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "sql-archivar"
+titulo = "Retirar sin borrar"
+base = "socios"
+teoria = '''
+Teo se retiró de la cooperativa. ¿Se borra?
+
+```tablas
+socios
+aportes
+```
+
+Si borras a Teo, sus aportes señalan a nadie, o se van con él, y las cuentas de enero cambian. Pero tampoco puede seguir apareciendo en la lista de socios.
+
+Lo usual es **archivar**: la fila se queda, con la fecha en que dejó de estar activa. Aquí es la columna `retiro`. Si está en `NULL`, la persona sigue.
+
+Una fecha dice más que un sí o no: además de *si* se fue, dice *cuándo*. Y volver es poner `NULL` otra vez.
+
+### Que nadie tenga que acordarse
+
+Ahora todas las consultas necesitan `WHERE retiro IS NULL`, y a alguien se le va a olvidar. Se guarda en una **vista**:
+
+```sql
+CREATE VIEW socios_activos AS
+SELECT id, nombre, correo
+FROM socios
+WHERE retiro IS NULL;
+
+SELECT * FROM socios_activos;
+```
+```tabla
+id | nombre | correo
+1 | Rosa | rosa@correo.example
+3 | Luz | luz@correo.example
+4 | Iván | ivan@correo.example
+```
+
+El programa de todos los días usa la vista. Las cuentas usan la tabla completa.
+
+### Las reglas cambian un poco
+
+Teo se retiró, y otra persona de su casa quiere entrar con el mismo correo. Un `UNIQUE` en `correo` no la dejaría. La regla de verdad es *«no puede haber dos socios **activos** con el mismo correo»*, y esa ya la sabes escribir, con un índice único parcial.
+
+### ¿Cuándo sí borrar?
+
+- Cuando fue un error: una fila que nunca debió existir.
+- Cuando alguien pide que borres sus datos personales. En muchos países es un derecho, y archivar no basta. Se puede vaciar el nombre y el correo, y conservar los números.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué usar una fecha `retiro` y no una columna `activo` con 1 o 0?"
+opciones = ["Porque además dice cuándo se fue", "Porque las fechas ocupan menos", "Porque SQLite no guarda ceros", "Porque así no hace falta un `WHERE`"]
+correcta = 0
+explica = "Con el mismo espacio guarda dos respuestas: si se fue y cuándo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un cliente retirado tiene facturas del año pasado. ¿Qué pasa con ellas al archivarlo?"
+opciones = ["Nada: siguen señalando a su fila", "Se borran con él", "Quedan, pero con el cliente en `NULL`", "Hay que pasarlas a otra tabla"]
+correcta = 0
+explica = "La fila sigue ahí, y por eso las cuentas viejas no cambian."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Para qué sirve la vista `socios_activos`?"
+opciones = ["Para que nadie olvide dejar por fuera a los retirados", "Para guardar aparte una copia de los que no se han ido", "Para que la tabla ocupe menos", "Para impedir que alguien se retire"]
+correcta = 0
+explica = "La condición queda escrita en un solo lugar, y las demás consultas la heredan."
+
+[lecciones.reto]
+titulo = "Los que siguen"
+enunciado = '''
+1. Archiva a la socia **Luz**, con fecha `'2026-05-31'`.
+2. Crea la vista `socios_activos` con `id`, `nombre` y `correo` de quienes no se han retirado.
+3. Crea el índice único `correo_activo`: dos socios activos no pueden tener el mismo `correo`. Los retirados no cuentan.
+'''
+inicial = '''
+DELETE FROM socios WHERE nombre = 'Luz';
+'''
+solucion = '''
+UPDATE socios SET retiro = '2026-05-31' WHERE nombre = 'Luz';
+
+CREATE VIEW socios_activos AS
+SELECT id, nombre, correo
+FROM socios
+WHERE retiro IS NULL;
+
+CREATE UNIQUE INDEX correo_activo ON socios (correo) WHERE retiro IS NULL;
+'''
+pistas = [
+  "El `DELETE` ni siquiera funciona: Luz tiene aportes. Cámbialo por un `UPDATE` de la columna `retiro`.",
+  "La vista está en la lección.",
+  "El índice es `CREATE UNIQUE INDEX correo_activo ON socios (correo)`, con el mismo `WHERE` de la vista.",
+]
+
+[[lecciones.reto.pruebas]]
+texto = "Luz queda archivada y la vista no la muestra"
+
+[[lecciones.reto.pruebas]]
+texto = "Funciona con otros socios"
+antes = "UPDATE socios SET retiro = '2026-01-31' WHERE id = 4; INSERT INTO socios VALUES (5, 'Nora', 'nora@correo.example', NULL);"
+
+[[lecciones.reto.pruebas]]
+texto = "Se puede usar el correo de alguien que se fue"
+despues = "INSERT INTO socios VALUES (9, 'Paz', 'teo@correo.example', NULL); SELECT nombre FROM socios_activos ORDER BY id;"
+
+[[lecciones.reto.pruebas]]
+texto = "Pero no el de alguien activo"
+despues = "INSERT INTO socios VALUES (9, 'Paz', 'rosa@correo.example', NULL);"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "sql-parametros"
+titulo = "Datos que vienen de afuera"
+base = "cuentas"
+valores = { buscado = "Rosa" }
+teoria = '''
+Casi nunca eres tú quien escribe la consulta final. La escribe un **programa**, con lo que alguien puso en una casilla. La primera idea es pegar los textos:
+
+```python
+buscado = input()
+consulta = "SELECT * FROM usuarios WHERE nombre = '" + buscado + "'"
+```
+
+Con `Rosa`, funciona. Pero alguien puede escribir esto en la casilla: `x' OR '1'='1`. La consulta que resulta es otra:
+
+```sql
+SELECT * FROM usuarios WHERE nombre = 'x' OR '1'='1';
+```
+```tabla
+id | nombre | telefono
+1 | Rosa | 555-0111
+2 | Teo | 555-0122
+3 | Luz | 555-0133
+```
+
+La comilla cerró el texto antes de tiempo, y el resto se volvió **parte de la consulta**. Salieron todos los teléfonos. A esto se le llama *inyección de SQL*, y es uno de los ataques más viejos y más comunes. Ni siquiera hace falta mala intención: un apellido como `O'Brien` ya rompe el programa.
+
+### Nunca pegues textos
+
+La consulta se escribe con un **hueco**, y el dato se entrega aparte:
+
+```python
+base.execute("SELECT * FROM usuarios WHERE nombre = :buscado", {"buscado": buscado})
+```
+
+El hueco se escribe con dos puntos y un nombre. SQLite lee primero la consulta, ya completa, y después pone el dato en su lugar. Pase lo que pase, es solo un dato:
+
+```sql
+SELECT * FROM usuarios WHERE nombre = :buscado;
+```
+```tabla
+id | nombre | telefono
+1 | Rosa | 555-0111
+```
+
+Aquí, `:buscado` vale `Rosa`. Con el texto del truco, buscaría a alguien que se llame exactamente así, y no encontraría a nadie.
+
+### Lo que hay que saber
+
+- El hueco va **sin comillas**: `':buscado'` es un texto cualquiera.
+- Sirve para **datos**, no para nombres de tablas ni de columnas.
+- Se combina como cualquier dato: `nombre LIKE :buscado || '%'`.
+- En otros lenguajes se escribe con `?`, `$1` o `%s`. La idea es la misma.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué hace peligroso pegar un texto ajeno dentro de una consulta?"
+opciones = ["Que una comilla puede convertir el dato en parte de la consulta", "Que la consulta queda demasiado larga", "Que un texto muy largo puede llenar la memoria de la base de datos", "Que los textos ajenos llevan mayúsculas"]
+correcta = 0
+explica = "Con un hueco, el dato nunca se lee como instrucciones."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál condición está bien escrita?"
+opciones = ["`WHERE nombre = :buscado`", "`WHERE nombre = ':buscado'`", "`WHERE nombre = ' || :buscado || '`", "`WHERE :nombre = buscado`"]
+correcta = 0
+explica = "Con comillas, buscaría a alguien que se llame «:buscado»."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Alguien propone: «mejor le quito las comillas a lo que escriban». ¿Qué le dices?"
+opciones = ["Que use huecos: hay más trucos que comillas, y dañaría nombres como `O'Brien`", "Que es la mejor solución: sin comillas, nada de lo que escriban se puede ejecutar", "Que basta con pasarlo a minúsculas", "Que solo importa en páginas con contraseñas"]
+correcta = 0
+explica = "Limpiar a mano siempre deja algo por fuera. El hueco resuelve el problema de raíz."
+
+[lecciones.reto]
+titulo = "El buscador de la tienda"
+base = "cooperativa"
+valores = { texto = "que", hasta = 30000 }
+enunciado = '''
+La página de la cooperativa tiene un buscador con dos casillas. Llegan como `:texto` y `:hasta`.
+
+Muestra `nombre` y `precio` de los productos que:
+
+- tengan `:texto` en **cualquier parte** del nombre;
+- cuesten `:hasta` o **menos**.
+
+Ordena por `precio`.
+
+```tabla
+nombre | precio
+Queso | 15000
+```
+'''
+inicial = '''
+SELECT nombre, precio
+FROM productos
+WHERE nombre LIKE '%:texto%'
+ORDER BY precio;
+'''
+solucion = '''
+SELECT nombre, precio
+FROM productos
+WHERE nombre LIKE '%' || :texto || '%' AND precio <= :hasta
+ORDER BY precio;
+'''
+pistas = [
+  "Entre comillas, `:texto` es un texto como cualquier otro. Tiene que ir por fuera.",
+  "Los `%` se unen al dato: `'%' || :texto || '%'`.",
+  "La segunda condición es `AND precio <= :hasta`.",
+]
+
+[[lecciones.reto.pruebas]]
+
+[[lecciones.reto.pruebas]]
+valores = { texto = "e", hasta = 15000 }
+
+[[lecciones.reto.pruebas]]
+texto = "Una comilla no rompe nada"
+valores = { texto = "x' OR '1'='1", hasta = 90000 }
+
+[lecciones.extra]
+titulo = "Filtros que se pueden dejar vacíos"
+base = "biblioteca"
+valores = { autor = "Elvira Rocha", desde = 0 }
+enunciado = '''
+La biblioteca tiene un buscador con dos filtros, y los dos son **opcionales**:
+
+- `:autor`: si llega vacío (`''`), se muestran los libros de todos, también los que no tienen autor conocido;
+- `:desde`: el año a partir del cual se busca. Si llega en `0`, no se filtra por año.
+
+Muestra `titulo`, `autor` (su nombre) y `anio`, ordenados por `titulo`. Hazlo con una sola consulta.
+
+```tabla
+titulo | autor | anio
+Cartas al páramo | Elvira Rocha | 1998
+La casa del agua | Elvira Rocha | 2007
+```
+'''
+inicial = '''
+SELECT l.titulo, a.nombre AS autor, l.anio
+FROM libros l
+LEFT JOIN autores a ON a.id = l.autor_id
+WHERE a.nombre = :autor
+ORDER BY l.titulo;
+'''
+solucion = '''
+SELECT l.titulo, a.nombre AS autor, l.anio
+FROM libros l
+LEFT JOIN autores a ON a.id = l.autor_id
+WHERE (:autor = '' OR a.nombre = :autor)
+  AND (:desde = 0 OR l.anio >= :desde)
+ORDER BY l.titulo;
+'''
+pistas = [
+  "«Si llega vacío, todos» se escribe con un `OR`: o el filtro está vacío, o la fila lo cumple.",
+  "El primero queda `(:autor = '' OR a.nombre = :autor)`. Los paréntesis hacen falta para juntarlo con el otro.",
+]
+
+[[lecciones.extra.pruebas]]
+
+[[lecciones.extra.pruebas]]
+valores = { autor = "", desde = 2000 }
+
+[[lecciones.extra.pruebas]]
+valores = { autor = "", desde = 0 }

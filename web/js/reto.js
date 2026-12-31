@@ -14,6 +14,7 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
   const reto = leccion[cual];
   const { dePaginas } = leccion;
   const { base } = reto; // solo en SQL
+  const valores = base && { ...reto.valores, ...reto.pruebas[0].valores };
   const deGit = leccion.curso.id === 'git';
   const { lenguaje } = reto;
   const conReact = lenguaje === 'react';
@@ -95,7 +96,7 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
 
   const soloEjecutar = () => trabajar(botonEjecutar, async () => {
     const llama = conLlamada ? llamada.value : undefined;
-    const r = await motor.ejecutar(editor.leer(), { entrada: datos.value, archivos, base: base?.sql, ...(conPasos && { llama, contar }) });
+    const r = await motor.ejecutar(editor.leer(), { entrada: datos.value, archivos, base: base?.sql, valores, ...(conPasos && { llama, contar }) });
     editor.marcarLinea(r.error?.linea);
     if (base) return resultado.replaceChildren(...loQueHizo(r));
     // Con un error de tipos no se ejecuta nada, así que no hay nada que mostrar.
@@ -204,7 +205,7 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
       valor,
       formato(reto.enunciado, { alTablas: (nombres) => dibujarTablas(base, nombres), alTabla: (texto, titulo) => tabla(leerTabla(texto), titulo), alGit: dibujarBloque(reto.antes ?? '') }),
       dePaginas && muestra(),
-      base && tablasDelReto(base),
+      base && tablasDelReto(base, valores),
       Object.keys(archivos).length > 0 && h('div.archivos', null,
         h('h3', null, 'Ya están en la carpeta'),
         Object.entries(archivos).map(([nombre, texto]) => archivo(nombre, texto || '(vacío)'))),

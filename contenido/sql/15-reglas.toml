@@ -1,0 +1,887 @@
+id = "sql-reglas-solas"
+titulo = "Reglas que trabajan solas"
+resumen = "Columnas que se calculan, tipos estrictos y disparadores que actúan cuando algo cambia."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "sql-columnas-calculadas"
+titulo = "Columnas que se llenan solas"
+teoria = '''
+Si guardas la cantidad, el precio y el total, tarde o temprano alguien corrige la cantidad y olvida el total. Un dato que **sale de otros** no debería escribirse a mano. Se le puede encargar a la tabla:
+
+```sql
+CREATE TABLE ventas (
+  producto TEXT,
+  cantidad INTEGER,
+  precio INTEGER,
+  total INTEGER GENERATED ALWAYS AS (cantidad * precio)
+);
+INSERT INTO ventas (producto, cantidad, precio)
+VALUES ('Miel', 2, 22000), ('Queso', 3, 15000);
+UPDATE ventas SET cantidad = 5 WHERE producto = 'Miel';
+
+SELECT * FROM ventas;
+```
+```tabla
+producto | cantidad | precio | total
+Miel | 5 | 22000 | 110000
+Queso | 3 | 15000 | 45000
+```
+
+Nadie escribió los totales, y el de la miel se corrigió solo.
+
+### No se puede escribir en ella
+
+```sql error
+CREATE TABLE ventas (
+  cantidad INTEGER,
+  precio INTEGER,
+  total INTEGER GENERATED ALWAYS AS (cantidad * precio)
+);
+INSERT INTO ventas (cantidad, precio, total) VALUES (2, 100, 999);
+```
+```error
+La tabla no lo acepta, línea 6: cannot INSERT into generated column "total"
+```
+
+Esa es la gracia: el total nunca puede estar mal.
+
+### ¿Guardada o calculada al leer?
+
+Al final se puede escribir una de estas dos palabras:
+
+- `VIRTUAL`: se calcula cada vez que se lee. No ocupa espacio. Es lo normal si no dices nada.
+- `STORED`: se calcula al guardar y ocupa espacio. Sirve si el cálculo es pesado y se lee mucho.
+
+El resultado es el mismo.
+
+### Lo que acepta
+
+El cálculo solo usa columnas de **la misma fila**. No sirve para sumar otras filas ni para mirar otras tablas. Para eso están las vistas.
+
+A una tabla que ya existe se le agrega con `ALTER TABLE ... ADD COLUMN`, pero solo si es `VIRTUAL`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+CREATE TABLE cajas (
+  largo INTEGER,
+  ancho INTEGER,
+  area INTEGER GENERATED ALWAYS AS (largo * ancho)
+);
+INSERT INTO cajas (largo, ancho) VALUES (4, 5);
+UPDATE cajas SET largo = 6 WHERE ancho = 5;
+
+SELECT area FROM cajas;
+'''
+respuesta = "30"
+explica = "Al cambiar el largo, el área se vuelve a calcular: 6 por 5."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál de estos datos puede ser una columna calculada?"
+opciones = ["La hora de salida, a partir de la entrada y la duración de esa fila", "El total de ventas de todo el mes", "El promedio de la columna `precio`", "El nombre del cliente, buscado en otra tabla a partir de su número"]
+correcta = 0
+explica = "Solo puede usar datos de su propia fila."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué diferencia hay entre `VIRTUAL` y `STORED`?"
+opciones = ["Cuándo se calcula y si ocupa espacio", "El resultado que muestran", "`VIRTUAL` se puede cambiar a mano y `STORED`, no", "`STORED` no cambia nunca"]
+correcta = 0
+explica = "Las dos se mantienen al día. Una trabaja al leer y la otra, al guardar."
+
+[lecciones.reto]
+titulo = "El día de salida"
+base = "temporadas"
+enunciado = '''
+Las `reservas` guardan la llegada y las noches. Mucha gente calcula mal el día de salida.
+
+Agrega a la tabla una columna `salida`, de tipo `TEXT`, que se **calcule sola**: la llegada más las noches.
+
+Una fecha avanza así: `date(llegada, '+' || noches || ' days')`.
+'''
+inicial = '''
+SELECT id, llegada, noches, date(llegada, '+' || noches || ' days') AS salida
+FROM reservas;
+'''
+solucion = '''
+ALTER TABLE reservas
+ADD COLUMN salida TEXT GENERATED ALWAYS AS (date(llegada, '+' || noches || ' days')) VIRTUAL;
+'''
+pistas = [
+  "A una tabla que ya existe se le agregan columnas con `ALTER TABLE reservas ADD COLUMN ...`.",
+  "Después de `salida TEXT` va `GENERATED ALWAYS AS (...)`, con el cálculo que ya viene escrito.",
+]
+
+[[lecciones.reto.pruebas]]
+texto = "Cada reserva tiene su salida"
+
+[[lecciones.reto.pruebas]]
+texto = "Si cambian las noches, cambia la salida"
+despues = "UPDATE reservas SET noches = 7 WHERE id = 1; SELECT salida FROM reservas WHERE id = 1;"
+
+[[lecciones.reto.pruebas]]
+texto = "Nadie la puede escribir a mano"
+despues = "UPDATE reservas SET salida = '2030-01-01' WHERE id = 1;"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "sql-acciones"
+titulo = "Cuando se va lo señalado"
+base = "guias"
+teoria = '''
+Una clave foránea no deja borrar una fila que otras están usando. A veces eso es justo lo que quieres. Otras veces prefieres que la base haga algo **por su cuenta**. Se decide al crear la tabla, después de `REFERENCES`:
+
+- `ON DELETE CASCADE`: se borran también las que dependen.
+- `ON DELETE SET NULL`: las que dependen se quedan, sin señalar a nadie.
+- `ON DELETE RESTRICT`: no se puede borrar. Es casi lo mismo que no escribir nada.
+
+```sql
+CREATE TABLE caminatas (
+  id INTEGER PRIMARY KEY,
+  destino TEXT,
+  guia TEXT REFERENCES guias (codigo) ON DELETE SET NULL
+);
+INSERT INTO caminatas VALUES (1, 'Laguna', 'RP'), (2, 'Mirador', 'TA'), (3, 'Cumbre', 'RP');
+
+DELETE FROM guias WHERE codigo = 'RP';
+
+SELECT * FROM caminatas;
+```
+```tabla
+id | destino | guia
+1 | Laguna | NULL
+2 | Mirador | TA
+3 | Cumbre | NULL
+```
+
+Rosa dejó de ser guía, y sus caminatas siguen ahí, esperando a otra persona.
+
+### Si cambia la clave
+
+Una clave primaria no debería cambiar, pero a veces pasa, sobre todo con códigos que alguien escribió mal. `ON UPDATE CASCADE` lleva el cambio a todas las que la señalan:
+
+```sql
+CREATE TABLE caminatas (
+  id INTEGER PRIMARY KEY,
+  destino TEXT,
+  guia TEXT REFERENCES guias (codigo) ON UPDATE CASCADE
+);
+INSERT INTO caminatas VALUES (1, 'Laguna', 'RP'), (2, 'Mirador', 'TA');
+
+UPDATE guias SET codigo = 'ROP' WHERE codigo = 'RP';
+
+SELECT * FROM caminatas;
+```
+```tabla
+id | destino | guia
+1 | Laguna | ROP
+2 | Mirador | TA
+```
+
+### ¿Cuál escoger?
+
+Pregúntate si lo que depende **tiene sentido solo**:
+
+- Los pasos de una receta, no: `CASCADE`.
+- Una caminata sin guía, sí: `SET NULL`. La columna no puede ser `NOT NULL`.
+- Los pagos de un cliente no deberían perderse nunca: déjalo sin nada o con `RESTRICT`.
+
+Ten cuidado con las cadenas de `CASCADE`: un solo `DELETE` puede vaciar varias tablas.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Se borra una ruta. Sus fotos deben desaparecer con ella. ¿Qué pones en la tabla de fotos?"
+opciones = ["`ON DELETE CASCADE`", "`ON DELETE SET NULL`", "`ON DELETE RESTRICT`", "`ON UPDATE CASCADE`"]
+correcta = 0
+explica = "Una foto de una ruta que ya no existe no sirve sola: se va en cadena."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué no combina `NOT NULL` con `ON DELETE SET NULL`?"
+opciones = ["Porque la columna no podría quedar vacía cuando toque", "Porque son dos formas de decir lo mismo", "Porque `SET NULL` borra la fila", "Porque `NOT NULL` se escribe en la tabla señalada, no en esta"]
+correcta = 0
+explica = "Al borrar, la base intentaría poner `NULL`, la regla no lo dejaría y el borrado fallaría."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Cuántas caminatas quedan?"
+codigo = '''
+CREATE TABLE caminatas (
+  destino TEXT,
+  guia TEXT REFERENCES guias (codigo) ON DELETE CASCADE
+);
+INSERT INTO caminatas VALUES ('Laguna', 'RP'), ('Mirador', 'TA'), ('Cumbre', 'RP'), ('Cueva', NULL);
+DELETE FROM guias WHERE codigo = 'RP';
+
+SELECT COUNT(*) AS n FROM caminatas;
+'''
+respuesta = "2"
+explica = "Se van las dos de Rosa. La que no tiene guía no depende de nadie."
+
+[lecciones.reto]
+titulo = "Las reglas del club"
+enunciado = '''
+La tabla `guias` ya existe. Crea estas dos, en este orden:
+
+- `caminatas`: `id`, clave primaria; `destino`, un texto; `guia`, un texto que señala a `guias (codigo)`. Si el guía **se va**, la caminata queda sin guía. Si le **cambian el código**, se actualiza solo.
+- `anotados`: `caminata_id`, un entero que señala a `caminatas (id)`; `persona`, un texto. Si se cancela la caminata, sus anotados **se borran**.
+'''
+inicial = '''
+CREATE TABLE caminatas (
+  id INTEGER PRIMARY KEY,
+  destino TEXT,
+  guia TEXT REFERENCES guias (codigo)
+);
+'''
+solucion = '''
+CREATE TABLE caminatas (
+  id INTEGER PRIMARY KEY,
+  destino TEXT,
+  guia TEXT REFERENCES guias (codigo) ON DELETE SET NULL ON UPDATE CASCADE
+);
+
+CREATE TABLE anotados (
+  caminata_id INTEGER REFERENCES caminatas (id) ON DELETE CASCADE,
+  persona TEXT
+);
+'''
+pistas = [
+  "Una clave foránea puede llevar las dos acciones, una después de la otra: `ON DELETE ... ON UPDATE ...`.",
+  "Para `guia`: `ON DELETE SET NULL ON UPDATE CASCADE`.",
+  "Para `caminata_id`: `ON DELETE CASCADE`.",
+]
+
+[[lecciones.reto.pruebas]]
+texto = "Si el guía se va, la caminata queda sin guía"
+despues = "INSERT INTO caminatas VALUES (1, 'Laguna', 'RP'), (2, 'Mirador', 'TA'); DELETE FROM guias WHERE codigo = 'RP'; SELECT * FROM caminatas;"
+
+[[lecciones.reto.pruebas]]
+texto = "Si cambia el código del guía, la caminata lo sigue"
+despues = "INSERT INTO caminatas VALUES (1, 'Laguna', 'RP'); UPDATE guias SET codigo = 'ROP' WHERE codigo = 'RP'; SELECT guia FROM caminatas;"
+
+[[lecciones.reto.pruebas]]
+texto = "Al cancelar una caminata se van sus anotados"
+despues = "INSERT INTO caminatas VALUES (1, 'Laguna', 'RP'), (2, 'Mirador', NULL); INSERT INTO anotados VALUES (1, 'Ana'), (2, 'Leo'), (1, 'Paz'); DELETE FROM caminatas WHERE id = 1; SELECT * FROM anotados;"
+
+[[lecciones.reto.pruebas]]
+texto = "No se acepta un guía que no existe"
+despues = "INSERT INTO caminatas VALUES (1, 'Laguna', 'ZZ');"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "sql-strict"
+titulo = "Tipos estrictos"
+base = "rio"
+teoria = '''
+La columna `cm` es `INTEGER`. Mira lo que tiene guardado:
+
+```tablas
+rio
+```
+
+SQLite es muy permisivo. Si un texto parece un número, lo convierte. Si no, **lo guarda tal cual**, sin quejarse. `TYPEOF` dice de qué tipo quedó cada dato:
+
+```sql
+SELECT id, cm, TYPEOF(cm) AS tipo
+FROM rio;
+```
+```tabla
+id | cm | tipo
+1 | 87 | integer
+2 | 120 | integer
+3 | no se vio | text
+4 | 95 | integer
+5 | 110 cm | text
+6 | NULL | null
+7 | 140 | integer
+```
+
+El `'95'` entró como número. Los otros dos se colaron como texto.
+
+### Por qué molesta
+
+Las cuentas siguen adelante y dan resultados raros. Para SQLite, cualquier texto es **mayor** que cualquier número:
+
+```sql
+SELECT MAX(cm) AS maximo, ROUND(AVG(cm), 1) AS promedio
+FROM rio;
+```
+```tabla
+maximo | promedio
+no se vio | 92.0
+```
+
+El máximo no es un número, y el promedio contó `'no se vio'` como 0.
+
+### STRICT
+
+Escribe `STRICT` después del paréntesis final, y la tabla exige el tipo de cada columna:
+
+```sql error
+CREATE TABLE niveles (
+  sitio TEXT,
+  cm INTEGER
+) STRICT;
+INSERT INTO niveles VALUES ('Puente', 'no se vio');
+```
+```error
+La tabla no lo acepta, línea 5: cannot store TEXT value in INTEGER column niveles.cm
+```
+
+Sigue convirtiendo lo que se puede sin perder nada, como `'95'`. Los `NULL` se aceptan, salvo que pongas `NOT NULL`.
+
+Los tipos permitidos son `INTEGER`, `REAL`, `TEXT`, `BLOB` y `ANY`, que acepta cualquiera. Nombres de otras bases, como `VARCHAR(20)`, dan error.
+
+Las demás bases de datos son estrictas desde siempre. En SQLite, úsalo en las tablas nuevas.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+CREATE TABLE t (n INTEGER) STRICT;
+INSERT INTO t VALUES ('42');
+
+SELECT TYPEOF(n) AS tipo FROM t;
+'''
+respuesta = "integer"
+explica = "`'42'` se puede convertir sin perder nada, así que entra como número entero."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En una tabla sin `STRICT`, ¿qué pasa al guardar `'muchos'` en una columna `INTEGER`?"
+opciones = ["Se guarda como texto", "Se guarda un 0", "Se guarda `NULL`", "Da error"]
+correcta = 0
+explica = "En SQLite, el tipo de una columna es una preferencia. `STRICT` lo vuelve una regla."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo encuentras los textos que se colaron en una columna de números?"
+opciones = ["`WHERE TYPEOF(cm) = 'text'`", "`WHERE cm = 'text'`", "`WHERE cm IS NULL`", "`WHERE cm = TYPEOF('text')`"]
+correcta = 0
+explica = "`TYPEOF` mira cada dato, no la columna."
+
+[lecciones.reto]
+titulo = "Las medidas que sirven"
+enunciado = '''
+Pasa las medidas del río a una tabla que no se deje engañar:
+
+1. Crea `niveles`, **estricta**: `id`, clave primaria entera; `sitio`, texto obligatorio; `cm`, entero obligatorio.
+2. Copia ahí solo las filas de `rio` donde `cm` es de verdad un número entero.
+
+La tabla `rio` se queda como está.
+'''
+inicial = '''
+CREATE TABLE niveles (
+  id INTEGER PRIMARY KEY,
+  sitio TEXT,
+  cm INTEGER
+);
+'''
+solucion = '''
+CREATE TABLE niveles (
+  id INTEGER PRIMARY KEY,
+  sitio TEXT NOT NULL,
+  cm INTEGER NOT NULL
+) STRICT;
+
+INSERT INTO niveles (id, sitio, cm)
+SELECT id, sitio, cm
+FROM rio
+WHERE TYPEOF(cm) = 'integer';
+'''
+pistas = [
+  "`STRICT` va después del paréntesis que cierra las columnas, antes del punto y coma.",
+  "Copia con `INSERT INTO niveles SELECT ...` y filtra con `TYPEOF(cm) = 'integer'`. El tipo se escribe en minúsculas.",
+]
+
+[[lecciones.reto.pruebas]]
+texto = "Pasan las medidas correctas"
+
+[[lecciones.reto.pruebas]]
+texto = "Pasan también las que aparezcan después"
+antes = "INSERT INTO rio VALUES (8, 'Bocatoma', '77'), (9, 'Puente', 'seco'), (10, 'Puente', 12.5);"
+
+[[lecciones.reto.pruebas]]
+texto = "La tabla nueva no acepta textos"
+despues = "INSERT INTO niveles VALUES (50, 'Puente', 'alto');"
+
+[[lecciones.reto.pruebas]]
+texto = "Ni medidas vacías"
+despues = "INSERT INTO niveles VALUES (50, 'Puente', NULL);"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "sql-disparadores"
+titulo = "Disparadores"
+base = "cooperativa"
+teoria = '''
+Cada vez que se agrega un producto a un pedido, hay que descontarlo de las existencias. Son dos instrucciones, y un día alguien olvida la segunda. Un **disparador** (`TRIGGER`) hace que la base la ejecute sola:
+
+```sql
+CREATE TRIGGER descontar
+AFTER INSERT ON detalles
+BEGIN
+  UPDATE productos
+  SET existencias = existencias - NEW.cantidad
+  WHERE id = NEW.producto_id;
+END;
+
+INSERT INTO detalles VALUES (5, 4, 10);
+
+SELECT nombre, existencias FROM productos WHERE id = 4;
+```
+```tabla
+nombre | existencias
+Panela | 50
+```
+
+Había 60 panelas. Nadie tocó la tabla `productos`, y ahora hay 50.
+
+### Cómo se lee
+
+- `AFTER INSERT ON detalles`: **cuándo**. Después de agregar una fila en `detalles`. También puede ser `UPDATE` o `DELETE`.
+- `BEGIN ... END;`: **qué** hace. Pueden ser varias instrucciones, y cada una termina en punto y coma.
+- `NEW`: la fila que se acaba de agregar.
+
+Se ejecuta una vez por **cada fila**. Un `INSERT` de tres filas lo dispara tres veces.
+
+### NEW y OLD
+
+- En `INSERT` está `NEW`: la fila que llega.
+- En `DELETE` está `OLD`: la fila que se va.
+- En `UPDATE` están las dos: cómo era y cómo queda.
+
+### Todo o nada
+
+Si algo del disparador falla, también falla la instrucción que lo causó. Aquí, un pedido de 100 quesos no pasa: las existencias quedarían negativas, y el `CHECK` de `productos` no lo permite.
+
+```sql error
+CREATE TRIGGER descontar AFTER INSERT ON detalles
+BEGIN
+  UPDATE productos SET existencias = existencias - NEW.cantidad WHERE id = NEW.producto_id;
+END;
+
+INSERT INTO detalles VALUES (3, 2, 100);
+```
+```error
+La tabla no lo acepta, línea 6: CHECK constraint failed: existencias >= 0
+```
+
+Un disparador se quita con `DROP TRIGGER descontar;`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En un disparador de `DELETE`, ¿cómo se llama la fila que se va?"
+opciones = ["`OLD`", "`NEW`", "`DELETED`", "`LAST`"]
+correcta = 0
+explica = "Ya no va a existir: solo hay una versión vieja. `NEW` ahí da error."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+CREATE TABLE cuenta (n INTEGER);
+INSERT INTO cuenta VALUES (0);
+CREATE TRIGGER contar AFTER INSERT ON clientes
+BEGIN
+  UPDATE cuenta SET n = n + 1;
+END;
+INSERT INTO clientes (nombre) VALUES ('Paz'), ('Leo'), ('Ana');
+
+SELECT n FROM cuenta;
+'''
+tablas = []
+respuesta = "3"
+explica = "Fue un solo `INSERT`, pero el disparador actúa una vez por cada fila."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Arma un disparador que marque la fecha del último pedido."
+lineas = ["CREATE TRIGGER avisar", "AFTER INSERT ON pedidos", "BEGIN", "  UPDATE clientes SET telefono = NEW.fecha WHERE id = NEW.cliente_id;", "END;"]
+explica = "Primero el nombre, después cuándo actúa y al final lo que hace, entre `BEGIN` y `END`."
+
+[lecciones.reto]
+titulo = "Devolver a la bodega"
+enunciado = '''
+Cuando se quita un producto de un pedido (se borra su fila de `detalles`), esas unidades deben **volver** a las existencias.
+
+Crea el disparador `devolver`, que lo haga solo.
+'''
+inicial = '''
+CREATE TRIGGER devolver
+AFTER INSERT ON detalles
+BEGIN
+  UPDATE productos
+  SET existencias = existencias - NEW.cantidad
+  WHERE id = NEW.producto_id;
+END;
+'''
+solucion = '''
+CREATE TRIGGER devolver
+AFTER DELETE ON detalles
+BEGIN
+  UPDATE productos
+  SET existencias = existencias + OLD.cantidad
+  WHERE id = OLD.producto_id;
+END;
+'''
+pistas = [
+  "Debe actuar con otro suceso: `AFTER DELETE ON detalles`.",
+  "La fila que se borró es `OLD`, y ahora las unidades se suman.",
+]
+
+[[lecciones.reto.pruebas]]
+texto = "Vuelven las unidades de una fila"
+despues = "DELETE FROM detalles WHERE pedido_id = 3 AND producto_id = 4; SELECT nombre, existencias FROM productos ORDER BY id;"
+
+[[lecciones.reto.pruebas]]
+texto = "Funciona al borrar varias a la vez"
+despues = "DELETE FROM detalles WHERE pedido_id = 1; SELECT nombre, existencias FROM productos ORDER BY id;"
+
+[[lecciones.reto.pruebas]]
+texto = "Agregar un producto no cambia nada"
+despues = "INSERT INTO detalles VALUES (5, 4, 10); SELECT nombre, existencias FROM productos ORDER BY id;"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "sql-disparadores-historia"
+titulo = "Guardar la historia"
+base = "cooperativa"
+teoria = '''
+La miel vale 22000. ¿Cuánto valía el mes pasado? La tabla `productos` no lo sabe: cada `UPDATE` borra el dato anterior. Con un disparador, cada cambio queda anotado en otra tabla:
+
+```sql
+CREATE TABLE cambios (
+  producto TEXT,
+  antes INTEGER,
+  despues INTEGER
+);
+
+CREATE TRIGGER anotar_precio
+AFTER UPDATE OF precio ON productos
+WHEN OLD.precio <> NEW.precio
+BEGIN
+  INSERT INTO cambios VALUES (NEW.nombre, OLD.precio, NEW.precio);
+END;
+
+UPDATE productos SET precio = 24000 WHERE nombre = 'Miel';
+UPDATE productos SET existencias = 3 WHERE nombre = 'Miel';
+UPDATE productos SET precio = 15000 WHERE nombre = 'Queso';
+
+SELECT * FROM cambios;
+```
+```tabla
+producto | antes | despues
+Miel | 22000 | 24000
+```
+
+Hubo tres `UPDATE` y una sola anotación. Hay dos filtros:
+
+- `UPDATE OF precio`: solo actúa si la instrucción cambia esa columna. El de las existencias no cuenta.
+- `WHEN OLD.precio <> NEW.precio`: solo si el valor de verdad cambió. El queso ya valía 15000.
+
+Si la columna puede tener `NULL`, compara con `IS NOT` en lugar de `<>`. Con `NULL`, `<>` nunca se cumple.
+
+### La fecha
+
+Una historia sin fechas sirve de poco. Dale a la tabla una columna que se llene sola: `momento TEXT DEFAULT CURRENT_TIMESTAMP`. Guarda la fecha y la hora de cada anotación, en la hora universal.
+
+### Nadie tiene que acordarse
+
+El cambio queda anotado aunque lo haga otro programa, o alguien a mano. Por eso se usa donde importa saber quién y cuándo: cuentas, notas, historias clínicas.
+
+El costo es que los disparadores no se ven. Alguien que lea tu programa no sabrá por qué se llena esa tabla. Dales nombres claros y no pongas demasiados.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Para qué sirve `WHEN` en un disparador?"
+opciones = ["Para que actúe solo si se cumple una condición", "Para decir a qué hora actúa", "Para que se repita mientras una condición se cumpla", "Para escoger la tabla"]
+correcta = 0
+explica = "Se evalúa en cada fila. Si no se cumple, para esa fila no pasa nada."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Cuántas anotaciones quedan?"
+codigo = '''
+CREATE TABLE notas (texto TEXT);
+CREATE TRIGGER anotar AFTER UPDATE OF precio ON productos
+WHEN NEW.precio > OLD.precio
+BEGIN
+  INSERT INTO notas VALUES (NEW.nombre);
+END;
+UPDATE productos SET precio = 10000 WHERE id > 0;
+
+SELECT COUNT(*) AS n FROM notas;
+'''
+tablas = ["productos"]
+respuesta = "3"
+explica = "Suben los huevos, la panela y el arequipe. El queso y la miel bajan, y `WHEN` los deja por fuera."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál es la ventaja de anotar los cambios con un disparador y no desde el programa?"
+opciones = ["Queda anotado sin importar quién o qué haga el cambio", "Es más fácil de encontrar al leer el programa", "Ocupa menos espacio", "Permite deshacer los cambios sin tener que abrir una transacción"]
+correcta = 0
+explica = "La base lo hace siempre. Lo de que sea fácil de encontrar es, más bien, su desventaja."
+
+[lecciones.reto]
+titulo = "El libro de los fondos"
+base = "fondo"
+enunciado = '''
+El comité quiere un registro de cada movimiento de dinero.
+
+1. Crea la tabla `movimientos`: `cuenta`, texto; `cambio`, entero; `queda`, entero.
+2. Crea el disparador `anotar`: cada vez que cambie el `saldo` de una cuenta, guarda su nombre, **cuánto subió o bajó** (negativo si bajó) y el saldo con que queda.
+
+Si el saldo no cambia de valor, no se anota nada.
+'''
+inicial = '''
+CREATE TABLE movimientos (
+  cuenta TEXT,
+  cambio INTEGER,
+  queda INTEGER
+);
+'''
+solucion = '''
+CREATE TABLE movimientos (
+  cuenta TEXT,
+  cambio INTEGER,
+  queda INTEGER
+);
+
+CREATE TRIGGER anotar
+AFTER UPDATE OF saldo ON cuentas
+WHEN OLD.saldo <> NEW.saldo
+BEGIN
+  INSERT INTO movimientos VALUES (NEW.nombre, NEW.saldo - OLD.saldo, NEW.saldo);
+END;
+'''
+pistas = [
+  "El disparador actúa `AFTER UPDATE OF saldo ON cuentas`.",
+  "La condición va antes de `BEGIN`: `WHEN OLD.saldo <> NEW.saldo`.",
+  "El cambio es `NEW.saldo - OLD.saldo`: positivo si subió.",
+]
+
+[[lecciones.reto.pruebas]]
+texto = "Un traspaso deja dos movimientos"
+despues = "UPDATE cuentas SET saldo = saldo - 50000 WHERE nombre = 'Rescate'; UPDATE cuentas SET saldo = saldo + 50000 WHERE nombre = 'Refugio'; SELECT * FROM movimientos;"
+
+[[lecciones.reto.pruebas]]
+texto = "Anota varias cuentas a la vez"
+despues = "UPDATE cuentas SET saldo = saldo + 1000 WHERE id >= 2; SELECT * FROM movimientos;"
+
+[[lecciones.reto.pruebas]]
+texto = "Si el saldo queda igual, no anota"
+despues = "UPDATE cuentas SET saldo = 500000 WHERE id = 1; UPDATE cuentas SET nombre = 'Caminos' WHERE id = 1; SELECT COUNT(*) AS n FROM movimientos;"
+
+[lecciones.extra]
+titulo = "La papelera"
+base = "huerta"
+enunciado = '''
+Alguien borró un cultivo por error y no hubo cómo recuperarlo. Que no vuelva a pasar:
+
+1. Crea la tabla `papelera` con las mismas columnas de `cultivos` (`id`, `nombre`, `lote`, `plantas`, `sembrado`). Aquí el `id` **no** es clave primaria: un mismo cultivo se puede borrar dos veces.
+2. Crea el disparador `a_la_papelera`, que guarde ahí cada fila que se borre de `cultivos`.
+'''
+inicial = '''
+-- Escribe aquí la tabla y el disparador
+'''
+solucion = '''
+CREATE TABLE papelera (
+  id INTEGER,
+  nombre TEXT,
+  lote TEXT,
+  plantas INTEGER,
+  sembrado TEXT
+);
+
+CREATE TRIGGER a_la_papelera
+AFTER DELETE ON cultivos
+BEGIN
+  INSERT INTO papelera VALUES (OLD.id, OLD.nombre, OLD.lote, OLD.plantas, OLD.sembrado);
+END;
+'''
+pistas = [
+  "La fila que se va es `OLD`. No existe `OLD.*`: hay que nombrar cada columna.",
+  "El disparador es `AFTER DELETE ON cultivos`.",
+]
+
+[[lecciones.extra.pruebas]]
+texto = "Lo borrado queda en la papelera"
+despues = "DELETE FROM cultivos WHERE lote = 'B'; SELECT * FROM papelera;"
+
+[[lecciones.extra.pruebas]]
+texto = "Se puede recuperar y volver a borrar"
+despues = "DELETE FROM cultivos WHERE id = 4; INSERT INTO cultivos SELECT * FROM papelera WHERE id = 4; DELETE FROM cultivos WHERE id = 4; SELECT nombre FROM papelera;"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "sql-disparadores-impedir"
+titulo = "Decir que no"
+base = "cupos"
+teoria = '''
+La salida a la laguna tiene cupo para tres personas, y ya hay tres:
+
+```tablas
+salidas
+inscritos
+```
+
+¿Cómo evitar que entre una cuarta? Un `CHECK` solo mira su propia fila, y aquí hay que **contar** otras. Un disparador puede mirar lo que sea y, si no le gusta, detener el cambio con `RAISE`:
+
+```sql error
+CREATE TRIGGER cupo_lleno
+BEFORE INSERT ON inscritos
+WHEN (SELECT COUNT(*) FROM inscritos WHERE salida_id = NEW.salida_id)
+  >= (SELECT cupo FROM salidas WHERE id = NEW.salida_id)
+BEGIN
+  SELECT RAISE(ABORT, 'Esa salida ya está llena');
+END;
+
+INSERT INTO inscritos VALUES (1, 'Paz');
+```
+```error
+La tabla no lo acepta, línea 9: Esa salida ya está llena
+```
+
+- `BEFORE INSERT`: actúa **antes** de guardar la fila.
+- `RAISE(ABORT, 'mensaje')`: cancela la instrucción completa y muestra tu mensaje. Va dentro de un `SELECT`.
+
+En la otra salida, que tiene lugar, todo sigue normal.
+
+### Primero, lo más simple
+
+Un disparador es la última opción, no la primera:
+
+1. ¿Se puede con `NOT NULL`, `UNIQUE` o una clave foránea? Úsalos.
+2. ¿Solo mira datos de la misma fila? `CHECK`.
+3. ¿Hay que mirar otras filas o comparar con lo que había antes? Ahí sí, un disparador.
+
+### El mensaje
+
+Lo va a leer alguien a quien algo no le funcionó. `'Error 34'` no ayuda. Di qué pasó y, si cabe, qué hacer.
+
+### BEFORE, solo para revisar
+
+Úsalo para decir que no. Si lo que quieres es cambiar otra tabla, usa `AFTER`: para entonces la fila ya está guardada y es seguro que el cambio va a quedar.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál de estas reglas **necesita** un disparador?"
+opciones = ["Que nadie tenga más de tres reservas a la vez", "Que el precio sea mayor que cero", "Que el correo no se repita", "Que toda reserva señale a un cliente que exista en su tabla"]
+correcta = 0
+explica = "Hay que contar otras filas. Las demás se resuelven con `CHECK`, `UNIQUE` y una clave foránea."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué pasa con la fila cuando el disparador llega a `RAISE(ABORT, ...)`?"
+opciones = ["No se guarda, y sale el mensaje", "Se guarda, pero con una advertencia", "Se guarda con los datos en `NULL`", "Se borra toda la tabla"]
+correcta = 0
+explica = "La instrucción se cancela completa, como si no se hubiera escrito."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Cuántos inscritos quedan en la salida 2?"
+codigo = '''
+CREATE TRIGGER sin_repetir_ivan
+BEFORE INSERT ON inscritos
+WHEN NEW.persona = 'Iván' AND NEW.salida_id = 1
+BEGIN
+  SELECT RAISE(ABORT, 'Iván no va a la laguna');
+END;
+INSERT INTO inscritos VALUES (2, 'Ana'), (2, 'Leo');
+
+SELECT COUNT(*) AS n FROM inscritos WHERE salida_id = 2;
+'''
+respuesta = "3"
+explica = "La condición de `WHEN` no se cumple con ninguna de las dos, así que entran. Ya estaba Iván."
+
+[lecciones.reto]
+titulo = "Nadie se queda por fuera"
+enunciado = '''
+A veces hay que cambiar el cupo de una salida. Se puede subir sin problema, pero no se puede dejar **por debajo de las personas ya inscritas**.
+
+Crea el disparador `cupo_minimo`, que lo impida con el mensaje que quieras.
+'''
+inicial = '''
+CREATE TRIGGER cupo_minimo
+BEFORE UPDATE OF cupo ON salidas
+BEGIN
+  SELECT RAISE(ABORT, 'No se puede cambiar el cupo');
+END;
+'''
+solucion = '''
+CREATE TRIGGER cupo_minimo
+BEFORE UPDATE OF cupo ON salidas
+WHEN NEW.cupo < (SELECT COUNT(*) FROM inscritos WHERE salida_id = NEW.id)
+BEGIN
+  SELECT RAISE(ABORT, 'Hay más personas inscritas que ese cupo');
+END;
+'''
+pistas = [
+  "Como está, no deja hacer ningún cambio. Le falta una condición: `WHEN ...`, antes de `BEGIN`.",
+  "Cuenta los inscritos de esa salida con una consulta entre paréntesis: `WHERE salida_id = NEW.id`.",
+  "Se impide si `NEW.cupo` es menor que esa cuenta.",
+]
+
+[[lecciones.reto.pruebas]]
+texto = "No deja bajar de tres el cupo de la laguna"
+despues = "UPDATE salidas SET cupo = 2 WHERE id = 1;"
+
+[[lecciones.reto.pruebas]]
+texto = "Deja subirlo"
+despues = "UPDATE salidas SET cupo = 8 WHERE id = 1; SELECT * FROM salidas ORDER BY id;"
+
+[[lecciones.reto.pruebas]]
+texto = "Deja ponerlo igual al número de inscritos"
+despues = "UPDATE salidas SET cupo = 1 WHERE id = 2; SELECT * FROM salidas ORDER BY id;"
+
+[lecciones.extra]
+titulo = "Lo pagado, pagado está"
+base = "caja"
+enunciado = '''
+En contabilidad, un pago no se corrige ni se borra: si hubo un error, se anota otro pago.
+
+Haz que la tabla `pagos` solo acepte filas nuevas. Necesitas **dos** disparadores, `no_cambiar` y `no_borrar`.
+'''
+inicial = '''
+-- Escribe aquí los dos disparadores
+'''
+solucion = '''
+CREATE TRIGGER no_cambiar
+BEFORE UPDATE ON pagos
+BEGIN
+  SELECT RAISE(ABORT, 'Los pagos no se cambian: anota otro que lo corrija');
+END;
+
+CREATE TRIGGER no_borrar
+BEFORE DELETE ON pagos
+BEGIN
+  SELECT RAISE(ABORT, 'Los pagos no se borran');
+END;
+'''
+pistas = [
+  "No necesitan `WHEN`: la respuesta siempre es no.",
+  "Uno es `BEFORE UPDATE ON pagos` y el otro, `BEFORE DELETE ON pagos`.",
+]
+
+[[lecciones.extra.pruebas]]
+texto = "No deja cambiar un pago"
+despues = "UPDATE pagos SET valor = 1 WHERE id = 1;"
+
+[[lecciones.extra.pruebas]]
+texto = "No deja borrarlo"
+despues = "DELETE FROM pagos WHERE id = 5;"
+
+[[lecciones.extra.pruebas]]
+texto = "Sí deja agregar otro"
+despues = "INSERT INTO pagos VALUES (6, 104, 15000, '2026-05-08'); SELECT COUNT(*) AS n FROM pagos;"
