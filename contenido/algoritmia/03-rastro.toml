@@ -1,0 +1,721 @@
+id = "algo-rastro"
+titulo = "Seguir el rastro"
+resumen = "Comprueba un algoritmo sin adivinar: con papel, con casos raros y con algo que siempre se cumple."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "algo-escritorio"
+titulo = "La prueba de escritorio"
+teoria = '''
+Cuando un algoritmo da mal, mirarlo fijamente no ayuda. Lo que ayuda es hacerlo a mano, línea por línea, anotando cuánto vale cada variable. Eso es una **prueba de escritorio**.
+
+Se hace una tabla con una columna por variable. Cada vez que una línea cambia algo, se agrega una fila con el valor nuevo:
+
+```python pasos
+n = 4
+producto = 1
+while n > 1:
+    producto = producto * n
+    n = n - 1
+print(producto)
+```
+```salida
+24
+```
+```rastro
+línea | n | producto | pantalla
+1 | 4 |  |
+2 |  | 1 |
+4 |  | 4 |
+5 | 3 |  |
+4 |  | 12 |
+5 | 2 |  |
+4 |  | 24 |
+5 | 1 |  |
+6 |  |  | 24
+```
+
+Solo se anota lo que cambia: las casillas vacías siguen valiendo lo de arriba. Las líneas que solo preguntan, como la 3, no necesitan fila.
+
+### Así se encuentra un error
+
+Esta función debería dar el promedio de unas notas, y con 4 y 2 da 2.0 en vez de 3.0:
+
+```python pasos
+def promedio(notas):
+    suma = 0
+    cuantas = 1
+    for nota in notas:
+        suma = suma + nota
+        cuantas = cuantas + 1
+    return suma / cuantas
+
+print(promedio([4, 2]))
+```
+```salida
+2.0
+```
+```rastro
+línea | suma | cuantas | nota
+2 | 0 |  |
+3 |  | 1 |
+4 |  |  | 4
+5 | 4 |  |
+6 |  | 2 |
+4 |  |  | 2
+5 | 6 |  |
+6 |  | 3 |
+```
+
+Lee la tabla despacio. La suma es 6, como debe ser. Pero `cuantas` llegó a 3 y las notas son dos: empezó en 1. El error quedó a la vista sin adivinar nada.
+
+### Cómo hacerla bien
+
+- Usa datos **pequeños**: dos o tres vueltas bastan.
+- Anota lo que la línea **dice**, no lo que querías que dijera.
+- Antes de empezar, escribe cuánto debería dar.
+
+Puedes usar **Ver paso a paso** para comprobar tu tabla. Pero hazla primero en papel: ese es el ejercicio.
+'''
+
+[[lecciones.preguntas]]
+tipo = "rastro"
+enunciado = "Completa la prueba de escritorio."
+codigo = '''
+a = 12
+b = 5
+while b > 0:
+    a = a - 2
+    b = b - 2
+print(a + b)
+'''
+rastro = '''
+línea | a | b | pantalla
+1 | 12 |  |
+2 |  | 5 |
+4 | 10 |  |
+5 |  | ?3 |
+4 | 8 |  |
+5 |  | ?1 |
+4 | ?6 |  |
+5 |  | -1 |
+6 |  |  | ?5
+'''
+explica = "El ciclo da tres vueltas: con `b` en 5, en 3 y en 1. Al salir, `a` vale 6 y `b` vale -1."
+
+[[lecciones.preguntas]]
+tipo = "rastro"
+enunciado = "Completa la tabla. Esta función guarda dos datos y los va corriendo."
+codigo = '''
+antes = 1
+ahora = 1
+for i in range(3):
+    nuevo = antes + ahora
+    antes = ahora
+    ahora = nuevo
+print(ahora)
+'''
+rastro = '''
+línea | i | nuevo | antes | ahora | pantalla
+1 |  |  | 1 |  |
+2 |  |  |  | 1 |
+3 | 0 |  |  |  |
+4 |  | 2 |  |  |
+6 |  |  |  | 2 |
+3 | 1 |  |  |  |
+4 |  | ?3 |  |  |
+5 |  |  | ?2 |  |
+6 |  |  |  | ?3 |
+3 | 2 |  |  |  |
+4 |  | ?5 |  |  |
+5 |  |  | 3 |  |
+6 |  |  |  | 5 |
+7 |  |  |  |  | ?5
+'''
+explica = "Cada número nuevo es la suma de los dos anteriores: 1, 1, 2, 3, 5."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Vas a hacer una prueba de escritorio de una función que recorre una lista. ¿Con qué lista conviene?"
+opciones = [
+  "Una de tres datos distintos",
+  "Una de cien datos, para que la prueba valga",
+  "Una de tres datos iguales",
+  "La que usa el programa de verdad",
+]
+correcta = 0
+explica = "Con tres datos se ven el comienzo, la mitad y el final. Si son iguales no se sabe cuál se usó en cada vuelta."
+
+[lecciones.reto]
+titulo = "El botánico despistado"
+enunciado = '''
+`crecimiento(alturas)` recibe las alturas de una planta, medidas cada semana, y debe devolver cuánto creció en la **mejor** semana. Con `[10, 12, 17, 19]` debe dar 5, porque pasó de 12 a 17.
+
+La función tiene un error. No la reescribas: haz la prueba de escritorio con esa lista, encuentra la línea que falla y arréglala.
+'''
+inicial = '''
+def crecimiento(alturas):
+    mejor = 0
+    anterior = alturas[0]
+    for altura in alturas:
+        subio = altura - anterior
+        if subio > mejor:
+            mejor = subio
+    return mejor
+'''
+solucion = '''
+def crecimiento(alturas):
+    mejor = 0
+    anterior = alturas[0]
+    for altura in alturas:
+        subio = altura - anterior
+        if subio > mejor:
+            mejor = subio
+        anterior = altura
+    return mejor
+'''
+pistas = [
+  "Usa «Paso a paso» y mira cuánto vale `anterior` en cada vuelta.",
+  "`anterior` siempre vale 10. Debería cambiar.",
+  "Al final de cada vuelta, la altura de hoy pasa a ser la anterior: `anterior = altura`.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "crecimiento([10, 12, 17, 19])"
+da = "5"
+
+[[lecciones.reto.pruebas]]
+llama = "crecimiento([3, 4, 5, 6])"
+da = "1"
+
+[[lecciones.reto.pruebas]]
+llama = "crecimiento([8])"
+da = "0"
+
+[[lecciones.reto.revisiones]]
+texto = "La función sigue teniendo un solo ciclo"
+codigo = "cuantos('for') + cuantos('while') == 1"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "algo-limites"
+titulo = "Uno de más, uno de menos"
+teoria = '''
+Para cercar 10 metros con un poste cada 2, ¿cuántos postes hacen falta? Mucha gente dice 5. Son 6:
+
+```casillas
+Metros: 0 2 4 6 8 10
+```
+
+Hay 5 **tramos** y 6 **postes**, porque el primero no viene de ningún tramo. Confundir una cuenta con la otra es el error más común al programar, y tiene nombre: error por uno.
+
+### Dónde se esconde
+
+Una lista de `n` datos tiene posiciones de 0 a `n - 1`. Si cada dato se compara con el siguiente, hay `n - 1` comparaciones, no `n`:
+
+```python pasos
+def esta_subiendo(alturas):
+    for i in range(len(alturas) - 1):
+        if alturas[i] >= alturas[i + 1]:
+            return False
+    return True
+
+print(esta_subiendo([3, 5, 9, 12]))
+```
+```salida
+True
+```
+
+Con `range(len(alturas))`, la última vuelta pediría `alturas[4]`, que no existe:
+
+```python error
+alturas = [3, 5, 9, 12]
+for i in range(len(alturas)):
+    if alturas[i] >= alturas[i + 1]:
+        print("Baja")
+```
+```error
+IndexError, línea 3: list index out of range
+```
+
+### Tres preguntas para no fallar
+
+Antes de dar por bueno un ciclo, míralo en sus dos puntas:
+
+1. ¿Cuál es el **primer** valor? ¿Tiene sentido con ese?
+2. ¿Cuál es el **último**? ¿Existe esa posición?
+3. ¿Cuántas vueltas da? Entre `a` y `b`, los dos incluidos, hay `b - a + 1` números.
+
+Para `range(len(alturas) - 1)` con 4 datos: empieza en 0, termina en 2 y mira la posición 3. Justo la última.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un hotel numera sus cabañas de la 15 a la 32, sin saltarse ninguna. ¿Cuántas hay?"
+opciones = ["18", "17", "16", "19"]
+correcta = 0
+explica = "32 − 15 + 1 = 18. Restar solamente cuenta los pasos de una a otra, y deja por fuera la primera."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Cuántas veces se muestra la palabra? Escribe el número que sale al final."
+codigo = '''
+datos = [4, 8, 15, 16, 23]
+veces = 0
+for i in range(1, len(datos) - 1):
+    veces = veces + 1
+print(veces)
+'''
+respuesta = "3"
+explica = "`i` vale 1, 2 y 3. Este ciclo se salta la primera posición y también la última."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Hay que comparar cada dato de una lista con el **anterior**. ¿Qué `for` va bien con `datos[i]` y `datos[i - 1]`?"
+opciones = [
+  "`for i in range(1, len(datos)):`",
+  "`for i in range(len(datos)):`",
+  "`for i in range(len(datos) - 1):`",
+  "`for i in range(1, len(datos) + 1):`",
+]
+correcta = 0
+explica = "El primero no tiene anterior, así que se empieza en 1. Con `i` en 0, `datos[-1]` no falla: da el último, y el error pasa sin que nadie lo note."
+
+[lecciones.reto]
+titulo = "Desniveles"
+enunciado = '''
+Escribe `desniveles(alturas)`. Recibe las alturas de un sendero y devuelve una lista con lo que cambia entre cada punto y el siguiente.
+
+- `desniveles([100, 130, 120])` devuelve `[30, -10]`.
+- `desniveles([50])` devuelve `[]`.
+
+Antes de escribir: si hay `n` alturas, ¿cuántos desniveles salen?
+'''
+inicial = '''
+def desniveles(alturas):
+    cambios = []
+
+    return cambios
+'''
+solucion = '''
+def desniveles(alturas):
+    cambios = []
+    for i in range(len(alturas) - 1):
+        cambios.append(alturas[i + 1] - alturas[i])
+    return cambios
+'''
+pistas = [
+  "Con 3 alturas hay 2 desniveles: son los tramos, no los postes.",
+  "El ciclo da `len(alturas) - 1` vueltas.",
+  "En cada vuelta agrega `alturas[i + 1] - alturas[i]`.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "desniveles([100, 130, 120])"
+da = "[30, -10]"
+
+[[lecciones.reto.pruebas]]
+llama = "desniveles([50])"
+da = "[]"
+
+[[lecciones.reto.pruebas]]
+llama = "desniveles([5, 5, 6, 0])"
+da = "[0, 1, -6]"
+
+[[lecciones.reto.pruebas]]
+llama = "desniveles([])"
+da = "[]"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "algo-bordes"
+titulo = "Los casos raros primero"
+teoria = '''
+Un algoritmo puede dar bien con diez ejemplos y fallar con el once. Los que fallan casi siempre se parecen: están en los bordes de lo posible.
+
+Esta función parece correcta:
+
+```python
+def mas_alta(temperaturas):
+    mayor = 0
+    for t in temperaturas:
+        if t > mayor:
+            mayor = t
+    return mayor
+
+print(mas_alta([12, 19, 15]))
+print(mas_alta([-8, -3, -5]))
+```
+```salida
+19
+0
+```
+
+En un páramo de noche, la más alta es -3, y la función dice 0, que ni siquiera está en la lista. Nadie pensó en números negativos.
+
+El arreglo es empezar con un dato de verdad en vez de inventar uno:
+
+```python
+def mas_alta(temperaturas):
+    mayor = temperaturas[0]
+    for t in temperaturas:
+        if t > mayor:
+            mayor = t
+    return mayor
+
+print(mas_alta([-8, -3, -5]))
+```
+```salida
+-3
+```
+
+Ahora aparece otra pregunta: ¿y si la lista está vacía? `temperaturas[0]` falla. Hay que decidir qué se devuelve y escribirlo.
+
+### La lista de siempre
+
+Prueba cualquier algoritmo con esto antes de confiar en él:
+
+- **Nada:** una lista vacía, un texto vacío, un 0.
+- **Uno solo.**
+- **Todos iguales.**
+- **Negativos**, si pueden llegar.
+- **En la punta:** lo que se busca está de primero, de último o no está.
+- **El límite justo** de cada condición.
+
+No es solo para después de escribir. Si piensas estos casos **antes**, el algoritmo suele salir bien a la primera.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Con cuál de estas listas falla esta función, que debería dar la posición del menor?"
+codigo = '''
+def posicion_menor(datos):
+    menor = 100
+    donde = -1
+    for i in range(len(datos)):
+        if datos[i] < menor:
+            menor = datos[i]
+            donde = i
+    return donde
+'''
+opciones = ["`[250, 180, 300]`", "`[7]`", "`[-4, 3, 99]`", "`[5, 5, 5]`"]
+correcta = 0
+explica = "Todos pasan de 100, así que nunca encuentra uno menor y devuelve -1. Con las otras acierta."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una función recibe una lista de edades y da el promedio. ¿Qué caso hay que decidir antes de escribirla?"
+opciones = [
+  "Qué devuelve si la lista está vacía",
+  "Qué devuelve si hay dos edades iguales",
+  "Qué devuelve si hay más de cien edades",
+  "Qué devuelve si están en desorden",
+]
+correcta = 0
+explica = "El promedio de nada no existe: sería dividir entre cero. Los otros casos no cambian la cuenta."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Quien la escribió no pensó en los empates. ¿Qué muestra?"
+codigo = '''
+def ganador(ana, luz):
+    if ana > luz:
+        return "Ana"
+    return "Luz"
+
+print(ganador(3, 3))
+'''
+respuesta = "Luz"
+explica = "Con empate, `ana > luz` es falso y se va al final. Hay que decidir qué pasa cuando son iguales."
+
+[lecciones.reto]
+titulo = "Del más frío al más caliente"
+enunciado = '''
+Escribe `diferencia(temperaturas)`: devuelve cuántos grados hay entre la más baja y la más alta. Si la lista está vacía, devuelve 0.
+
+- `diferencia([12, 19, 15])` devuelve `7`.
+- `diferencia([-8, -3, -5])` devuelve `5`.
+
+Hazlo sin `max`, `min` ni `sorted`, con un solo ciclo.
+'''
+inicial = '''
+def diferencia(temperaturas):
+    mayor = 0
+    menor = 0
+    for t in temperaturas:
+        if t > mayor:
+            mayor = t
+        if t < menor:
+            menor = t
+    return mayor - menor
+'''
+solucion = '''
+def diferencia(temperaturas):
+    if len(temperaturas) == 0:
+        return 0
+    mayor = temperaturas[0]
+    menor = temperaturas[0]
+    for t in temperaturas:
+        if t > mayor:
+            mayor = t
+        if t < menor:
+            menor = t
+    return mayor - menor
+'''
+pistas = [
+  "Prueba lo que ya está escrito con `[12, 19, 15]`. ¿De dónde sale ese 0?",
+  "`mayor` y `menor` deben empezar con un dato de la lista: `temperaturas[0]`.",
+  "Antes de usar `temperaturas[0]`, comprueba que la lista no esté vacía.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "diferencia([12, 19, 15])"
+da = "7"
+
+[[lecciones.reto.pruebas]]
+llama = "diferencia([-8, -3, -5])"
+da = "5"
+
+[[lecciones.reto.pruebas]]
+llama = "diferencia([])"
+da = "0"
+
+[[lecciones.reto.pruebas]]
+llama = "diferencia([21])"
+da = "0"
+
+[[lecciones.reto.pruebas]]
+llama = "diferencia([-4, 0, 6])"
+da = "10"
+
+[[lecciones.reto.revisiones]]
+texto = "No usa `max`, `min` ni `sorted`"
+codigo = "not (llamadas('max') or llamadas('min') or llamadas('sorted'))"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "algo-invariante"
+titulo = "Lo que siempre se cumple"
+teoria = '''
+Probar muestra que un algoritmo funciona **en esos casos**. ¿Cómo saber que funciona siempre? Buscando una frase que sea verdad en cada vuelta del ciclo. Se llama **invariante**.
+
+En el algoritmo del mayor, la frase es: «`mayor` es el más grande de los que ya vi».
+
+```python pasos
+datos = [6, 9, 4, 11, 8]
+mayor = datos[0]
+for i in range(1, len(datos)):
+    if datos[i] > mayor:
+        mayor = datos[i]
+print(mayor)
+```
+```salida
+11
+```
+
+Se comprueba en tres momentos:
+
+1. **Al empezar.** Solo se ha visto `datos[0]`, y `mayor` es ese. Se cumple.
+2. **En cada vuelta.** Si se cumplía antes, se cumple después: el dato nuevo solo reemplaza a `mayor` cuando es más grande.
+3. **Al terminar.** Ya se vieron todos, así que `mayor` es el más grande de todos. Eso era lo que se pedía.
+
+No hizo falta probar con ninguna lista. El razonamiento vale para todas.
+
+### Sirve para diseñar
+
+Al revés funciona todavía mejor: primero decides la frase y después escribes el código que la mantiene.
+
+Se quiere la racha más larga de días con lluvia. Dos frases:
+
+- `racha`: cuántos días seguidos ha llovido **hasta hoy**.
+- `mejor`: la racha más larga **vista hasta hoy**.
+
+Con eso, cada vuelta se escribe sola. Si hoy llovió, `racha` crece; si no, vuelve a 0. Y `mejor` se actualiza si `racha` la pasó.
+
+```python pasos
+def racha_mas_larga(lluvias):
+    racha = 0
+    mejor = 0
+    for llovio in lluvias:
+        if llovio:
+            racha = racha + 1
+        else:
+            racha = 0
+        if racha > mejor:
+            mejor = racha
+    return mejor
+
+print(racha_mas_larga([True, True, False, True, True, True]))
+```
+```salida
+3
+```
+
+Cuando un ciclo se te enrede, pregúntate: ¿qué significa cada variable al final de cada vuelta? Si no puedes decirlo en una frase, ahí está el enredo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué frase es verdad al final de **cada** vuelta?"
+codigo = '''
+total = 0
+for i in range(len(datos)):
+    total = total + datos[i]
+'''
+opciones = [
+  "`total` es la suma de los datos desde la posición 0 hasta la `i`",
+  "`total` es la suma de todos los datos de la lista, vistos o no",
+  "`total` es igual a `datos[i]`",
+  "`total` es mayor que en la vuelta anterior",
+]
+correcta = 0
+explica = "La segunda solo es verdad al terminar, y la última falla si hay ceros o negativos. El invariante habla de lo que ya se recorrió."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En `racha_mas_larga`, alguien borra el `else`. ¿Qué frase deja de cumplirse?"
+opciones = [
+  "«`racha` son los días seguidos con lluvia hasta hoy»",
+  "«`mejor` nunca es menor que la `racha` de hoy»",
+  "«`llovio` es el dato de hoy»",
+  "«`mejor` nunca baja»",
+]
+correcta = 0
+explica = "Sin el `else`, un día seco no corta la racha y se cuentan todos los días de lluvia, seguidos o no."
+
+[[lecciones.preguntas]]
+tipo = "rastro"
+enunciado = "Completa la tabla con lo que valen `racha` y `mejor`."
+codigo = '''
+racha = 0
+mejor = 0
+for d in [1, 1, 0, 1]:
+    racha = racha + 1 if d == 1 else 0
+    if racha > mejor:
+        mejor = racha
+print(mejor)
+'''
+rastro = '''
+línea | d | racha | mejor | pantalla
+1 |  | 0 |  |
+2 |  |  | 0 |
+3 | 1 |  |  |
+4 |  | 1 |  |
+6 |  |  | 1 |
+4 |  | ?2 |  |
+6 |  |  | ?2 |
+3 | 0 |  |  |
+4 |  | ?0 |  |
+3 | 1 |  |  |
+4 |  | 1 |  |
+7 |  |  |  | ?2
+'''
+explica = "El cero devuelve la racha a 0, pero `mejor` se queda en 2: recuerda la más larga."
+
+[lecciones.reto]
+titulo = "La subida más larga"
+enunciado = '''
+Escribe `subida(alturas)`: devuelve cuántos puntos seguidos tiene el tramo más largo en el que cada altura es **mayor** que la anterior.
+
+- `subida([3, 5, 4, 6, 8, 9, 2])` devuelve `4`, por el tramo 4, 6, 8, 9.
+- `subida([9, 7, 5])` devuelve `1`: cada punto es un tramo de uno.
+- `subida([])` devuelve `0`.
+
+Antes de escribir, di en una frase qué significa cada variable al final de cada vuelta.
+'''
+inicial = '''
+def subida(alturas):
+    pass
+'''
+solucion = '''
+def subida(alturas):
+    if not alturas:
+        return 0
+    tramo = 1
+    mejor = 1
+    for i in range(1, len(alturas)):
+        if alturas[i] > alturas[i - 1]:
+            tramo = tramo + 1
+        else:
+            tramo = 1
+        if tramo > mejor:
+            mejor = tramo
+    return mejor
+'''
+pistas = [
+  "Es la racha de lluvia con otra pregunta: ¿esta altura es mayor que la anterior?",
+  "`tramo` es el largo de la subida que termina en el punto de ahora. Cuando no sube, vale 1, no 0: ese punto empieza un tramo nuevo.",
+  "Recorre desde la posición 1 y compara `alturas[i]` con `alturas[i - 1]`.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "subida([3, 5, 4, 6, 8, 9, 2])"
+da = "4"
+
+[[lecciones.reto.pruebas]]
+llama = "subida([9, 7, 5])"
+da = "1"
+
+[[lecciones.reto.pruebas]]
+llama = "subida([])"
+da = "0"
+
+[[lecciones.reto.pruebas]]
+llama = "subida([1, 2, 3, 4, 5])"
+da = "5"
+
+[[lecciones.reto.pruebas]]
+llama = "subida([4, 4, 4])"
+da = "1"
+
+[lecciones.extra]
+titulo = "La plata para empezar"
+enunciado = '''
+Una tienda anota sus movimientos del día: las ventas suman y los pagos restan. La caja nunca puede quedar por debajo de 0.
+
+Escribe `base(movimientos)`: devuelve con cuánto dinero hay que empezar, como mínimo.
+
+- `base([-20, 50, -40])` devuelve `20`. Con 20 la caja queda en 0, 50 y 10.
+- `base([10, -5])` devuelve `0`.
+
+Hazlo con un solo ciclo.
+'''
+inicial = '''
+def base(movimientos):
+    pass
+'''
+solucion = '''
+def base(movimientos):
+    caja = 0
+    peor = 0
+    for m in movimientos:
+        caja = caja + m
+        if caja < peor:
+            peor = caja
+    return -peor
+'''
+pistas = [
+  "Imagina que empiezas en 0 y que la caja sí puede quedar negativa. ¿Hasta dónde baja?",
+  "`caja` es lo que hay hasta ahora y `peor`, lo más bajo que ha llegado a estar.",
+  "Si lo peor fue -30, había que empezar con 30.",
+]
+
+[[lecciones.extra.pruebas]]
+llama = "base([-20, 50, -40])"
+da = "20"
+
+[[lecciones.extra.pruebas]]
+llama = "base([10, -5])"
+da = "0"
+
+[[lecciones.extra.pruebas]]
+llama = "base([5, -20, 30, -40, 100])"
+da = "25"
+
+[[lecciones.extra.pruebas]]
+llama = "base([])"
+da = "0"
+
+[[lecciones.extra.revisiones]]
+texto = "Usa un solo ciclo"
+codigo = "cuantos('for') + cuantos('while') == 1"

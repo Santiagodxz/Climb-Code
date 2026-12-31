@@ -1,6 +1,6 @@
 # ClimbCode
 
-Plataforma para aprender Python, HTML y CSS, JavaScript, TypeScript, React, SQL, y Git y GitHub paso a paso. Funciona en tu equipo, sin cuentas ni instalaciones: solo necesita Python 3.11 o superior y conexión a internet.
+Plataforma para aprender Python, algoritmia, HTML y CSS, JavaScript, TypeScript, React, SQL, y Git y GitHub paso a paso. Funciona en tu equipo, sin cuentas ni instalaciones: solo necesita Python 3.11 o superior y conexión a internet.
 
 ## Abrirla
 
@@ -11,6 +11,7 @@ La conexión hace falta porque el navegador descarga de internet el motor de Pyt
 ## Los cursos
 
 - **Python**: 132 lecciones en tres partes, **Fundamentos**, **Datos y herramientas** y **Objetos y oficio**.
+- **Algoritmia**: 64 lecciones en tres partes. **Pensar en pasos** enseña a entender un problema, escribir su solución en pseudocódigo o en un diagrama y seguirla en el papel. **Medir, buscar y ordenar** explica cuánto cuesta un algoritmo y los que más se usan, y **Estructuras y estrategias** sigue con pilas, árboles, grafos y las grandes formas de atacar un problema. Termina con un buscador y un compresor de mensajes. Los programas se pueden seguir línea por línea y ver cómo cambian los datos, y algunos retos solo se superan con una solución rápida. El pseudocódigo se ejecuta de verdad, y desde el tercer capítulo se usa Python: conviene saber listas, ciclos y funciones.
 - **HTML y CSS**: 64 lecciones en tres partes. **Escribir páginas** enseña a decir qué es cada cosa: textos, imágenes, tablas y formularios. **Dar estilo** sigue con colores, letras, cajas y estados, y **Ordenar y mover** con filas, rejillas, todos los tamaños de pantalla y movimiento. Termina con la página completa de un festival. Cada página se ve mientras la escribes, y varias se pueden mirar en celular, tableta, computador y modo oscuro.
 - **JavaScript**: 81 lecciones en dos partes. **Fundamentos** va desde la primera línea hasta listas, objetos y funciones que se llaman más tarde. **Páginas web** sigue con clics, formularios y datos que llegan de afuera, y cada página se ve funcionando mientras la escribes.
 - **TypeScript**: 52 lecciones en tres partes. **Primeros tipos** enseña a decir qué es cada dato, **Dar forma a los datos** sigue con uniones, genéricos y clases, y **Tipos en la vida real** revisa lo que llega de afuera y termina con el diario de una expedición. Los errores se subrayan mientras escribes y se explican en español. Conviene hacer antes los Fundamentos de JavaScript.
@@ -18,7 +19,7 @@ La conexión hace falta porque el navegador descarga de internet el motor de Pyt
 - **SQL**: 61 lecciones en tres partes. **Consultar** enseña a pedirle a una tabla lo que necesitas, **Resumir y unir** calcula y junta varias tablas, y **Construir** guarda datos, crea tablas y termina con la base de datos de una cooperativa.
 - **Git y GitHub**: 61 lecciones en tres partes. **Guardar tu trabajo** enseña a hacer commits, comparar versiones y deshacer errores, **Trabajar con ramas** sigue con uniones, conflictos y cómo ordenar la historia, y **GitHub y el equipo** con pull requests, revisiones, issues y proyectos de otras personas. Se practica en una terminal y una copia sencilla de GitHub que están dentro de la página: no hace falta instalar Git ni tener una cuenta, y nada de lo que hagas toca tus archivos.
 
-Se cambia de uno a otro arriba, en **Ruta**. La altura, la racha y el repaso son los mismos para todos.
+Se cambia de uno a otro arriba, en **Ruta**. Ahí se ve cuántas lecciones tiene cada uno y, debajo, sus partes: solo se abre una a la vez. La altura, la racha y el repaso son los mismos para todos.
 
 ## Tu progreso
 
@@ -28,7 +29,7 @@ Si ya sabes parte de los temas, activa **Abrir todas las lecciones** en esa mism
 
 ## Cambiar o agregar lecciones
 
-Cada capítulo es un archivo de `contenido/python/`, `contenido/html/`, `contenido/javascript/`, `contenido/typescript/`, `contenido/react/`, `contenido/sql/` o `contenido/git/`. Edítalo, guarda y recarga la página.
+Cada capítulo es un archivo de `contenido/python/`, `contenido/algoritmia/`, `contenido/html/`, `contenido/javascript/`, `contenido/typescript/`, `contenido/react/`, `contenido/sql/` o `contenido/git/`. Edítalo y guarda: la página se actualiza sola cuando vuelves a la **Ruta** o a **Progreso**. Si estás dentro de una lección, recárgala.
 
 Para agregar un capítulo, crea otro archivo con la misma forma y escribe su nombre en la parte que quieras del `curso.toml` de esa carpeta.
 
@@ -58,6 +59,48 @@ Solo en Python. Cada programa se ejecuta en una carpeta temporal propia, que se 
 - En la teoría, un bloque `archivo notas.txt` crea ese archivo para los ejemplos que siguen. Un bloque `queda notas.txt`, después del ejemplo, muestra cómo quedó.
 - En una pregunta, un reto o una prueba, `archivos = { "notas.txt" = "..." }` dice qué hay en la carpeta al empezar. Lo de una prueba reemplaza lo del reto.
 - En una prueba, `quedan = { "notas.txt" = "..." }` dice cómo debe quedar un archivo. En los `.json` solo se comparan los datos, no los espacios.
+
+### Lecciones con algoritmos
+
+Solo en Algoritmia. Una lección, una pregunta o un reto con `lenguaje = "pseudo"` usa pseudocódigo; los demás, Python. El pseudocódigo se parece al de PSeInt: `Algoritmo`, `Leer`, `Escribir`, `<-`, `Si … Entonces`, `Segun`, `Mientras`, `Repetir … Hasta Que`, `Para … Hasta … Con Paso` y `Funcion`.
+
+En la teoría, después de un bloque `python` o `pseudo` pueden ir, en este orden:
+
+- `entrada` y `salida`, como en los demás ejemplos.
+- `rastro`: la prueba de escritorio. La primera línea son las columnas, separadas con `|`: `línea`, las variables y, si hace falta, `pantalla`. Lleva una fila por cada línea que cambia algo.
+- `vista`: cómo se dibujan los datos si el programa se puede seguir. Eso se pide con `python pasos` o `pseudo pasos`, para programas de hasta 800 pasos.
+
+Sin `vista`, una lista se ve como casillas y se señalan las posiciones que use el programa. Un reto también puede tener `vista`. Cada línea es una indicación:
+
+| Vista | |
+| --- | --- |
+| `barras datos` | El alto de cada dato es su valor |
+| `tramo datos izq der` | Se atenúa lo que esté fuera de esas posiciones |
+| `hechas datos < i` | Las que ya están en su lugar |
+| `monton datos` | La lista se ve como un árbol |
+| `titulos tabla a b` | Las filas y las columnas llevan las letras de esos textos. `-` para ninguno |
+| `oculta x y` | Esas variables no se muestran |
+| `grafo mapa actual=nodo hecho=vistos espera=cola dato=costo viene=anterior` | El diccionario `mapa` se ve como un grafo. Después va una línea con el lugar de cada nodo, `A 0 0`, y `dirigido` si las uniones van en un solo sentido |
+
+Estos bloques son dibujos fijos. También sirven dentro de `dibujo`, en una pregunta:
+
+- `diagrama`: el diagrama de flujo de un pseudocódigo.
+- `casillas`: una lista en cada línea, `Vuelta 1: 3 8* 12 | i=0 j=2 | tramo 0 1 | hechas 2 2`. El `*` resalta.
+- `arbol`: los nodos por pisos, `8 3 10 1 6* - 14`. El guion es un hueco.
+- `grafo`: `A 0 0` pone un nodo, `A-B 4` une dos y `A>B` va en un solo sentido. Se marca con `aqui A`, `hecho B C`, `espera D`, `dato A=0 B=4` y `camino A-B B-C`.
+- `crecimiento`: `hasta 20 datos 100 pasos` y una curva en cada línea, entre `1`, `log n`, `n`, `n log n`, `n²` y `2ⁿ`. Con `* ` delante se resalta.
+- `tabla`: una fila por línea y las columnas separadas con `|`. No va dentro de `dibujo`.
+
+En las preguntas:
+
+- `tipo = "rastro"`: completar una prueba de escritorio. `rastro` es la tabla, y las casillas que empiezan con `?` son las que faltan.
+- `mide = "pasos"`, en `escribe`: se pregunta cuántas líneas ejecuta el programa.
+- `oculto = true`: el código se ejecuta pero no se ve. Sirve cuando se muestra su diagrama.
+
+En los retos:
+
+- Una prueba puede llamar a una función: `llama = "mayor([3, 9, 4])"` y `da = "9"`. Si `llama` tiene varias líneas, cuenta lo que vale la última. En el enunciado, «`mayor([3, 9])` devuelve `9`» también se comprueba.
+- `limite = 500`: la última línea de `llama` no puede pasar de esa cantidad de pasos. Entonces el reto necesita también una `lenta`: una solución correcta que no quepa en el límite. La solución buena debe usar menos de tres cuartos.
 
 ### Lecciones con páginas web
 
@@ -200,7 +243,7 @@ Con `en GitHub:` delante, una condición mira el repositorio de allá: `en GitHu
 
 Un reto puede tener `revisiones`: condiciones sobre el código, escritas en el lenguaje del curso. En Git no hacen falta. Las de TypeScript y SQL se escriben en JavaScript.
 
-En **Python**, estas son las que más se usan:
+En **Python** y en la parte de Algoritmia que lo usa, estas son las que más sirven:
 
 - `usa('+')`, `usa('for')`, `usa('f')`: hay ese operador, esa palabra o un texto con `f`. También `try`, `raise`, `with`, `class`, `lambda`, `assert` y `yield`. Con `usa('[for]')` pides una lista escrita en una línea.
 - `importa('math')`: el programa importa ese módulo.
@@ -255,11 +298,11 @@ No cambies el `id` de una lección que ya hayas hecho: tu progreso está guardad
 - `iniciar.py`: abre la plataforma.
 - `contenido.py`: lee las lecciones.
 - `verificar.py` y `revisores/`: comprueban las lecciones de cada curso.
-- `web/motor/python/`, `web/motor/javascript/`, `web/motor/typescript/` y `web/motor/sql/`: ejecutan y califican el código.
+- `web/motor/python/`, `web/motor/javascript/`, `web/motor/typescript/` y `web/motor/sql/`: ejecutan y califican el código. En la de Python, `pseudo.py` traduce el pseudocódigo y `pasos.py` cuenta los pasos y anota qué cambia en cada uno.
 - `web/motor/git/`: la terminal, el Git y el GitHub de práctica.
 - `web/motor/paginas/`: abre, prueba y califica las páginas web de los ejercicios.
 - `web/motor/react/`: convierte los archivos de React en páginas y encuentra sus descuidos.
-- `web/js/`, `web/css/` y `web/imagenes/`: la plataforma y sus dibujos.
+- `web/js/`, `web/css/` y `web/imagenes/`: la plataforma y sus dibujos. Los de Algoritmia están en `dibujos.js`, `diagrama.js` y `pasos.js`.
 
 ## Autor
 

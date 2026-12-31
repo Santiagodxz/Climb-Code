@@ -1,0 +1,809 @@
+id = "algo-dividir"
+titulo = "Dividir para resolver"
+resumen = "Partir un problema en otros más pequeños, resolverlos igual y juntar las respuestas."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "algo-recursion"
+titulo = "La pila de llamadas"
+teoria = '''
+Estás en una fila y quieres saber cuántas personas tienes delante. Le preguntas a quien está antes; esa persona hace lo mismo, y así hasta la primera, que responde 0. De vuelta, cada una suma 1 a lo que le dijeron.
+
+Una función que se llama a sí misma hace eso. Se dice que es **recursiva**:
+
+```python pasos
+def delante(puesto):
+    if puesto == 1:
+        return 0
+    resto = delante(puesto - 1)
+    return resto + 1
+
+print(delante(4))
+```
+```salida
+3
+```
+
+Ábrela paso a paso y mira las llamadas. Cada una tiene **su propio** `puesto` y se queda esperando la respuesta de la siguiente. Se guardan una encima de otra: es la **pila de llamadas**. La última que entró es la primera que sale.
+
+### Las dos partes
+
+- **Caso base:** se responde sin preguntarle a nadie. Aquí, `puesto == 1`.
+- **Paso recursivo:** se resuelve con un problema **más pequeño** del mismo tipo.
+
+Si falta el caso base, o si el problema no se encoge, las llamadas no terminan. Python se detiene al llegar a unas mil:
+
+```python error
+def delante(puesto):
+    return delante(puesto - 1) + 1
+
+print(delante(4))
+```
+```error
+RecursionError, línea 2: maximum recursion depth exceeded
+```
+
+### Cómo pensarla
+
+No sigas todas las llamadas en la cabeza: te vas a perder. Haz esto:
+
+1. Supón que la función **ya funciona** para un problema más pequeño.
+2. ¿Cómo armas tu respuesta con esa?
+3. ¿Cuál es el problema tan pequeño que se responde solo?
+
+Cuánto cuesta: hay que contar cuántas llamadas hay y cuánto hace cada una. Aquí son `n` llamadas de O(1): O(n). Y las `n` esperan a la vez, así que también usa memoria O(n).
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+def misterio(n):
+    if n < 10:
+        return n
+    return misterio(n // 10) + n % 10
+
+print(misterio(352))
+'''
+respuesta = "10"
+explica = "misterio(35) + 2, que es misterio(3) + 5 + 2. Suma las cifras: 3 + 5 + 2."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con `delante(4)`, ¿cuántas llamadas hay a la vez en la pila cuando se llega al caso base?"
+opciones = ["4", "1", "3", "0"]
+correcta = 0
+explica = "Las de los puestos 4, 3 y 2 están esperando, y la del puesto 1 está respondiendo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Esta función debería contar hacia atrás. ¿Qué le falta?"
+codigo = '''
+def cuenta(n):
+    print(n)
+    cuenta(n - 1)
+'''
+opciones = [
+  "Un caso base que la detenga",
+  "Un `return` delante de `cuenta(n - 1)`",
+  "Un ciclo que repita la llamada",
+  "Una variable que guarde la cuenta",
+]
+correcta = 0
+explica = "Pasa el cero y sigue con -1, -2… Nada le dice cuándo parar. Con `if n == 0: return` bastaría."
+
+[lecciones.reto]
+titulo = "Al derecho y al revés"
+enunciado = '''
+Una pasarela tiene `n` tablones numerados. Un perro la cruza y vuelve, y va pisando así: con 3, `1 2 3 2 1`.
+
+Escribe `pisadas(n)` de forma **recursiva**, sin ciclos: devuelve la lista de los tablones que pisa.
+
+- `pisadas(1)` devuelve `[1]`.
+- `pisadas(3)` devuelve `[1, 2, 3, 2, 1]`.
+
+La lista de 3 se puede armar con la de 2, si cada pisada fuera de un tablón más adelante. Pero hay una forma más cómoda: agrega un segundo parámetro.
+'''
+inicial = '''
+def pisadas(n, desde=1):
+    pass
+'''
+solucion = '''
+def pisadas(n, desde=1):
+    if desde == n:
+        return [n]
+    return [desde] + pisadas(n, desde + 1) + [desde]
+'''
+pistas = [
+  "Mira las puntas: siempre empieza y termina en el mismo tablón. ¿Qué hay en el medio?",
+  "En el medio están las pisadas **desde** el siguiente tablón: `pisadas(n, desde + 1)`.",
+  "El caso base es cuando `desde` llega a `n`: solo se pisa una vez, `[n]`.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "pisadas(3)"
+da = "[1, 2, 3, 2, 1]"
+
+[[lecciones.reto.pruebas]]
+llama = "pisadas(1)"
+da = "[1]"
+
+[[lecciones.reto.pruebas]]
+llama = "pisadas(6)"
+da = "[1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1]"
+
+[[lecciones.reto.revisiones]]
+texto = "Se llama a sí misma y no usa ciclos"
+codigo = "llamadas('pisadas') >= 1 and cuantos('for') + cuantos('while') == 0"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "algo-mezcla"
+titulo = "Ordenar por mezcla"
+teoria = '''
+Tienes dos filas de personas, cada una **ya ordenada** por estatura, y quieres una sola. Es fácil: miras a las dos primeras, pasa la más baja y repites. Un solo recorrido.
+
+```python pasos
+def mezclar(a, b):
+    junta = []
+    i = j = 0
+    while i < len(a) and j < len(b):
+        if a[i] <= b[j]:
+            junta.append(a[i])
+            i = i + 1
+        else:
+            junta.append(b[j])
+            j = j + 1
+    return junta + a[i:] + b[j:]
+
+print(mezclar([2, 5, 9], [3, 4, 11]))
+```
+```salida
+[2, 3, 4, 5, 9, 11]
+```
+
+Al final, una de las dos se acabó y la otra tiene lo que sobra, que ya está en orden: se pega completo.
+
+### ¿Y quién las ordena?
+
+John von Neumann propuso en 1945 algo que parece un truco. Para ordenar una lista:
+
+1. Pártela por la mitad.
+2. Ordena cada mitad… **de esta misma forma**.
+3. Mezcla las dos.
+
+El caso base: una lista de cero o un dato ya está ordenada.
+
+```python
+from heapq import merge
+
+def ordenar(datos):
+    if len(datos) <= 1:
+        return datos
+    medio = len(datos) // 2
+    return list(merge(ordenar(datos[:medio]), ordenar(datos[medio:])))
+
+print(ordenar([6, 3, 8, 2, 5, 9, 1, 7]))
+```
+```salida
+[1, 2, 3, 5, 6, 7, 8, 9]
+```
+
+`merge` es la mezcla que ya trae Python. En el reto usarás la tuya.
+
+```casillas
+Partir: 6 3 8 2 5 9 1 7
+Parejas mezcladas: 3 6 2 8 5 9 1 7
+De a cuatro: 2 3 6 8 1 5 7 9
+Todo: 1 2 3 5 6 7 8 9
+```
+
+### Cuánto cuesta
+
+En cada nivel se mezclan `n` datos en total. ¿Cuántos niveles hay? Los que hagan falta para llegar a uno partiendo por la mitad: log n. Total, **O(n log n)**, en el mejor caso y en el peor.
+
+Con un millón de datos son unos 20 millones de pasos. La selección daría medio billón.
+
+El precio es la memoria: cada mezcla arma una lista nueva. Y es estable, si en los empates pasa primero el de la izquierda: por eso el `<=`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "rastro"
+enunciado = "Se mezclan dos listas ordenadas. Completa la tabla."
+codigo = '''
+a, b = [2, 7], [3, 4]
+i = j = 0
+while i < 2 and j < 2:
+    if a[i] <= b[j]:
+        i = i + 1
+    else:
+        j = j + 1
+print(a[i:] + b[j:])
+'''
+rastro = '''
+línea | i | j | pantalla
+2 | 0 | 0 |
+5 | ?1 |  |
+7 |  | ?1 |
+7 |  | ?2 |
+8 |  |  | ?[7]
+'''
+explica = "Pasa el 2 y después el 3 y el 4. La segunda lista se acaba y sobra el 7."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuántos niveles hay al partir 64 datos por la mitad hasta llegar a uno?"
+opciones = ["6", "64", "32", "8"]
+correcta = 0
+explica = "64, 32, 16, 8, 4, 2, 1: seis cortes. En cada nivel se mezclan 64 datos, así que son unos 64 × 6."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Si al mezclar se cambia `a[i] <= b[j]` por `a[i] < b[j]`, ¿qué se pierde?"
+opciones = [
+  "La estabilidad: en un empate pasaría primero el de la derecha",
+  "El orden: los repetidos quedarían en cualquier lugar",
+  "Datos: los repetidos desaparecerían",
+  "Nada: es lo mismo",
+]
+correcta = 0
+explica = "Los valores quedan ordenados igual, pero los que empatan ya no conservan el orden que traían."
+
+[lecciones.reto]
+titulo = "Tu propia mezcla"
+enunciado = '''
+Escribe `mezclar(a, b)`, que une dos listas ordenadas, y `ordenar(datos)`, que ordena por mezcla. No uses `sorted`, `sort` ni `merge`.
+
+- `mezclar([1, 4], [2, 3, 9])` devuelve `[1, 2, 3, 4, 9]`.
+- `ordenar([5, 2, 4, 1])` devuelve `[1, 2, 4, 5]`.
+
+Con 1000 datos el límite es de 110000 pasos.
+'''
+inicial = '''
+def mezclar(a, b):
+    junta = []
+    i = j = 0
+
+    return junta
+
+def ordenar(datos):
+    pass
+'''
+solucion = '''
+def mezclar(a, b):
+    junta = []
+    i = j = 0
+    while i < len(a) and j < len(b):
+        if a[i] <= b[j]:
+            junta.append(a[i])
+            i = i + 1
+        else:
+            junta.append(b[j])
+            j = j + 1
+    return junta + a[i:] + b[j:]
+
+def ordenar(datos):
+    if len(datos) <= 1:
+        return datos
+    medio = len(datos) // 2
+    return mezclar(ordenar(datos[:medio]), ordenar(datos[medio:]))
+'''
+lenta = '''
+def mezclar(a, b):
+    junta = []
+    i = j = 0
+    while i < len(a) and j < len(b):
+        if a[i] <= b[j]:
+            junta.append(a[i])
+            i = i + 1
+        else:
+            junta.append(b[j])
+            j = j + 1
+    return junta + a[i:] + b[j:]
+
+def ordenar(datos):
+    ordenada = []
+    for d in datos:
+        ordenada = mezclar(ordenada, [d])
+    return ordenada
+'''
+pistas = [
+  "Empieza por `mezclar` y pruébala sola. Cuando una lista se acabe, pega lo que sobra de la otra.",
+  "En `ordenar`, el caso base es `len(datos) <= 1`. Sin él, partir no termina nunca.",
+  "Si `ordenar` ya funcionara con listas más pequeñas, solo faltaría mezclar `ordenar(datos[:medio])` con `ordenar(datos[medio:])`.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "mezclar([1, 4], [2, 3, 9])"
+da = "[1, 2, 3, 4, 9]"
+
+[[lecciones.reto.pruebas]]
+llama = "mezclar([], [5, 6])"
+da = "[5, 6]"
+
+[[lecciones.reto.pruebas]]
+llama = "ordenar([5, 2, 4, 1])"
+da = "[1, 2, 4, 5]"
+
+[[lecciones.reto.pruebas]]
+llama = "ordenar([])"
+da = "[]"
+
+[[lecciones.reto.pruebas]]
+llama = "ordenar([3, 1, 3, 2, 1])"
+da = "[1, 1, 2, 3, 3]"
+
+[[lecciones.reto.pruebas]]
+llama = "ordenar([n * 389 % 1009 for n in range(1000)]) == sorted(n * 389 % 1009 for n in range(1000))"
+da = "True"
+limite = 110000
+
+[[lecciones.reto.revisiones]]
+texto = "No usa `sorted`, `sort` ni `merge`"
+codigo = "not (llamadas('sorted') or metodo('sort') or llamadas('merge') or metodo('merge'))"
+
+[lecciones.extra]
+titulo = "Cuánto desorden hay"
+enunciado = '''
+Dos amigos ordenaron las mismas canciones por gusto. Para saber qué tan distintos son, se cuentan las **parejas al revés**: aquellas en las que la mayor está antes que la menor.
+
+En `[3, 1, 2]` hay dos: 3 antes que 1, y 3 antes que 2.
+
+Escribe `al_reves(lista)`: devuelve cuántas hay. Con 1000 canciones no puede pasar de 150000 pasos, y comparar todas las parejas son más de medio millón.
+
+Aprovecha la mezcla. Cuando pasa uno de la lista de la **derecha**, ¿a cuántos de la izquierda está adelantando?
+'''
+inicial = '''
+def al_reves(lista):
+    pass
+'''
+solucion = '''
+def al_reves(lista):
+    return contar(lista)[1]
+
+def contar(lista):
+    if len(lista) <= 1:
+        return lista, 0
+    medio = len(lista) // 2
+    a, de_a = contar(lista[:medio])
+    b, de_b = contar(lista[medio:])
+    junta = []
+    total = de_a + de_b
+    i = j = 0
+    while i < len(a) and j < len(b):
+        if a[i] <= b[j]:
+            junta.append(a[i])
+            i = i + 1
+        else:
+            junta.append(b[j])
+            j = j + 1
+            total = total + len(a) - i
+    return junta + a[i:] + b[j:], total
+'''
+lenta = '''
+def al_reves(lista):
+    total = 0
+    for i in range(len(lista)):
+        for j in range(i + 1, len(lista)):
+            if lista[i] > lista[j]:
+                total = total + 1
+    return total
+'''
+pistas = [
+  "Hay parejas dentro de la mitad izquierda, dentro de la derecha y con una en cada lado. Las dos primeras las responde la recursión.",
+  "Las cruzadas se cuentan al mezclar. Si pasa `b[j]` antes que `a[i]`, también pasa antes que todos los que le siguen a `a[i]`: son `len(a) - i`.",
+  "Necesitas devolver dos cosas: la lista ordenada y la cuenta. Escribe otra función que devuelva la tupla y deja que `al_reves` se quede solo con la cuenta.",
+]
+
+[[lecciones.extra.pruebas]]
+llama = "al_reves([3, 1, 2])"
+da = "2"
+
+[[lecciones.extra.pruebas]]
+llama = "al_reves([1, 2, 3])"
+da = "0"
+
+[[lecciones.extra.pruebas]]
+llama = "al_reves([4, 3, 2, 1])"
+da = "6"
+
+[[lecciones.extra.pruebas]]
+llama = "al_reves([2, 2, 1])"
+da = "2"
+
+[[lecciones.extra.pruebas]]
+llama = "al_reves(list(range(1000, 0, -1)))"
+da = "499500"
+limite = 150000
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "algo-rapido"
+titulo = "El ordenamiento rápido"
+teoria = '''
+La mezcla parte sin mirar y trabaja al juntar. Tony Hoare pensó lo contrario hacia 1960: trabajar al **partir**, para que juntar sea gratis.
+
+Se elige un dato, el **pivote**. A un lado van los menores y al otro los mayores. El pivote ya quedó en su lugar, y cada lado se ordena igual:
+
+```python
+def ordenar(datos):
+    if len(datos) <= 1:
+        return datos
+    pivote = datos[len(datos) // 2]
+    menores = [d for d in datos if d < pivote]
+    iguales = [d for d in datos if d == pivote]
+    mayores = [d for d in datos if d > pivote]
+    return ordenar(menores) + iguales + ordenar(mayores)
+
+print(ordenar([6, 3, 8, 2, 5, 9, 1, 7]))
+```
+```salida
+[1, 2, 3, 5, 6, 7, 8, 9]
+```
+
+Es el **quicksort**. Se entiende muy bien así, y también se puede hacer sin listas nuevas, cambiando los datos de lugar:
+
+```python pasos
+def partir(datos, izq, der):
+    pivote = datos[der]
+    i = izq
+    for j in range(izq, der):
+        if datos[j] < pivote:
+            datos[i], datos[j] = datos[j], datos[i]
+            i = i + 1
+    datos[i], datos[der] = datos[der], datos[i]
+    return i
+
+datos = [6, 3, 8, 2, 9, 5]
+print(partir(datos, 0, 5), datos)
+```
+```salida
+2 [3, 2, 5, 6, 9, 8]
+```
+```vista
+barras datos
+```
+
+El invariante: todo lo que está antes de `i` es menor que el pivote. Al final, el pivote se pone en ese borde.
+
+### El día malo
+
+Si el pivote cae cerca del medio, las mitades son parejas: log n niveles de `n` pasos, O(n log n). Pero si siempre es el menor o el mayor, un lado queda vacío y el otro con todos menos uno. Son `n` niveles: **O(n²)**.
+
+Eso pasa, por ejemplo, si se toma el último como pivote y la lista **ya está ordenada**. Es un caso muy común.
+
+El remedio: elegir el pivote **al azar**. El peor caso sigue existiendo, pero haría falta tener una mala suerte increíble, una y otra vez. En la práctica es de los más rápidos.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Se parte `[4, 9, 2, 7, 5]` con pivote 5. ¿Qué es seguro después?"
+opciones = [
+  "Que el 5 quedó en su posición definitiva",
+  "Que los menores que 5 quedaron ordenados",
+  "Que toda la lista quedó ordenada",
+  "Que el 5 quedó en el centro de la lista",
+]
+correcta = 0
+explica = "A su izquierda están todos los menores y a su derecha, los mayores, aunque revueltos. Queda en el centro solo si hay la misma cantidad a cada lado."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Se usa siempre el **primero** como pivote. ¿Con qué lista es más lento?"
+opciones = [
+  "Una que ya está ordenada",
+  "Una revuelta al azar",
+  "Una con el valor del medio de primera",
+  "Una muy corta",
+]
+correcta = 0
+explica = "El primero es el menor: no deja nada a un lado y todos los demás al otro. Y así en cada nivel."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+datos = [8, 3, 6, 1, 7]
+pivote = 6
+menores = [d for d in datos if d < pivote]
+mayores = [d for d in datos if d > pivote]
+print(menores + [pivote] + mayores)
+'''
+respuesta = "[3, 1, 6, 8, 7]"
+explica = "Cada grupo conserva el orden que traía. Todavía falta ordenar los dos lados."
+
+[lecciones.reto]
+titulo = "Tres montones"
+enunciado = '''
+En un centro de acopio llegan bolsas de tres clases: 0 es orgánico, 1 es reciclable y 2 es lo demás. Hay que dejarlas separadas, en ese orden.
+
+Escribe `separar(bolsas)`: acomoda la **misma** lista cambiando bolsas de lugar, en un solo recorrido, y la devuelve. No cuentes ni crees otra lista.
+
+- `separar([2, 0, 1, 2, 0])` devuelve `[0, 0, 1, 2, 2]`.
+
+Usa tres posiciones, con este invariante: antes de `bajo` todo es 0; entre `bajo` y `mira` todo es 1; después de `alto` todo es 2. Lo que está entre `mira` y `alto` no se ha visto.
+'''
+inicial = '''
+def separar(bolsas):
+    bajo = 0
+    mira = 0
+    alto = len(bolsas) - 1
+
+    return bolsas
+'''
+solucion = '''
+def separar(bolsas):
+    bajo = 0
+    mira = 0
+    alto = len(bolsas) - 1
+    while mira <= alto:
+        if bolsas[mira] == 0:
+            bolsas[mira], bolsas[bajo] = bolsas[bajo], bolsas[mira]
+            bajo = bajo + 1
+            mira = mira + 1
+        elif bolsas[mira] == 1:
+            mira = mira + 1
+        else:
+            bolsas[mira], bolsas[alto] = bolsas[alto], bolsas[mira]
+            alto = alto - 1
+    return bolsas
+'''
+pistas = [
+  "Mira `bolsas[mira]`. Si es 1, ya está donde debe: solo avanza `mira`.",
+  "Si es 0, cámbiala con la de `bajo` y avanza las dos posiciones.",
+  "Si es 2, cámbiala con la de `alto` y baja `alto`. No avances `mira`: la que llegó de allá todavía no la has visto.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "separar([2, 0, 1, 2, 0])"
+da = "[0, 0, 1, 2, 2]"
+
+[[lecciones.reto.pruebas]]
+llama = "separar([1, 0])"
+da = "[0, 1]"
+
+[[lecciones.reto.pruebas]]
+llama = "separar([2, 2, 2])"
+da = "[2, 2, 2]"
+
+[[lecciones.reto.pruebas]]
+llama = "separar([])"
+da = "[]"
+
+[[lecciones.reto.pruebas]]
+llama = "separar([2, 1, 0, 2, 1, 0, 0])"
+da = "[0, 0, 0, 1, 1, 2, 2]"
+
+[[lecciones.reto.revisiones]]
+texto = "Un solo ciclo, sin ordenar, contar ni crear otra lista"
+codigo = "cuantos('for') + cuantos('while') == 1 and not (llamadas('sorted') or metodo('sort') or metodo('count') or metodo('append'))"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "algo-dividir-vale"
+titulo = "Cuándo vale la pena dividir"
+teoria = '''
+Dividir no siempre ayuda. Hay que mirar **cuántos** pedazos se resuelven y cuánto cuesta juntarlos.
+
+### Un solo pedazo: enorme ganancia
+
+Para calcular 3¹⁶ se puede multiplicar 15 veces. O darse cuenta de que 3¹⁶ es 3⁸ por sí mismo, 3⁸ es 3⁴ por sí mismo… Bastan 4 multiplicaciones.
+
+```python pasos
+def potencia(base, veces):
+    if veces == 0:
+        return 1
+    mitad = potencia(base, veces // 2)
+    if veces % 2 == 0:
+        return mitad * mitad
+    return mitad * mitad * base
+
+print(potencia(3, 13))
+```
+```salida
+1594323
+```
+
+De los dos pedazos, solo se resuelve **uno**, porque el otro es igual. Es O(log n), como la búsqueda binaria.
+
+Aquí está la trampa: si escribes `potencia(base, veces // 2) * potencia(base, veces // 2)`, se resuelven los dos y vuelve a ser O(n). Guardar la mitad en una variable es todo el truco.
+
+### Dos pedazos y juntar en un recorrido
+
+Es la mezcla: O(n log n). Muy bueno, si la otra opción era O(n²).
+
+### Dos pedazos y juntar gratis
+
+Para sumar una lista se puede partir, sumar cada mitad y juntar. Son O(n), igual que un ciclo. No se ganó nada, y hay más llamadas.
+
+### Dos pedazos casi del mismo tamaño que el original
+
+Este es el malo. Si para resolver `n` hacen falta `n - 1` y `n - 2`, las llamadas casi se duplican en cada nivel:
+
+```python
+llamadas = 0
+
+def gradas(n):
+    global llamadas
+    llamadas += 1
+    if n <= 1:
+        return 1
+    return gradas(n - 1) + gradas(n - 2)
+
+for n in [10, 20, 25]:
+    llamadas = 0
+    gradas(n)
+    print(n, "gradas:", llamadas, "llamadas")
+```
+```salida
+10 gradas: 177 llamadas
+20 gradas: 21891 llamadas
+25 gradas: 242785 llamadas
+```
+
+Es O(2ⁿ), más o menos. Dividir sirve cuando los pedazos son **una fracción** del original y **no se repiten**. Cuando se repiten hay otra técnica, la programación dinámica, que verás más adelante.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuántas llamadas hace `potencia(2, 1000)`, más o menos?"
+opciones = ["11", "1000", "500", "100"]
+correcta = 0
+explica = "1000, 500, 250, 125, 62, 31, 15, 7, 3, 1 y 0. Se parte por la mitad hasta llegar a cero."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Para encontrar el mayor de una lista, alguien parte por la mitad, busca el mayor de cada lado y compara los dos. ¿Es más rápido que un ciclo?"
+opciones = [
+  "No: igual hay que mirar todos los datos, O(n)",
+  "Sí: es O(log n), porque parte por la mitad",
+  "Sí: es el doble de rápido",
+  "No: es O(n²)",
+]
+correcta = 0
+explica = "Se parte, pero se resuelven los dos lados. Partir por la mitad solo da O(log n) cuando uno de los dos se descarta."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Cuántas veces se llama a la función en total?"
+codigo = '''
+veces = 0
+
+def arbol(n):
+    global veces
+    veces += 1
+    if n > 1:
+        arbol(n - 1)
+        arbol(n - 1)
+
+arbol(4)
+print(veces)
+'''
+respuesta = "15"
+explica = "1 + 2 + 4 + 8. Cada nivel duplica al anterior. Con `arbol(30)` serían más de mil millones."
+
+[lecciones.reto]
+titulo = "La cuerda doblada"
+enunciado = '''
+Cada vez que se dobla una cuerda, los hilos se duplican; cada vez que se agrega un hilo suelto, hay uno más. Empezando sin nada, se quiere llegar a `n` hilos con las operaciones `"doblar"` y `"agregar"`, en la menor cantidad de operaciones. Si dos formas empatan, prefiere la que termina doblando.
+
+Escribe `receta(n)`: devuelve la lista de operaciones, en orden.
+
+- `receta(1)` devuelve `["agregar"]`.
+- `receta(6)` devuelve `["agregar", "doblar", "agregar", "doblar"]`: 1, 2, 3, 6.
+- `receta(0)` devuelve `[]`.
+
+Hazlo pensando desde el final: ¿cuál fue la última operación para llegar a `n`? Con `n` de cien mil, el límite es de 600 pasos.
+'''
+inicial = '''
+def receta(n):
+    pass
+'''
+solucion = '''
+def receta(n):
+    if n == 0:
+        return []
+    if n % 2 == 0:
+        return receta(n // 2) + ["doblar"]
+    return receta(n - 1) + ["agregar"]
+'''
+lenta = '''
+def receta(n):
+    formas = [[]]
+    for hilos in range(1, n + 1):
+        mejor = formas[hilos - 1] + ["agregar"]
+        if hilos % 2 == 0 and len(formas[hilos // 2]) + 1 <= len(mejor):
+            mejor = formas[hilos // 2] + ["doblar"]
+        formas.append(mejor)
+    return formas[n]
+'''
+pistas = [
+  "Si `n` es impar, la última tuvo que ser `\"agregar\"`: doblar siempre da un número par.",
+  "Si `n` es par, lo más rápido es llegar a la mitad y doblar.",
+  "`receta(n // 2) + [\"doblar\"]` o `receta(n - 1) + [\"agregar\"]`. El caso base es `n == 0`.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "receta(6)"
+da = '''["agregar", "doblar", "agregar", "doblar"]'''
+
+[[lecciones.reto.pruebas]]
+llama = "receta(1)"
+da = '''["agregar"]'''
+
+[[lecciones.reto.pruebas]]
+llama = "receta(0)"
+da = "[]"
+
+[[lecciones.reto.pruebas]]
+llama = "len(receta(100000))"
+da = "22"
+limite = 600
+
+[lecciones.extra]
+titulo = "El del medio, sin ordenar"
+enunciado = '''
+Para saber qué dato queda en el puesto `k` se puede ordenar todo y mirar. Pero ordenar hace trabajo de más: ¿a quién le importa cómo quedan los otros?
+
+Usa la idea del quicksort. Al partir con un pivote ya sabes cuántos son menores. El que buscas está en **uno solo** de los lados: el otro se descarta.
+
+Escribe `puesto(datos, k)`: devuelve el dato que quedaría en la posición `k` si la lista estuviera ordenada, contando desde 0. No uses `sorted` ni `sort`.
+
+- `puesto([50, 10, 40, 20], 1)` devuelve `20`.
+'''
+inicial = '''
+def puesto(datos, k):
+    pass
+'''
+solucion = '''
+def puesto(datos, k):
+    pivote = datos[len(datos) // 2]
+    menores = [d for d in datos if d < pivote]
+    iguales = datos.count(pivote)
+    if k < len(menores):
+        return puesto(menores, k)
+    if k < len(menores) + iguales:
+        return pivote
+    mayores = [d for d in datos if d > pivote]
+    return puesto(mayores, k - len(menores) - iguales)
+'''
+lenta = '''
+def puesto(datos, k):
+    for i in range(k + 1):
+        menor = i
+        for j in range(i + 1, len(datos)):
+            if datos[j] < datos[menor]:
+                menor = j
+        datos[i], datos[menor] = datos[menor], datos[i]
+    return datos[k]
+'''
+pistas = [
+  "Separa menores, iguales y mayores que el pivote. ¿En cuál de los tres grupos cae la posición `k`?",
+  "Si `k` es menor que la cantidad de menores, está ahí: `puesto(menores, k)`.",
+  "Si está entre los mayores, su posición ya no es `k`: réstale los menores y los iguales que quedaron antes.",
+]
+
+[[lecciones.extra.pruebas]]
+llama = "puesto([50, 10, 40, 20], 1)"
+da = "20"
+
+[[lecciones.extra.pruebas]]
+llama = "puesto([7], 0)"
+da = "7"
+
+[[lecciones.extra.pruebas]]
+llama = "puesto([3, 3, 1, 3], 2)"
+da = "3"
+
+[[lecciones.extra.pruebas]]
+llama = "puesto([9, 1, 8, 2, 7], 4)"
+da = "9"
+
+[[lecciones.extra.pruebas]]
+llama = "puesto([n * 389 % 1009 for n in range(1000)], 500)"
+da = "504"
+limite = 25000
+
+[[lecciones.extra.revisiones]]
+texto = "No usa `sorted` ni `sort`"
+codigo = "not (llamadas('sorted') or metodo('sort'))"

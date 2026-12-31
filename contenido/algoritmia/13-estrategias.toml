@@ -1,0 +1,1012 @@
+id = "algo-estrategias"
+titulo = "Las grandes estrategias"
+resumen = "Probar todo, probar con cabeza, tomar lo mejor de cada momento o recordar lo resuelto."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "algo-bruta"
+titulo = "Probarlo todo"
+teoria = '''
+Un candado de 3 cifras se abre probando desde el 000 hasta el 999. Eso es **fuerza bruta**: generar todas las posibilidades y quedarse con la que sirve. No es elegante, pero es correcta, fácil de escribir y muchas veces alcanza.
+
+Antes de usarla hay que **contar** cuántas posibilidades son:
+
+- Elegir una de `n`: **n**.
+- Elegir una pareja: unas **n² / 2**.
+- Elegir un **grupo** cualquiera: cada cosa va o no va. **2ⁿ**.
+- Elegir un **orden** para todas: **n!**, que es n × (n − 1) × … × 1.
+
+```python
+from math import factorial
+
+for n in [5, 10, 20]:
+    print(n, "cosas:", 2 ** n, "grupos,", factorial(n), "órdenes")
+```
+```salida
+5 cosas: 32 grupos, 120 órdenes
+10 cosas: 1024 grupos, 3628800 órdenes
+20 cosas: 1048576 grupos, 2432902008176640000 órdenes
+```
+
+Con 20 cosas, un millón de grupos se prueban en un segundo. Los órdenes tardarían siglos.
+
+### Generar todos los grupos
+
+Para cada cosa hay dos caminos: dejarla o llevarla. La recursión los recorre:
+
+```python pasos
+def grupos(cosas):
+    if not cosas:
+        return [[]]
+    sin_ella = grupos(cosas[1:])
+    con_ella = [[cosas[0]] + g for g in sin_ella]
+    return sin_ella + con_ella
+
+for g in grupos(["agua", "pan", "mapa"]):
+    print(g)
+```
+```salida
+[]
+['mapa']
+['pan']
+['pan', 'mapa']
+['agua']
+['agua', 'mapa']
+['agua', 'pan']
+['agua', 'pan', 'mapa']
+```
+
+Python también trae generadores en `itertools`: `combinations(cosas, 2)` da las parejas y `permutations(cosas)`, los órdenes.
+
+### Para qué sirve si es lenta
+
+- Si los datos son pocos, es la mejor: se escribe en un minuto y no se equivoca.
+- Para **comprobar** un algoritmo más listo: se comparan los dos con miles de casos pequeños al azar.
+- Como punto de partida. Los otros métodos de este capítulo empiezan preguntando qué parte de este trabajo sobra.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una pizzería ofrece 8 ingredientes y cada quien pide los que quiera, o ninguno. ¿Cuántas pizzas distintas hay?"
+opciones = ["256", "64", "40320", "16"]
+correcta = 0
+explica = "Cada ingrediente va o no va: 2 × 2 × 2… ocho veces."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+from itertools import combinations
+cuantas = 0
+for a, b in combinations([1, 2, 3, 4], 2):
+    if a + b == 5:
+        cuantas += 1
+print(cuantas)
+'''
+respuesta = "2"
+explica = "1 + 4 y 2 + 3. `combinations` da cada pareja una sola vez: 4 + 1 no se repite."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un programa prueba todos los órdenes de 10 tareas en 1 segundo. ¿Cuánto tardará con 12?"
+opciones = ["Unos 2 minutos", "Unos 2 segundos", "Unos 4 segundos", "Unos 20 segundos"]
+correcta = 0
+explica = "12! es 10! × 11 × 12: 132 veces más. Agregar solo dos tareas cambió segundos por minutos."
+
+[lecciones.reto]
+titulo = "Equilibrar el bote"
+enunciado = '''
+Para que un bote no se voltee hay que ponerle un contrapeso de **exactamente** cierto valor, usando unas piedras. Escribe `formas(piedras, meta)`: devuelve de cuántas maneras se puede escoger un grupo de piedras que sume la meta.
+
+- `formas([2, 3, 5, 7], 10)` devuelve `2`: 3 + 7 y 2 + 3 + 5.
+- `formas([4, 4], 4)` devuelve `2`: son dos piedras distintas, aunque pesen igual.
+- `formas([1, 2], 0)` devuelve `1`: no poner ninguna también es una forma.
+
+Hazlo probando todos los grupos. Son pocas piedras.
+'''
+inicial = '''
+def formas(piedras, meta):
+    pass
+'''
+solucion = '''
+def formas(piedras, meta):
+    if not piedras:
+        return 1 if meta == 0 else 0
+    sin_ella = formas(piedras[1:], meta)
+    con_ella = formas(piedras[1:], meta - piedras[0])
+    return sin_ella + con_ella
+'''
+pistas = [
+  "Mira la primera piedra. Las formas son las que hay **sin** ella más las que hay **con** ella.",
+  "Si la usas, con las demás ya no hay que llegar a `meta`, sino a `meta - piedras[0]`.",
+  "Cuando no quedan piedras: si la meta que falta es 0, esa es una forma. Si no, ninguna.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "formas([2, 3, 5, 7], 10)"
+da = "2"
+
+[[lecciones.reto.pruebas]]
+llama = "formas([4, 4], 4)"
+da = "2"
+
+[[lecciones.reto.pruebas]]
+llama = "formas([1, 2], 0)"
+da = "1"
+
+[[lecciones.reto.pruebas]]
+llama = "formas([5, 6], 4)"
+da = "0"
+
+[[lecciones.reto.pruebas]]
+llama = "formas([1] * 8, 4)"
+da = "70"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "algo-podar"
+titulo = "Volver atrás y podar"
+teoria = '''
+La fuerza bruta arma cada posibilidad completa y después la revisa. Si las tres primeras decisiones ya están mal, igual sigue con las otras diez.
+
+La **vuelta atrás** arma la solución **de a poco** y revisa en cada paso. Si lo que lleva ya no puede servir, no sigue: se devuelve. Cortar una rama antes de recorrerla se llama **podar**.
+
+El molde es siempre el mismo: **elegir, seguir y deshacer**. Aquí se busca un grupo que pese justo 13:
+
+```python pasos
+def completar(pesos, falta, desde, elegidos):
+    if falta == 0:
+        return True
+    for i in range(desde, len(pesos)):
+        if pesos[i] <= falta:
+            elegidos.append(pesos[i])
+            if completar(pesos, falta - pesos[i], i + 1, elegidos):
+                return True
+            elegidos.pop()
+    return False
+
+elegidos = []
+print(completar([9, 7, 6, 2], 13, 0, elegidos), elegidos)
+```
+```salida
+True [7, 6]
+```
+
+Mira qué pasa con el 9: prueba con el 2, le faltan 2 más y no hay con qué. Saca el 2, saca el 9 y empieza con el 7.
+
+- `append` es **elegir**.
+- La llamada es **seguir** con lo que falta.
+- `pop` es **deshacer**. Sin él, las elecciones malas se quedarían en la lista.
+
+### Cuánto ahorra
+
+La poda es `if pesos[i] <= falta`: no se prueba lo que ya se pasa. Aquí ahorra poco, pero con problemas grandes puede ser la diferencia entre un segundo y un año.
+
+En el peor caso sigue siendo exponencial, porque quizá no haya nada que podar. Todo depende de **darse cuenta pronto** de que un camino no sirve. Dos ideas que ayudan:
+
+- Decidir primero lo que tiene **menos opciones**: los errores salen antes.
+- Preguntar si lo que falta alcanza, aunque todo saliera perfecto. Si no alcanza, no sigas.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En `completar`, alguien borra la línea `elegidos.pop()`. ¿Qué pasa?"
+opciones = [
+  "En `elegidos` quedan pesos de caminos que no sirvieron",
+  "La función nunca termina, porque la lista no deja de crecer",
+  "Se prueban menos caminos",
+  "Da error al agregar el siguiente",
+]
+correcta = 0
+explica = "Responde `True` igual, porque `falta` se lleva aparte. Pero la lista muestra elecciones que ya se habían descartado."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Se arma un número de 5 cifras distintas en el que cada una es mayor que la anterior. ¿Cuál es una buena poda?"
+opciones = [
+  "No agregar una cifra que no sea mayor que la última",
+  "Armar los cinco y después revisar si van subiendo",
+  "Empezar por los números más grandes",
+  "Guardar en una lista los que ya se probaron",
+]
+correcta = 0
+explica = "En cuanto una no sube, ninguna de las que siguen lo arregla. Revisar al final es fuerza bruta."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+def caminos(n, lleva):
+    if len(lleva) == n:
+        print(lleva, end=" ")
+        return
+    for letra in "ab":
+        if not lleva.endswith(letra):
+            caminos(n, lleva + letra)
+
+caminos(3, "")
+'''
+respuesta = "aba bab"
+explica = "La poda no deja poner dos letras iguales seguidas. De 8 textos posibles quedan dos."
+
+[lecciones.reto]
+titulo = "Las reinas"
+enunciado = '''
+En ajedrez, una reina ataca en su fila, en su columna y en sus dos diagonales. ¿De cuántas formas se pueden poner `n` reinas en un tablero de `n × n` sin que ninguna ataque a otra? Con 4, una de las formas es esta:
+
+```salida
+. R . .
+. . . R
+R . . .
+. . R .
+```
+
+Escribe `reinas(n)`: devuelve cuántas formas hay. `reinas(4)` devuelve `2`.
+
+Pon una por fila. `columnas` dice en qué columna va la de cada fila: la del dibujo es `[1, 3, 0, 2]`. Con 7 reinas el límite es de 100000 pasos, así que revisa **antes** de poner cada una.
+'''
+inicial = '''
+def cabe(columnas, nueva):
+    """¿Se puede poner una reina en la columna `nueva` de la fila que sigue?"""
+    pass
+
+def reinas(n, columnas=()):
+    pass
+'''
+solucion = '''
+def cabe(columnas, nueva):
+    """¿Se puede poner una reina en la columna `nueva` de la fila que sigue?"""
+    fila = len(columnas)
+    for f in range(fila):
+        if columnas[f] == nueva or abs(columnas[f] - nueva) == fila - f:
+            return False
+    return True
+
+def reinas(n, columnas=()):
+    if len(columnas) == n:
+        return 1
+    formas = 0
+    for c in range(n):
+        if cabe(columnas, c):
+            formas = formas + reinas(n, columnas + (c,))
+    return formas
+'''
+lenta = '''
+from itertools import permutations
+
+def reinas(n):
+    formas = 0
+    for orden in permutations(range(n)):
+        bien = True
+        for f in range(n):
+            for g in range(f + 1, n):
+                if abs(orden[f] - orden[g]) == g - f:
+                    bien = False
+        if bien:
+            formas = formas + 1
+    return formas
+'''
+pistas = [
+  "En `cabe`, compara la nueva con cada una de las que ya están. Están en la misma columna si `columnas[f] == nueva`.",
+  "Están en diagonal si se alejan lo mismo en filas que en columnas: `abs(columnas[f] - nueva) == fila - f`.",
+  "`reinas` prueba cada columna de la fila que sigue. Si cabe, suma las formas que hay con ella puesta: `reinas(n, columnas + (c,))`. Con `n` puestas, hay 1 forma. Como `columnas` es una tupla nueva en cada llamada, no hay nada que deshacer.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "reinas(4)"
+da = "2"
+
+[[lecciones.reto.pruebas]]
+llama = "reinas(1)"
+da = "1"
+
+[[lecciones.reto.pruebas]]
+llama = "reinas(3)"
+da = "0"
+
+[[lecciones.reto.pruebas]]
+llama = "reinas(6)"
+da = "4"
+
+[[lecciones.reto.pruebas]]
+llama = "reinas(7)"
+da = "40"
+limite = 100000
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "algo-voraz"
+titulo = "Lo mejor de cada momento"
+teoria = '''
+Un algoritmo **voraz** no prueba posibilidades. En cada paso toma lo que en ese momento se ve mejor y no se arrepiente. Es rápido y corto. El problema es que **no siempre acierta**.
+
+### Cuando acierta
+
+En un salón se quieren hacer la mayor cantidad de charlas sin que se crucen. ¿Cuál se escoge primero? ¿La más corta? ¿La que empieza antes? No: la que **termina** antes, porque deja más tiempo libre para las demás.
+
+```python pasos
+def elegir(charlas):
+    libre_desde = 0
+    elegidas = []
+    for empieza, termina in sorted(charlas, key=lambda c: c[1]):
+        if empieza >= libre_desde:
+            elegidas.append((empieza, termina))
+            libre_desde = termina
+    return elegidas
+
+print(elegir([(8, 12), (9, 10), (10, 11), (11, 14), (13, 15)]))
+```
+```salida
+[(9, 10), (10, 11), (11, 14)]
+```
+
+¿Cómo saber que es correcto? Con un **intercambio**. Imagina una solución perfecta que empieza con otra charla. Cámbiala por la que termina antes: no se cruza con ninguna de las demás, porque deja el salón libre más temprano. La solución sigue teniendo la misma cantidad. Así que escoger la que termina antes nunca hace daño.
+
+### Cuando falla
+
+Para dar 6 de vuelto con monedas de 4, 3 y 1, lo natural es dar la más grande que quepa:
+
+```python
+def vuelto(total, monedas):
+    dadas = []
+    for m in sorted(monedas, reverse=True):
+        while total >= m:
+            dadas.append(m)
+            total -= m
+    return dadas
+
+print(vuelto(6, [1, 3, 4]))
+```
+```salida
+[4, 1, 1]
+```
+
+Son 3 monedas, y con dos de 3 bastaba. Tomar la de 4 parecía bueno y arruinó lo que venía.
+
+### Qué hacer
+
+Si se te ocurre un criterio voraz, busca un **contraejemplo**: un caso pequeño donde falle. Si no lo encuentras, intenta el argumento del intercambio. Que funcione con los ejemplos no basta.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Para las charlas, alguien propone escoger siempre **la más corta**. ¿Con cuál de estos grupos falla?"
+opciones = [
+  "`(8, 11)`, `(10, 12)`, `(11, 14)`",
+  "`(8, 9)`, `(9, 10)`, `(10, 11)`",
+  "`(8, 12)`, `(9, 10)`, `(10, 11)`",
+  "`(8, 10)`, `(9, 12)`, `(12, 13)`",
+]
+correcta = 0
+explica = "La más corta es la de 10 a 12, que se cruza con las otras dos y queda sola. Sin ella caben dos charlas."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál de estos algoritmos que ya viste es voraz?"
+opciones = [
+  "Kruskal: siempre toma el cable más barato que sirva",
+  "La búsqueda binaria: siempre mira el del medio",
+  "La mezcla: siempre parte en dos",
+  "Las reinas: prueba y se devuelve",
+]
+correcta = 0
+explica = "Decide con cada cable una sola vez y no se arrepiente. Dijkstra también es voraz: da por definitivo al más cercano."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un criterio voraz funcionó con 50 ejemplos. ¿Qué se sabe?"
+opciones = [
+  "Que es correcto en esos 50",
+  "Que es correcto siempre",
+  "Que es correcto si los datos están ordenados",
+  "Que es más rápido que probar todo, pero falla",
+]
+correcta = 0
+explica = "Los ejemplos pueden mostrar que está mal, pero no que está bien. Para eso hace falta un razonamiento."
+
+[lecciones.reto]
+titulo = "Antenas en la carretera"
+enunciado = '''
+A lo largo de una carretera hay casas en ciertos kilómetros. Una antena se puede poner en **cualquier** kilómetro y cubre las casas que estén a `alcance` kilómetros o menos, a los dos lados.
+
+Escribe `antenas(casas, alcance)`: devuelve la menor cantidad de antenas para cubrirlas todas.
+
+- `antenas([1, 5, 2, 9], 2)` devuelve `2`: una en el 3 cubre 1, 2 y 5, y otra cubre la del 9.
+- `antenas([], 5)` devuelve `0`.
+
+Piensa en la **primera** casa. Alguna antena tiene que cubrirla. ¿Dónde conviene ponerla para que ayude lo más posible a las demás?
+'''
+inicial = '''
+def antenas(casas, alcance):
+    pass
+'''
+solucion = '''
+def antenas(casas, alcance):
+    puestas = 0
+    cubierto = None
+    for casa in sorted(casas):
+        if cubierto is None or casa > cubierto:
+            puestas = puestas + 1
+            cubierto = casa + 2 * alcance
+    return puestas
+'''
+pistas = [
+  "Ponla lo más lejos que puedas sin dejar de cubrir la primera casa: en `casa + alcance`.",
+  "Esa antena cubre hasta `casa + 2 * alcance`. Todas las casas que estén antes ya no importan.",
+  "La primera que quede fuera necesita una antena nueva, y se repite lo mismo.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "antenas([1, 5, 2, 9], 2)"
+da = "2"
+
+[[lecciones.reto.pruebas]]
+llama = "antenas([], 5)"
+da = "0"
+
+[[lecciones.reto.pruebas]]
+llama = "antenas([10, 20, 30], 1)"
+da = "3"
+
+[[lecciones.reto.pruebas]]
+llama = "antenas([0, 4, 8], 4)"
+da = "1"
+
+[[lecciones.reto.pruebas]]
+llama = "antenas([3, 3, 3], 0)"
+da = "1"
+
+[[lecciones.reto.pruebas]]
+llama = "antenas([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 1)"
+da = "4"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "algo-dinamica"
+titulo = "Programación dinámica"
+teoria = '''
+Volvamos al vuelto de 6 con monedas de 1, 3 y 4. Ser voraz falla. ¿Probar todo? Funciona, pero repite muchísimo.
+
+Piensa en la **última** moneda que entregas. Si es un 1, antes había que dar 5. Si es un 3, había que dar 3. Si es un 4, había que dar 2. O sea:
+
+`mejor(6) = 1 + el menor entre mejor(5), mejor(3) y mejor(2)`
+
+El problema grande se arma con respuestas de otros más pequeños. Y esos más pequeños **se repiten** una y otra vez. Si se guarda cada respuesta la primera vez, todo se vuelve rápido. Eso es la **programación dinámica**.
+
+Lo más directo es llenar una lista desde el caso más pequeño:
+
+```python pasos
+def menos_monedas(total, monedas):
+    mejor = [0]
+    for t in range(1, total + 1):
+        opciones = [mejor[t - m] for m in monedas if m <= t]
+        mejor.append(1 + min(opciones))
+    return mejor[total]
+
+print(menos_monedas(6, [1, 3, 4]))
+```
+```salida
+2
+```
+
+```casillas
+mejor: 0 1 2 1 1 2 2
+```
+
+La posición es el total, y el valor, cuántas monedas hacen falta. Cada casilla se calcula **una vez**, mirando las de atrás. Con `t` de total y `m` monedas son O(t × m) pasos.
+
+### Cómo encontrar la solución
+
+1. **¿Qué guarda cada casilla?** Escríbelo en una frase. «`mejor[t]` es la menor cantidad de monedas para dar `t`». Si la frase no sale, todavía no está.
+2. **¿Cuál fue la última decisión?** De ahí sale la cuenta, que se llama **recurrencia**.
+3. **¿Cuáles casillas se saben de una vez?** Aquí, que para dar 0 hacen falta 0.
+4. **¿En qué orden se llenan?** Cada una después de las que necesita.
+
+### ¿Lista o recursión con memoria?
+
+Es lo mismo visto desde las dos puntas. Con `@cache`, la recursión empieza por el problema grande y recuerda. Con la lista, se empieza por los pequeños. La recursión se escribe más fácil; la lista no tiene el límite de mil llamadas.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con monedas de 1, 5 y 8, ya se sabe que `mejor` es `[0, 1, 2, 3, 4, 1, 2, 3, 1, 2]`. ¿Cuánto vale `mejor[10]`?"
+opciones = ["2", "3", "4", "1"]
+correcta = 0
+explica = "Las opciones son `mejor[9]`, `mejor[5]` y `mejor[2]`: 2, 1 y 2. La menor es 1, y se suma una moneda: 5 + 5."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué tiene que pasar para que la programación dinámica ayude?"
+opciones = [
+  "Que los mismos problemas pequeños se repitan muchas veces",
+  "Que los datos estén ordenados",
+  "Que haya una sola solución posible",
+  "Que el problema se pueda partir siempre por la mitad exacta",
+]
+correcta = 0
+explica = "Si no se repiten, no hay nada que recordar. Por eso la mezcla no la usa: sus mitades son siempre distintas."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Un robot va de una esquina a la otra de una cuadrícula, solo hacia la derecha o hacia abajo. `formas` dice de cuántas maneras llega a cada casilla de la última fila. ¿Qué muestra?"
+codigo = '''
+formas = [1, 1, 1]
+for fila in range(2):
+    for c in range(1, 3):
+        formas[c] = formas[c] + formas[c - 1]
+print(formas)
+'''
+respuesta = "[1, 3, 6]"
+explica = "A cada casilla se llega desde arriba, lo que ya había, o desde la izquierda. Primero queda `[1, 2, 3]` y después `[1, 3, 6]`."
+
+[lecciones.reto]
+titulo = "Panales que no se tocan"
+enunciado = '''
+En una hilera hay colmenas y cada una tiene cierta miel. Si se saca de una, las abejas de las **vecinas** se alborotan y ya no se pueden tocar.
+
+Escribe `cosecha(miel)`: devuelve la mayor cantidad de miel que se puede sacar sin tocar dos colmenas seguidas.
+
+- `cosecha([5, 1, 2, 9])` devuelve `14`: la primera y la última.
+- `cosecha([3, 10, 8])` devuelve `11`.
+
+Frase para la casilla: «lo mejor que se puede con las **primeras `i`** colmenas». Para la última hay dos decisiones: sacarla o dejarla. Con 30 colmenas, el límite es de 400 pasos.
+'''
+inicial = '''
+def cosecha(miel):
+    mejor = [0]
+
+    return mejor[-1]
+'''
+solucion = '''
+def cosecha(miel):
+    mejor = [0]
+    for i in range(len(miel)):
+        antes = mejor[i - 1] if i > 0 else 0
+        mejor.append(max(mejor[i], antes + miel[i]))
+    return mejor[-1]
+'''
+lenta = '''
+def cosecha(miel, i=0):
+    if i >= len(miel):
+        return 0
+    return max(cosecha(miel, i + 1), miel[i] + cosecha(miel, i + 2))
+'''
+pistas = [
+  "Si dejas la última, te queda lo mejor de las anteriores. Si la sacas, sumas su miel a lo mejor **sin** la vecina.",
+  "`mejor[k]` es lo mejor con las primeras `k`. Para agregar `miel[i]`, compara `mejor[i]` con `mejor[i - 1] + miel[i]`.",
+  "La primera colmena no tiene vecina antes: en ese caso se suma 0.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "cosecha([5, 1, 2, 9])"
+da = "14"
+
+[[lecciones.reto.pruebas]]
+llama = "cosecha([3, 10, 8])"
+da = "11"
+
+[[lecciones.reto.pruebas]]
+llama = "cosecha([])"
+da = "0"
+
+[[lecciones.reto.pruebas]]
+llama = "cosecha([6])"
+da = "6"
+
+[[lecciones.reto.pruebas]]
+llama = "cosecha([2, 7, 9, 3, 1, 8])"
+da = "19"
+
+[[lecciones.reto.pruebas]]
+llama = "cosecha([n * 37 % 23 for n in range(30)])"
+da = "210"
+limite = 400
+
+[lecciones.extra]
+titulo = "La foto que va subiendo"
+enunciado = '''
+Hay una fila de personas y se quiere una foto en la que las estaturas vayan **siempre subiendo**. Nadie se cambia de lugar, pero se le puede pedir a algunas que den un paso atrás.
+
+Escribe `en_foto(estaturas)`: devuelve la mayor cantidad de personas que pueden quedar.
+
+- `en_foto([170, 150, 160, 155, 180])` devuelve `3`: 150, 160 y 180, por ejemplo.
+
+Con 60 personas el límite es de 9000 pasos. Una frase que sirve: «`termina[i]` es la foto más larga cuya **última** persona es la `i`». ¿Quiénes pueden estar justo antes de ella?
+'''
+inicial = '''
+def en_foto(estaturas):
+    pass
+'''
+solucion = '''
+def en_foto(estaturas):
+    termina = []
+    for i in range(len(estaturas)):
+        mejor = 0
+        for j in range(i):
+            if estaturas[j] < estaturas[i] and termina[j] > mejor:
+                mejor = termina[j]
+        termina.append(mejor + 1)
+    return max(termina, default=0)
+'''
+lenta = '''
+def en_foto(estaturas, i=0, ultima=0):
+    if i == len(estaturas):
+        return 0
+    mejor = en_foto(estaturas, i + 1, ultima)
+    if estaturas[i] > ultima:
+        mejor = max(mejor, 1 + en_foto(estaturas, i + 1, estaturas[i]))
+    return mejor
+'''
+pistas = [
+  "Antes de la persona `i` puede estar cualquiera de las anteriores que sea más baja. Conviene la que termine la foto más larga.",
+  "`termina[i]` es 1 más el mayor `termina[j]` entre las `j` anteriores y más bajas. Si no hay ninguna, es 1.",
+  "La foto más larga puede terminar en cualquiera: la respuesta es el mayor de toda la lista, o 0 si está vacía.",
+]
+
+[[lecciones.extra.pruebas]]
+llama = "en_foto([170, 150, 160, 155, 180])"
+da = "3"
+
+[[lecciones.extra.pruebas]]
+llama = "en_foto([])"
+da = "0"
+
+[[lecciones.extra.pruebas]]
+llama = "en_foto([5, 4, 3])"
+da = "1"
+
+[[lecciones.extra.pruebas]]
+llama = "en_foto([1, 2, 2, 3])"
+da = "3"
+
+[[lecciones.extra.pruebas]]
+llama = "en_foto([140 + n * 37 % 61 for n in range(60)])"
+da = "14"
+limite = 9000
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "algo-mochila"
+titulo = "Qué llevar en la mochila"
+teoria = '''
+Tienes una mochila que aguanta 4 kilos y tres cosas: una carpa de 3 kilos que vale 5, y dos cobijas de 2 kilos que valen 3 cada una. ¿Qué llevas?
+
+Un voraz tomaría la carpa, que es la que más vale por kilo, y ya no cabría nada: 5. Pero las dos cobijas suman 6.
+
+Es el **problema de la mochila**. Aparece al repartir un presupuesto, al cortar material o al escoger qué tareas caben en una tarde.
+
+### Una casilla con dos datos
+
+Ahora la respuesta depende de dos cosas: **qué objetos** se han considerado y **cuánto espacio** hay. Por eso la memoria es una tabla. La frase es: «`tabla[i][c]` es lo máximo con los primeros `i` objetos y una mochila de `c` kilos».
+
+Con cada objeto hay dos decisiones:
+
+- **No llevarlo:** queda lo mismo que en la fila de arriba.
+- **Llevarlo:** su valor, más lo mejor de la fila de arriba con el espacio que sobra.
+
+```python pasos
+def mochila(objetos, capacidad):
+    tabla = [[0] * (capacidad + 1)]
+    for peso, valor in objetos:
+        fila = []
+        for c in range(capacidad + 1):
+            mejor = tabla[-1][c]
+            if peso <= c:
+                mejor = max(mejor, tabla[-1][c - peso] + valor)
+            fila.append(mejor)
+        tabla.append(fila)
+    return tabla[-1][capacidad]
+
+print(mochila([(3, 5), (2, 3), (2, 3)], 4))
+```
+```salida
+6
+```
+
+```tabla
+Objetos | 0 kg | 1 kg | 2 kg | 3 kg | 4 kg
+ninguno | 0 | 0 | 0 | 0 | 0
+carpa | 0 | 0 | 0 | 5 | 5
+y una cobija | 0 | 0 | 3 | 5 | 5
+y la otra | 0 | 0 | 3 | 5 | 6
+```
+
+El 6 sale de llevar la segunda cobija, que vale 3, con lo mejor que había arriba para 2 kilos: 3.
+
+### Cuánto cuesta
+
+Una casilla por cada objeto y cada kilo: O(n × capacidad). Probar todos los grupos es O(2ⁿ).
+
+Cuidado con la capacidad. Si fuera de mil millones, la tabla no cabría en la memoria: este método es bueno cuando el número es pequeño.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En la tabla de la lección, ¿por qué en la fila «y una cobija» la columna de 4 kg vale 5 y no 8?"
+opciones = [
+  "Porque la carpa y la cobija juntas pesan 5 kg y no caben",
+  "Porque la cobija vale menos que la carpa",
+  "Porque solo se puede llevar un objeto por fila",
+  "Porque la cobija se agrega en la fila siguiente",
+]
+correcta = 0
+explica = "Llevar la cobija deja 2 kilos, y con 2 kilos arriba había 0: daría 3. No llevarla deja los 5 de la carpa."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Hay 40 objetos y la mochila aguanta 50 kilos. ¿Cuántas casillas se llenan, más o menos?"
+opciones = ["2000", "90", "Un billón", "2500"]
+correcta = 0
+explica = "40 × 51. Probando todos los grupos serían 2⁴⁰, que pasa del billón."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Se quiere saber a qué sumas se puede llegar con unas pesas. ¿Qué muestra?"
+codigo = '''
+posibles = {0}
+for pesa in [2, 5, 2]:
+    posibles = posibles | {s + pesa for s in posibles}
+print(sorted(posibles))
+'''
+respuesta = "[0, 2, 4, 5, 7, 9]"
+explica = "Con cada pesa, cada suma da dos: sin ella y con ella. Las repetidas se juntan solas, y por eso no son 8 sino 6."
+
+[lecciones.reto]
+titulo = "Dos mulas"
+enunciado = '''
+Hay que cargar unos bultos en dos mulas de la forma más pareja posible. Escribe `diferencia(bultos)`: devuelve la menor diferencia de peso que puede quedar entre las dos.
+
+- `diferencia([8, 5, 4, 6])` devuelve `1`: 8 + 4 contra 5 + 6.
+- `diferencia([10])` devuelve `10`.
+
+Con 16 bultos el límite es de 30000 pasos. Una idea: si sabes **a qué sumas** se puede llegar con un grupo de bultos, la otra mula lleva lo que falta para el total.
+'''
+inicial = '''
+def diferencia(bultos):
+    pass
+'''
+solucion = '''
+def diferencia(bultos):
+    posibles = {0}
+    for b in bultos:
+        posibles = posibles | {s + b for s in posibles}
+    total = sum(bultos)
+    mejor = total
+    for s in posibles:
+        if abs(total - 2 * s) < mejor:
+            mejor = abs(total - 2 * s)
+    return mejor
+'''
+lenta = '''
+def diferencia(bultos, i=0, una=0, otra=0):
+    if i == len(bultos):
+        return abs(una - otra)
+    return min(diferencia(bultos, i + 1, una + bultos[i], otra),
+               diferencia(bultos, i + 1, una, otra + bultos[i]))
+'''
+pistas = [
+  "Guarda en un conjunto todas las sumas a las que puede llegar una mula. Empieza con `{0}`.",
+  "Con cada bulto, de cada suma posible sale otra: la que lo incluye.",
+  "Si una lleva `s`, la otra lleva `total - s`. La diferencia es `abs(total - 2 * s)`, y buscas la menor.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "diferencia([8, 5, 4, 6])"
+da = "1"
+
+[[lecciones.reto.pruebas]]
+llama = "diferencia([10])"
+da = "10"
+
+[[lecciones.reto.pruebas]]
+llama = "diferencia([])"
+da = "0"
+
+[[lecciones.reto.pruebas]]
+llama = "diferencia([3, 3, 2, 2, 2])"
+da = "0"
+
+[[lecciones.reto.pruebas]]
+llama = "diferencia([20 + n * 7 % 31 for n in range(16)])"
+da = "0"
+limite = 30000
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "algo-textos"
+titulo = "Qué tan parecidos son"
+teoria = '''
+Escribes «montania» y el teléfono propone «montaña». ¿Cómo sabe que se parecen? Cuenta la **menor cantidad de cambios** para pasar de una a otra: agregar una letra, quitar una o cambiar una. Es la **distancia de Levenshtein**, por el matemático que la definió en 1965.
+
+De «casa» a «cosas» son 2: cambiar la primera «a» por «o» y agregar una «s».
+
+### La tabla
+
+«`tabla[i][j]` es la distancia entre las primeras `i` letras de una y las primeras `j` de la otra». Mira la **última** letra de cada pedazo:
+
+- Si son **iguales**, no cuestan nada: queda lo de la diagonal.
+- Si son distintas, hay que hacer un cambio: 1 más la menor de sus tres vecinas. Arriba es quitar, a la izquierda es agregar y en diagonal es cambiar.
+
+```python pasos
+def distancia(a, b):
+    tabla = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]
+    for i in range(1, len(a) + 1):
+        tabla[i][0] = i
+    for j in range(1, len(b) + 1):
+        tabla[0][j] = j
+    for i in range(1, len(a) + 1):
+        for j in range(1, len(b) + 1):
+            if a[i - 1] == b[j - 1]:
+                tabla[i][j] = tabla[i - 1][j - 1]
+            else:
+                tabla[i][j] = 1 + min(tabla[i - 1][j], tabla[i][j - 1], tabla[i - 1][j - 1])
+    return tabla[len(a)][len(b)]
+
+print(distancia("casa", "cosas"))
+```
+```salida
+2
+```
+```vista
+titulos tabla a b
+```
+
+La primera fila y la primera columna son los casos conocidos: de nada a «cos» son 3 letras que agregar.
+
+Son O(largo × largo). Con la misma tabla, cambiando la cuenta, los biólogos comparan cadenas de ADN y los programas como Git muestran en qué se diferencian dos versiones de un archivo.
+
+### El camino, no solo el número
+
+Si quieres saber **cuáles** fueron los cambios, se vuelve desde la última casilla mirando de dónde salió cada valor. Es un truco que sirve en toda la programación dinámica: primero se llena la tabla y después se lee al revés.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál es la distancia entre «pala» y «palma»?"
+opciones = ["1", "2", "0", "4"]
+correcta = 0
+explica = "Basta con agregar la «m»."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Al llenar una casilla, las letras son **distintas** y sus vecinas valen 3 arriba, 2 a la izquierda y 2 en diagonal. ¿Cuánto vale?"
+opciones = ["3", "2", "4", "7"]
+correcta = 0
+explica = "La menor de las tres es 2, y se suma el cambio que hay que hacer."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuánto vale la distancia entre «sol» y un texto vacío?"
+opciones = ["3", "0", "1", "No se puede calcular"]
+correcta = 0
+explica = "Hay que quitar las tres letras. Es la primera columna de la tabla."
+
+[lecciones.reto]
+titulo = "Lo que tienen en común"
+enunciado = '''
+Dos amigas anotaron, en orden, los lugares por los que pasaron en un viaje. Quieren la lista **más larga** de lugares que aparezca en los dos recorridos en el mismo orden, aunque no estén seguidos.
+
+Escribe `en_comun(a, b)`: devuelve cuántos lugares tiene.
+
+- `en_comun(["río", "cueva", "cima", "lago"], ["cueva", "lago", "cima"])` devuelve `2`: cueva y cima, o cueva y lago.
+
+También funciona con textos: `en_comun("camino", "molino")` devuelve `4`, por «m», «i», «n» y «o».
+
+Usa una tabla como la de la lección, pero que cuente **coincidencias**. Con 40 lugares en cada una, el límite es de 9000 pasos.
+'''
+inicial = '''
+def en_comun(a, b):
+    tabla = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]
+
+    return tabla[len(a)][len(b)]
+'''
+solucion = '''
+def en_comun(a, b):
+    tabla = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]
+    for i in range(1, len(a) + 1):
+        for j in range(1, len(b) + 1):
+            if a[i - 1] == b[j - 1]:
+                tabla[i][j] = tabla[i - 1][j - 1] + 1
+            else:
+                tabla[i][j] = max(tabla[i - 1][j], tabla[i][j - 1])
+    return tabla[len(a)][len(b)]
+'''
+lenta = '''
+def en_comun(a, b, i=0, j=0):
+    if i == len(a) or j == len(b):
+        return 0
+    if a[i] == b[j]:
+        return 1 + en_comun(a, b, i + 1, j + 1)
+    return max(en_comun(a, b, i + 1, j), en_comun(a, b, i, j + 1))
+'''
+vista = "titulos tabla a b"
+pistas = [
+  "«`tabla[i][j]` es lo que tienen en común los primeros `i` de una y los primeros `j` de la otra».",
+  "Si los últimos son iguales, los dos cuentan: 1 más lo que había en la diagonal.",
+  "Si son distintos, al menos uno sobra: el mayor entre la de arriba y la de la izquierda. La primera fila y la primera columna son 0.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = '''en_comun(["río", "cueva", "cima", "lago"], ["cueva", "lago", "cima"])'''
+da = "2"
+
+[[lecciones.reto.pruebas]]
+llama = '''en_comun("camino", "molino")'''
+da = "4"
+
+[[lecciones.reto.pruebas]]
+llama = '''en_comun("sol", "mar")'''
+da = "0"
+
+[[lecciones.reto.pruebas]]
+llama = '''en_comun("", "mar")'''
+da = "0"
+
+[[lecciones.reto.pruebas]]
+llama = "en_comun([n * 7 % 11 for n in range(40)], [n * 5 % 11 for n in range(40)])"
+da = "15"
+limite = 9000
+
+[lecciones.extra]
+titulo = "¿Quisiste decir…?"
+enunciado = '''
+Escribe `sugerir(palabra, conocidas)`: devuelve la palabra conocida más cercana a la que se escribió. En un empate, la que va antes en el alfabeto. Si la más cercana está a **más de 2** cambios, devuelve `None`.
+
+- `sugerir("montania", ["montaña", "mañana", "montura"])` devuelve `"montaña"`.
+- `sugerir("xyz", ["sol", "mar"])` devuelve `None`.
+
+Vas a necesitar `distancia`. Escríbela sin mirar la lección: es la mejor forma de saber si la entendiste.
+'''
+inicial = '''
+def distancia(a, b):
+    pass
+
+def sugerir(palabra, conocidas):
+    pass
+'''
+solucion = '''
+def distancia(a, b):
+    antes = list(range(len(b) + 1))
+    for i in range(1, len(a) + 1):
+        fila = [i]
+        for j in range(1, len(b) + 1):
+            if a[i - 1] == b[j - 1]:
+                fila.append(antes[j - 1])
+            else:
+                fila.append(1 + min(antes[j], fila[j - 1], antes[j - 1]))
+        antes = fila
+    return antes[-1]
+
+def sugerir(palabra, conocidas):
+    mejor = None
+    for otra in sorted(conocidas):
+        d = distancia(palabra, otra)
+        if d <= 2 and (mejor is None or d < mejor[0]):
+            mejor = (d, otra)
+    return mejor[1] if mejor else None
+'''
+pistas = [
+  "Empieza por `distancia` y pruébala sola con «casa» y «cosas»: debe dar 2.",
+  "`sugerir` es el molde del mejor. Si recorres las conocidas en orden alfabético y comparas con `<`, el empate se resuelve solo.",
+  "Otra forma: `min` con la clave `(distancia, palabra)`.",
+]
+
+[[lecciones.extra.pruebas]]
+llama = '''sugerir("montania", ["montaña", "mañana", "montura"])'''
+da = '''"montaña"'''
+
+[[lecciones.extra.pruebas]]
+llama = '''sugerir("xyz", ["sol", "mar"])'''
+da = "None"
+
+[[lecciones.extra.pruebas]]
+llama = '''sugerir("caso", ["vaso", "casa", "cazo"])'''
+da = '''"casa"'''
+
+[[lecciones.extra.pruebas]]
+llama = '''sugerir("rio", ["río", "frío", "rio"])'''
+da = '''"rio"'''
+
+[[lecciones.extra.pruebas]]
+llama = '''[distancia("", "ave"), distancia("lago", "algo"), distancia("cumbre", "cumbre")]'''
+da = "[3, 2, 0]"

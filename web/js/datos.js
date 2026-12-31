@@ -14,7 +14,10 @@ export async function cargarCursos() {
     return capitulo.lecciones.map((leccion, i) => Object.assign(leccion, { curso, capitulo, numero: i + 1, dePaginas: typeof leccion.reto.inicial === 'object' }));
   })));
   for (const l of lecciones) {
-    for (const p of l.preguntas) p.curso = l.curso;
+    // Un curso se llama como su lenguaje, si no dice otro. Una lección, una pregunta o un reto pueden usar uno distinto.
+    l.lenguaje ??= l.curso.lenguaje ?? l.curso.id;
+    for (const r of [l.reto, l.extra].filter(Boolean)) r.lenguaje ??= l.lenguaje;
+    for (const p of l.preguntas) Object.assign(p, { curso: l.curso, enLenguaje: p.lenguaje ?? l.lenguaje });
     if (l.curso.bases) ponerBases(l);
   }
   preguntas = new Map(lecciones.flatMap((l) => l.preguntas.map((p, i) => [`${l.id}:${i}`, p])));
@@ -28,7 +31,7 @@ function ponerBases(leccion) {
   leccion.base = buscarBase(leccion.base);
 }
 
-/** El curso que se está viendo. Su id también es el nombre del lenguaje. */
+/** El curso que se está viendo. */
 export const cursoActual = () => cursos.find((c) => c.id === ajuste('curso')) ?? cursos[0];
 
 export function elegirCurso(curso) {

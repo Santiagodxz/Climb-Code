@@ -1,0 +1,876 @@
+id = "algo-cumbre"
+titulo = "La cumbre"
+resumen = "Escoger el algoritmo que hace falta, saber cuándo no existe uno rápido y dos proyectos que juntan todo."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "algo-elegir"
+titulo = "Cuál usar"
+teoria = '''
+Ya conoces muchas herramientas. Lo difícil, frente a un problema nuevo, es saber cuál tomar. Hay dos pistas que casi siempre ayudan.
+
+### Pista 1: cuántos datos hay
+
+Un computador hace unas decenas de millones de pasos de Python por segundo. Con eso, la cantidad de datos te dice qué costo te puedes permitir:
+
+```tabla
+Datos | Alcanza con | Por ejemplo
+hasta 10 | n! | probar todos los órdenes
+hasta 20 | 2ⁿ | probar todos los grupos
+hasta 2 000 | n² | dos ciclos, tablas
+hasta 1 000 000 | n log n | ordenar, montículo
+mucho más | n o log n | un recorrido, búsqueda binaria
+```
+
+También funciona al revés: si hay 15 datos, no pierdas la tarde buscando algo mejor que probarlo todo.
+
+### Pista 2: qué te preguntan
+
+- ¿Está, o cuántas veces? **Diccionario o conjunto.**
+- ¿El primero que cumple, y después todos cumplen? **Búsqueda binaria.**
+- ¿El mejor tramo seguido? **Ventana.** ¿Muchas sumas de tramos? **Acumuladas.**
+- ¿Los k mejores, o siempre el más urgente? **Montículo.**
+- ¿Algo que se abre y se cierra, o hay que devolverse? **Pila.**
+- ¿El camino con menos tramos? **Anchura.** ¿Con menos costo? **Dijkstra.**
+- ¿Qué va antes de qué? **Orden topológico.**
+- ¿Lo máximo o lo mínimo tomando decisiones? Prueba si un **voraz** es correcto. Si no, **programación dinámica**.
+
+### El orden de trabajo
+
+1. Resuelve un ejemplo **a mano** y fíjate en cómo lo hiciste.
+2. Escribe la solución más simple, aunque sea lenta.
+3. ¿Alcanza? Si alcanza, ya terminaste.
+4. Si no, busca qué trabajo se **repite** y qué sabes de los datos que no estés usando.
+5. Compara la nueva con la simple, con muchos casos pequeños.
+
+El paso 3 se olvida mucho. Un algoritmo simple que alcanza es mejor que uno brillante que nadie entiende.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Hay 200 000 pedidos y para cada uno hay que decir cuántos llegaron en la hora anterior. Vienen en orden de llegada. ¿Qué conviene?"
+opciones = [
+  "Una ventana que se desliza",
+  "Para cada pedido, recorrer todos los demás",
+  "Programación dinámica con una tabla",
+  "Un recorrido en anchura",
+]
+correcta = 0
+explica = "Entre un pedido y el siguiente, la ventana de una hora cambia muy poco. Recorrerlos todos serían 40 mil millones de pasos."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Hay 12 invitados y se busca el grupo más grande en el que todos se conozcan entre sí. ¿Qué harías?"
+opciones = [
+  "Probar los 4096 grupos posibles",
+  "Buscar un criterio voraz",
+  "Ordenar a los invitados y usar búsqueda binaria",
+  "Decir que no se puede resolver",
+]
+correcta = 0
+explica = "Con 12 personas, probarlo todo es instantáneo y seguro. No se conoce un algoritmo rápido para grupos grandes, pero aquí no hace falta."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un programa recibe palabras de una en una y, en cualquier momento, le pueden pedir la más larga y quitarla. ¿Qué estructura usas?"
+opciones = ["Un montículo", "Una pila", "Una cola", "Una lista enlazada"]
+correcta = 0
+explica = "Siempre el más grande, con datos que entran y salen. Se guarda el largo con el signo cambiado, porque `heapq` saca el menor."
+
+[lecciones.reto]
+titulo = "Comprar café y venderlo"
+enunciado = '''
+Se conoce el precio del café de muchos días seguidos. Una cooperativa puede comprar **un** día y vender **otro posterior**.
+
+Escribe `ganancia(precios)`: devuelve lo máximo que puede ganar por cada kilo. Si nunca conviene, devuelve 0.
+
+- `ganancia([30, 18, 25, 22, 40, 12])` devuelve `22`: compra a 18 y vende a 40.
+- `ganancia([9, 7, 4])` devuelve `0`.
+
+Con 1000 días, el límite es de 8000 pasos. Sigue el orden de trabajo de la lección: primero a mano, después simple y al final rápida. En un día cualquiera, ¿qué necesitas saber de los anteriores?
+'''
+inicial = '''
+def ganancia(precios):
+    pass
+'''
+solucion = '''
+def ganancia(precios):
+    mejor = 0
+    menor = None
+    for p in precios:
+        if menor is None or p < menor:
+            menor = p
+        elif p - menor > mejor:
+            mejor = p - menor
+    return mejor
+'''
+lenta = '''
+def ganancia(precios):
+    mejor = 0
+    for i in range(len(precios)):
+        for j in range(i + 1, len(precios)):
+            if precios[j] - precios[i] > mejor:
+                mejor = precios[j] - precios[i]
+    return mejor
+'''
+pistas = [
+  "Supón que hoy vendes. ¿En qué día anterior te habría convenido comprar?",
+  "Basta con saber el precio **más bajo** que se ha visto hasta ahora.",
+  "Un recorrido con dos variables: el menor precio y la mejor ganancia.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "ganancia([30, 18, 25, 22, 40, 12])"
+da = "22"
+
+[[lecciones.reto.pruebas]]
+llama = "ganancia([9, 7, 4])"
+da = "0"
+
+[[lecciones.reto.pruebas]]
+llama = "ganancia([])"
+da = "0"
+
+[[lecciones.reto.pruebas]]
+texto = "El precio más bajo de todos llega tarde"
+llama = "ganancia([10, 50, 5, 20])"
+da = "40"
+
+[[lecciones.reto.pruebas]]
+llama = "ganancia([500 + n * 389 % 499 for n in range(1000)])"
+da = "498"
+limite = 8000
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "algo-dificiles"
+titulo = "Los problemas difíciles"
+teoria = '''
+Una vendedora debe visitar varios pueblos y volver a su casa. ¿En qué orden, para recorrer lo mínimo? Es el **problema del viajante**, y nadie conoce un algoritmo que sea rápido siempre.
+
+Con 7 lugares hay 360 recorridos distintos. Con 20, más de sesenta mil billones. La programación dinámica ayuda, pero sigue siendo exponencial.
+
+### Encontrar y comprobar
+
+Hay problemas en los que **comprobar** una solución es fácil aunque **encontrarla** parezca difícil. Un sudoku lleno se revisa en un minuto; resolverlo cuesta más.
+
+- **P** son los problemas que se saben resolver rápido: ordenar, buscar, el camino más corto.
+- **NP** son aquellos en los que una solución se puede **comprobar** rápido.
+
+Todo lo de P está en NP. ¿Y al revés? ¿Todo lo que se comprueba rápido se podrá resolver rápido? Es la pregunta **P contra NP**. Nadie la ha respondido desde 1971, y hay un premio de un millón de dólares para quien lo logre.
+
+Algunos problemas de NP son los más difíciles de todos, los **NP-completos**. Si alguien encontrara un algoritmo rápido para **uno**, serviría para todos. Ahí están repartir en grupos, acomodar horarios y la mochila.
+
+### Qué hacer cuando te toca uno
+
+No te rindas ni busques lo imposible. Tienes tres salidas:
+
+1. Si es **pequeño**, prueba todo, con poda.
+2. Busca algo **especial** en tus datos que lo vuelva fácil.
+3. Acepta una respuesta **buena** en vez de la perfecta.
+
+La tercera se llama **heurística**. Para el viajante: ve siempre al más cercano que falte.
+
+```python
+from itertools import permutations
+
+lugares = {"Casa": (6, 3), "Río": (5, 3), "Cima": (0, 0), "Cueva": (3, 3), "Lago": (6, 1)}
+
+def lejos(a, b):
+    return abs(lugares[a][0] - lugares[b][0]) + abs(lugares[a][1] - lugares[b][1])
+
+def largo(orden):
+    return sum(lejos(a, b) for a, b in zip(orden, orden[1:] + orden[:1]))
+
+ruta, faltan = ["Casa"], {"Río", "Cima", "Cueva", "Lago"}
+while faltan:
+    cerca = min(faltan, key=lambda x: lejos(ruta[-1], x))
+    ruta.append(cerca)
+    faltan.remove(cerca)
+print("Al más cercano:", largo(ruta), ruta)
+
+mejor = min((["Casa", *resto] for resto in permutations(["Río", "Cima", "Cueva", "Lago"])), key=largo)
+print("La mejor:      ", largo(mejor))
+```
+```salida
+Al más cercano: 24 ['Casa', 'Río', 'Cueva', 'Lago', 'Cima']
+La mejor:       18
+```
+
+Salió un tercio más larga que la mejor, pero al instante. Con métodos mucho más finos, en 2006 se resolvió **a la perfección** un recorrido de 85 900 puntos. Difícil no quiere decir imposible.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué quiere decir que un problema esté en NP?"
+opciones = [
+  "Que una solución se puede comprobar rápido",
+  "Que no tiene solución",
+  "Que está demostrado que no se puede resolver rápido",
+  "Que solo lo puede resolver una persona",
+]
+correcta = 0
+explica = "No se sabe si los más difíciles de NP se pueden resolver rápido. Nadie lo ha logrado, y tampoco ha demostrado que sea imposible."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una empresa reparte paquetes a 60 direcciones y necesita la ruta en un minuto. ¿Qué es lo más sensato?"
+opciones = [
+  "Usar una heurística y aceptar una ruta buena",
+  "Probar todos los órdenes",
+  "Esperar a que alguien resuelva P contra NP",
+  "Repartir en cualquier orden",
+]
+correcta = 0
+explica = "Una ruta un poco más larga que la perfecta, pero hoy, vale más que la perfecta dentro de miles de años."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "La mochila con programación dinámica es O(n × capacidad). ¿Por qué aun así se considera difícil?"
+opciones = [
+  "Porque la capacidad puede ser un número enorme, y la tabla crece con ella",
+  "Porque la tabla casi siempre da mal",
+  "Porque antes hay que ordenar los objetos, y eso cuesta más que la tabla",
+  "Porque solo funciona con dos objetos",
+]
+correcta = 0
+explica = "Un número de 30 cifras se escribe en un renglón, pero la tabla tendría más casillas que granos de arena hay en el mundo. Es rápida solo si la capacidad es pequeña."
+
+[lecciones.reto]
+titulo = "La vuelta de la vendedora"
+enunciado = '''
+Escribe `vuelta(km)`: devuelve los kilómetros del recorrido más corto que sale del lugar 0, pasa **una vez** por cada uno de los demás y vuelve al 0. `km[a][b]` es la distancia entre dos lugares.
+
+Con esta tabla, `vuelta(km)` da 21: 0, 1, 3, 2 y otra vez 0.
+
+```tabla
+ | 0 | 1 | 2 | 3
+0 | 0 | 4 | 9 | 7
+1 | 4 | 0 | 8 | 3
+2 | 9 | 8 | 0 | 5
+3 | 7 | 3 | 5 | 0
+```
+
+Son como mucho 7 lugares, así que se pueden probar todos los órdenes. Si hay uno solo, la respuesta es 0. `permutations` de `itertools` te los da.
+'''
+inicial = '''
+from itertools import permutations
+
+def vuelta(km):
+    pass
+'''
+solucion = '''
+from itertools import permutations
+
+def vuelta(km):
+    mejor = None
+    for orden in permutations(range(1, len(km))):
+        total = 0
+        aqui = 0
+        for lugar in orden:
+            total = total + km[aqui][lugar]
+            aqui = lugar
+        total = total + km[aqui][0]
+        if mejor is None or total < mejor:
+            mejor = total
+    return mejor
+'''
+pistas = [
+  "`permutations(range(1, len(km)))` da todos los órdenes de los demás lugares. El 0 está fijo al comienzo y al final.",
+  "Para cada orden, recorre llevando dónde estás: suma `km[aqui][lugar]` y muévete.",
+  "No olvides el regreso: `km[aqui][0]`.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "vuelta([[0, 4, 9, 7], [4, 0, 8, 3], [9, 8, 0, 5], [7, 3, 5, 0]])"
+da = "21"
+
+[[lecciones.reto.pruebas]]
+llama = "vuelta([[0]])"
+da = "0"
+
+[[lecciones.reto.pruebas]]
+llama = "vuelta([[0, 6], [6, 0]])"
+da = "12"
+
+[[lecciones.reto.pruebas]]
+llama = "vuelta([[0, 1, 10], [1, 0, 1], [10, 1, 0]])"
+da = "12"
+
+[[lecciones.reto.pruebas]]
+llama = "vuelta([[abs(a - b) * 3 + (a * b) % 4 if a != b else 0 for b in range(6)] for a in range(6)])"
+da = "33"
+
+[lecciones.extra]
+titulo = "Recordar viajes"
+enunciado = '''
+Con 9 lugares ya son 40 320 órdenes. Pero muchos comparten un pedazo. Si ya pasaste por los lugares 1, 2 y 3 y estás en el 3, no importa **en qué orden** pasaste por los otros dos: lo que falta cuesta lo mismo.
+
+Mejora `vuelta(km)` con programación dinámica. La casilla es: «lo mínimo para terminar, si estoy en `aqui` y me falta este **conjunto** de lugares».
+
+Con 9 lugares, el límite es de 60000 pasos. Puedes usar recursión con `@cache`. Las claves que recuerda no pueden ser conjuntos normales, pero sí un `frozenset`, que es un conjunto que no cambia: `faltan - {lugar}` da otro `frozenset`.
+'''
+inicial = '''
+from functools import cache
+
+def vuelta(km):
+    @cache
+    def termina(aqui, faltan):
+        pass
+
+    return termina(0, frozenset(range(1, len(km))))
+'''
+solucion = '''
+from functools import cache
+
+def vuelta(km):
+    @cache
+    def termina(aqui, faltan):
+        if not faltan:
+            return km[aqui][0]
+        return min(km[aqui][lugar] + termina(lugar, faltan - {lugar}) for lugar in faltan)
+
+    return termina(0, frozenset(range(1, len(km))))
+'''
+lenta = '''
+def vuelta(km):
+    def termina(aqui, faltan):
+        if not faltan:
+            return km[aqui][0]
+        return min(km[aqui][lugar] + termina(lugar, faltan - {lugar}) for lugar in faltan)
+
+    return termina(0, frozenset(range(1, len(km))))
+'''
+pistas = [
+  "Si no falta ninguno, solo queda volver: `km[aqui][0]`.",
+  "Si faltan, prueba ir a cada uno: cuesta `km[aqui][lugar]` más lo mínimo para terminar desde ahí, sin ese lugar.",
+  "`min(… for lugar in faltan)` se queda con el mejor. `@cache` se encarga de recordar.",
+]
+
+[[lecciones.extra.pruebas]]
+llama = "vuelta([[0, 4, 9, 7], [4, 0, 8, 3], [9, 8, 0, 5], [7, 3, 5, 0]])"
+da = "21"
+
+[[lecciones.extra.pruebas]]
+llama = "vuelta([[0]])"
+da = "0"
+
+[[lecciones.extra.pruebas]]
+llama = "vuelta([[0, 1, 10], [1, 0, 1], [10, 1, 0]])"
+da = "12"
+
+[[lecciones.extra.pruebas]]
+llama = "vuelta([[(a - b) ** 2 % 17 + abs(a - b) for b in range(9)] for a in range(9)])"
+da = "32"
+limite = 60000
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "algo-buscador"
+titulo = "Proyecto: un buscador"
+teoria = '''
+Escribes dos palabras y, en menos de un segundo, aparecen las páginas que las tienen, con las mejores primero. ¿Cómo se puede buscar entre millones de textos sin leerlos todos?
+
+Hoy haces uno, más pequeño, con la misma idea.
+
+### Entender
+
+- **Entra** una lista de textos y una consulta, que son palabras.
+- **Sale** la lista de los textos que tienen **todas** esas palabras.
+- **En orden:** primero los que más veces las mencionan. En un empate, el que está antes en la lista.
+
+### La estructura lo es todo
+
+Leer cada texto en cada búsqueda es O(todo). Pero los textos casi no cambian, y las búsquedas son muchas. Conviene hacer un trabajo grande **una vez**.
+
+Es lo que hacen los libros con el índice del final: para cada palabra, en qué páginas está. Se llama **índice invertido**:
+
+```python
+def palabras(texto):
+    for signo in ".,;:¡!¿?()":
+        texto = texto.replace(signo, " ")
+    return texto.lower().split()
+
+textos = ["El río baja. ¡Qué río!", "La cueva del río", "Una cueva seca"]
+indice = {}
+for numero, texto in enumerate(textos):
+    for p in palabras(texto):
+        veces = indice.setdefault(p, {})
+        veces[numero] = veces.get(numero, 0) + 1
+
+print(indice["río"])
+print(indice["cueva"])
+```
+```salida
+{0: 2, 1: 1}
+{1: 1, 2: 1}
+```
+
+«río» está dos veces en el texto 0 y una en el 1. Para saberlo no hubo que leer el texto 2.
+
+### Buscar
+
+1. Para cada palabra, el índice da los textos que la tienen. Si alguna no está, no hay resultados.
+2. Hacen falta los que están en **todos** esos grupos. Conviene recorrer el **más pequeño** y preguntar en los demás: si «el» está en un millón y «quebrada» en tres, basta con mirar tres.
+3. El puntaje es la suma de las veces.
+4. Se ordena por puntaje, de mayor a menor, y después por posición.
+
+### Pensar los casos raros
+
+Una consulta vacía. Una palabra que no existe. La misma palabra dos veces. Mayúsculas y signos. Decide qué pasa con cada uno **antes** de escribir.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué conviene armar el índice, si cuesta leer todos los textos?"
+opciones = [
+  "Porque se paga una sola vez y sirve para todas las búsquedas",
+  "Porque el índice ocupa menos memoria que los textos completos",
+  "Porque leer los textos una vez es O(1)",
+  "Porque así los textos quedan ordenados",
+]
+correcta = 0
+explica = "Es la misma idea de las sumas acumuladas y de la criba: preparar una vez para responder rápido muchas."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una consulta tiene una palabra que está en 5 textos y otra que está en 90 000. ¿Cuántos textos hay que revisar?"
+opciones = ["5", "90 000", "90 005", "450 000"]
+correcta = 0
+explica = "Los que tienen las dos están entre esos 5. Para cada uno se pregunta en el diccionario de la otra, que responde al instante."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿En qué orden quedan los textos?"
+codigo = '''
+puntajes = {4: 2, 1: 5, 7: 2, 0: 1}
+print(sorted(puntajes, key=lambda t: (-puntajes[t], t)))
+'''
+respuesta = "[1, 4, 7, 0]"
+explica = "De mayor a menor puntaje. El 4 y el 7 empatan y va primero el que está antes en la lista."
+
+[lecciones.reto]
+titulo = "Tu buscador"
+enunciado = '''
+Escribe dos funciones. `palabras` ya está.
+
+`indexar(textos)` devuelve el índice: un diccionario que, para cada palabra, tiene otro con `{número del texto: veces}`.
+
+`buscar(indice, consulta)` devuelve la lista de los **números** de los textos que tienen todas las palabras de la consulta, del que más veces las menciona al que menos. En un empate, primero el de número más bajo. Si una palabra se repite en la consulta, cuenta una vez. Si la consulta está vacía, devuelve `[]`.
+
+Una prueba busca entre 2000 textos una palabra muy común y una rara. Ahí `buscar` no puede pasar de 600 pasos, así que empieza por la palabra que está en **menos** textos.
+'''
+inicial = '''
+def palabras(texto):
+    for signo in ".,;:¡!¿?()":
+        texto = texto.replace(signo, " ")
+    return texto.lower().split()
+
+def indexar(textos):
+    indice = {}
+
+    return indice
+
+def buscar(indice, consulta):
+    pass
+'''
+solucion = '''
+def palabras(texto):
+    for signo in ".,;:¡!¿?()":
+        texto = texto.replace(signo, " ")
+    return texto.lower().split()
+
+def indexar(textos):
+    indice = {}
+    for numero, texto in enumerate(textos):
+        for p in palabras(texto):
+            veces = indice.setdefault(p, {})
+            veces[numero] = veces.get(numero, 0) + 1
+    return indice
+
+def buscar(indice, consulta):
+    grupos = [indice.get(p, {}) for p in set(palabras(consulta))]
+    if not grupos:
+        return []
+    grupos.sort(key=len)
+    puntajes = {}
+    for texto in grupos[0]:
+        if all(texto in g for g in grupos):
+            puntajes[texto] = sum(g[texto] for g in grupos)
+    return sorted(puntajes, key=lambda t: (-puntajes[t], t))
+'''
+lenta = '''
+def palabras(texto):
+    for signo in ".,;:¡!¿?()":
+        texto = texto.replace(signo, " ")
+    return texto.lower().split()
+
+def indexar(textos):
+    indice = {}
+    for numero, texto in enumerate(textos):
+        for p in palabras(texto):
+            veces = indice.setdefault(p, {})
+            veces[numero] = veces.get(numero, 0) + 1
+    return indice
+
+def buscar(indice, consulta):
+    grupos = [indice.get(p, {}) for p in set(palabras(consulta))]
+    puntajes = {}
+    for g in grupos:
+        for texto in g:
+            if all(texto in otro for otro in grupos):
+                puntajes[texto] = sum(otro[texto] for otro in grupos)
+    return sorted(puntajes, key=lambda t: (-puntajes[t], t))
+'''
+pistas = [
+  "Empieza por `indexar`: es el código de la lección dentro de una función. Pruébala antes de seguir.",
+  "En `buscar`, junta los diccionarios de cada palabra distinta: `[indice.get(p, {}) for p in set(palabras(consulta))]`. Si una no existe, su diccionario está vacío y no habrá resultados.",
+  "Ordena esos diccionarios por tamaño y recorre solo el primero. Un texto sirve si está en todos los demás.",
+  "Guarda los puntajes en un diccionario y ordénalos con la clave `(-puntaje, número)`.",
+]
+
+[[lecciones.reto.pruebas]]
+texto = "El índice"
+llama = '''indexar(["El río baja. ¡Qué río!", "La cueva del río"])["río"]'''
+da = "{0: 2, 1: 1}"
+
+[[lecciones.reto.pruebas]]
+texto = "Gana el que más la menciona"
+llama = '''
+textos = ["La cueva del río", "El río baja. ¡Qué río!", "Una cueva seca"]
+buscar(indexar(textos), "río")
+'''
+da = "[1, 0]"
+
+[[lecciones.reto.pruebas]]
+texto = "Deben estar todas las palabras"
+llama = '''
+textos = ["La cueva del río", "El río baja. ¡Qué río!", "Una cueva seca"]
+buscar(indexar(textos), "Cueva, RÍO")
+'''
+da = "[0]"
+
+[[lecciones.reto.pruebas]]
+texto = "Palabras que no existen y consultas vacías"
+llama = '''
+indice = indexar(["sol y luna", "luna y mar"])
+[buscar(indice, "sol estrella"), buscar(indice, ""), buscar(indice, "¿?")]
+'''
+da = "[[], [], []]"
+
+[[lecciones.reto.pruebas]]
+texto = "Una palabra repetida cuenta una vez, y los empates van por número"
+llama = '''buscar(indexar(["mar mar sol", "mar sol sol", "mar sol"]), "mar mar sol")'''
+da = "[0, 1, 2]"
+
+[[lecciones.reto.pruebas]]
+texto = "Dos mil textos"
+llama = '''
+indice = indexar(["monte " + ("raro" if n % 900 == 7 else "común") for n in range(2000)])
+buscar(indice, "monte raro")
+'''
+da = "[7, 907, 1807]"
+limite = 600
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "algo-huffman"
+titulo = "Última cumbre: comprimir un mensaje"
+teoria = '''
+Este es el último reto, y junta casi todo: diccionarios, montículos, árboles, recursión y una idea voraz que **siempre** acierta. Vas a comprimir textos como lo hacen por dentro los archivos ZIP y las fotos JPG.
+
+### La idea
+
+Un texto se guarda con ceros y unos. Si hay 5 letras distintas, hacen falta 3 bits para cada una. «abracadabra» tiene 11 letras: 33 bits.
+
+Pero la «a» sale 5 veces y la «c» una. ¿Y si la «a» usa **menos** bits que las raras?
+
+El problema es saber dónde termina una letra y empieza la otra. Se resuelve con un **árbol**: las letras están en las hojas, bajar a la izquierda es un 0 y a la derecha, un 1. Como ninguna letra está en el camino hacia otra, no hay confusión.
+
+### El árbol, de abajo hacia arriba
+
+David Huffman lo encontró siendo estudiante, en un trabajo que le permitía no presentar el examen final, y lo publicó en 1952:
+
+1. Cada letra es un árbol de un solo nodo, con las veces que aparece.
+2. Toma los **dos** que menos veces aparecen y únelos bajo un nodo nuevo, que vale la suma.
+3. Repite hasta que quede uno.
+
+¿Te suena? Son las mangueras que empalmaste con un montículo. Los que se unen primero quedan más **abajo**, con códigos más largos, y son justo los que menos se usan.
+
+```python
+from collections import Counter
+from heapq import heapify, heappush, heappop
+
+veces = Counter("abracadabra")
+print(dict(veces))
+
+monton = list(veces.values())
+heapify(monton)
+bits = 0
+while len(monton) > 1:
+    junto = heappop(monton) + heappop(monton)
+    bits = bits + junto
+    heappush(monton, junto)
+print(bits, "bits en vez de", 11 * 3)
+```
+```salida
+{'a': 5, 'b': 2, 'r': 2, 'c': 1, 'd': 1}
+23 bits en vez de 33
+```
+
+### Dos cuidados
+
+- El montículo compara tuplas. Si dos nodos aparecen las mismas veces, Python intentaría comparar los nodos y fallaría. Se pone un **número de orden** en el medio: `(veces, orden, nodo)`.
+- Un texto con una sola letra distinta, como «aaaa», da un árbol sin ramas y códigos vacíos. Ese caso se trata aparte.
+
+### Para volver
+
+Se empieza en la raíz y se baja según cada bit. Al llegar a una hoja, se anota la letra y se vuelve a la raíz.
+
+Cuando lo termines, detente un momento a mirar. Empezaste ordenando los pasos para armar una carpa.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Estos son unos códigos: a = 0, b = 10, c = 11. ¿Qué dice `0110100`?"
+opciones = ["acaba", "abaca", "aacba", "No se puede saber"]
+correcta = 0
+explica = "0 es a; 11 es c; 0 es a; 10 es b; 0 es a. Se lee de izquierda a derecha sin dudar en ningún momento."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué estos códigos **no** sirven? a = 0, b = 01, c = 1"
+opciones = [
+  "Porque `01` puede ser «b» o «ac»",
+  "Porque el de «b» es más largo que los otros",
+  "Porque no hay ninguno que empiece por 10",
+  "Porque usan muy pocos bits",
+]
+correcta = 0
+explica = "El código de «a» es el comienzo del de «b». En un árbol eso no pasa, porque las letras están solo en las hojas."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Con qué texto se ahorra **menos**?"
+opciones = [
+  "Uno en el que todas las letras aparecen las mismas veces",
+  "Uno muy corto en el que casi todo es la misma letra «e»",
+  "Uno muy largo en español",
+  "Uno con muchos espacios",
+]
+correcta = 0
+explica = "Si todas son igual de comunes, no hay a quién darle un código corto. La compresión aprovecha las diferencias."
+
+[lecciones.reto]
+titulo = "El compresor"
+enunciado = '''
+Escribe tres funciones:
+
+- `armar(texto)` devuelve la raíz del árbol de Huffman.
+- `comprimir(texto)` devuelve una tupla `(bits, raiz)`, donde `bits` es un texto de ceros y unos.
+- `descomprimir(bits, raiz)` devuelve el texto original.
+
+Bajar a la izquierda es `"0"` y a la derecha, `"1"`. Si el texto tiene una sola letra distinta, su código es `"0"`. El texto nunca está vacío.
+
+Los códigos pueden variar según cómo desempates, pero el **total** de bits es siempre el mismo: con «abracadabra» son 23. Las pruebas miran ese total y que el mensaje vuelva igual.
+'''
+inicial = '''
+from collections import Counter
+from heapq import heapify, heappush, heappop
+
+class Nodo:
+    def __init__(self, letra=None, izquierda=None, derecha=None):
+        self.letra = letra
+        self.izquierda = izquierda
+        self.derecha = derecha
+
+def armar(texto):
+    pass
+
+def codigos(nodo, camino=""):
+    """Un diccionario con el código de cada letra que cuelga de este nodo."""
+    pass
+
+def comprimir(texto):
+    pass
+
+def descomprimir(bits, raiz):
+    pass
+'''
+solucion = '''
+from collections import Counter
+from heapq import heapify, heappush, heappop
+
+class Nodo:
+    def __init__(self, letra=None, izquierda=None, derecha=None):
+        self.letra = letra
+        self.izquierda = izquierda
+        self.derecha = derecha
+
+def armar(texto):
+    monton = []
+    for orden, (letra, veces) in enumerate(Counter(texto).items()):
+        monton.append((veces, orden, Nodo(letra)))
+    heapify(monton)
+    orden = len(monton)
+    while len(monton) > 1:
+        v1, _, a = heappop(monton)
+        v2, _, b = heappop(monton)
+        heappush(monton, (v1 + v2, orden, Nodo(None, a, b)))
+        orden = orden + 1
+    return monton[0][2]
+
+def codigos(nodo, camino=""):
+    """Un diccionario con el código de cada letra que cuelga de este nodo."""
+    if nodo.letra is not None:
+        return {nodo.letra: camino or "0"}
+    return codigos(nodo.izquierda, camino + "0") | codigos(nodo.derecha, camino + "1")
+
+def comprimir(texto):
+    raiz = armar(texto)
+    codigo = codigos(raiz)
+    return "".join(codigo[letra] for letra in texto), raiz
+
+def descomprimir(bits, raiz):
+    if raiz.letra is not None:
+        return raiz.letra * len(bits)
+    letras = []
+    nodo = raiz
+    for bit in bits:
+        nodo = nodo.izquierda if bit == "0" else nodo.derecha
+        if nodo.letra is not None:
+            letras.append(nodo.letra)
+            nodo = raiz
+    return "".join(letras)
+'''
+pistas = [
+  "Ve por partes y prueba cada una. En `armar`, llena una lista con `(veces, orden, Nodo(letra))` para cada letra y conviértela con `heapify`.",
+  "Mientras queden dos o más, saca dos y mete `(v1 + v2, orden, Nodo(None, a, b))`. Aumenta `orden` cada vez para que nunca haya empates.",
+  "`codigos` es un recorrido del árbol. En una hoja devuelve `{nodo.letra: camino or \"0\"}`; en los demás, une los de la izquierda con los de la derecha: `uno | otro`.",
+  "Para descomprimir, baja desde la raíz con cada bit. En una hoja, anota la letra y vuelve a la raíz. Si la raíz es una hoja, el texto es su letra repetida tantas veces como bits haya.",
+]
+
+[[lecciones.reto.pruebas]]
+texto = "Cuántos bits ocupa «abracadabra»"
+llama = '''len(comprimir("abracadabra")[0])'''
+da = "23"
+
+[[lecciones.reto.pruebas]]
+texto = "El mensaje vuelve igual"
+llama = '''
+bits, raiz = comprimir("la montaña más alta")
+descomprimir(bits, raiz)
+'''
+da = '''"la montaña más alta"'''
+
+[[lecciones.reto.pruebas]]
+texto = "Una sola letra distinta"
+llama = '''
+bits, raiz = comprimir("aaaa")
+[bits, descomprimir(bits, raiz)]
+'''
+da = '''["0000", "aaaa"]'''
+
+[[lecciones.reto.pruebas]]
+texto = "Con ocho letras igual de comunes, 3 bits para cada una"
+llama = '''len(comprimir("abcdefgh" * 5)[0])'''
+da = "120"
+
+[[lecciones.reto.pruebas]]
+texto = "Un texto largo: ida y vuelta, y cuánto ocupa"
+llama = '''
+texto = "Quien sube despacio llega lejos. " * 12
+bits, raiz = comprimir(texto)
+[descomprimir(bits, raiz) == texto, len(bits)]
+'''
+da = "[True, 1524]"
+
+[lecciones.extra]
+titulo = "En un solo archivo"
+enunciado = '''
+Falta un detalle: para descomprimir hace falta el árbol. Si le mandas a alguien solo los bits, no puede leerlos.
+
+Escribe `guardar(raiz)`, que convierte un árbol en **texto**, y `leer(texto)`, que lo vuelve a armar. El formato lo eliges tú. Las letras pueden ser cualquier cosa, también espacios, paréntesis o números.
+
+Una idea: recorre en preorden. En una hoja, escribe una marca y la letra; en un nodo con hijos, otra marca y después lo de la izquierda y lo de la derecha. Al leer, las marcas dicen qué viene.
+
+`dibujo` ya está: las pruebas la usan para comparar los dos árboles.
+'''
+inicial = '''
+class Nodo:
+    def __init__(self, letra=None, izquierda=None, derecha=None):
+        self.letra = letra
+        self.izquierda = izquierda
+        self.derecha = derecha
+
+def dibujo(nodo):
+    if nodo.letra is not None:
+        return nodo.letra
+    return (dibujo(nodo.izquierda), dibujo(nodo.derecha))
+
+def guardar(raiz):
+    pass
+
+def leer(texto):
+    pass
+'''
+solucion = '''
+class Nodo:
+    def __init__(self, letra=None, izquierda=None, derecha=None):
+        self.letra = letra
+        self.izquierda = izquierda
+        self.derecha = derecha
+
+def dibujo(nodo):
+    if nodo.letra is not None:
+        return nodo.letra
+    return (dibujo(nodo.izquierda), dibujo(nodo.derecha))
+
+def guardar(raiz):
+    if raiz.letra is not None:
+        return "1" + raiz.letra
+    return "0" + guardar(raiz.izquierda) + guardar(raiz.derecha)
+
+def leer(texto):
+    partes = iter(texto)
+
+    def armar():
+        if next(partes) == "1":
+            return Nodo(next(partes))
+        izquierda = armar()
+        derecha = armar()
+        return Nodo(None, izquierda, derecha)
+
+    return armar()
+'''
+pistas = [
+  "`guardar` es corta: `\"1\" + letra` en una hoja, y `\"0\"` más las dos ramas en los demás.",
+  "Para leer, hay que saber por dónde vas. `iter(texto)` recuerda la posición, y `next(partes)` da la letra que sigue.",
+  "Después de un `\"1\"`, la letra que viene es un dato, aunque sea un `\"0\"`. Por eso las marcas no se confunden con las letras.",
+]
+
+[[lecciones.extra.pruebas]]
+texto = "Un árbol de tres letras vuelve igual"
+llama = '''
+arbol = Nodo(None, Nodo("a"), Nodo(None, Nodo("b"), Nodo("c")))
+dibujo(leer(guardar(arbol)))
+'''
+da = '''("a", ("b", "c"))'''
+
+[[lecciones.extra.pruebas]]
+texto = "Una sola hoja"
+llama = '''dibujo(leer(guardar(Nodo("z"))))'''
+da = '''"z"'''
+
+[[lecciones.extra.pruebas]]
+texto = "Letras que podrían confundirse con las marcas"
+llama = '''
+arbol = Nodo(None, Nodo(None, Nodo("0"), Nodo("1")), Nodo(None, Nodo(" "), Nodo("(")))
+dibujo(leer(guardar(arbol)))
+'''
+da = '''(("0", "1"), (" ", "("))'''
+
+[[lecciones.extra.pruebas]]
+texto = "Lo que se guarda es un texto"
+llama = '''isinstance(guardar(Nodo(None, Nodo("a"), Nodo("b"))), str)'''
+da = "True"

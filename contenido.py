@@ -5,7 +5,7 @@ import tomllib
 from pathlib import Path
 
 CARPETA = Path(__file__).parent / "contenido"
-CURSOS = ("python", "html", "javascript", "typescript", "react", "sql", "git")  # en el orden en que aparecen en la página
+CURSOS = ("python", "algoritmia", "html", "javascript", "typescript", "react", "sql", "git")  # en el orden en que aparecen en la página
 
 
 def cargar_cursos():

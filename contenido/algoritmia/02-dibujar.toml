@@ -1,0 +1,878 @@
+id = "algo-dibujar"
+titulo = "Diagramas y ciclos"
+resumen = "Dibuja un algoritmo para ver por dónde pasa, repite pasos y tradúcelo todo a Python."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "algo-diagrama"
+titulo = "Dibujar los pasos"
+lenguaje = "pseudo"
+teoria = '''
+Un **diagrama de flujo** es un algoritmo dibujado. Sirve para ver de un vistazo por dónde puede ir: qué pasos se hacen siempre y dónde se separan los caminos.
+
+```pseudo
+Algoritmo Termo
+  Leer litros
+  Si litros < 2 Entonces
+    Escribir "Llénalo antes de salir"
+  Sino
+    Escribir "Alcanza"
+  FinSi
+FinAlgoritmo
+```
+```entrada
+1
+```
+```salida
+1
+Llénalo antes de salir
+```
+
+El mismo algoritmo, dibujado:
+
+```diagrama
+Algoritmo Termo
+  Leer litros
+  Si litros < 2 Entonces
+    Escribir "Llénalo antes de salir"
+  Sino
+    Escribir "Alcanza"
+  FinSi
+FinAlgoritmo
+```
+
+### Cada figura dice algo
+
+Las figuras están acordadas en una norma internacional, la ISO 5807, así que las entiende gente de cualquier país:
+
+- **Óvalo:** el inicio y el fin.
+- **Paralelogramo:** un dato que entra o un resultado que sale.
+- **Rectángulo:** una cuenta o algo que se guarda.
+- **Rombo:** una pregunta. De ahí salen dos caminos, uno para el sí y otro para el no.
+- **Flecha:** qué sigue.
+
+Se lee de arriba hacia abajo y de izquierda a derecha. Si una flecha va al revés, lleva la punta para que se note.
+
+### Cuándo dibujar
+
+Un diagrama ayuda mucho con algoritmos cortos que tienen varios caminos. Con uno de cien líneas estorba más de lo que aclara: ahí conviene el pseudocódigo. Elige lo que te ayude a pensar.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En un diagrama de flujo, ¿qué va dentro de un rombo?"
+opciones = [
+  "Una pregunta que se responde con sí o no",
+  "Un dato que escribe quien usa el programa",
+  "El resultado final",
+  "Una cuenta",
+]
+correcta = 0
+explica = "Del rombo salen dos flechas, una por cada respuesta. Es la única figura con más de una salida."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Sigue las flechas con el dedo. Si se lee un 7, ¿qué se muestra al final?"
+codigo = '''
+Leer n
+Si n MOD 2 = 0 Entonces
+  n <- n / 2
+Sino
+  n <- 3 * n + 1
+FinSi
+Escribir n
+'''
+oculto = true
+entrada = "7"
+dibujo = '''
+```diagrama
+Leer n
+Si n MOD 2 = 0 Entonces
+  n <- n / 2
+Sino
+  n <- 3 * n + 1
+FinSi
+Escribir n
+```
+'''
+respuesta = "22"
+explica = "7 es impar: al dividirlo entre 2 sobra 1. Va por el camino del no y queda 3 × 7 + 1 = 22."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué figura le corresponde a `total <- precio * cantidad`?"
+opciones = ["Un rectángulo", "Un paralelogramo", "Un rombo", "Un óvalo"]
+correcta = 0
+explica = "Es una cuenta que se guarda. El paralelogramo es para lo que entra o sale, como `Leer` y `Escribir`."
+
+[lecciones.reto]
+titulo = "Del dibujo al texto"
+enunciado = '''
+Una tienda de montaña hace un descuento en las compras grandes. Escribe en pseudocódigo el algoritmo de este diagrama:
+
+```diagrama
+Leer compra
+Si compra >= 100000 Entonces
+  descuento <- compra * 10 / 100
+Sino
+  descuento <- 0
+FinSi
+total <- compra - descuento
+Escribir total
+```
+
+Con una compra de 120000 debe mostrar:
+
+```salida
+108000
+```
+'''
+inicial = '''
+Algoritmo Tienda
+  Leer compra
+
+FinAlgoritmo
+'''
+solucion = '''
+Algoritmo Tienda
+  Leer compra
+  Si compra >= 100000 Entonces
+    descuento <- compra * 10 / 100
+  Sino
+    descuento <- 0
+  FinSi
+  total <- compra - descuento
+  Escribir total
+FinAlgoritmo
+'''
+pistas = [
+  "Cada figura es una línea. El rombo se convierte en `Si … Entonces`.",
+  "Los dos caminos se vuelven a unir antes de calcular el total. Eso quiere decir que el total va después de `FinSi`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "120000"
+salida = "108000"
+
+[[lecciones.reto.pruebas]]
+entrada = "50000"
+salida = "50000"
+
+[[lecciones.reto.pruebas]]
+entrada = "100000"
+salida = "90000"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "algo-mientras"
+titulo = "Repetir mientras haga falta"
+lenguaje = "pseudo"
+teoria = '''
+Para subir una escalera no escribes «da un paso» cien veces. Dices: mientras queden escalones, da un paso. Eso es un **ciclo**.
+
+`Mientras` hace una pregunta. Si la respuesta es sí, hace lo de adentro y **vuelve a preguntar**. Si es no, sigue de largo.
+
+```pseudo pasos
+Algoritmo Ahorro
+  Leer meta
+  ahorrado <- 0
+  semanas <- 0
+  Mientras ahorrado < meta Hacer
+    ahorrado <- ahorrado + 20000
+    semanas <- semanas + 1
+  FinMientras
+  Escribir semanas, " semanas"
+FinAlgoritmo
+```
+```entrada
+50000
+```
+```salida
+50000
+3 semanas
+```
+
+En el dibujo, el ciclo se ve como una flecha que regresa a la pregunta:
+
+```diagrama
+Leer meta
+ahorrado <- 0
+semanas <- 0
+Mientras ahorrado < meta Hacer
+  ahorrado <- ahorrado + 20000
+  semanas <- semanas + 1
+FinMientras
+Escribir semanas
+```
+
+### Las tres piezas de un ciclo
+
+- **Cómo empieza:** `ahorrado <- 0`, antes del ciclo.
+- **Hasta cuándo sigue:** `ahorrado < meta`.
+- **Qué lo acerca al final:** `ahorrado <- ahorrado + 20000`, adentro.
+
+Si falta la tercera, la respuesta nunca cambia y el ciclo no termina. Cuando un programa se queda pegado, busca esa pieza.
+
+### Puede que no se haga ninguna vez
+
+La pregunta se hace antes de entrar. Con una meta de 0, `ahorrado < meta` es falso desde el comienzo y se muestran 0 semanas. Eso suele ser justo lo que quieres.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Este ciclo no termina nunca. ¿Qué le falta?"
+codigo = '''
+agua <- 5
+Mientras agua > 0 Hacer
+  Escribir "Quedan ", agua, " litros"
+FinMientras
+'''
+opciones = [
+  "Una línea que gaste agua dentro del ciclo",
+  "Un `Escribir` después del ciclo, para ver el resultado",
+  "Empezar con `agua <- 0`",
+  "Cambiar `>` por `>=`",
+]
+correcta = 0
+explica = "`agua` siempre vale 5, así que la respuesta siempre es sí. Con `agua <- agua - 1` adentro, el ciclo avanza hacia el final."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este algoritmo?"
+codigo = '''
+n <- 40
+veces <- 0
+Mientras n > 1 Hacer
+  n <- trunc(n / 2)
+  veces <- veces + 1
+FinMientras
+Escribir veces
+'''
+respuesta = "5"
+explica = "40, 20, 10, 5, 2, 1: se parte cinco veces. Este ciclo, que corta por la mitad, va a volver muchas veces en el curso."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena las líneas para que se muestren los números del 3 al 1."
+lineas = ["n <- 3", "Mientras n > 0 Hacer", "Escribir n", "n <- n - 1", "FinMientras"]
+salida = "3\n2\n1"
+explica = "Primero se muestra y después se resta. Si se restara antes, empezaría por el 2 y terminaría en el 0."
+
+[lecciones.reto]
+titulo = "El caracol del pozo"
+enunciado = '''
+Un caracol quiere salir de un pozo. Cada día sube 3 metros y cada noche resbala 1. Si durante el día llega al borde, sale y ya no resbala.
+
+Lee la profundidad del pozo y muestra en qué día sale. Con 10 metros:
+
+```salida
+5
+```
+'''
+inicial = '''
+Algoritmo Caracol
+  Leer pozo
+  altura <- 0
+  dia <- 0
+
+FinAlgoritmo
+'''
+solucion = '''
+Algoritmo Caracol
+  Leer pozo
+  altura <- 0
+  dia <- 0
+  Mientras altura < pozo Hacer
+    dia <- dia + 1
+    altura <- altura + 3
+    Si altura < pozo Entonces
+      altura <- altura - 1
+    FinSi
+  FinMientras
+  Escribir dia
+FinAlgoritmo
+'''
+pistas = [
+  "Hazlo a mano con 5 metros: el primer día llega a 3 y amanece en 2. El segundo llega a 5 y sale.",
+  "El ciclo sigue mientras `altura < pozo`. Cada vuelta es un día completo.",
+  "Después de subir, pregunta si todavía no ha salido. Solo en ese caso resbala.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "10"
+salida = "5"
+
+[[lecciones.reto.pruebas]]
+entrada = "3"
+salida = "1"
+
+[[lecciones.reto.pruebas]]
+entrada = "4"
+salida = "2"
+
+[[lecciones.reto.pruebas]]
+entrada = "21"
+salida = "10"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "algo-para"
+titulo = "Repetir las veces justas"
+lenguaje = "pseudo"
+teoria = '''
+Cuando ya se sabe cuántas veces hay que repetir, `Para` lleva la cuenta por ti:
+
+```pseudo pasos
+Algoritmo Escalones
+  suma <- 0
+  Para i <- 1 Hasta 4 Hacer
+    suma <- suma + i
+  FinPara
+  Escribir suma
+FinAlgoritmo
+```
+```salida
+10
+```
+
+`i` vale 1, después 2, 3 y 4. El último número **sí se incluye**.
+
+Con `Con Paso` avanza de otra forma, incluso hacia atrás:
+
+```pseudo
+Para i <- 10 Hasta 0 Con Paso -5 Hacer
+  Escribir i
+FinPara
+```
+```salida
+10
+5
+0
+```
+
+En un diagrama, un `Para` se dibuja como lo que es: un `Mientras` que empieza, pregunta y avanza.
+
+```diagrama
+Para i <- 1 Hasta 4 Hacer
+  Escribir i
+FinPara
+```
+
+### Dos ayudantes: el contador y el acumulador
+
+Casi todos los ciclos usan una variable que empieza en cero y crece en cada vuelta:
+
+- Un **contador** suma 1 cada vez: `cuantos <- cuantos + 1`.
+- Un **acumulador** suma un dato distinto cada vez: `total <- total + precio`.
+
+Los dos se crean antes del ciclo. Si los creas adentro, vuelven a cero en cada vuelta.
+
+### Repetir y preguntar al final
+
+`Repetir` hace lo de adentro y después pregunta. Termina cuando la respuesta es sí, y siempre se hace al menos una vez:
+
+```pseudo pasos
+intentos <- 0
+Repetir
+  Leer clave
+  intentos <- intentos + 1
+Hasta Que clave = 4821
+Escribir "Entraste al intento ", intentos
+```
+```entrada
+1111
+4821
+```
+```salida
+1111
+4821
+Entraste al intento 2
+```
+
+Sirve cuando primero hay que hacer algo para poder preguntar, como aquí, donde la clave se lee adentro.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este algoritmo?"
+codigo = '''
+total <- 0
+Para i <- 2 Hasta 8 Con Paso 2 Hacer
+  total <- total + i
+FinPara
+Escribir total
+'''
+respuesta = "20"
+explica = "`i` vale 2, 4, 6 y 8. El 8 también entra."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este algoritmo?"
+codigo = '''
+Para i <- 1 Hasta 3 Hacer
+  cuantos <- 0
+  cuantos <- cuantos + 1
+FinPara
+Escribir cuantos
+'''
+comprobar = true
+opciones = ["1", "3", "0"]
+correcta = 0
+explica = "`cuantos <- 0` está adentro, así que cada vuelta borra lo que se había contado. Va antes del `Para`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Hay que pedir una nota y volver a pedirla si no está entre 0 y 5. ¿Qué ciclo va mejor?"
+opciones = [
+  "`Repetir`, porque hay que leer al menos una vez antes de preguntar",
+  "`Para`, porque las notas van de 0 a 5",
+  "`Para`, porque se sabe cuántas veces se va a equivocar la persona",
+  "Ninguno: basta con un `Si`",
+]
+correcta = 0
+explica = "No se sabe cuántas veces habrá que pedirla, así que `Para` no sirve. Un `Si` solo la pediría de nuevo una vez."
+
+[lecciones.reto]
+titulo = "La paga que crece"
+enunciado = '''
+En una cosecha, el primer día pagan 40000. Cada día siguiente pagan 2500 más que el anterior.
+
+Lee cuántos días se trabaja y muestra cuánto se gana **en total**. En 3 días son 40000 + 42500 + 45000:
+
+```salida
+127500
+```
+'''
+inicial = '''
+Algoritmo Cosecha
+  Leer dias
+  paga <- 40000
+
+FinAlgoritmo
+'''
+solucion = '''
+Algoritmo Cosecha
+  Leer dias
+  paga <- 40000
+  total <- 0
+  Para i <- 1 Hasta dias Hacer
+    total <- total + paga
+    paga <- paga + 2500
+  FinPara
+  Escribir total
+FinAlgoritmo
+'''
+pistas = [
+  "Hacen falta dos variables: la paga de hoy y el total que se lleva.",
+  "En cada vuelta, primero suma la paga de hoy al total y después sube la paga para mañana.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "3"
+salida = "127500"
+
+[[lecciones.reto.pruebas]]
+entrada = "1"
+salida = "40000"
+
+[[lecciones.reto.pruebas]]
+entrada = "10"
+salida = "512500"
+
+[[lecciones.reto.pruebas]]
+entrada = "0"
+salida = "0"
+
+[lecciones.extra]
+titulo = "El valle"
+enunciado = '''
+Lee la profundidad de un valle y dibuja sus dos laderas con asteriscos, hasta que se juntan en el fondo. Con profundidad 4:
+
+```salida
+*     *
+ *   *
+  * *
+   *
+```
+
+`Escribir Sin Saltar` muestra algo y se queda en la misma línea. `Escribir ""` termina la línea.
+'''
+inicial = '''
+Algoritmo Valle
+  Leer hondo
+  Para piso <- 1 Hasta hondo Hacer
+    Escribir Sin Saltar "*"
+    Escribir ""
+  FinPara
+FinAlgoritmo
+'''
+solucion = '''
+Algoritmo Valle
+  Leer hondo
+  Para piso <- 1 Hasta hondo Hacer
+    Para i <- 1 Hasta piso - 1 Hacer
+      Escribir Sin Saltar " "
+    FinPara
+    Escribir Sin Saltar "*"
+    Si piso < hondo Entonces
+      Para i <- 1 Hasta 2 * (hondo - piso) - 1 Hacer
+        Escribir Sin Saltar " "
+      FinPara
+      Escribir Sin Saltar "*"
+    FinSi
+    Escribir ""
+  FinPara
+FinAlgoritmo
+'''
+pistas = [
+  "Cada fila tiene unos espacios, un asterisco, otros espacios y otro asterisco. La última solo tiene el primero.",
+  "Haz una tabla. Con profundidad 4, los espacios del medio son 5, 3 y 1. ¿Qué cuenta los da a partir de lo que falta para llegar al fondo?",
+  "Al comienzo van `piso - 1` espacios. En el medio, `2 * (hondo - piso) - 1`.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "4"
+salida = "*     *\n *   *\n  * *\n   *"
+
+[[lecciones.extra.pruebas]]
+entrada = "1"
+salida = "*"
+
+[[lecciones.extra.pruebas]]
+entrada = "6"
+salida = "*         *\n *       *\n  *     *\n   *   *\n    * *\n     *"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "algo-segun"
+titulo = "Datos que llegan hasta un aviso"
+lenguaje = "pseudo"
+teoria = '''
+Muchas veces no se sabe cuántos datos vienen. Una solución es acordar un dato que significa «ya no hay más». Se llama **centinela**.
+
+Aquí se leen pesos de morrales hasta que llega un 0:
+
+```pseudo pasos
+Algoritmo Morrales
+  total <- 0
+  Leer peso
+  Mientras peso <> 0 Hacer
+    total <- total + peso
+    Leer peso
+  FinMientras
+  Escribir "Total: ", total, " kg"
+FinAlgoritmo
+```
+```entrada
+12
+9
+0
+```
+```salida
+12
+9
+0
+Total: 21 kg
+```
+
+Fíjate en que hay dos `Leer`: uno antes del ciclo, para tener algo que preguntar, y otro **al final** de cada vuelta. Así el 0 nunca se suma ni se cuenta.
+
+El centinela debe ser un dato imposible. El 0 sirve para pesos, pero no para temperaturas.
+
+### Elegir entre muchos casos
+
+Cuando un mismo dato decide entre varios caminos, `Segun` se lee mejor que muchos `Si` uno dentro de otro:
+
+```pseudo
+Algoritmo Semaforo
+  Leer color
+  Segun color Hacer
+    "verde":
+      Escribir "Sigue"
+    "amarillo", "rojo":
+      Escribir "Detente"
+    De Otro Modo:
+      Escribir "Está dañado"
+  FinSegun
+FinAlgoritmo
+```
+```entrada
+rojo
+```
+```salida
+rojo
+Detente
+```
+
+Cada caso lleva uno o varios valores y dos puntos. Se hace solo el primero que coincida. `De Otro Modo` es para todo lo demás y va de último.
+
+`Segun` solo compara si es igual. Para preguntar por rangos, como «menor que 10», sigue haciendo falta `Si`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Se leen temperaturas en grados y hay que avisar que se acabaron. ¿Cuál es un buen centinela?"
+opciones = ["999", "0", "-5", "20"]
+correcta = 0
+explica = "Ningún lugar llega a 999 grados. Los otros tres son temperaturas posibles: el algoritmo se detendría antes de tiempo."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Aquí el `Leer` quedó al comienzo del ciclo. Con estos datos, ¿qué muestra?"
+codigo = '''
+cuantos <- 0
+dato <- 1
+Mientras dato <> 0 Hacer
+  Leer dato
+  cuantos <- cuantos + 1
+FinMientras
+Escribir cuantos
+'''
+entrada = "8\n5\n0"
+respuesta = "3"
+explica = "Cuenta también el 0, porque suma antes de preguntar. Eran dos datos y dice tres."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este algoritmo?"
+codigo = '''
+mes <- 2
+Segun mes Hacer
+  1, 2:
+    Escribir "Seco"
+  2, 3:
+    Escribir "Lluvias"
+  De Otro Modo:
+    Escribir "Nublado"
+FinSegun
+'''
+comprobar = true
+opciones = ["Seco", "Seco\nLluvias", "Lluvias", "Nublado"]
+correcta = 0
+explica = "Se hace solo el primer caso que coincide, aunque el valor aparezca en otro más abajo."
+
+[lecciones.reto]
+titulo = "El promedio de la semana"
+enunciado = '''
+Lee kilómetros recorridos, uno por línea, hasta que llegue un `-1`. Muestra el promedio. Si no llegó ningún dato antes del aviso, muestra `Sin datos`.
+
+Con 12, 8, 10 y -1:
+
+```salida
+10
+```
+'''
+inicial = '''
+Algoritmo Promedio
+  suma <- 0
+  cuantos <- 0
+  Leer km
+
+FinAlgoritmo
+'''
+solucion = '''
+Algoritmo Promedio
+  suma <- 0
+  cuantos <- 0
+  Leer km
+  Mientras km <> -1 Hacer
+    suma <- suma + km
+    cuantos <- cuantos + 1
+    Leer km
+  FinMientras
+  Si cuantos = 0 Entonces
+    Escribir "Sin datos"
+  Sino
+    Escribir suma / cuantos
+  FinSi
+FinAlgoritmo
+'''
+pistas = [
+  "Es el molde del centinela: leer antes del ciclo y volver a leer al final de cada vuelta.",
+  "Necesitas un acumulador para la suma y un contador para saber entre cuántos dividir.",
+  "Antes de dividir, pregunta si `cuantos` es 0. No se puede dividir entre cero.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "12\n8\n10\n-1"
+salida = "10"
+
+[[lecciones.reto.pruebas]]
+entrada = "-1"
+salida = "Sin datos"
+
+[[lecciones.reto.pruebas]]
+entrada = "5\n0\n-1"
+salida = "2.5"
+
+[[lecciones.reto.pruebas]]
+entrada = "0\n-1"
+salida = "0"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "algo-a-python"
+titulo = "Del pseudocódigo a Python"
+lenguaje = "python"
+teoria = '''
+El algoritmo es la idea. El pseudocódigo y Python son dos formas de escribirla, y pasar de una a otra es casi traducir palabra por palabra.
+
+```pseudo
+Algoritmo Pares
+  Leer n
+  total <- 0
+  Para i <- 1 Hasta n Hacer
+    Si i MOD 2 = 0 Entonces
+      total <- total + i
+    FinSi
+  FinPara
+  Escribir "Suma: ", total
+FinAlgoritmo
+```
+```entrada
+6
+```
+```salida
+6
+Suma: 12
+```
+
+```python
+n = int(input())
+total = 0
+for i in range(1, n + 1):
+    if i % 2 == 0:
+        total = total + i
+print("Suma:", total)
+```
+```entrada
+6
+```
+```salida
+6
+Suma: 12
+```
+
+### El diccionario
+
+- `Leer n` es `n = int(input())`. Python lee textos, así que hay que convertirlos.
+- `Escribir` es `print`, que ya pone un espacio entre cada cosa.
+- `x <- 5` es `x = 5`. Y `x = 5`, la pregunta, es `x == 5`.
+- `MOD` es `%`, y `trunc(a / b)` es `a // b`.
+- `Si … Entonces` es `if …:`. Lo de adentro se marca con espacios, no con `FinSi`.
+- `Mientras … Hacer` es `while …:`.
+- `Repetir … Hasta Que` no existe. Se escribe `while True:` con un `if …: break` al final.
+
+### El último número del `Para`
+
+Es donde más se falla al traducir. `Para i <- 1 Hasta n` incluye el `n`. `range(1, n)` **no lo incluye**, y por eso se escribe `range(1, n + 1)`.
+
+### En adelante, funciones
+
+Desde el próximo capítulo los algoritmos van dentro de funciones: la entrada llega en los parámetros y la salida se devuelve con `return`. Así se pueden usar desde otro algoritmo y probar con muchos datos.
+
+```python
+def suma_pares(n):
+    total = 0
+    for i in range(1, n + 1):
+        if i % 2 == 0:
+            total = total + i
+    return total
+
+print(suma_pares(6), suma_pares(100))
+```
+```salida
+12 2550
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál es la traducción de `Para i <- 5 Hasta 10 Hacer`?"
+opciones = [
+  "`for i in range(5, 11):`",
+  "`for i in range(5, 10):`",
+  "`for i in range(10):`",
+  "`for i in range(5, 10, 1):`",
+]
+correcta = 0
+explica = "El 10 también cuenta, y `range` se detiene justo antes del segundo número. Por eso va 11."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo se escribe en Python `Mientras a <> b Y trunc(a / 2) > 0 Hacer`?"
+opciones = [
+  "`while a != b and a // 2 > 0:`",
+  "`while a <> b and a // 2 > 0:`",
+  "`while a != b and a % 2 > 0:`",
+  "`while a == b or a // 2 > 0:`",
+]
+correcta = 0
+explica = "`<>` es `!=`, `Y` es `and`, y la división sin decimales es `//`. `%` daría lo que sobra."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Es la traducción de un `Repetir … Hasta Que`. ¿Qué muestra?"
+codigo = '''
+n = 1
+while True:
+    n = n * 3
+    if n > 50:
+        break
+print(n)
+'''
+respuesta = "81"
+explica = "3, 9, 27, 81. Primero multiplica y después pregunta, así que se detiene en el primero que pasa de 50."
+
+[lecciones.reto]
+titulo = "La misma idea en Python"
+enunciado = '''
+Traduce a Python este algoritmo. Dice en cuántas partes hay que doblar una cuerda para que cada tramo mida menos de 1 metro.
+
+```diagrama
+Leer largo
+dobleces <- 0
+Mientras largo >= 1 Hacer
+  largo <- largo / 2
+  dobleces <- dobleces + 1
+FinMientras
+Escribir "Dobleces: ", dobleces
+```
+
+El largo puede tener decimales. Con 10 debe mostrar:
+
+```salida
+Dobleces: 4
+```
+'''
+inicial = '''
+largo = float(input())
+'''
+solucion = '''
+largo = float(input())
+dobleces = 0
+while largo >= 1:
+    largo = largo / 2
+    dobleces = dobleces + 1
+print("Dobleces:", dobleces)
+'''
+pistas = [
+  "`Mientras largo >= 1 Hacer` se convierte en `while largo >= 1:`.",
+  "Las dos líneas del ciclo llevan cuatro espacios. El `print` no lleva ninguno, porque va después.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "10"
+salida = "Dobleces: 4"
+
+[[lecciones.reto.pruebas]]
+entrada = "0.8"
+salida = "Dobleces: 0"
+
+[[lecciones.reto.pruebas]]
+entrada = "1"
+salida = "Dobleces: 1"
+
+[[lecciones.reto.pruebas]]
+entrada = "1000"
+salida = "Dobleces: 10"

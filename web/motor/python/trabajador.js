@@ -2,10 +2,16 @@
 // cierra este hilo y abre otro (ver js/ejecutor.js).
 import { loadPyodide } from 'https://cdn.jsdelivr.net/pyodide/v0.29.5/full/pyodide.mjs';
 
+const ARCHIVOS = ['pasos.py', 'pseudo.py', 'calificador.py'];
+
 const preparado = (async () => {
-  const [python, respuesta] = await Promise.all([loadPyodide(), fetch('calificador.py')]);
-  if (!respuesta.ok) throw new Error('No se encontró calificador.py');
-  python.FS.writeFile('calificador.py', await respuesta.text());
+  const traer = async (archivo) => {
+    const respuesta = await fetch(archivo);
+    if (!respuesta.ok) throw new Error(`No se encontró ${archivo}`);
+    return respuesta.text();
+  };
+  const [python, ...textos] = await Promise.all([loadPyodide(), ...ARCHIVOS.map(traer)]);
+  ARCHIVOS.forEach((archivo, i) => python.FS.writeFile(archivo, textos[i]));
   return python.pyimport('calificador').atender;
 })();
 

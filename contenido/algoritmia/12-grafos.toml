@@ -1,0 +1,1201 @@
+id = "algo-grafos"
+titulo = "Grafos"
+resumen = "Lugares y caminos entre ellos: mapas, redes, amistades y tareas que dependen de otras."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "algo-grafo"
+titulo = "Puntos y uniones"
+teoria = '''
+Un mapa de senderos, una red social, las páginas de internet y las materias de una carrera se dibujan igual: unos puntos y unas líneas que los unen. Eso es un **grafo**. Los puntos se llaman **nodos** y las líneas, **aristas**.
+
+```grafo
+A 0 0
+B 1 0
+C 2 0.5
+D 1 1
+E 0 1
+A-B
+B-C
+B-D
+A-E
+D-E
+```
+
+Un árbol es un grafo sin vueltas. Aquí sí hay: de A se puede ir a B, a D, a E y volver.
+
+### Dos preguntas al empezar
+
+- ¿Las uniones tienen **sentido**? En una red de amistades van para los dos lados. En las calles de una sola vía o en «esta materia va antes que aquella», no. Si tienen sentido, el grafo es **dirigido**.
+- ¿Las uniones tienen **peso**? Kilómetros, minutos, precio.
+
+### Cómo se guarda
+
+Lo más práctico es un diccionario que dice, para cada nodo, quiénes son sus **vecinos**. Se arma recorriendo las uniones:
+
+```python pasos
+def armar(uniones):
+    mapa = {}
+    for a, b in uniones:
+        mapa.setdefault(a, []).append(b)
+        mapa.setdefault(b, []).append(a)
+    return mapa
+
+mapa = armar([("A", "B"), ("B", "C"), ("B", "D")])
+print(mapa)
+print("B tiene", len(mapa["B"]), "vecinos")
+```
+```salida
+{'A': ['B'], 'B': ['A', 'C', 'D'], 'C': ['B'], 'D': ['B']}
+B tiene 3 vecinos
+```
+
+Cada unión se anota **dos veces**, una en cada punta. Si el grafo es dirigido, solo una.
+
+Con `n` nodos y `m` uniones ocupa O(n + m). La otra forma es una tabla de `n × n` con «hay» o «no hay»: contesta al instante si dos están unidos, pero ocupa O(n²) aunque haya pocas uniones.
+
+### El grado
+
+La cantidad de uniones de un nodo es su **grado**. Si sumas los grados de todos, siempre da el **doble** de las uniones, porque cada una se cuenta en sus dos puntas. Parece poca cosa, y con ella nació esta parte de las matemáticas, como verás en el reto.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál es el grado del nodo C?"
+dibujo = '''
+```grafo
+A 0 0
+B 1 0
+C 1 1
+D 2 0
+A-B
+A-C
+B-C
+B-D
+C-D
+```
+'''
+opciones = ["3", "2", "5", "4"]
+correcta = 0
+explica = "Está unido con A, con B y con D."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En una red social, Ana puede seguir a Beto sin que Beto la siga. ¿Qué clase de grafo es?"
+opciones = [
+  "Dirigido",
+  "Con pesos",
+  "Un árbol",
+  "Sin uniones",
+]
+correcta = 0
+explica = "La unión va de Ana a Beto y no necesariamente vuelve. En el diccionario se anota solo en la lista de Ana."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Este mapa se guardó con las uniones en los dos sentidos. ¿Cuántas uniones tiene?"
+codigo = '''
+mapa = {"A": ["B", "C"], "B": ["A"], "C": ["A", "D"], "D": ["C"]}
+grados = 0
+for nodo in mapa:
+    grados = grados + len(mapa[nodo])
+print(grados // 2)
+'''
+respuesta = "3"
+explica = "Los grados suman 6, y cada unión se contó dos veces: A-B, A-C y C-D."
+
+[lecciones.reto]
+titulo = "Sin repetir camino"
+enunciado = '''
+En 1736, Leonhard Euler se preguntó si se podían cruzar los siete puentes de una ciudad sin pasar dos veces por ninguno. Su respuesta fue el comienzo de los grafos.
+
+La clave está en el grado. Cada vez que pasas **por** un lugar gastas dos uniones: una para llegar y otra para salir. Solo en el punto donde empiezas y en el que terminas puede sobrar una.
+
+Escribe `se_puede(uniones)`: devuelve `True` si existe un paseo que use **todas** las uniones exactamente una vez. Todos los lugares están comunicados, y puede haber más de una unión entre los mismos dos.
+
+- `se_puede([("A", "B"), ("B", "C")])` devuelve `True`.
+- `se_puede([("A", "B"), ("A", "C"), ("A", "D")])` devuelve `False`.
+'''
+inicial = '''
+def se_puede(uniones):
+    grado = {}
+
+    return False
+'''
+solucion = '''
+def se_puede(uniones):
+    grado = {}
+    for a, b in uniones:
+        grado[a] = grado.get(a, 0) + 1
+        grado[b] = grado.get(b, 0) + 1
+    impares = 0
+    for nodo in grado:
+        if grado[nodo] % 2 == 1:
+            impares = impares + 1
+    return impares <= 2
+'''
+pistas = [
+  "Cuenta el grado de cada lugar con un diccionario. Cada unión le suma 1 a sus dos puntas.",
+  "En un lugar de paso, el grado es par. ¿Cuántos lugares con grado impar puede haber, como mucho?",
+  "Los únicos que pueden ser impares son el del comienzo y el del final: hasta 2.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = '''se_puede([("A", "B"), ("B", "C")])'''
+da = "True"
+
+[[lecciones.reto.pruebas]]
+llama = '''se_puede([("A", "B"), ("A", "C"), ("A", "D")])'''
+da = "False"
+
+[[lecciones.reto.pruebas]]
+llama = '''se_puede([("A", "B"), ("B", "C"), ("C", "A")])'''
+da = "True"
+
+[[lecciones.reto.pruebas]]
+texto = "Los siete puentes de Euler"
+llama = '''se_puede([("N", "I"), ("N", "I"), ("S", "I"), ("S", "I"), ("N", "E"), ("S", "E"), ("I", "E")])'''
+da = "False"
+
+[[lecciones.reto.pruebas]]
+llama = '''se_puede([("A", "B"), ("A", "B"), ("B", "C"), ("B", "C")])'''
+da = "True"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "algo-anchura"
+titulo = "En anchura"
+teoria = '''
+Cae una piedra en un lago y las ondas llegan primero a lo que está cerca. El recorrido **en anchura** visita un grafo así: primero los vecinos, después los vecinos de los vecinos, y sigue por niveles. En inglés se le dice BFS.
+
+La pieza que lo logra es una **cola**. El que se descubre antes, se atiende antes:
+
+```python pasos
+from collections import deque
+
+def distancias(mapa, desde):
+    lejos = {desde: 0}
+    cola = deque([desde])
+    while cola:
+        nodo = cola.popleft()
+        for vecino in mapa[nodo]:
+            if vecino not in lejos:
+                lejos[vecino] = lejos[nodo] + 1
+                cola.append(vecino)
+    return lejos
+
+mapa = {"A": ["B", "E"], "B": ["A", "C", "D"], "C": ["B"],
+        "D": ["B", "E"], "E": ["A", "D"]}
+print(distancias(mapa, "A"))
+```
+```salida
+{'A': 0, 'B': 1, 'E': 1, 'C': 2, 'D': 2}
+```
+```vista
+grafo mapa actual=nodo hecho=lejos espera=cola dato=lejos
+A 0 0
+B 1 0
+C 2 0.5
+D 1 1
+E 0 1
+```
+
+Ábrelo paso a paso: naranja es donde está, con borde los que esperan en la cola y en verde los terminados. Debajo de cada uno queda a cuántos tramos está de A.
+
+### Por qué da el camino con menos tramos
+
+Los de distancia 1 entran a la cola antes que los de 2, y salen antes. Cuando un nodo se descubre por primera vez, es por el camino más corto.
+
+### Marcar al entrar, no al salir
+
+El `if vecino not in lejos` cumple dos oficios: evita dar vueltas para siempre y evita meter el mismo dos veces. Se anota **al meterlo** en la cola. Si se anotara al sacarlo, D podría entrar por B y también por E.
+
+Cada nodo entra una vez y cada unión se mira dos: **O(n + m)**.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Se recorre en anchura desde A, y los vecinos se miran en orden alfabético. ¿En qué orden se visitan?"
+dibujo = '''
+```grafo
+A 0 0.5
+B 1 0
+C 1 1
+D 2 0
+E 2 1
+A-B
+A-C
+B-D
+C-E
+D-E
+```
+'''
+opciones = ["A, B, C, D, E", "A, B, D, E, C", "A, C, E, D, B", "A, B, C, E, D"]
+correcta = 0
+explica = "Primero los dos vecinos de A. Después los de B, que es D, y los de C, que es E. A, B, D, E, C sería ir a fondo por un lado."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué pasa si se cambia la cola por una pila, sacando con `pop()`?"
+opciones = [
+  "Visita todo, pero las distancias pueden quedar mal",
+  "Nunca termina, porque vuelve sobre los mismos nodos",
+  "Deja nodos sin visitar",
+  "Nada: da lo mismo",
+]
+correcta = 0
+explica = "Atendería primero al último descubierto y se iría lejos por un camino, anotando distancias que no son las más cortas."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Cada tramo del mapa tiene distintos kilómetros. ¿Sirve este recorrido para encontrar la ruta con menos kilómetros?"
+opciones = [
+  "No: cuenta tramos, no kilómetros",
+  "Sí, si se suman los kilómetros en `lejos`",
+  "Sí, siempre da la ruta más corta",
+  "No: solo sirve en árboles",
+]
+correcta = 0
+explica = "Podría elegir un tramo de 100 km en vez de dos de 10. Para eso está el algoritmo de Dijkstra, un poco más adelante."
+
+[lecciones.reto]
+titulo = "Las dos cantimploras"
+enunciado = '''
+Tienes dos cantimploras sin marcas, una de `a` litros y otra de `b`, y un río. Quieres que en alguna de las dos queden **exactamente** `meta` litros. En cada movimiento puedes llenar una, vaciar una, o pasar agua de una a la otra hasta que la primera se vacíe o la segunda se llene.
+
+Escribe `movimientos(a, b, meta)`: devuelve la menor cantidad de movimientos, o `-1` si es imposible.
+
+- `movimientos(3, 5, 4)` devuelve `6`.
+
+¿Dónde está el grafo? Cada nodo es **cuánta agua hay en las dos**, como `(0, 5)`, y cada movimiento es una unión. No hay que armarlo: `vecinos` dice a dónde se puede ir desde cada uno.
+'''
+inicial = '''
+from collections import deque
+
+def vecinos(x, y, a, b):
+    de_x = min(x, b - y)
+    de_y = min(y, a - x)
+    return [(a, y), (x, b), (0, y), (x, 0),
+            (x - de_x, y + de_x), (x + de_y, y - de_y)]
+
+def movimientos(a, b, meta):
+    lejos = {(0, 0): 0}
+    cola = deque([(0, 0)])
+
+    return -1
+'''
+solucion = '''
+from collections import deque
+
+def vecinos(x, y, a, b):
+    de_x = min(x, b - y)
+    de_y = min(y, a - x)
+    return [(a, y), (x, b), (0, y), (x, 0),
+            (x - de_x, y + de_x), (x + de_y, y - de_y)]
+
+def movimientos(a, b, meta):
+    lejos = {(0, 0): 0}
+    cola = deque([(0, 0)])
+    while cola:
+        x, y = cola.popleft()
+        if x == meta or y == meta:
+            return lejos[(x, y)]
+        for v in vecinos(x, y, a, b):
+            if v not in lejos:
+                lejos[v] = lejos[(x, y)] + 1
+                cola.append(v)
+    return -1
+'''
+pistas = [
+  "Es el mismo recorrido de la lección. Cambia `mapa[nodo]` por `vecinos(x, y, a, b)`.",
+  "Al sacar `(x, y)` de la cola, si alguna de las dos vale `meta`, la respuesta es `lejos[(x, y)]`.",
+  "Si la cola se vacía sin encontrarla, no se puede: `-1`.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "movimientos(3, 5, 4)"
+da = "6"
+
+[[lecciones.reto.pruebas]]
+llama = "movimientos(4, 6, 6)"
+da = "1"
+
+[[lecciones.reto.pruebas]]
+llama = "movimientos(4, 6, 3)"
+da = "-1"
+
+[[lecciones.reto.pruebas]]
+llama = "movimientos(7, 11, 5)"
+da = "12"
+
+[[lecciones.reto.pruebas]]
+llama = "movimientos(2, 9, 0)"
+da = "0"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "algo-profundidad"
+titulo = "En profundidad"
+teoria = '''
+En un laberinto no se avanza en ondas: se toma un pasillo, se sigue hasta el fondo y, cuando no hay más, se devuelve hasta la última esquina. Es el recorrido **en profundidad**, o DFS.
+
+La pieza ya no es una cola, sino una **pila**. Y la recursión trae una gratis:
+
+```python pasos
+def recorrer(mapa, nodo, vistos):
+    vistos.append(nodo)
+    for vecino in mapa[nodo]:
+        if vecino not in vistos:
+            recorrer(mapa, vecino, vistos)
+
+mapa = {"A": ["B", "E"], "B": ["A", "C", "D"], "C": ["B"],
+        "D": ["B", "E"], "E": ["A", "D"]}
+vistos = []
+recorrer(mapa, "A", vistos)
+print(vistos)
+```
+```salida
+['A', 'B', 'C', 'D', 'E']
+```
+```vista
+grafo mapa actual=nodo hecho=vistos
+A 0 0
+B 1 0
+C 2 0.5
+D 1 1
+E 0 1
+```
+
+`vistos` es una lista para que veas el orden. Con muchos nodos debe ser un conjunto.
+
+También es O(n + m). Entonces, ¿cuándo usar cada uno?
+
+- **Anchura:** cuando importa la **distancia**.
+- **Profundidad:** cuando importa **si se llega**, o la forma del grafo: pedazos separados, vueltas, qué va antes de qué.
+
+### Encontrar una vuelta
+
+Si unas tareas dependen de otras, una vuelta es un problema: A espera a B, B espera a C y C espera a A. Nadie empieza.
+
+Al recorrer en profundidad, cada nodo pasa por tres estados: sin visitar, **en curso** y terminado. Si llegas a uno que está en curso, volviste a tu propio camino: hay una vuelta.
+
+```python
+def hay_vuelta(mapa):
+    estado = {}
+
+    def visitar(nodo):
+        estado[nodo] = "en curso"
+        for sigue in mapa[nodo]:
+            if estado.get(sigue) == "en curso":
+                return True
+            if sigue not in estado and visitar(sigue):
+                return True
+        estado[nodo] = "terminado"
+        return False
+
+    return any(n not in estado and visitar(n) for n in mapa)
+
+print(hay_vuelta({"A": ["B"], "B": ["C"], "C": ["A"]}))
+print(hay_vuelta({"A": ["B", "C"], "B": ["C"], "C": []}))
+```
+```salida
+True
+False
+```
+
+En el segundo se llega a C por dos lados y no hay vuelta: cuando se llega por segunda vez, C ya está terminado.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Se recorre en profundidad desde A, mirando los vecinos en orden alfabético. ¿En qué orden se visitan?"
+dibujo = '''
+```grafo
+A 0 0.5
+B 1 0
+C 1 1
+D 2 0
+E 2 1
+A-B
+A-C
+B-D
+C-E
+D-E
+```
+'''
+opciones = ["A, B, D, E, C", "A, B, C, D, E", "A, C, E, D, B", "A, B, D, C, E"]
+correcta = 0
+explica = "De B sigue por D, de D por E y de E por C. A C se llega por el fondo, no directamente desde A."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Para cuál de estas preguntas conviene el recorrido en anchura?"
+opciones = [
+  "¿Cuántos contactos hay que pasar para llegar a esa persona?",
+  "¿Hay tareas que se esperan unas a otras en círculo?",
+  "¿Cuántos grupos separados de amigos hay?",
+  "¿Este laberinto tiene salida?",
+]
+correcta = 0
+explica = "Es la única que pregunta por la distancia más corta. En las otras basta con llegar a todos los que se pueda."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Cuántos grupos separados encuentra?"
+codigo = '''
+mapa = {1: [2], 2: [1], 3: [], 4: [5, 6], 5: [4], 6: [4]}
+vistos = set()
+
+def recorrer(nodo):
+    vistos.add(nodo)
+    for v in mapa[nodo]:
+        if v not in vistos:
+            recorrer(v)
+
+grupos = 0
+for nodo in mapa:
+    if nodo not in vistos:
+        recorrer(nodo)
+        grupos += 1
+print(grupos)
+'''
+respuesta = "3"
+explica = "1 con 2, el 3 solo, y 4 con 5 y 6. Cada vez que queda alguien sin visitar, empieza un grupo nuevo."
+
+[lecciones.reto]
+titulo = "Dos carpas y muchas peleas"
+enunciado = '''
+Hay que repartir a un grupo en **dos** carpas de forma que nadie quede con alguien con quien peleó.
+
+Escribe `se_reparten(peleas)`: recibe un diccionario con las peleas de cada persona, anotadas en los dos sentidos, y devuelve `True` si se puede.
+
+- `se_reparten({"Ana": ["Beto"], "Beto": ["Ana", "Caro"], "Caro": ["Beto"]})` devuelve `True`: Beto en una y las otras dos en la otra.
+- Si los tres pelearon entre sí, devuelve `False`.
+
+Pon a alguien en la carpa 0. ¿Dónde tienen que ir quienes pelearon con esa persona? ¿Y quienes pelearon con ellos? Cuidado: puede haber grupos que no tienen nada que ver entre sí.
+'''
+inicial = '''
+def se_reparten(peleas):
+    carpa = {}
+
+    return True
+'''
+solucion = '''
+def se_reparten(peleas):
+    carpa = {}
+
+    def acomodar(persona, cual):
+        carpa[persona] = cual
+        for otra in peleas[persona]:
+            if otra not in carpa:
+                if not acomodar(otra, 1 - cual):
+                    return False
+            elif carpa[otra] == cual:
+                return False
+        return True
+
+    for persona in peleas:
+        if persona not in carpa and not acomodar(persona, 0):
+            return False
+    return True
+'''
+pistas = [
+  "Es un recorrido en profundidad que lleva un dato más: la carpa. Si una persona va a la 0, sus vecinas van a la 1. La contraria es `1 - cual`.",
+  "Si una vecina ya tiene carpa y es la **misma**, no se puede.",
+  "Empieza un recorrido por cada persona que todavía no tenga carpa, porque puede haber grupos separados.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = '''se_reparten({"Ana": ["Beto"], "Beto": ["Ana", "Caro"], "Caro": ["Beto"]})'''
+da = "True"
+
+[[lecciones.reto.pruebas]]
+llama = '''se_reparten({"Ana": ["Beto", "Caro"], "Beto": ["Ana", "Caro"], "Caro": ["Ana", "Beto"]})'''
+da = "False"
+
+[[lecciones.reto.pruebas]]
+llama = '''se_reparten({"Ana": [], "Beto": []})'''
+da = "True"
+
+[[lecciones.reto.pruebas]]
+texto = "El segundo grupo es el que no se puede"
+llama = "se_reparten({1: [2], 2: [1], 3: [4, 5], 4: [3, 5], 5: [3, 4]})"
+da = "False"
+
+[[lecciones.reto.pruebas]]
+llama = "se_reparten({1: [2, 4], 2: [1, 3], 3: [2, 4], 4: [3, 1]})"
+da = "True"
+
+[[lecciones.reto.pruebas]]
+llama = "se_reparten({1: [2, 5], 2: [1, 3], 3: [2, 4], 4: [3, 5], 5: [4, 1]})"
+da = "False"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "algo-topologico"
+titulo = "Qué va antes de qué"
+teoria = '''
+Para hacer una casa, los cimientos van antes que las paredes y las paredes antes que el techo. Las ventanas también esperan a las paredes. ¿En qué orden se trabaja?
+
+```grafo
+Lote 0 0.5
+Base 1 0.5
+Muro 2 0.5
+Techo 3 0
+Vidrio 3 1
+Pintar 4 0.5
+Lote>Base
+Base>Muro
+Muro>Techo
+Muro>Vidrio
+Techo>Pintar
+Vidrio>Pintar
+```
+
+Un orden en el que cada cosa va después de lo que necesita se llama **orden topológico**. Puede haber varios: el techo y las ventanas no se esperan entre sí.
+
+### El algoritmo
+
+1. Cuenta, para cada tarea, **cuántas le faltan**.
+2. Las que tienen 0 ya se pueden hacer: a la cola.
+3. Al hacer una, réstale 1 a las que la esperaban. Las que lleguen a 0 entran a la cola.
+
+```python pasos
+from collections import deque
+
+def ordenar(despues):
+    faltan = {t: 0 for t in despues}
+    for t in despues:
+        for otra in despues[t]:
+            faltan[otra] += 1
+    listas = deque(t for t in faltan if faltan[t] == 0)
+    orden = []
+    while listas:
+        t = listas.popleft()
+        orden.append(t)
+        for otra in despues[t]:
+            faltan[otra] -= 1
+            if faltan[otra] == 0:
+                listas.append(otra)
+    return orden if len(orden) == len(despues) else None
+
+print(ordenar({"A": ["C"], "B": ["C", "D"], "C": ["E"], "D": ["E"], "E": []}))
+```
+```salida
+['A', 'B', 'C', 'D', 'E']
+```
+```vista
+grafo despues actual=t hecho=orden espera=listas dato=faltan
+dirigido
+A 0 0
+B 0 1
+C 1 0
+D 1 1
+E 2 0.5
+```
+
+Debajo de cada tarea está lo que le falta. Es O(n + m).
+
+### Si hay una vuelta
+
+Las tareas que se esperan en círculo nunca llegan a 0 y no entran a la cola. Por eso al final se compara: si quedaron tareas sin salir, no hay ningún orden posible.
+
+Python trae este algoritmo en `graphlib.TopologicalSorter`. Lo usan los programas que instalan otros programas, las hojas de cálculo y las herramientas que compilan código.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál de estos órdenes **no** es válido?"
+dibujo = '''
+```grafo
+A 0 0
+B 0 1
+C 1 0.5
+D 2 0.5
+A>C
+B>C
+C>D
+```
+'''
+opciones = ["A, C, B, D", "A, B, C, D", "B, A, C, D"]
+correcta = 0
+explica = "C necesita a A y también a B. Los otros dos solo cambian el orden entre A y B, que no se esperan."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Hay 6 tareas y el algoritmo termina con 4 en `orden`. ¿Qué pasó?"
+opciones = [
+  "Entre las que faltan hay unas que se esperan en círculo",
+  "Dos tareas no dependían de ninguna otra y se saltaron",
+  "Dos tareas estaban repetidas",
+  "Faltó una segunda pasada",
+]
+correcta = 0
+explica = "Una tarea que no depende de nadie entra desde el comienzo. Las que nunca llegan a 0 están en una vuelta o esperan a alguna que lo está."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Cuántas tareas se pueden empezar desde el principio, sin esperar a nadie?"
+codigo = '''
+despues = {"A": ["B"], "B": [], "C": ["B", "D"], "D": [], "E": []}
+faltan = {t: 0 for t in despues}
+for t in despues:
+    for otra in despues[t]:
+        faltan[otra] += 1
+print(sum(1 for t in faltan if faltan[t] == 0))
+'''
+respuesta = "3"
+explica = "A, C y E. A la B la esperan dos y a la D, una."
+
+[lecciones.reto]
+titulo = "Cuándo se acaba la obra"
+enunciado = '''
+En una obra hay gente de sobra: todas las tareas que no se esperan se hacen a la vez. Cada tarea dura unos días y solo empieza cuando **todas** las que necesita terminaron.
+
+Escribe `dias(dura, despues)`: devuelve cuántos días toma la obra. `dura` dice cuánto toma cada tarea y `despues`, cuáles la esperan. No hay vueltas.
+
+- Con `dura` igual a `{"base": 3, "muro": 5, "tubos": 2}` y la base antes que las otras dos, son 8 días: 3 de la base y 5 del muro. Los tubos se hacen mientras tanto.
+
+Recorre en orden topológico y lleva, para cada tarea, el día en que **puede empezar**.
+'''
+inicial = '''
+from collections import deque
+
+def dias(dura, despues):
+    faltan = {t: 0 for t in dura}
+    empieza = {t: 0 for t in dura}
+
+    return 0
+'''
+solucion = '''
+from collections import deque
+
+def dias(dura, despues):
+    faltan = {t: 0 for t in dura}
+    empieza = {t: 0 for t in dura}
+    for t in despues:
+        for otra in despues[t]:
+            faltan[otra] += 1
+    listas = deque(t for t in faltan if faltan[t] == 0)
+    total = 0
+    while listas:
+        t = listas.popleft()
+        termina = empieza[t] + dura[t]
+        total = max(total, termina)
+        for otra in despues[t]:
+            empieza[otra] = max(empieza[otra], termina)
+            faltan[otra] -= 1
+            if faltan[otra] == 0:
+                listas.append(otra)
+    return total
+'''
+pistas = [
+  "Una tarea termina en `empieza[t] + dura[t]`. Las que la esperan no pueden empezar antes de eso.",
+  "Si una tarea espera a varias, empieza cuando termina la **última**: `empieza[otra] = max(empieza[otra], termina)`.",
+  "La obra acaba cuando termina la última tarea: guarda el mayor de los `termina`.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = '''dias({"base": 3, "muro": 5, "tubos": 2}, {"base": ["muro", "tubos"], "muro": [], "tubos": []})'''
+da = "8"
+
+[[lecciones.reto.pruebas]]
+llama = '''dias({"a": 4, "b": 6}, {"a": [], "b": []})'''
+da = "6"
+
+[[lecciones.reto.pruebas]]
+llama = '''dias({"a": 2, "b": 7, "c": 1, "d": 3}, {"a": ["c"], "b": ["d"], "c": ["d"], "d": []})'''
+da = "10"
+
+[[lecciones.reto.pruebas]]
+llama = "dias({1: 1, 2: 1, 3: 1, 4: 1}, {1: [2], 2: [3], 3: [4], 4: []})"
+da = "4"
+
+[[lecciones.reto.pruebas]]
+llama = "dias({}, {})"
+da = "0"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "algo-dijkstra"
+titulo = "El camino más barato"
+teoria = '''
+Cuando las uniones tienen peso, menos tramos no quiere decir más corto. Edsger Dijkstra encontró la solución en 1956; contó que la pensó en unos veinte minutos, tomando un café.
+
+La idea: de todos los lugares a los que ya sabes llegar, el **más cercano** es definitivo. Para llegar a él por otro lado habría que pasar por uno más lejano, y eso solo suma.
+
+```python pasos
+from heapq import heappush, heappop
+
+def costos(mapa, desde):
+    costo = {desde: 0}
+    espera = [(0, desde)]
+    listos = set()
+    while espera:
+        lleva, nodo = heappop(espera)
+        if nodo in listos:
+            continue
+        listos.add(nodo)
+        for vecino, km in mapa[nodo]:
+            nuevo = lleva + km
+            if vecino not in costo or nuevo < costo[vecino]:
+                costo[vecino] = nuevo
+                heappush(espera, (nuevo, vecino))
+    return costo
+
+mapa = {"A": [("B", 7), ("C", 2)], "B": [("A", 7), ("C", 3), ("D", 4)],
+        "C": [("A", 2), ("B", 3), ("D", 9)], "D": [("B", 4), ("C", 9)]}
+print(costos(mapa, "A"))
+```
+```salida
+{'A': 0, 'B': 5, 'C': 2, 'D': 9}
+```
+```vista
+grafo mapa actual=nodo hecho=listos espera=espera dato=costo
+A 0 0.5
+B 1 0
+C 1 1
+D 2 0.5
+```
+
+Mira el costo de B: primero es 7, directo desde A. Cuando se atiende C, aparece un camino de 2 + 3 = 5 y se corrige.
+
+### Tres detalles
+
+- El montículo dice cuál es el más cercano. Sin él habría que buscarlo en cada vuelta.
+- Un nodo puede estar dos veces en la espera, con el costo viejo y el nuevo. El `if nodo in listos` salta el viejo.
+- Costo: O(m log n).
+
+### Cuándo no funciona
+
+Con pesos **negativos**. Si más adelante hubiera un tramo que *devuelve* kilómetros, el que se dio por definitivo podría mejorar después, y todo el razonamiento se cae. Para eso hay otros algoritmos.
+
+### Solo cambia una línea
+
+«Barato» puede ser kilómetros, minutos o pesos. Y también se puede cambiar **cómo se combinan** los tramos. Sumarlos es una forma, pero no la única, y de eso va el reto.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Se empieza en A. ¿Cuál es el **segundo** nodo que queda definitivo?"
+dibujo = '''
+```grafo
+A 0 0.5
+B 1 0
+C 1 1
+D 2 0.5
+A-B 6
+A-C 4
+B-C 1
+C-D 8
+B-D 2
+```
+'''
+opciones = ["C, con 4", "B, con 6", "B, con 5", "D, con 7"]
+correcta = 0
+explica = "Desde A se sabe llegar a B con 6 y a C con 4. El más cercano es C. Después se corrige B a 5, y por ahí D queda en 7."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Para qué sirve `if nodo in listos: continue`?"
+opciones = [
+  "Para saltarse las copias viejas que quedaron en la espera",
+  "Para no pasar dos veces por el mismo tramo del mapa",
+  "Para detenerse al llegar al destino",
+  "Para evitar los pesos negativos",
+]
+correcta = 0
+explica = "Al encontrar un camino mejor se mete otra vez, y la copia vieja sigue ahí. Cuando sale, el nodo ya se atendió con un costo menor."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Todos los tramos miden 1. ¿Qué algoritmo conviene?"
+opciones = [
+  "El recorrido en anchura: da lo mismo y es más simple",
+  "Dijkstra: es el único que da el camino más corto",
+  "El recorrido en profundidad: no necesita cola",
+  "Ninguno: hay que probar todas las rutas",
+]
+correcta = 0
+explica = "Con pesos iguales, el más cercano es siempre el que lleva más tiempo en la cola. El montículo sobra."
+
+[lecciones.reto]
+titulo = "El paso menos alto"
+enunciado = '''
+Vas en bicicleta entre dos pueblos y no te importa la distancia. Te importa no subir mucho: cada tramo tiene una altura máxima, y quieres la ruta cuyo punto **más alto** sea lo más bajo posible.
+
+Escribe `mas_alto(mapa, desde, hasta)`: devuelve esa altura, o `None` si no hay ruta. Las alturas son positivas.
+
+```grafo
+A 0 0.5
+B 1 0
+C 1 1
+D 2 0.5
+A-B 3000
+B-D 1200
+A-C 2100
+C-D 2600
+```
+
+Por B el punto más alto está a 3000; por C, a 2600. La respuesta es 2600.
+
+Parte del algoritmo de Dijkstra. En una ruta que ya llegó a 2100, ¿cuánto vale seguir por un tramo de 2600? ¿Y por uno de 1200?
+'''
+inicial = '''
+from heapq import heappush, heappop
+
+def mas_alto(mapa, desde, hasta):
+    costo = {desde: 0}
+    espera = [(0, desde)]
+    listos = set()
+    while espera:
+        lleva, nodo = heappop(espera)
+        if nodo in listos:
+            continue
+        listos.add(nodo)
+        for vecino, altura in mapa[nodo]:
+            nuevo = lleva + altura
+            if vecino not in costo or nuevo < costo[vecino]:
+                costo[vecino] = nuevo
+                heappush(espera, (nuevo, vecino))
+    return costo[hasta]
+'''
+solucion = '''
+from heapq import heappush, heappop
+
+def mas_alto(mapa, desde, hasta):
+    costo = {desde: 0}
+    espera = [(0, desde)]
+    listos = set()
+    while espera:
+        lleva, nodo = heappop(espera)
+        if nodo in listos:
+            continue
+        listos.add(nodo)
+        for vecino, altura in mapa[nodo]:
+            nuevo = max(lleva, altura)
+            if vecino not in costo or nuevo < costo[vecino]:
+                costo[vecino] = nuevo
+                heappush(espera, (nuevo, vecino))
+    return costo.get(hasta)
+'''
+pistas = [
+  "El «costo» de una ruta ya no es la suma de sus tramos, sino el mayor de ellos.",
+  "`nuevo = max(lleva, altura)`. ¿Sigue siendo cierto que alargar una ruta nunca la mejora? Sí, así que el algoritmo sirve igual.",
+  "Si no hay ruta, `hasta` nunca entra en `costo`: `costo.get(hasta)` devuelve `None`.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = '''mas_alto({"A": [("B", 3000), ("C", 2100)], "B": [("A", 3000), ("D", 1200)], "C": [("A", 2100), ("D", 2600)], "D": [("B", 1200), ("C", 2600)]}, "A", "D")'''
+da = "2600"
+
+[[lecciones.reto.pruebas]]
+llama = '''mas_alto({"A": [("B", 900)], "B": [("A", 900)], "C": []}, "A", "C")'''
+da = "None"
+
+[[lecciones.reto.pruebas]]
+texto = "Conviene dar un rodeo largo"
+llama = '''mas_alto({"A": [("D", 4000), ("B", 1000)], "B": [("A", 1000), ("C", 1500)], "C": [("B", 1500), ("D", 1100)], "D": [("A", 4000), ("C", 1100)]}, "A", "D")'''
+da = "1500"
+
+[[lecciones.reto.pruebas]]
+llama = '''mas_alto({"A": [("B", 5)], "B": [("A", 5)]}, "A", "B")'''
+da = "5"
+
+[lecciones.extra]
+titulo = "Un tramo gratis"
+enunciado = '''
+Una empresa de buses regala un vale: en todo el viaje, **un** tramo te sale gratis. El que tú quieras.
+
+Escribe `con_vale(mapa, desde, hasta)`: devuelve lo mínimo que se puede gastar. Siempre hay ruta.
+
+- Si hay un tramo directo entre los dos, la respuesta es 0.
+
+Usar el vale en el tramo más caro de la ruta más barata **no** siempre es lo mejor: una ruta más cara, pero con un tramo carísimo, puede ganar.
+
+El truco es cambiar qué es un nodo. En vez de «dónde estoy», que sea «dónde estoy **y** si ya usé el vale». Desde cada uno se puede pagar el tramo, o gastar el vale si todavía lo tienes.
+'''
+inicial = '''
+from heapq import heappush, heappop
+
+def con_vale(mapa, desde, hasta):
+    espera = [(0, desde, False)]
+    listos = set()
+'''
+solucion = '''
+from heapq import heappush, heappop
+
+def con_vale(mapa, desde, hasta):
+    espera = [(0, desde, False)]
+    listos = set()
+    while espera:
+        lleva, nodo, usado = heappop(espera)
+        if nodo == hasta:
+            return lleva
+        if (nodo, usado) in listos:
+            continue
+        listos.add((nodo, usado))
+        for vecino, precio in mapa[nodo]:
+            heappush(espera, (lleva + precio, vecino, usado))
+            if not usado:
+                heappush(espera, (lleva, vecino, True))
+'''
+pistas = [
+  "Cada elemento de la espera tiene tres cosas: lo que llevas gastado, dónde estás y si ya usaste el vale.",
+  "Desde un nodo, cada tramo da una opción pagada, que deja el vale como estaba. Si no lo has usado, da también una gratis, que lo deja usado.",
+  "La primera vez que `hasta` sale del montículo, ese es el gasto mínimo.",
+]
+
+[[lecciones.extra.pruebas]]
+llama = '''con_vale({"A": [("B", 5)], "B": [("A", 5)]}, "A", "B")'''
+da = "0"
+
+[[lecciones.extra.pruebas]]
+llama = '''con_vale({"A": [("B", 4), ("C", 1)], "B": [("A", 4), ("D", 4)], "C": [("A", 1), ("D", 100)], "D": [("B", 4), ("C", 100)]}, "A", "D")'''
+da = "1"
+
+[[lecciones.extra.pruebas]]
+llama = '''con_vale({"A": [("B", 3)], "B": [("A", 3), ("C", 8)], "C": [("B", 8), ("D", 2)], "D": [("C", 2)]}, "A", "D")'''
+da = "5"
+
+[[lecciones.extra.pruebas]]
+llama = '''con_vale({"A": [("B", 3)], "B": [("A", 3)]}, "A", "A")'''
+da = "0"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "algo-conjuntos"
+titulo = "Unir a todos con lo mínimo"
+teoria = '''
+Un pueblo quiere llevar luz a todas sus casas gastando el mínimo de cable. No hace falta que cada casa esté unida con cada otra: basta con que todas queden **comunicadas**. Lo que se busca se llama **árbol de expansión mínima**. Es un árbol porque una vuelta sería un cable de sobra.
+
+### El algoritmo de Kruskal
+
+Mira los cables del más barato al más caro. Si uno une dos grupos que estaban separados, ponlo. Si sus dos puntas **ya** estaban comunicadas, no hace falta.
+
+```grafo
+A 0 0
+B 1 0
+C 2 0
+D 0 1
+E 1 1
+A-B 4
+B-C 3
+A-D 6
+B-E 2
+D-E 5
+C-E 7
+camino B-E B-C A-B D-E
+```
+
+Van entrando el 2, el 3, el 4 y el 5: son 14. El 6 y el 7 sobran, porque sus puntas ya estaban unidas.
+
+### ¿Cómo saber si ya están comunicadas?
+
+Hacer un recorrido por cada cable sería lento. Hay una estructura para esto: los **conjuntos disjuntos**. Cada grupo tiene un **jefe**, y cada quien recuerda a alguien que está más arriba. Para saber de qué grupo eres, preguntas hacia arriba hasta llegar a uno que es su propio jefe:
+
+```python pasos
+def jefe(padre, x):
+    while padre[x] != x:
+        padre[x] = padre[padre[x]]
+        x = padre[x]
+    return x
+
+def unir(padre, a, b):
+    a, b = jefe(padre, a), jefe(padre, b)
+    if a == b:
+        return False
+    padre[b] = a
+    return True
+
+padre = {n: n for n in "ABCD"}
+print(unir(padre, "A", "B"), unir(padre, "C", "D"))
+print(unir(padre, "B", "D"), unir(padre, "A", "D"))
+print(jefe(padre, "D") == jefe(padre, "B"))
+```
+```salida
+True True
+True False
+True
+```
+
+- `unir` devuelve `False` si ya eran del mismo grupo. Es justo la pregunta de Kruskal.
+- `padre[x] = padre[padre[x]]` es un atajo: de paso, acerca a cada uno a su jefe. Con eso, preguntar es casi instantáneo aunque haya millones.
+
+Con `n` casas, Kruskal termina al poner `n - 1` cables. Lo más caro es ordenarlos: O(m log m).
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Kruskal ya puso A-C y C-D. ¿Qué cable sigue?"
+dibujo = '''
+```grafo
+A 0 0
+B 1 0
+C 0 1
+D 1 1
+A-C 1
+C-D 2
+A-D 3
+B-D 5
+A-B 4
+camino A-C C-D
+```
+'''
+opciones = ["A-B, que cuesta 4", "A-D, que cuesta 3", "B-D, que cuesta 5", "Ninguno: ya están todas"]
+correcta = 0
+explica = "A-D es más barato, pero A y D ya están comunicadas por C. El siguiente que une algo nuevo es A-B."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuántos cables hacen falta para comunicar 20 casas, sin que sobre ninguno?"
+opciones = ["19", "20", "10", "190"]
+correcta = 0
+explica = "Al comienzo hay 20 grupos y cada cable que sirve los reduce en uno. Para llegar a un solo grupo hacen falta 19."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Cuántos grupos quedan al final?"
+codigo = '''
+padre = list(range(6))
+
+def jefe(x):
+    while padre[x] != x:
+        x = padre[x]
+    return x
+
+for a, b in [(0, 1), (2, 3), (1, 0), (3, 4)]:
+    padre[jefe(b)] = jefe(a)
+print(sum(1 for x in range(6) if jefe(x) == x))
+'''
+respuesta = "3"
+explica = "0 con 1; 2, 3 y 4; y el 5 solo. La pareja (1, 0) no cambió nada."
+
+[lecciones.reto]
+titulo = "La red del pueblo"
+enunciado = '''
+Escribe `red(casas, cables)`: devuelve lo mínimo que cuesta comunicar todas las casas, o `None` si no se puede. Cada cable es una tupla `(costo, una, otra)`.
+
+- `red(["A", "B", "C"], [(5, "A", "B"), (2, "B", "C"), (4, "A", "C")])` devuelve `6`.
+- `red(["A", "B"], [])` devuelve `None`.
+- `red(["A"], [])` devuelve `0`.
+
+`jefe` ya está. Con el costo de primero en la tupla, `sorted(cables)` los deja del más barato al más caro.
+'''
+inicial = '''
+def jefe(padre, x):
+    while padre[x] != x:
+        padre[x] = padre[padre[x]]
+        x = padre[x]
+    return x
+
+def red(casas, cables):
+    padre = {c: c for c in casas}
+    total = 0
+    puestos = 0
+
+    return total
+'''
+solucion = '''
+def jefe(padre, x):
+    while padre[x] != x:
+        padre[x] = padre[padre[x]]
+        x = padre[x]
+    return x
+
+def red(casas, cables):
+    padre = {c: c for c in casas}
+    total = 0
+    puestos = 0
+    for costo, a, b in sorted(cables):
+        de_a = jefe(padre, a)
+        de_b = jefe(padre, b)
+        if de_a != de_b:
+            padre[de_b] = de_a
+            total = total + costo
+            puestos = puestos + 1
+    if puestos < len(casas) - 1:
+        return None
+    return total
+'''
+pistas = [
+  "Recorre los cables del más barato al más caro. Uno sirve si los jefes de sus dos puntas son distintos.",
+  "Al poner un cable, une los grupos: el jefe de uno pasa a ser el jefe del otro. Une a los **jefes**, no a las casas.",
+  "Si al final pusiste menos de `len(casas) - 1`, quedaron casas aisladas: `None`.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = '''red(["A", "B", "C"], [(5, "A", "B"), (2, "B", "C"), (4, "A", "C")])'''
+da = "6"
+
+[[lecciones.reto.pruebas]]
+llama = '''red(["A", "B"], [])'''
+da = "None"
+
+[[lecciones.reto.pruebas]]
+llama = '''red(["A"], [])'''
+da = "0"
+
+[[lecciones.reto.pruebas]]
+texto = "El pueblo del dibujo"
+llama = '''red(list("ABCDE"), [(4, "A", "B"), (3, "B", "C"), (6, "A", "D"), (2, "B", "E"), (5, "D", "E"), (7, "C", "E")])'''
+da = "14"
+
+[[lecciones.reto.pruebas]]
+texto = "Dos grupos que nunca se juntan"
+llama = '''red(list("ABCD"), [(1, "A", "B"), (1, "C", "D"), (2, "B", "A")])'''
+da = "None"
+
+[lecciones.extra]
+titulo = "El día que todos quedaron unidos"
+enunciado = '''
+En un valle se fueron abriendo caminos entre veredas a lo largo de los años. Escribe `cuando(veredas, caminos)`: recibe cuántas veredas hay, numeradas desde 0, y los caminos como `(año, una, otra)`, **en cualquier orden**. Devuelve el año en que por fin se pudo ir de cualquiera a cualquier otra, o `None` si nunca pasó.
+
+- `cuando(3, [(1990, 0, 1), (2005, 0, 1), (1998, 1, 2)])` devuelve `1998`.
+
+Hazlo **sin contar** los grupos desde cero después de cada camino: basta con llevar la cuenta de cuántos quedan.
+'''
+inicial = '''
+def cuando(veredas, caminos):
+    pass
+'''
+solucion = '''
+def cuando(veredas, caminos):
+    padre = list(range(veredas))
+
+    def jefe(x):
+        while padre[x] != x:
+            padre[x] = padre[padre[x]]
+            x = padre[x]
+        return x
+
+    grupos = veredas
+    for año, a, b in sorted(caminos):
+        de_a, de_b = jefe(a), jefe(b)
+        if de_a != de_b:
+            padre[de_b] = de_a
+            grupos = grupos - 1
+            if grupos == 1:
+                return año
+    return None
+'''
+pistas = [
+  "Al comienzo hay tantos grupos como veredas. Cada camino que une dos grupos distintos deja uno menos.",
+  "Ordena los caminos por año. El que deja un solo grupo es la respuesta.",
+]
+
+[[lecciones.extra.pruebas]]
+llama = "cuando(3, [(1990, 0, 1), (2005, 0, 1), (1998, 1, 2)])"
+da = "1998"
+
+[[lecciones.extra.pruebas]]
+llama = "cuando(4, [(1980, 0, 1), (1985, 2, 3)])"
+da = "None"
+
+[[lecciones.extra.pruebas]]
+llama = "cuando(4, [(2001, 2, 3), (1980, 0, 1), (1990, 1, 0), (2010, 0, 3), (1970, 3, 1)])"
+da = "2001"
+
+[[lecciones.extra.pruebas]]
+llama = "cuando(5, [(5, 0, 4), (4, 1, 4), (3, 2, 4), (2, 3, 4)])"
+da = "5"

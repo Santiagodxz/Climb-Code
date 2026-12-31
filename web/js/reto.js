@@ -1,9 +1,10 @@
 // Pantalla de un reto: enunciado, editor, pistas y resultado de las pruebas.
-import { h, icono, enLinea, formato, codigoPintado, salida, archivo, archivosQueQuedan } from './formato.js';
+import { h, icono, enLinea, formato, codigoPintado, plural, salida, archivo, archivosQueQuedan } from './formato.js';
 import { crearEditor } from './editor.js';
 import { motorDe, motorDePaginas, explicarFalla } from './ejecutor.js';
 import { alEjecutar, listaRevisiones, resumen, tarjetaAviso, tarjetaError, tarjetaPrueba, tarjetasError, textoPruebas } from './mensajes.js';
 import { crearTaller, crearVisor, detallePagina, modoDePagina, paginaCompleta, partesPintadas } from './pagina.js';
+import { crearPasos } from './pasos.js';
 import { crearTallerGit, detalleGit, dibujarBloque, guionPintado } from './git.js';
 import { detalleSQL, dibujarTablas, leerTabla, loQueHizo, tabla, tablasDelReto } from './tablas.js';
 import * as estado from './estado.js';
@@ -14,13 +15,16 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
   const { dePaginas } = leccion;
   const { base } = reto; // solo en SQL
   const deGit = leccion.curso.id === 'git';
-  const lenguaje = leccion.curso.id;
+  const { lenguaje } = reto;
   const conReact = lenguaje === 'react';
+  const conPasos = leccion.curso.id === 'algoritmia';
   const motor = dePaginas ? { nombre: conReact ? 'React' : 'la página' } : motorDe(lenguaje);
   const deVisor = { archivos: reto.archivos, ...modoDePagina(leccion).opciones };
   const terminado = (codigo) => `${codigo.trimEnd()}\n`;
   const guardado = estado.verReto(leccion.id, cual);
   const conDatos = reto.pruebas.some((p) => p.entrada);
+  const conLlamada = Boolean(reto.pruebas[0].llama);
+  const contar = reto.pruebas.some((p) => p.limite);
   const archivos = { ...reto.archivos, ...reto.pruebas[0].archivos };
   const detalles = dePaginas ? detallePagina : deGit ? detalleGit : base ? detalleSQL : detalleFallos;
   let intentos = 0;
@@ -58,8 +62,14 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
   const resultado = h('div.resultado', { 'aria-live': 'polite' });
   const botonComprobar = h('button.boton.principal', { type: 'button', onclick: () => comprobar() }, 'Comprobar');
   const botonEjecutar = h('button.boton', { type: 'button', onclick: () => soloEjecutar() }, 'Solo ejecutar');
-  const datos = h('textarea.campo', { id: 'datos', rows: '3', spellcheck: 'false' });
-  datos.value = reto.pruebas[0].entrada ?? '';
+  const botonPasos = h('button.boton', { type: 'button', onclick: () => pasoAPaso() }, 'Paso a paso');
+  const campo = (id, texto) => {
+    const caja = h('textarea.campo', { id, rows: String(Math.max(id === 'datos' ? 3 : 1, texto.split('\n').length)), spellcheck: 'false' });
+    caja.value = texto;
+    return caja;
+  };
+  const datos = campo('datos', reto.pruebas[0].entrada ?? '');
+  const llamada = campo('llamada', reto.pruebas[0].llama?.trim() ?? '');
 
   async function trabajar(boton, tarea) {
     if (ocupado) return;
@@ -84,14 +94,24 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
   }
 
   const soloEjecutar = () => trabajar(botonEjecutar, async () => {
-    const r = await motor.ejecutar(editor.leer(), { entrada: datos.value, archivos, base: base?.sql });
+    const llama = conLlamada ? llamada.value : undefined;
+    const r = await motor.ejecutar(editor.leer(), { entrada: datos.value, archivos, base: base?.sql, ...(conPasos && { llama, contar }) });
     editor.marcarLinea(r.error?.linea);
     if (base) return resultado.replaceChildren(...loQueHizo(r));
     // Con un error de tipos no se ejecuta nada, así que no hay nada que mostrar.
     resultado.replaceChildren(
-      ...(r.error?.codigo ? [] : [salida(r.salida || '(nada todavía)', 'Tu programa muestra')]),
+      ...(r.error?.codigo || (llama && !r.salida) ? [] : [salida(r.salida || '(nada todavía)', 'Tu programa muestra')]),
+      ...(r.valor === undefined ? [] : [salida(r.valor, 'Tu función devuelve')]),
+      ...(r.pasos === undefined || r.error ? [] : [h('p.nota', null, `Dio ${plural(r.pasos, 'paso', 'pasos')}.`)]),
       ...archivosQueQuedan(r.archivos),
       ...alEjecutar(r, motor.nombre));
+  });
+
+  const pasoAPaso = () => trabajar(botonPasos, async () => {
+    const codigo = `${editor.leer().trimEnd()}${conLlamada && llamada.value.trim() ? `\n\n${llamada.value.trim()}` : ''}`;
+    const informe = await motor.seguir(codigo, { entrada: datos.value, archivos });
+    editor.marcarLinea(informe.error?.linea);
+    resultado.replaceChildren(crearPasos(informe, { codigo, lenguaje, vista: reto.vista, nombre: motor.nombre }));
   });
 
   const comprobar = () => trabajar(botonComprobar, async () => {
@@ -193,11 +213,12 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
     h('section.reto-trabajo', { 'aria-label': deGit ? 'Terminal y resultados' : 'Editor y resultados' },
       editor.caja,
       h('div.acciones', null,
-        botonComprobar, !dePaginas && !deGit && botonEjecutar,
+        botonComprobar, !dePaginas && !deGit && botonEjecutar, conPasos && botonPasos,
         h('button.boton.discreto.al-final', { type: 'button', onclick: empezarDeNuevo }, 'Empezar de nuevo')),
       h('p.atajo', null, deGit ? 'Ctrl + Enter comprueba. La flecha de arriba repite la orden anterior y Tab completa los nombres.' : 'Ctrl + Enter comprueba. Tu código se guarda solo.'),
+      conLlamada && h('div.datos', null, h('label', { for: 'llamada' }, 'Con qué se prueba'), llamada),
       conDatos && h('details.datos', null,
-        h('summary', null, 'Datos para «Solo ejecutar»'),
+        h('summary', null, conPasos ? 'Datos con que se ejecuta' : 'Datos para «Solo ejecutar»'),
         h('label', { for: 'datos' }, 'Cada línea es un dato que recibe el programa'),
         datos),
       resultado));
@@ -216,11 +237,15 @@ function detalleFallos(informe, error, lenguaje) {
   if (primera < 0) return [...partes, listaRevisiones(revisiones)];
   partes.push(...pruebas.map((p, i) => tarjetaPrueba({ ok: p.ok, titulo: p.texto ? enLinea(p.texto) : pruebas.length === 1 ? 'Comparación' : `Prueba ${i + 1}`, abierta: i === primera },
     p.uso && loQueDiceDelUso(p),
+    p.llama && codigoPintado(p.llama.trim(), 'python'),
     p.entrada && salida(p.entrada, 'Datos que recibe'),
     Object.entries(p.archivos).filter(([nombre]) => !nombre.endsWith('.py')).map(([nombre, texto]) => archivo(nombre, texto || '(vacío)', `${nombre} al empezar`)),
-    (p.esperada || p.obtenida) && comparar(p, 'Se espera', 'Tu programa muestra'),
+    p.lento ? h('p.consejo', null, `Se detuvo al pasar de ${plural(p.limite, 'paso', 'pasos')}. Con tantos datos hay que llegar a la respuesta con menos vueltas.`)
+      : p.llama && p.error ? salida(p.esperada, 'Debe devolver')
+        : (p.esperada || p.obtenida) && comparar(p, p.llama ? 'Debe devolver' : 'Se espera', p.llama ? 'Tu función devuelve' : 'Tu programa muestra'),
+    p.limite && !p.lento && !p.error && h('p.nota', null, `Dio ${plural(p.pasos, 'paso', 'pasos')}. El límite es ${p.limite}.`),
     p.quedan.map(parejo).map((q) => comparar(q, `Se espera en ${q.nombre}`, q.obtenida === null ? `${q.nombre} no existe` : `Tu programa deja en ${q.nombre}`)),
-    !p.ok && !p.error && !informe.aviso && p.debe !== 'rechazar' && p.acepta !== false && consejo(p, lenguaje))));
+    !p.ok && !p.error && !p.lento && !informe.aviso && p.debe !== 'rechazar' && p.acepta !== false && consejo(p, lenguaje))));
   return partes;
 }
 
@@ -265,9 +290,11 @@ function salidaMarcada(p, titulo) {
   return caja;
 }
 
-const MOSTRAR = { Python: 'print', JavaScript: 'console.log', TypeScript: 'console.log' };
+const MOSTRAR = { Python: 'print', JavaScript: 'console.log', TypeScript: 'console.log', 'el pseudocódigo': 'Escribir' };
+const DE_JAVASCRIPT = ['JavaScript', 'TypeScript'];
 
 function consejo(prueba, lenguaje) {
+  if (prueba.llama) return prueba.obtenida === 'None' && h('p.consejo', null, enLinea('Tu función no devolvió nada. ¿Falta un `return`?'));
   // Si la pantalla está bien, lo que falla es un archivo.
   const p = lineasDe(prueba.obtenida).join('\n') === lineasDe(prueba.esperada).join('\n') ? parejo(prueba.quedan.find((q) => !q.ok)) : prueba;
   if (p.obtenida === null) return h('p.consejo', null, enLinea(`Tu programa no creó \`${p.nombre}\`. Revisa el nombre y el modo con que lo abres.`));
@@ -277,8 +304,8 @@ function consejo(prueba, lenguaje) {
   const sale = (palabra) => p.obtenida.includes(palabra) && !p.esperada.includes(palabra);
   let texto;
   if (!p.obtenida.trim()) texto = p === prueba ? 'Tu programa no mostró nada. ¿Falta un `' + MOSTRAR[lenguaje] + '`?' : `\`${p.nombre}\` quedó vacío. ¿Falta un \`write\`?`;
-  else if (lenguaje !== 'Python' && sale('NaN')) texto = '`NaN` aparece al calcular con algo que no es un número. Revisa qué datos entran en la cuenta.';
-  else if (lenguaje !== 'Python' && sale('undefined')) texto = '`undefined` aparece donde no hay ningún dato. Revisa el nombre, la posición o si a una función le falta el `return`.';
+  else if (DE_JAVASCRIPT.includes(lenguaje) && sale('NaN')) texto = '`NaN` aparece al calcular con algo que no es un número. Revisa qué datos entran en la cuenta.';
+  else if (DE_JAVASCRIPT.includes(lenguaje) && sale('undefined')) texto = '`undefined` aparece donde no hay ningún dato. Revisa el nombre, la posición o si a una función le falta el `return`.';
   else if (junto(una).toLowerCase() === junto(otra).toLowerCase()) texto = 'Solo cambian las mayúsculas y minúsculas.';
   else if (junto(una).replace(/\s/g, '') === junto(otra).replace(/\s/g, '')) texto = 'Solo cambian los espacios o los saltos de línea.';
   else if (una.length < otra.length && una.every((l, i) => l === otra[i])) texto = 'Vas bien: faltan líneas al final.';

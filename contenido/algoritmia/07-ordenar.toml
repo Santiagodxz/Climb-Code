@@ -1,0 +1,778 @@
+id = "algo-ordenar"
+titulo = "Ordenar"
+resumen = "Las formas de ordenar a mano, qué tiene de bueno cada una y cómo aprovechar que algo ya esté en orden."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "algo-seleccion"
+titulo = "Escoger el menor"
+teoria = '''
+Tienes unas varas de distinto largo y quieres ponerlas de menor a mayor. Buscas la más corta y la pones de primera. De las que quedan, buscas la más corta y la pones de segunda. Y así.
+
+Eso es el **ordenamiento por selección**:
+
+```python pasos
+def ordenar(datos):
+    for i in range(len(datos) - 1):
+        menor = i
+        for j in range(i + 1, len(datos)):
+            if datos[j] < datos[menor]:
+                menor = j
+        datos[i], datos[menor] = datos[menor], datos[i]
+    return datos
+
+print(ordenar([6, 3, 8, 2, 5]))
+```
+```salida
+[2, 3, 5, 6, 8]
+```
+```vista
+barras datos
+hechas datos < i
+```
+
+`datos[i], datos[menor] = datos[menor], datos[i]` cambia las dos de lugar sin perder ninguna.
+
+El invariante: «las primeras `i` ya son las menores y están en su lugar definitivo».
+
+### Cuánto cuesta
+
+Con `n` datos, la primera búsqueda compara `n - 1` veces, la segunda `n - 2`… En total, `n(n - 1) / 2`. Es **O(n²)**: con el doble de datos, cuatro veces más trabajo.
+
+Y no tiene días buenos. Aunque la lista ya esté ordenada, no se entera y compara todo igual.
+
+### ¿Para qué sirve entonces?
+
+Hace muy pocos **cambios de lugar**: como mucho uno por dato. Si mover algo cuesta caro, como pasar muebles de un cuarto a otro, es la mejor.
+
+Y si solo necesitas los primeros, puedes parar antes. Para saber los 3 mejores tiempos bastan 3 vueltas.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Cómo queda la lista después de **dos** vueltas? Escribe lo que muestra."
+codigo = '''
+datos = [9, 4, 7, 1]
+for i in range(2):
+    menor = i
+    for j in range(i + 1, 4):
+        if datos[j] < datos[menor]:
+            menor = j
+    datos[i], datos[menor] = datos[menor], datos[i]
+print(datos)
+'''
+respuesta = "[1, 4, 7, 9]"
+explica = "En la primera se cambian el 9 y el 1. En la segunda, el menor de los que quedan es el 4, que ya está en su lugar."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuántas comparaciones hace con 5 datos que **ya** están ordenados?"
+opciones = ["10", "0", "4", "25"]
+correcta = 0
+explica = "4 + 3 + 2 + 1. La selección siempre hace las mismas, porque para saber cuál es el menor tiene que mirarlos todos."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "El ciclo de afuera va hasta `len(datos) - 1` y no hasta `len(datos)`. ¿Por qué se puede?"
+opciones = [
+  "Porque si todas las demás están en su lugar, la última también",
+  "Porque la última posición no existe",
+  "Porque la última siempre es la mayor desde el comienzo",
+  "Porque el ciclo de adentro la ordena aparte",
+]
+correcta = 0
+explica = "Cuando queda una sola, no hay con quién compararla. Dar una vuelta más no dañaría nada, pero sobra."
+
+[lecciones.reto]
+titulo = "Solo los primeros"
+enunciado = '''
+En una carrera llegan los tiempos en desorden y solo hay premios para unos pocos. Escribe `mejores(tiempos, k)`: devuelve los `k` tiempos más bajos, de menor a mayor. Si hay menos de `k`, los devuelve todos.
+
+- `mejores([50, 42, 61, 39, 47], 2)` devuelve `[39, 42]`.
+
+Hazlo por selección, sin `sorted` ni `sort`. Con 200 tiempos y 3 premios no puede pasar de 3000 pasos, así que no ordenes todo.
+'''
+inicial = '''
+def mejores(tiempos, k):
+    datos = tiempos.copy()
+
+    return datos[:k]
+'''
+solucion = '''
+def mejores(tiempos, k):
+    datos = tiempos.copy()
+    for i in range(min(k, len(datos))):
+        menor = i
+        for j in range(i + 1, len(datos)):
+            if datos[j] < datos[menor]:
+                menor = j
+        datos[i], datos[menor] = datos[menor], datos[i]
+    return datos[:k]
+'''
+lenta = '''
+def mejores(tiempos, k):
+    datos = tiempos.copy()
+    for i in range(len(datos) - 1):
+        menor = i
+        for j in range(i + 1, len(datos)):
+            if datos[j] < datos[menor]:
+                menor = j
+        datos[i], datos[menor] = datos[menor], datos[i]
+    return datos[:k]
+'''
+vista = '''
+barras datos
+hechas datos < i
+'''
+pistas = [
+  "Es la selección de la lección, pero el ciclo de afuera da solo `k` vueltas.",
+  "Si `k` es mayor que la cantidad de datos, el ciclo se saldría de la lista. Da las que diga el menor de los dos: `min(k, len(datos))`.",
+  "Al terminar, `datos[:k]` tiene los que buscas, ya en orden.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "mejores([50, 42, 61, 39, 47], 2)"
+da = "[39, 42]"
+
+[[lecciones.reto.pruebas]]
+llama = "mejores([5, 3], 4)"
+da = "[3, 5]"
+
+[[lecciones.reto.pruebas]]
+llama = "mejores([7, 7, 2], 2)"
+da = "[2, 7]"
+
+[[lecciones.reto.pruebas]]
+llama = "mejores([], 3)"
+da = "[]"
+
+[[lecciones.reto.pruebas]]
+llama = "mejores([n * 73 % 401 for n in range(1, 201)], 3)"
+da = "[1, 2, 3]"
+limite = 3000
+
+[[lecciones.reto.revisiones]]
+texto = "No usa `sorted` ni `sort`"
+codigo = "not (llamadas('sorted') or metodo('sort'))"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "algo-insercion"
+titulo = "Como las cartas en la mano"
+teoria = '''
+Cuando te reparten cartas, tomas una y la metes en su lugar entre las que ya tienes ordenadas. Eso es el **ordenamiento por inserción**.
+
+```python pasos
+def ordenar(datos):
+    for i in range(1, len(datos)):
+        carta = datos[i]
+        j = i
+        while j > 0 and datos[j - 1] > carta:
+            datos[j] = datos[j - 1]
+            j = j - 1
+        datos[j] = carta
+    return datos
+
+print(ordenar([6, 3, 8, 2, 5]))
+```
+```salida
+[2, 3, 5, 6, 8]
+```
+```vista
+barras datos
+```
+
+Las mayores se corren un lugar a la derecha y le abren un hueco a la carta. Cuando aparece una menor, o se acaba la mano, la carta entra.
+
+El invariante: «las primeras `i` están ordenadas entre sí». No están en su lugar definitivo, como en la selección: todavía puede llegar una más pequeña.
+
+### Aprovecha lo que ya está bien
+
+Si la lista está ordenada, el `while` nunca entra: una comparación por dato y se acabó. O(n). Si está al revés, cada carta recorre toda la mano. O(n²).
+
+```python
+def corridas(datos):
+    cuantas = 0
+    for i in range(1, len(datos)):
+        carta, j = datos[i], i
+        while j > 0 and datos[j - 1] > carta:
+            datos[j] = datos[j - 1]
+            j -= 1
+            cuantas += 1
+        datos[j] = carta
+    return cuantas
+
+print("Ordenada:", corridas(list(range(100))))
+print("Al revés:", corridas(list(range(100, 0, -1))))
+```
+```salida
+Ordenada: 0
+Al revés: 4950
+```
+
+Por eso es la preferida para listas pequeñas o **casi ordenadas**. También sirve cuando los datos llegan de uno en uno: cada nuevo entra en su lugar y la lista siempre está lista.
+'''
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena las líneas para meter el 5 en su lugar."
+lineas = ["mano, carta = [2, 4, 7, 9], 5", "j = len(mano)", "mano.append(carta)", "while mano[j - 1] > carta:", "    mano[j] = mano[j - 1]", "    j = j - 1", "mano[j] = carta", "print(mano)"]
+salida = "[2, 4, 5, 7, 9]"
+explica = "`j` es el lugar del hueco. Mientras el de la izquierda sea mayor, se corre y el hueco se mueve."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una lista de mil datos está ordenada, menos uno que quedó en el lugar equivocado. ¿Cuál conviene?"
+opciones = [
+  "Inserción: solo se mueve lo que está mal",
+  "Selección: hace pocos cambios de lugar",
+  "Las dos cuestan lo mismo",
+  "Ninguna: hay que empezar de cero",
+]
+correcta = 0
+explica = "La inserción da unos mil o dos mil pasos. La selección compara casi medio millón de veces aunque no haya nada que arreglar."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En el `while` se pregunta `j > 0 and datos[j - 1] > carta`. ¿Qué pasa si se invierten las dos partes?"
+opciones = [
+  "Con `j` en 0 alcanza a comparar con `datos[-1]`, que es el último",
+  "Nada: con `and` da lo mismo el orden en que se pregunte",
+  "La lista queda ordenada al revés",
+  "Da un error de sintaxis",
+]
+correcta = 0
+explica = "`and` mira primero la izquierda y, si es falsa, no mira la derecha. Por eso la condición que protege va de primera."
+
+[lecciones.reto]
+titulo = "Los relevos casi en orden"
+enunciado = '''
+En una carrera nocturna, los tiempos llegan **casi** en orden: solo algunos quedaron unos puestos más atrás de lo que deberían.
+
+Escribe `ordenar(tiempos)`: devuelve la lista de menor a mayor. Con 400 tiempos casi ordenados, el límite es de 6000 pasos, y por selección serían más de cien mil. No uses `sorted` ni `sort`.
+
+- `ordenar([31, 35, 33, 40])` devuelve `[31, 33, 35, 40]`.
+'''
+inicial = '''
+def ordenar(tiempos):
+    pass
+'''
+solucion = '''
+def ordenar(tiempos):
+    for i in range(1, len(tiempos)):
+        este = tiempos[i]
+        j = i
+        while j > 0 and tiempos[j - 1] > este:
+            tiempos[j] = tiempos[j - 1]
+            j = j - 1
+        tiempos[j] = este
+    return tiempos
+'''
+lenta = '''
+def ordenar(tiempos):
+    for i in range(len(tiempos)):
+        for j in range(i + 1, len(tiempos)):
+            if tiempos[j] < tiempos[i]:
+                tiempos[i], tiempos[j] = tiempos[j], tiempos[i]
+    return tiempos
+'''
+vista = "barras tiempos"
+pistas = [
+  "Guarda el dato que vas a acomodar en una variable. Si no, se pierde al correr los demás.",
+  "Mientras el de la izquierda sea mayor, córrelo un lugar a la derecha y muévete a la izquierda.",
+  "Cuidado con el borde: el `while` también se detiene cuando `j` llega a 0.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "ordenar([31, 35, 33, 40])"
+da = "[31, 33, 35, 40]"
+
+[[lecciones.reto.pruebas]]
+llama = "ordenar([5, 4, 3, 2, 1])"
+da = "[1, 2, 3, 4, 5]"
+
+[[lecciones.reto.pruebas]]
+llama = "ordenar([2, 2, 1, 1])"
+da = "[1, 1, 2, 2]"
+
+[[lecciones.reto.pruebas]]
+llama = "ordenar([])"
+da = "[]"
+
+[[lecciones.reto.pruebas]]
+llama = "ordenar([n - 7 if n % 10 == 9 else n for n in range(400)])[-3:]"
+da = "[396, 397, 398]"
+limite = 6000
+
+[[lecciones.reto.revisiones]]
+texto = "No usa `sorted` ni `sort`"
+codigo = "not (llamadas('sorted') or metodo('sort'))"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "algo-burbuja"
+titulo = "Burbuja y empates"
+teoria = '''
+Esta es la más famosa: comparar cada dato con su **vecino** y cambiarlos si están al revés. En cada pasada, el mayor llega hasta el final, como una burbuja que sube.
+
+```python pasos
+def ordenar(datos):
+    hasta = len(datos) - 1
+    cambio = True
+    while cambio:
+        cambio = False
+        for i in range(hasta):
+            if datos[i] > datos[i + 1]:
+                datos[i], datos[i + 1] = datos[i + 1], datos[i]
+                cambio = True
+        hasta = hasta - 1
+    return datos
+
+print(ordenar([6, 3, 8, 2, 5]))
+```
+```salida
+[2, 3, 5, 6, 8]
+```
+```vista
+barras datos
+hechas datos > hasta
+```
+
+`cambio` es una bandera: si una pasada entera no cambió nada, ya está en orden y se termina.
+
+Es O(n²) y en la práctica es más lenta que la inserción. Se enseña porque es fácil de entender, no porque convenga usarla.
+
+### Qué pasa con los empates
+
+Unas personas están anotadas por orden de llegada y se quieren ordenar por edad. Rosa y Teo tienen 30, y Rosa llegó antes. ¿Sigue antes que Teo después de ordenar?
+
+Un algoritmo es **estable** si los que empatan conservan el orden que traían.
+
+- Burbuja e inserción son estables: solo mueven algo cuando es estrictamente mayor.
+- La selección **no**: al cambiar dos de lugar, puede hacer saltar a uno por encima de otro igual.
+
+```casillas
+Antes: 30-Rosa 30-Teo 25-Ana*
+Selección: 25-Ana* 30-Teo 30-Rosa
+Inserción: 25-Ana* 30-Rosa 30-Teo
+```
+
+La selección cambió a Rosa por Ana, y Rosa quedó detrás de Teo.
+
+La estabilidad sirve para ordenar por dos cosas: primero por la menos importante y después por la más importante. Si el segundo es estable, el primer orden sobrevive en los empates.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Cómo queda la lista después de **una** pasada?"
+codigo = '''
+datos = [5, 1, 4, 2]
+for i in range(3):
+    if datos[i] > datos[i + 1]:
+        datos[i], datos[i + 1] = datos[i + 1], datos[i]
+print(datos)
+'''
+respuesta = "[1, 4, 2, 5]"
+explica = "El 5 va cambiando con todos hasta llegar al final. Los demás avanzan un lugar."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En la burbuja, alguien cambia `>` por `>=`. ¿Qué pasa con `[3, 3]`?"
+opciones = [
+  "Nunca termina: los cambia de lugar una y otra vez",
+  "Nada: como son iguales, el resultado es el mismo",
+  "Los ordena al revés",
+  "Da error al comparar iguales",
+]
+correcta = 0
+explica = "Cada pasada los cambia y pone `cambio` en `True`. Además, aunque terminara, dejaría de ser estable."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Se quiere una lista por ciudad y, dentro de cada ciudad, por nombre. ¿Cómo se logra con dos ordenamientos estables?"
+opciones = [
+  "Primero por nombre y después por ciudad",
+  "Primero por ciudad y después por nombre",
+  "En cualquier orden da lo mismo",
+  "No se puede con dos: hacen falta tres",
+]
+correcta = 0
+explica = "El último ordenamiento manda. Al ordenar por ciudad, los de la misma ciudad empatan y conservan el orden por nombre que ya traían."
+
+[lecciones.reto]
+titulo = "Por talla y sin colarse"
+enunciado = '''
+Se van a repartir botas y conviene llamar a la gente por talla. Quienes tengan la misma deben seguir en el orden en que llegaron.
+
+Escribe `por_talla(personas)`: recibe una lista de tuplas `(nombre, talla)` y devuelve la lista ordenada por talla, de menor a mayor, de forma **estable**. Hazlo con burbuja, sin `sorted` ni `sort`.
+
+- `por_talla([("Teo", 40), ("Ana", 36), ("Rosa", 40)])` devuelve `[("Ana", 36), ("Teo", 40), ("Rosa", 40)]`.
+'''
+inicial = '''
+def por_talla(personas):
+    pass
+'''
+solucion = '''
+def por_talla(personas):
+    cambio = True
+    while cambio:
+        cambio = False
+        for i in range(len(personas) - 1):
+            if personas[i][1] > personas[i + 1][1]:
+                personas[i], personas[i + 1] = personas[i + 1], personas[i]
+                cambio = True
+    return personas
+'''
+pistas = [
+  "`personas[i]` es una tupla. La talla es `personas[i][1]`.",
+  "Compara solo las tallas. Si comparas las tuplas enteras, los empates se decidirían por el nombre.",
+  "Usa `>` y no `>=`: así, los que empatan se quedan como estaban.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = '''por_talla([("Teo", 40), ("Ana", 36), ("Rosa", 40)])'''
+da = '''[("Ana", 36), ("Teo", 40), ("Rosa", 40)]'''
+
+[[lecciones.reto.pruebas]]
+llama = '''por_talla([("Zoe", 38), ("Beto", 38), ("Ana", 38)])'''
+da = '''[("Zoe", 38), ("Beto", 38), ("Ana", 38)]'''
+
+[[lecciones.reto.pruebas]]
+llama = '''por_talla([("Luz", 43), ("Iván", 41), ("Mar", 41), ("Gil", 37), ("Eva", 43)])'''
+da = '''[("Gil", 37), ("Iván", 41), ("Mar", 41), ("Luz", 43), ("Eva", 43)]'''
+
+[[lecciones.reto.pruebas]]
+llama = "por_talla([])"
+da = "[]"
+
+[[lecciones.reto.revisiones]]
+texto = "No usa `sorted` ni `sort`"
+codigo = "not (llamadas('sorted') or metodo('sort'))"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "algo-conteo"
+titulo = "Ordenar sin comparar"
+teoria = '''
+Mil estudiantes tienen notas del 0 al 5. ¿De verdad hay que comparar unas con otras para ordenarlas? No: basta con **contar** cuántas hay de cada una.
+
+```python pasos
+def ordenar(notas, mayor):
+    veces = [0] * (mayor + 1)
+    for n in notas:
+        veces[n] = veces[n] + 1
+    ordenadas = []
+    for n in range(mayor + 1):
+        for _ in range(veces[n]):
+            ordenadas.append(n)
+    return ordenadas
+
+print(ordenar([3, 5, 0, 3, 1, 3], 5))
+```
+```salida
+[0, 1, 3, 3, 3, 5]
+```
+
+Es el **ordenamiento por conteo**. No hay ninguna comparación entre notas. Es el truco de la criba: usar el valor como **posición** de una lista.
+
+### Cuánto cuesta
+
+Un recorrido por los `n` datos y otro por los `k` valores posibles: O(n + k). Si `k` es pequeño, es prácticamente O(n). Ninguno que compare puede lograr eso: está demostrado que comparando hacen falta alrededor de n log n.
+
+### Cuándo no sirve
+
+- Si los valores van muy lejos. Para ordenar cinco cédulas haría falta una lista de miles de millones de contadores.
+- Si no son enteros, o no se pueden convertir en una posición.
+
+Es una lección que vale para todo: los algoritmos generales son buenos para todo, y uno que aprovecha **algo que tú sabes** de los datos puede ser mucho mejor.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+veces = [0] * 4
+for n in [2, 0, 2, 3, 2]:
+    veces[n] += 1
+print(veces)
+'''
+respuesta = "[1, 0, 3, 1]"
+explica = "Hay un 0, ningún 1, tres 2 y un 3. La lista de contadores ya resume todos los datos."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Para cuál de estos conviene el ordenamiento por conteo?"
+opciones = [
+  "Un millón de edades",
+  "Diez números de teléfono",
+  "Mil nombres de personas",
+  "Cien precios con decimales",
+]
+correcta = 0
+explica = "Las edades van de 0 a unos 120: bastan 121 contadores para un millón de datos."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con `n` datos cuyos valores van de 0 a `n²`, ¿cuánto cuesta ordenar por conteo?"
+opciones = ["O(n²)", "O(n)", "O(n log n)", "O(1)"]
+correcta = 0
+explica = "Es O(n + k) y aquí k es n². Recorrer los contadores vacíos sale más caro que comparar."
+
+[lecciones.reto]
+titulo = "La bodega de camisetas"
+enunciado = '''
+Llegó un pedido con las camisetas revueltas y hay que dejarlas en orden: `S`, `M`, `L`, `XL`.
+
+Escribe `acomodar(camisetas)`: recibe una lista de tallas y devuelve la lista ordenada. Con 2000 camisetas no puede pasar de 20000 pasos, así que cuenta en vez de comparar.
+
+- `acomodar(["L", "S", "XL", "S"])` devuelve `["S", "S", "L", "XL"]`.
+'''
+inicial = '''
+TALLAS = ["S", "M", "L", "XL"]
+
+def acomodar(camisetas):
+    pass
+'''
+solucion = '''
+TALLAS = ["S", "M", "L", "XL"]
+
+def acomodar(camisetas):
+    veces = {talla: 0 for talla in TALLAS}
+    for c in camisetas:
+        veces[c] = veces[c] + 1
+    ordenadas = []
+    for talla in TALLAS:
+        ordenadas = ordenadas + [talla] * veces[talla]
+    return ordenadas
+'''
+lenta = '''
+TALLAS = ["S", "M", "L", "XL"]
+
+def acomodar(camisetas):
+    for i in range(1, len(camisetas)):
+        j = i
+        while j > 0 and TALLAS.index(camisetas[j - 1]) > TALLAS.index(camisetas[j]):
+            camisetas[j - 1], camisetas[j] = camisetas[j], camisetas[j - 1]
+            j = j - 1
+    return camisetas
+'''
+pistas = [
+  "Las tallas no son números, pero un diccionario puede contar cualquier cosa: `veces = {\"S\": 0, …}`.",
+  "Después de contar, recorre `TALLAS` en su orden y agrega cada una las veces que apareció.",
+  "`[\"S\"] * 3` es una lista con tres `\"S\"`.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = '''acomodar(["L", "S", "XL", "S"])'''
+da = '''["S", "S", "L", "XL"]'''
+
+[[lecciones.reto.pruebas]]
+llama = '''acomodar(["M"])'''
+da = '''["M"]'''
+
+[[lecciones.reto.pruebas]]
+llama = "acomodar([])"
+da = "[]"
+
+[[lecciones.reto.pruebas]]
+llama = '''acomodar(["XL", "L", "M", "S"] * 500)[498:502]'''
+da = '''["S", "S", "M", "M"]'''
+limite = 20000
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "algo-sorted"
+titulo = "Ordenar para resolver"
+teoria = '''
+En la práctica no escribes tu propio ordenamiento: usas `sorted` o `sort`. Python trae uno llamado **Timsort**, que Tim Peters diseñó en 2002. Busca trozos que ya estén en orden y los une. Nunca pasa de O(n log n), con datos casi ordenados se acerca a O(n), y es **estable**.
+
+```python
+paradas = [("Mirador", 12), ("Cueva", 5), ("Laguna", 12), ("Puente", 8)]
+for nombre, km in sorted(paradas, key=lambda p: (-p[1], p[0])):
+    print(km, nombre)
+```
+```salida
+12 Laguna
+12 Mirador
+8 Puente
+5 Cueva
+```
+
+`key` dice por qué valor ordenar. Con una tupla se decide por el primero y los empates, por el segundo. El menos delante de un número lo pone de mayor a menor.
+
+### Lo que se gana con el orden
+
+Lo interesante no es ordenar, sino lo que se puede hacer **después**. En una lista ordenada:
+
+- Los iguales quedan juntos: contar repetidos es un recorrido.
+- Los parecidos quedan juntos.
+- El menor, el mayor y el del medio están en lugares conocidos.
+- Se puede usar la búsqueda binaria.
+
+¿Hay alguna altura repetida? Comparar todas con todas es O(n²). Ordenando primero, basta con mirar vecinos:
+
+```python
+def hay_repetidas(alturas):
+    alturas = sorted(alturas)
+    for i in range(1, len(alturas)):
+        if alturas[i] == alturas[i - 1]:
+            return True
+    return False
+
+print(hay_repetidas([310, 295, 402, 295, 380]))
+```
+```salida
+True
+```
+
+Ordenar cuesta O(n log n) y mirar vecinos O(n). Juntos siguen siendo O(n log n): con un millón de datos, unos veinte millones de pasos en vez de medio billón.
+
+Cuando no sepas por dónde empezar, pregúntate: **¿y si estuviera ordenado?**
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+palabras = ["sol", "río", "nube", "mar", "cielo"]
+print(sorted(palabras, key=len)[2])
+'''
+respuesta = "mar"
+explica = "Por largo: tres de 3 letras, una de 4 y una de 5. Como es estable, los tres empatados conservan su orden: sol, río, mar."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Hay que encontrar un número que aparece **más de la mitad** de las veces en una lista. Si se ordena, ¿dónde está seguro?"
+opciones = ["En la posición del medio", "En la primera", "En la última", "No se puede saber"]
+correcta = 0
+explica = "Todas sus copias quedan juntas y ocupan más de la mitad de la lista: por donde las pongas, siempre tapan el centro."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un programa ordena una lista de `n` datos y después hace `n` búsquedas binarias. ¿Cuánto cuesta en total?"
+opciones = ["O(n log n)", "O(n²)", "O(n)", "O(log n)"]
+correcta = 0
+explica = "Ordenar es O(n log n) y las búsquedas, n veces O(log n). Sumadas siguen siendo O(n log n)."
+
+[lecciones.reto]
+titulo = "Los más parecidos"
+enunciado = '''
+Para una carrera de relevos se quiere la pareja con los tiempos **más parecidos**. Escribe `mas_parecidos(tiempos)`: devuelve la diferencia más pequeña que hay entre dos tiempos de la lista. Siempre hay al menos dos.
+
+- `mas_parecidos([48, 31, 60, 35])` devuelve `4`, por 31 y 35.
+
+Con 1000 tiempos no puede pasar de 30000 pasos. Comparar todas las parejas son más de un millón.
+'''
+inicial = '''
+def mas_parecidos(tiempos):
+    pass
+'''
+solucion = '''
+def mas_parecidos(tiempos):
+    orden = sorted(tiempos)
+    menor = orden[1] - orden[0]
+    for i in range(2, len(orden)):
+        if orden[i] - orden[i - 1] < menor:
+            menor = orden[i] - orden[i - 1]
+    return menor
+'''
+lenta = '''
+def mas_parecidos(tiempos):
+    menor = abs(tiempos[0] - tiempos[1])
+    for i in range(len(tiempos)):
+        for j in range(i + 1, len(tiempos)):
+            if abs(tiempos[i] - tiempos[j]) < menor:
+                menor = abs(tiempos[i] - tiempos[j])
+    return menor
+'''
+pistas = [
+  "¿Y si estuvieran ordenados? Los dos más parecidos quedarían uno al lado del otro.",
+  "Ordena y recorre una sola vez, comparando cada uno con el anterior.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "mas_parecidos([48, 31, 60, 35])"
+da = "4"
+
+[[lecciones.reto.pruebas]]
+llama = "mas_parecidos([10, 90])"
+da = "80"
+
+[[lecciones.reto.pruebas]]
+llama = "mas_parecidos([5, 20, 5])"
+da = "0"
+
+[[lecciones.reto.pruebas]]
+llama = "mas_parecidos([n * n % 1000003 for n in range(2000, 3000)])"
+da = "1"
+limite = 30000
+
+[lecciones.extra]
+titulo = "Guías para el parque"
+enunciado = '''
+Cada caminata del día tiene una hora de salida y una de llegada, y necesita un guía. Un guía puede tomar otra si la suya ya terminó, incluso si una llega a la misma hora en que sale la otra.
+
+Escribe `guias(caminatas)`: recibe una lista de tuplas `(sale, llega)` y devuelve cuántos guías hacen falta, como mínimo.
+
+- `guias([(8, 11), (9, 10), (10, 12)])` devuelve `2`.
+
+Con 500 caminatas, el límite es de 25000 pasos.
+
+Imagina que estás en la puerta del parque anotando lo que pasa a lo largo del día. Cada salida ocupa un guía y cada llegada libera uno.
+'''
+inicial = '''
+def guias(caminatas):
+    pass
+'''
+solucion = '''
+def guias(caminatas):
+    momentos = []
+    for sale, llega in caminatas:
+        momentos.append((sale, 1))
+        momentos.append((llega, -1))
+    ocupados = 0
+    mas = 0
+    for hora, cambio in sorted(momentos):
+        ocupados = ocupados + cambio
+        if ocupados > mas:
+            mas = ocupados
+    return mas
+'''
+lenta = '''
+def guias(caminatas):
+    mas = 0
+    for sale, llega in caminatas:
+        a_la_vez = 0
+        for otra_sale, otra_llega in caminatas:
+            if otra_sale <= sale < otra_llega:
+                a_la_vez = a_la_vez + 1
+        if a_la_vez > mas:
+            mas = a_la_vez
+    return mas
+'''
+pistas = [
+  "Convierte cada caminata en dos momentos: `(sale, 1)` y `(llega, -1)`. El número dice cómo cambian los guías ocupados.",
+  "Ordena todos los momentos por hora y recórrelos sumando. La respuesta es lo más alto que llegó la suma.",
+  "En un empate, las llegadas deben ir antes que las salidas. Como -1 es menor que 1, `sorted` ya las pone así.",
+]
+
+[[lecciones.extra.pruebas]]
+llama = "guias([(8, 11), (9, 10), (10, 12)])"
+da = "2"
+
+[[lecciones.extra.pruebas]]
+llama = "guias([(8, 9), (9, 10), (10, 11)])"
+da = "1"
+
+[[lecciones.extra.pruebas]]
+llama = "guias([])"
+da = "0"
+
+[[lecciones.extra.pruebas]]
+llama = "guias([(6, 18), (7, 9), (8, 10), (8, 12), (11, 13)])"
+da = "4"
+
+[[lecciones.extra.pruebas]]
+llama = "guias([(n % 97, n % 97 + 5) for n in range(500)])"
+da = "30"
+limite = 25000

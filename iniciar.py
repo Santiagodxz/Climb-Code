@@ -1,7 +1,8 @@
 """Abre ClimbCode en el navegador: python iniciar.py
 
 Sirve la carpeta web/ solo para este equipo. Las lecciones se leen de
-contenido/ en cada recarga, así que puedes editarlas sin reiniciar.
+contenido/ en cada recarga, así que puedes editarlas sin reiniciar. La página pregunta
+si algo cambió y se recarga sola.
 """
 
 import json
@@ -19,6 +20,13 @@ from contenido import cargar_cursos
 PUERTO = 8420
 DIRECCION = f"http://127.0.0.1:{PUERTO}/"
 WEB = Path(__file__).parent / "web"
+CONTENIDO = Path(__file__).parent / "contenido"
+
+
+def version():
+    """Cambia cuando se edita, se agrega o se borra una lección o un archivo de la página."""
+    archivos = [a for carpeta in (CONTENIDO, WEB) for a in carpeta.rglob("*") if a.is_file() and "__pycache__" not in a.parts]
+    return f"{len(archivos)}-{max(a.stat().st_mtime_ns for a in archivos)}"
 
 
 class Servidor(ThreadingHTTPServer):
@@ -43,8 +51,11 @@ class Manejador(SimpleHTTPRequestHandler):
         super().__init__(*args, directory=str(WEB), **kwargs)
 
     def do_GET(self):
-        if self.path.split("?")[0] == "/cursos.json":
+        ruta = self.path.split("?")[0]
+        if ruta == "/cursos.json":
             self.enviar_cursos()
+        elif ruta == "/version.txt":
+            self.responder(200, "text/plain", version())
         else:
             super().do_GET()
 

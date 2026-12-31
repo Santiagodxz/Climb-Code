@@ -1,0 +1,843 @@
+id = "algo-arboles"
+titulo = "Árboles"
+resumen = "Datos que se ramifican: cómo recorrerlos, cómo buscar en ellos y cómo tener siempre a mano el más urgente."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "algo-recorrer-arbol"
+titulo = "Recorrer un árbol"
+teoria = '''
+Las carpetas de un computador, una familia y los capítulos de un libro tienen la misma forma: algo de lo que salen otras cosas, de las que salen otras. Es un **árbol**.
+
+```arbol
+8 3 10 1 6 - 14
+```
+
+- Cada pieza es un **nodo**. El de arriba, el 8, es la **raíz**. En informática los árboles crecen hacia abajo.
+- 3 y 10 son **hijos** de 8. Los que no tienen hijos, como 1, 6 y 14, son **hojas**.
+- La **altura** es cuántos niveles tiene: aquí, 3.
+
+En un árbol **binario** cada nodo tiene como mucho dos hijos, izquierdo y derecho. Se arma como la lista enlazada, pero con dos flechas.
+
+### Un árbol se recorre pensando en pequeño
+
+Lo que cuelga de cada hijo es **otro árbol**, más pequeño. Por eso casi todo se resuelve igual: pregúntale a la izquierda, pregúntale a la derecha y junta las respuestas. El caso base es el árbol vacío.
+
+```python pasos
+class Nodo:
+    def __init__(self, dato, izquierda=None, derecha=None):
+        self.dato = dato
+        self.izquierda = izquierda
+        self.derecha = derecha
+
+def altura(nodo):
+    if nodo is None:
+        return 0
+    izq = altura(nodo.izquierda)
+    der = altura(nodo.derecha)
+    return 1 + max(izq, der)
+
+raiz = Nodo(8, Nodo(3, Nodo(1), Nodo(6)), Nodo(10))
+print(altura(raiz))
+```
+```salida
+3
+```
+
+### Tres órdenes
+
+Al visitar todos los nodos, la diferencia está en **cuándo** se atiende el del medio:
+
+- **Preorden:** el nodo, la izquierda, la derecha. Sirve para copiar o mostrar un índice.
+- **Inorden:** la izquierda, el nodo, la derecha.
+- **Postorden:** la izquierda, la derecha, el nodo. Sirve cuando hace falta la respuesta de los hijos, como en `altura`.
+
+Los tres pasan una vez por cada nodo: O(n).
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Este es el árbol. ¿En qué orden salen los datos? Escríbelos como los muestra el programa."
+dibujo = '''
+```arbol
+5 2 9 - 4
+```
+'''
+codigo = '''
+class Nodo:
+    def __init__(self, dato, izquierda=None, derecha=None):
+        self.dato = dato
+        self.izquierda = izquierda
+        self.derecha = derecha
+
+def inorden(nodo):
+    if nodo is None:
+        return []
+    return inorden(nodo.izquierda) + [nodo.dato] + inorden(nodo.derecha)
+
+print(*inorden(Nodo(5, Nodo(2, None, Nodo(4)), Nodo(9))))
+'''
+respuesta = "2 4 5 9"
+explica = "Todo lo de la izquierda va antes que el 5. En ese pedazo, el 2 no tiene nada a su izquierda, así que sale él y después el 4."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál es la altura de este árbol?"
+dibujo = '''
+```arbol
+7 4 - 1 - - - - 3
+```
+'''
+opciones = ["4", "3", "2", "7"]
+correcta = 0
+explica = "Se baja por 7, 4, 1 y 3. La altura es la del camino más largo, no la cantidad de hojas."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Quieres calcular cuánto pesa una carpeta, sumando sus archivos y sus subcarpetas. ¿Qué recorrido es?"
+opciones = [
+  "Postorden: primero los hijos y después la carpeta",
+  "Preorden: primero la carpeta y después los hijos",
+  "Inorden: la carpeta en la mitad",
+  "Ninguno: hace falta una cola",
+]
+correcta = 0
+explica = "No se puede saber cuánto pesa la carpeta sin haber sumado antes lo que tiene adentro."
+
+[lecciones.reto]
+titulo = "La ruta más cargada"
+enunciado = '''
+Un río se forma con quebradas que se van juntando. Cada nodo del árbol dice cuánta agua aporta ese punto.
+
+Escribe `mas_cargada(nodo)`: devuelve la suma **más grande** que se puede hacer bajando desde la raíz hasta una hoja. El árbol vacío vale 0.
+
+```arbol
+5 4 8 11 2 - 6
+```
+
+En este, el camino 5 → 4 → 11 suma 20 y el 5 → 8 → 6 suma 19. La respuesta es 20.
+
+Las hojas pueden aportar 0, pero nunca números negativos.
+'''
+inicial = '''
+class Nodo:
+    def __init__(self, dato, izquierda=None, derecha=None):
+        self.dato = dato
+        self.izquierda = izquierda
+        self.derecha = derecha
+
+def mas_cargada(nodo):
+    pass
+'''
+solucion = '''
+class Nodo:
+    def __init__(self, dato, izquierda=None, derecha=None):
+        self.dato = dato
+        self.izquierda = izquierda
+        self.derecha = derecha
+
+def mas_cargada(nodo):
+    if nodo is None:
+        return 0
+    izq = mas_cargada(nodo.izquierda)
+    der = mas_cargada(nodo.derecha)
+    return nodo.dato + max(izq, der)
+'''
+pistas = [
+  "Es casi igual a `altura`. Allá cada nodo sumaba 1; aquí suma lo que aporta.",
+  "Supón que ya sabes la mejor suma de cada lado. ¿Con cuál te quedas?",
+  "`nodo.dato + max(izq, der)`, y 0 si el nodo es `None`.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "mas_cargada(Nodo(5, Nodo(4, Nodo(11), Nodo(2)), Nodo(8, None, Nodo(6))))"
+da = "20"
+
+[[lecciones.reto.pruebas]]
+llama = "mas_cargada(Nodo(3))"
+da = "3"
+
+[[lecciones.reto.pruebas]]
+llama = "mas_cargada(None)"
+da = "0"
+
+[[lecciones.reto.pruebas]]
+llama = "mas_cargada(Nodo(1, Nodo(1, Nodo(1, Nodo(1))), Nodo(9)))"
+da = "10"
+
+[[lecciones.reto.revisiones]]
+texto = "Se resuelve con recursión, sin ciclos"
+codigo = "llamadas('mas_cargada') >= 1 and cuantos('for') + cuantos('while') == 0"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "algo-arbol-busqueda"
+titulo = "El árbol de búsqueda"
+teoria = '''
+Un **árbol binario de búsqueda** tiene una regla: en cada nodo, todo lo de la izquierda es **menor** y todo lo de la derecha es **mayor**.
+
+```arbol
+20 9 31 4 15 26 40
+```
+
+Para buscar el 15: es menor que 20, a la izquierda; es mayor que 9, a la derecha; ahí está. En cada paso se descarta un lado entero. Es la búsqueda binaria hecha estructura.
+
+Para meter uno nuevo se busca como si estuviera, y donde se acaba el camino, ahí va:
+
+```python pasos
+class Nodo:
+    def __init__(self, dato):
+        self.dato = dato
+        self.izquierda = None
+        self.derecha = None
+
+def meter(nodo, dato):
+    if nodo is None:
+        return Nodo(dato)
+    if dato < nodo.dato:
+        nodo.izquierda = meter(nodo.izquierda, dato)
+    else:
+        nodo.derecha = meter(nodo.derecha, dato)
+    return nodo
+
+raiz = None
+for d in [20, 9, 31, 15]:
+    raiz = meter(raiz, d)
+print(raiz.dato, raiz.izquierda.dato, raiz.izquierda.derecha.dato)
+```
+```salida
+20 9 15
+```
+
+### La gracia frente a una lista ordenada
+
+En las dos se busca rápido. Pero en la lista, meter uno nuevo obliga a correr a los demás, y aquí solo se cambia una flecha. Y si recorres el árbol en **inorden**, salen todos ordenados.
+
+### El peligro
+
+Todo cuesta lo que mida el árbol de **alto**. Si está parejo, con un millón de datos son unos 20 niveles. Pero si metes 1, 2, 3, 4 en ese orden, cada uno queda a la derecha del anterior:
+
+```arbol
+1 - 2 - - - 3 - - - - - - - 4
+```
+
+Es una lista enlazada disfrazada: O(n). Por eso los programas serios usan árboles que **se equilibran solos**, girando algunas ramas cuando un lado crece demasiado. Están, por ejemplo, detrás de los índices de las bases de datos.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En este árbol de búsqueda se mete el 12. ¿Dónde queda?"
+dibujo = '''
+```arbol
+10 5 18 2 7 14 -
+```
+'''
+opciones = [
+  "A la izquierda del 14",
+  "A la derecha del 10",
+  "A la derecha del 7",
+  "A la derecha del 14",
+]
+correcta = 0
+explica = "Es mayor que 10, menor que 18 y menor que 14. A la derecha del 10 ya está el 18."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál de estos **no** es un árbol de búsqueda?"
+opciones = [
+  "Raíz 8, hijos 3 y 10, y el 3 tiene a su derecha un 9",
+  "Raíz 8, hijos 3 y 10, y el 3 tiene a su derecha un 6",
+  "Raíz 8, con un solo hijo a la izquierda, el 3",
+  "Raíz 8, hijos 3 y 10, y el 10 tiene a su izquierda un 9",
+]
+correcta = 0
+explica = "El 9 es mayor que 3, pero está en el lado izquierdo del 8, donde todo debe ser menor que 8. No basta con mirar al padre."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Con qué orden de llegada queda más parejo el árbol?"
+opciones = ["4, 2, 6, 1, 3, 5, 7", "1, 2, 3, 4, 5, 6, 7", "7, 6, 5, 4, 3, 2, 1", "1, 7, 2, 6, 3, 5, 4"]
+correcta = 0
+explica = "El del medio primero, después los del medio de cada mitad. Queda con 3 niveles; los otros tres quedan con 7."
+
+[lecciones.reto]
+titulo = "Los de cierto rango"
+enunciado = '''
+Un catálogo guarda precios en un árbol de búsqueda. Escribe `entre(nodo, desde, hasta)`: devuelve la lista de los precios que están en ese rango, los dos incluidos y **de menor a mayor**.
+
+Con el árbol de la lección, los que están entre 10 y 30 son 15, 20 y 26.
+
+El árbol de la última prueba tiene 1023 precios y se piden 3. El límite es de 200 pasos: si un nodo es menor que `desde`, ¿vale la pena mirar a su izquierda?
+
+`armar` ya está escrita: hace un árbol parejo con una lista ordenada.
+'''
+inicial = '''
+class Nodo:
+    def __init__(self, dato, izquierda=None, derecha=None):
+        self.dato = dato
+        self.izquierda = izquierda
+        self.derecha = derecha
+
+def armar(datos):
+    if not datos:
+        return None
+    medio = len(datos) // 2
+    return Nodo(datos[medio], armar(datos[:medio]), armar(datos[medio + 1:]))
+
+def entre(nodo, desde, hasta):
+    pass
+'''
+solucion = '''
+class Nodo:
+    def __init__(self, dato, izquierda=None, derecha=None):
+        self.dato = dato
+        self.izquierda = izquierda
+        self.derecha = derecha
+
+def armar(datos):
+    if not datos:
+        return None
+    medio = len(datos) // 2
+    return Nodo(datos[medio], armar(datos[:medio]), armar(datos[medio + 1:]))
+
+def entre(nodo, desde, hasta):
+    if nodo is None:
+        return []
+    if nodo.dato < desde:
+        return entre(nodo.derecha, desde, hasta)
+    if nodo.dato > hasta:
+        return entre(nodo.izquierda, desde, hasta)
+    return entre(nodo.izquierda, desde, hasta) + [nodo.dato] + entre(nodo.derecha, desde, hasta)
+'''
+lenta = '''
+class Nodo:
+    def __init__(self, dato, izquierda=None, derecha=None):
+        self.dato = dato
+        self.izquierda = izquierda
+        self.derecha = derecha
+
+def armar(datos):
+    if not datos:
+        return None
+    medio = len(datos) // 2
+    return Nodo(datos[medio], armar(datos[:medio]), armar(datos[medio + 1:]))
+
+def entre(nodo, desde, hasta):
+    if nodo is None:
+        return []
+    este = [nodo.dato] if desde <= nodo.dato <= hasta else []
+    return entre(nodo.izquierda, desde, hasta) + este + entre(nodo.derecha, desde, hasta)
+'''
+pistas = [
+  "Si el nodo está en el rango, la respuesta es la de la izquierda, él y la de la derecha. Es un inorden.",
+  "Si el nodo es menor que `desde`, todo lo de su izquierda es todavía menor: solo hace falta mirar a la derecha.",
+  "Son cuatro casos: vacío, muy pequeño, muy grande y dentro del rango.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "entre(armar([4, 9, 15, 20, 26, 31, 40]), 10, 30)"
+da = "[15, 20, 26]"
+
+[[lecciones.reto.pruebas]]
+llama = "entre(armar([4, 9, 15, 20, 26, 31, 40]), 1, 100)"
+da = "[4, 9, 15, 20, 26, 31, 40]"
+
+[[lecciones.reto.pruebas]]
+llama = "entre(armar([4, 9, 15]), 5, 8)"
+da = "[]"
+
+[[lecciones.reto.pruebas]]
+llama = "entre(None, 1, 2)"
+da = "[]"
+
+[[lecciones.reto.pruebas]]
+llama = '''
+arbol = armar(list(range(0, 2046, 2)))
+entre(arbol, 700, 704)
+'''
+da = "[700, 702, 704]"
+limite = 200
+
+[lecciones.extra]
+titulo = "¿Está bien armado?"
+enunciado = '''
+Alguien armó un árbol a mano y hay que saber si cumple la regla de los árboles de búsqueda. Escribe `es_de_busqueda(nodo)`: devuelve `True` o `False`. El árbol vacío la cumple, y no hay datos repetidos.
+
+Comparar cada nodo solo con sus dos hijos **no alcanza**. Este la incumple, y ningún padre se queja de sus hijos:
+
+```arbol
+8 3 10 1 9
+```
+
+Al bajar por cada rama, el rango de lo permitido se va estrechando. ¿Entre qué valores puede estar cada nodo?
+'''
+inicial = '''
+class Nodo:
+    def __init__(self, dato, izquierda=None, derecha=None):
+        self.dato = dato
+        self.izquierda = izquierda
+        self.derecha = derecha
+
+def es_de_busqueda(nodo):
+    pass
+'''
+solucion = '''
+class Nodo:
+    def __init__(self, dato, izquierda=None, derecha=None):
+        self.dato = dato
+        self.izquierda = izquierda
+        self.derecha = derecha
+
+def es_de_busqueda(nodo, minimo=None, maximo=None):
+    if nodo is None:
+        return True
+    if minimo is not None and nodo.dato <= minimo:
+        return False
+    if maximo is not None and nodo.dato >= maximo:
+        return False
+    return (es_de_busqueda(nodo.izquierda, minimo, nodo.dato)
+            and es_de_busqueda(nodo.derecha, nodo.dato, maximo))
+'''
+pistas = [
+  "Agrega dos parámetros con valor por defecto: el mínimo y el máximo permitidos. La raíz no tiene ninguno.",
+  "Al bajar a la izquierda, el nodo pasa a ser el máximo. Al bajar a la derecha, pasa a ser el mínimo.",
+  "Otra forma: si lo recorres en inorden, ¿cómo deberían salir los datos?",
+]
+
+[[lecciones.extra.pruebas]]
+llama = "es_de_busqueda(Nodo(8, Nodo(3, Nodo(1), Nodo(6)), Nodo(10)))"
+da = "True"
+
+[[lecciones.extra.pruebas]]
+llama = "es_de_busqueda(Nodo(8, Nodo(3, Nodo(1), Nodo(9)), Nodo(10)))"
+da = "False"
+
+[[lecciones.extra.pruebas]]
+llama = "es_de_busqueda(Nodo(8, Nodo(3), Nodo(10, Nodo(5))))"
+da = "False"
+
+[[lecciones.extra.pruebas]]
+llama = "es_de_busqueda(None)"
+da = "True"
+
+[[lecciones.extra.pruebas]]
+llama = "es_de_busqueda(Nodo(-5, Nodo(-9), Nodo(0)))"
+da = "True"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "algo-monticulo"
+titulo = "El montículo"
+teoria = '''
+En urgencias no se atiende por orden de llegada: pasa primero quien esté más grave. Y mientras se atiende, siguen llegando personas. Hace falta una estructura que diga siempre **quién es el siguiente**, sin tener que ordenar a todos cada vez.
+
+Es el **montículo**: un árbol en el que cada padre es **menor o igual** que sus hijos. El menor de todos está siempre arriba. Los demás están a medio ordenar, y basta con eso.
+
+```arbol
+2 5 3 9 6 8 4
+```
+
+### Un árbol sin flechas
+
+El montículo se llena por niveles, sin huecos, así que cabe en una **lista**. El hijo izquierdo de la posición `i` está en `2i + 1`, el derecho en `2i + 2`, y el padre en `(i - 1) // 2`:
+
+```casillas
+Montículo: 2 5 3 9 6 8 4
+```
+
+### Meter uno
+
+Se pone al final y **sube**, cambiando de lugar con su padre mientras sea menor:
+
+```python pasos
+def meter(monton, dato):
+    monton.append(dato)
+    i = len(monton) - 1
+    while i > 0 and monton[i] < monton[(i - 1) // 2]:
+        padre = (i - 1) // 2
+        monton[i], monton[padre] = monton[padre], monton[i]
+        i = padre
+
+monton = [2, 5, 3, 9, 6]
+meter(monton, 1)
+print(monton)
+```
+```salida
+[1, 5, 2, 9, 6, 3]
+```
+```vista
+monton monton
+```
+
+### Sacar el menor
+
+Se saca el de arriba, el **último** ocupa su lugar y **baja**, cambiando con el menor de sus dos hijos hasta que ninguno sea menor que él.
+
+Subir o bajar recorre como mucho la altura: **O(log n)**. Ver el menor, O(1). Con una lista ordenada, meter costaría O(n); con una desordenada, sacar el menor costaría O(n).
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En un montículo guardado en una lista, ¿dónde está el padre de la posición 9?"
+opciones = ["En la 4", "En la 5", "En la 8", "En la 3"]
+correcta = 0
+explica = "(9 − 1) // 2 es 4. Al revés: los hijos de la 4 están en 2 × 4 + 1 = 9 y en 10."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál de estas listas es un montículo con el menor arriba?"
+opciones = ["`[1, 4, 2, 7, 5, 3]`", "`[1, 4, 2, 3, 5, 7]`", "`[2, 1, 3, 4, 5, 6]`", "`[1, 5, 6, 4, 7, 8]`"]
+correcta = 0
+explica = "En la segunda, el 3 está debajo del 4. En la tercera el 1 no está arriba. En la última, el 4 está debajo del 5."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Entra un 2 al montículo. ¿Cómo queda la lista?"
+codigo = '''
+monton = [3, 7, 4, 9]
+monton.append(2)
+i = 4
+while i > 0 and monton[i] < monton[(i - 1) // 2]:
+    padre = (i - 1) // 2
+    monton[i], monton[padre] = monton[padre], monton[i]
+    i = padre
+print(monton)
+'''
+respuesta = "[2, 3, 4, 9, 7]"
+explica = "El padre de la posición 4 es la 1, donde está el 7: cambian. Después cambia con el 3, que estaba arriba."
+
+[lecciones.reto]
+titulo = "Quién sigue en urgencias"
+enunciado = '''
+Escribe `sacar(monton)`: quita el menor de un montículo, lo devuelve y deja el resto como montículo. Nunca llega vacío.
+
+1. Guarda el de arriba.
+2. Quita el último con `pop()` y, si quedaron más, ponlo arriba.
+3. Hazlo **bajar**: mientras un hijo sea menor que él, cambia con el **menor** de los dos.
+
+- Con `[2, 5, 3, 9, 6]`, devuelve `2` y la lista queda `[3, 5, 6, 9]`.
+
+En un montículo de 1000 datos, no puede pasar de 120 pasos. No uses `heapq`: viene en la siguiente lección.
+'''
+inicial = '''
+def sacar(monton):
+    menor = monton[0]
+    ultimo = monton.pop()
+
+    return menor
+'''
+solucion = '''
+def sacar(monton):
+    menor = monton[0]
+    ultimo = monton.pop()
+    if monton:
+        monton[0] = ultimo
+        i = 0
+        while 2 * i + 1 < len(monton):
+            hijo = 2 * i + 1
+            if hijo + 1 < len(monton) and monton[hijo + 1] < monton[hijo]:
+                hijo = hijo + 1
+            if monton[i] <= monton[hijo]:
+                break
+            monton[i], monton[hijo] = monton[hijo], monton[i]
+            i = hijo
+    return menor
+'''
+lenta = '''
+def sacar(monton):
+    menor = monton.pop(0)
+    monton.sort()
+    return menor
+'''
+vista = "monton monton"
+pistas = [
+  "Los hijos de `i` están en `2 * i + 1` y `2 * i + 2`. Puede que exista solo el primero, o ninguno.",
+  "Escoge primero el menor de los dos hijos. Después compara ese con el que está bajando.",
+  "Se termina cuando no hay hijos, o cuando el menor de ellos no es menor que él.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = '''
+m = [2, 5, 3, 9, 6]
+[sacar(m), m]
+'''
+da = "[2, [3, 5, 6, 9]]"
+
+[[lecciones.reto.pruebas]]
+llama = '''
+m = [4]
+[sacar(m), m]
+'''
+da = "[4, []]"
+
+[[lecciones.reto.pruebas]]
+llama = '''
+m = [1, 1, 8]
+[sacar(m), m]
+'''
+da = "[1, [1, 8]]"
+
+[[lecciones.reto.pruebas]]
+texto = "Al sacarlos todos, salen de menor a mayor"
+llama = '''
+m = [1, 3, 2, 7, 4, 9, 5, 8]
+[sacar(m) for _ in range(8)]
+'''
+da = "[1, 2, 3, 4, 5, 7, 8, 9]"
+
+[[lecciones.reto.pruebas]]
+llama = "sacar(list(range(1000)))"
+da = "0"
+limite = 120
+
+[[lecciones.reto.revisiones]]
+texto = "No usa `heapq` ni ordena"
+codigo = "'heapq' not in codigo and not (llamadas('sorted') or metodo('sort') or llamadas('min'))"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "algo-heapq"
+titulo = "Los más urgentes, con heapq"
+teoria = '''
+Python trae el montículo en el módulo `heapq`. Trabaja sobre una lista normal:
+
+- `heappush(lista, x)` mete uno. O(log n).
+- `heappop(lista)` saca el menor. O(log n).
+- `heapify(lista)` convierte una lista cualquiera en montículo. O(n).
+- `lista[0]` es el menor, sin sacarlo.
+
+```python pasos
+from heapq import heappush, heappop
+
+turnos = []
+heappush(turnos, (3, "Ana"))
+heappush(turnos, (1, "Beto"))
+heappush(turnos, (2, "Caro"))
+while turnos:
+    urgencia, nombre = heappop(turnos)
+    print(urgencia, nombre)
+```
+```salida
+1 Beto
+2 Caro
+3 Ana
+```
+```vista
+monton turnos
+```
+
+Con tuplas se ordena por lo primero. Es una **cola de prioridad**, y la usan los mapas para buscar rutas y los computadores para decidir qué programa sigue.
+
+Para sacar el **mayor**, el truco es guardar los números con el signo cambiado: el mayor de todos pasa a ser el menor.
+
+### Los k mejores sin ordenar todo
+
+Llegan un millón de puntajes y quieres los 3 más altos. Guarda un montículo de tamaño 3 con los mejores hasta ahora. Arriba está el **peor de los mejores**: el que sale si llega uno más alto.
+
+```python pasos
+from heapq import heappush, heappop
+
+def mejores(puntajes, k):
+    elegidos = []
+    for p in puntajes:
+        heappush(elegidos, p)
+        if len(elegidos) > k:
+            heappop(elegidos)
+    return sorted(elegidos)
+
+print(mejores([40, 85, 60, 92, 71], 3))
+```
+```salida
+[71, 85, 92]
+```
+```vista
+monton elegidos
+```
+
+Son O(n log k) pasos y solo `k` datos en memoria. Sirve incluso si los datos llegan de uno en uno y no caben todos.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+from heapq import heappush, heappop
+m = []
+for n in [5, 2, 8]:
+    heappush(m, n)
+heappop(m)
+heappush(m, 1)
+heappop(m)
+print(heappop(m))
+'''
+respuesta = "5"
+explica = "Sale el 2, entra el 1 y sale el 1. De los que quedan, 5 y 8, el menor es el 5."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Para quedarse con los 10 puntajes **más altos** se usa un montículo con el **menor** arriba. ¿Por qué?"
+opciones = [
+  "Porque el que hay que sacar es el más bajo de los elegidos",
+  "Porque `heapq` no permite otra cosa",
+  "Porque así, al sacarlos, salen ordenados de mayor a menor",
+  "Porque ocupa menos memoria",
+]
+correcta = 0
+explica = "Cuando llega uno nuevo y ya hay 10, sobra el más bajo. Tenerlo arriba permite sacarlo de una vez."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una lista de tareas no cambia nunca y solo hay que recorrerla de la más urgente a la menos. ¿Qué conviene?"
+opciones = [
+  "Ordenarla una vez con `sort`",
+  "Un montículo",
+  "Un árbol de búsqueda",
+  "Buscar la menor en cada paso",
+]
+correcta = 0
+explica = "El montículo gana cuando entran y salen datos a la vez. Si no llega nada nuevo, ordenar es más simple y cuesta lo mismo."
+
+[lecciones.reto]
+titulo = "Empalmar mangueras"
+enunciado = '''
+Hay varias mangueras y se quieren unir todas en una sola. Empalmar dos cuesta tantos minutos como la **suma** de sus largos, y el resultado es una manguera de ese largo.
+
+Escribe `empalmar(largos)`: devuelve el mínimo de minutos.
+
+- `empalmar([4, 3, 2])` devuelve `14`: primero 3 con 2, que cuesta 5, y después 5 con 4, que cuesta 9.
+- `empalmar([7])` devuelve `0`.
+
+Las que se unen primero se vuelven a contar en cada empalme. ¿Cuáles conviene unir primero? Con 400 mangueras el límite es de 20000 pasos.
+'''
+inicial = '''
+from heapq import heapify, heappush, heappop
+
+def empalmar(largos):
+    pass
+'''
+solucion = '''
+from heapq import heapify, heappush, heappop
+
+def empalmar(largos):
+    heapify(largos)
+    minutos = 0
+    while len(largos) > 1:
+        nueva = heappop(largos) + heappop(largos)
+        minutos = minutos + nueva
+        heappush(largos, nueva)
+    return minutos
+'''
+lenta = '''
+def empalmar(largos):
+    minutos = 0
+    while len(largos) > 1:
+        largos.sort()
+        nueva = largos.pop(0) + largos.pop(0)
+        minutos = minutos + nueva
+        largos.append(nueva)
+    return minutos
+'''
+vista = "monton largos"
+pistas = [
+  "Conviene unir siempre las dos más cortas que haya en ese momento, contando las que ya uniste.",
+  "`heapify(largos)` la convierte en montículo. Saca dos, suma y mete la nueva.",
+  "Se termina cuando queda una sola.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "empalmar([4, 3, 2])"
+da = "14"
+
+[[lecciones.reto.pruebas]]
+llama = "empalmar([7])"
+da = "0"
+
+[[lecciones.reto.pruebas]]
+llama = "empalmar([1, 1, 1, 1])"
+da = "8"
+
+[[lecciones.reto.pruebas]]
+llama = "empalmar([10, 20, 30, 5])"
+da = "115"
+
+[[lecciones.reto.pruebas]]
+llama = "empalmar([n * 37 % 101 + 1 for n in range(400)])"
+da = "170929"
+limite = 20000
+
+[lecciones.extra]
+titulo = "El valor del medio, siempre a mano"
+enunciado = '''
+Un sensor manda temperaturas de una en una y, después de cada una, se quiere saber la del **medio**: la mitad de las que han llegado son menores o iguales, y la otra mitad, mayores o iguales. Si hay una cantidad par, se toma la menor de las dos centrales.
+
+Escribe `centrales(temperaturas)`: devuelve la lista con la del medio después de cada llegada.
+
+- `centrales([5, 1, 9, 2])` devuelve `[5, 1, 5, 2]`.
+
+Con 400 temperaturas el límite es de 24000 pasos.
+
+Imagina dos montones: uno con las bajas, del que necesitas ver la **mayor**, y otro con las altas, del que necesitas ver la **menor**. Si están parejos, la del medio está justo entre los dos.
+'''
+inicial = '''
+from heapq import heappush, heappop
+
+def centrales(temperaturas):
+    bajas = []
+    altas = []
+    medios = []
+
+    return medios
+'''
+solucion = '''
+from heapq import heappush, heappop
+
+def centrales(temperaturas):
+    bajas = []
+    altas = []
+    medios = []
+    for t in temperaturas:
+        heappush(bajas, -t)
+        heappush(altas, -heappop(bajas))
+        if len(altas) > len(bajas):
+            heappush(bajas, -heappop(altas))
+        medios.append(-bajas[0])
+    return medios
+'''
+lenta = '''
+def centrales(temperaturas):
+    vistas = []
+    medios = []
+    for t in temperaturas:
+        vistas.append(t)
+        vistas = sorted(vistas, key=lambda v: v)
+        medios.append(vistas[(len(vistas) - 1) // 2])
+        for v in vistas:
+            pass
+    return medios
+'''
+pistas = [
+  "`bajas` guarda los números con el signo cambiado, para que arriba quede la mayor. `altas` los guarda normales.",
+  "Al llegar una, métela en `bajas`, saca la mayor de ahí y pásala a `altas`. Así cada una queda en el lado que le toca.",
+  "Si `altas` quedó con más que `bajas`, devuelve la menor de `altas`. La del medio es la de encima de `bajas`.",
+]
+
+[[lecciones.extra.pruebas]]
+llama = "centrales([5, 1, 9, 2])"
+da = "[5, 1, 5, 2]"
+
+[[lecciones.extra.pruebas]]
+llama = "centrales([3])"
+da = "[3]"
+
+[[lecciones.extra.pruebas]]
+llama = "centrales([1, 2, 3, 4, 5])"
+da = "[1, 1, 2, 2, 3]"
+
+[[lecciones.extra.pruebas]]
+llama = "centrales([4, 4, -4])"
+da = "[4, 4, 4]"
+
+[[lecciones.extra.pruebas]]
+llama = "sum(centrales([n * 173 % 401 for n in range(400)]))"
+da = "77114"
+limite = 24000

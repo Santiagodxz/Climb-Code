@@ -154,6 +154,7 @@ button { cursor: pointer; }
 .parte:hover .parte-titulo, .parte[aria-pressed="true"] .parte-titulo { color: var(--tinta); }
 .parte-resumen { max-width: 46ch; }
 .parte-avance { margin-top: 6px; font-weight: 500; }
+.parte-sigue { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--linea); color: var(--tinta-suave); }
 
 .capitulo { padding-top: 64px; }
 .capitulo-titulo { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 24px; align-items: baseline; }
@@ -219,7 +220,7 @@ a.punto-enlace:hover .punto-texto { text-decoration: underline; text-underline-o
 .ejemplo .codigo { padding-right: 96px; border-radius: 0; }
 .ejemplo .salida { border: 0; border-radius: 0; }
 .ejemplo > .codigo:not(:has(~ .salida)) { min-height: 60px; }
-.probar { position: absolute; top: 8px; right: 8px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--suave); color: var(--tinta-suave); font-weight: 600; }
+.probar { position: absolute; top: 8px; right: 8px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--suave); box-shadow: 8px 0 var(--suave); color: var(--tinta-suave); font-weight: 600; } /* la sombra tapa el código que pasa por debajo */
 .probar:hover { background: var(--suave-2); color: var(--tinta); }
 .ejemplo .editor { border: 0; border-radius: 0; background: var(--suave); }
 .ejemplo .acciones { padding: 10px 14px; border-top: 1px solid var(--linea); }
@@ -257,6 +258,138 @@ a.punto-enlace:hover .punto-texto { text-decoration: underline; text-underline-o
 .cm-m-css.cm-atom { color: var(--cod-texto); }
 .cm-comment { color: var(--cod-nota); }
 .cm-type { color: var(--cod-numero); }
+
+/* ------------------------------------------------------------- algoritmos */
+
+/* Listas: cada dato en su casilla, con su posición debajo. */
+.casillas { display: flex; flex-wrap: wrap; gap: 8px 5px; align-items: flex-end; margin: 0; }
+.casillas li { position: relative; display: grid; justify-items: center; margin: 0; }
+.casilla { display: grid; place-items: center; min-width: 40px; min-height: 40px; padding: 4px 9px; border: 1.5px solid var(--linea); border-radius: 8px; background: var(--fondo); font: 500 1rem/1.3 var(--mono); white-space: pre; }
+.casilla-lugar { color: var(--tinta-suave); font: 400 .82rem/1.5 var(--mono); }
+.casilla-marca { padding: 0 6px; border-radius: 5px; background: var(--tinta); color: var(--fondo); font: 600 .82rem/1.45 var(--mono); }
+.casillas .senalada .casilla { border-color: var(--tinta); }
+.casillas .lista .casilla { border-color: var(--bien); background: var(--bien-fondo); }
+.casillas .cambio .casilla { border-color: var(--cuerda); background: color-mix(in srgb, var(--cuerda) 16%, var(--fondo)); }
+.casillas .fuera { opacity: .38; }
+.casillas:has(.casilla-marca) { align-items: flex-start; }
+.casillas.barras { flex-wrap: nowrap; }
+.casillas.barras li { flex: 1 1 0; min-width: 0; max-width: 54px; }
+.casillas.barras .casilla { min-width: 0; width: 100%; padding-inline: 2px; }
+.barra-valor { align-self: end; width: 100%; height: 120px; background: linear-gradient(to top, var(--monte-sombra) calc(var(--alto) * 100%), transparent 0); }
+.casillas .lista .barra-valor { background: linear-gradient(to top, color-mix(in srgb, var(--bien) 60%, var(--fondo)) calc(var(--alto) * 100%), transparent 0); }
+.casillas .cambio .barra-valor { background: linear-gradient(to top, var(--cuerda) calc(var(--alto) * 100%), transparent 0); }
+.casillas-vacia { color: var(--tinta-suave); }
+.casillas-fijas { display: grid; gap: 16px; }
+.casillas-titulo { margin-bottom: 6px; color: var(--tinta-suave); font-size: .95rem; }
+
+.cadena { display: flex; flex-wrap: wrap; gap: 8px 26px; margin: 0; }
+.cadena li { position: relative; display: grid; justify-items: center; gap: 3px; margin: 0; align-content: start; }
+.lectura :is(.casillas, .cadena) li, .reto-enunciado :is(.casillas, .cadena) li { margin-top: 0; }
+.cadena li:not(:last-child)::after { content: "→"; position: absolute; right: -21px; top: 7px; color: var(--tinta-suave); }
+.cadena .senalada .casilla { border-color: var(--tinta); }
+.cadena-fin .casilla { border-style: dashed; color: var(--tinta-suave); }
+
+.cuadricula-marco { overflow-x: auto; scrollbar-width: thin; }
+.cuadricula { border-collapse: collapse; font: 500 1rem/1.3 var(--mono); }
+.cuadricula :is(th, td) { min-width: 38px; height: 36px; padding: 3px 8px; text-align: center; }
+.cuadricula thead td { min-width: 0; }
+.cuadricula th { color: var(--tinta-suave); font-weight: 400; font-size: .9rem; }
+.cuadricula tbody td { border: 1px solid var(--linea); }
+.cuadricula th.senalada { color: var(--tinta); font-weight: 700; }
+.cuadricula td.senalada { outline: 2px solid var(--tinta); outline-offset: -2px; }
+.cuadricula td.cambio { background: color-mix(in srgb, var(--cuerda) 18%, var(--fondo)); }
+
+.valores, .pares { display: flex; flex-wrap: wrap; gap: 8px; }
+.valores > div { display: flex; border: 1.5px solid var(--linea); border-radius: 8px; overflow: hidden; font: 500 1rem/1.3 var(--mono); }
+.valores dt { padding: 7px 10px; background: var(--suave); color: var(--tinta-suave); }
+.valores dd { padding: 7px 10px; overflow-wrap: anywhere; }
+.valores .cambio, .pares .cambio { border-color: var(--cuerda); }
+.valores .cambio dd, .pares .cambio dd { background: color-mix(in srgb, var(--cuerda) 16%, var(--fondo)); }
+.pares > div { border: 1.5px solid var(--linea); border-radius: 8px; overflow: hidden; font: 500 .95rem/1.3 var(--mono); }
+.pares dt { padding: 4px 10px; background: var(--suave); color: var(--tinta-suave); }
+.pares dd { padding: 5px 10px; }
+
+/* Grafos y árboles. */
+.dibujo { overflow-x: auto; scrollbar-width: thin; }
+.dibujo svg { display: block; max-width: none; }
+.dibujo + .casillas { margin-top: 10px; }
+.union { fill: none; stroke: var(--borde); stroke-width: 1.8; }
+.union.resaltada { stroke: var(--cuerda); stroke-width: 3.5; }
+.grafo marker path, .diagrama marker path { fill: var(--borde); stroke: none; }
+.nodo-grafo :is(circle, rect) { fill: var(--fondo); stroke: var(--borde); stroke-width: 1.8; }
+.nodo-grafo text, .grafo .peso { fill: var(--tinta); font: 600 14px var(--mono); text-anchor: middle; dominant-baseline: central; }
+.nodo-grafo.hecho :is(circle, rect) { fill: var(--bien-fondo); stroke: var(--bien); }
+.nodo-grafo.espera :is(circle, rect) { stroke: var(--cuerda); stroke-width: 2.4; stroke-dasharray: 4 3; }
+.nodo-grafo.aqui :is(circle, rect) { fill: var(--tinta); stroke: var(--tinta); }
+.nodo-grafo.aqui text:first-of-type { fill: var(--fondo); }
+.nodo-grafo .nodo-dato { fill: var(--tinta-suave); font-weight: 500; stroke: var(--fondo); stroke-width: 5px; paint-order: stroke; }
+.grafo .peso { stroke: var(--fondo); stroke-width: 6px; paint-order: stroke; font-weight: 500; }
+
+/* Diagramas de flujo. */
+.diagrama-marco { overflow-x: auto; padding: 20px; border: 1px solid var(--linea); border-radius: 12px; scrollbar-width: thin; }
+.diagrama { display: block; margin-inline: auto; }
+.figura :is(rect, path) { fill: var(--suave); stroke: var(--borde); stroke-width: 1.5; }
+.figura.extremo rect { fill: var(--tinta); stroke: var(--tinta); }
+.figura.extremo text { fill: var(--fondo); }
+.figura.pregunta path { fill: color-mix(in srgb, var(--cuerda) 13%, var(--fondo)); stroke: var(--cuerda); }
+.figura text { fill: var(--tinta); font: 500 13px var(--mono); text-anchor: middle; dominant-baseline: central; }
+.flujo { fill: none; stroke: var(--borde); stroke-width: 1.6; }
+.flujo.llega { marker-end: var(--punta); }
+.rama { fill: var(--tinta-suave); font: 600 13px var(--letra); }
+
+.guia { stroke: var(--linea); }
+.eje { fill: var(--tinta-suave); font: 400 13px var(--letra); dominant-baseline: central; }
+.curva { fill: none; stroke: var(--borde); stroke-width: 2; }
+.curva.fuerte { stroke: var(--cuerda); stroke-width: 3.5; }
+.curva-nombre { fill: var(--tinta-suave); font: 500 14px var(--mono); dominant-baseline: central; }
+.curva-nombre.fuerte { fill: var(--tinta); font-weight: 700; }
+.crecimiento { width: 100%; height: auto; min-width: 460px; }
+
+/* Prueba de escritorio. */
+.rastro table { width: 100%; border-collapse: collapse; font: 400 1rem/1.4 var(--mono); }
+.rastro :is(th, td) { padding: 6px 14px; border-top: 1px solid var(--linea); text-align: left; }
+.rastro thead th { border-top: 0; color: var(--tinta-suave); font-weight: 600; font-size: .92rem; }
+.rastro tbody th { width: 1%; color: var(--tinta-suave); font-weight: 400; }
+.rastro .campo { width: 100%; min-width: 72px; min-height: 44px; padding: 6px 10px; }
+.ejemplo .rastro { border-top: 1px solid var(--linea); padding: 6px 6px 8px; }
+form .rastro { border: 1px solid var(--linea); border-radius: 12px; }
+form .rastro + .acciones { margin-top: 18px; }
+
+/* Un programa que se sigue línea por línea. */
+.paso-a-paso { container-type: inline-size; border: 1px solid var(--linea); border-radius: 12px; overflow: hidden; }
+.ejemplo .paso-a-paso { border: 0; border-radius: 0; }
+.paso-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr); }
+.numerado.paso-codigo { position: relative; border-radius: 0; align-content: start; }
+.paso-codigo .codigo { padding-block: 16px; background: none; }
+.ejemplo .paso-codigo .codigo { padding-right: 20px; }
+.paso-codigo::before { content: ""; position: absolute; inset: calc(16px + var(--linea) * 1.7rem) 0 auto; height: 1.7rem; border-left: 4px solid var(--cuerda); background: color-mix(in srgb, var(--cuerda) 17%, transparent); transition: top .12s ease-out; }
+.paso-codigo.sin-linea::before { display: none; }
+.paso-codigo > * { position: relative; }
+.paso-estado { padding: 14px 18px 18px; }
+.paso-controles { display: flex; align-items: center; gap: 10px; }
+.paso-controles .boton-icono { flex: none; margin: 0 -4px 0 -10px; }
+.paso-controles .boton-icono:disabled { opacity: .35; cursor: default; }
+.paso-controles .boton { min-height: 44px; padding-inline: 14px; }
+.paso-siguiente:disabled { opacity: .45; cursor: default; }
+.paso-cuenta { color: var(--tinta-suave); font-size: .92rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.paso-barra { --camino: linear-gradient(to right, var(--cuerda) calc(var(--avance) * 100%), var(--borde) 0); flex: 1; min-width: 60px; height: 44px; margin: 0; appearance: none; background: none; cursor: pointer; }
+.paso-barra::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--camino); }
+.paso-barra::-webkit-slider-thumb { width: 16px; height: 16px; margin-top: -6px; appearance: none; border-radius: 50%; background: var(--cuerda); }
+.paso-barra::-moz-range-track { height: 4px; border-radius: 2px; background: var(--camino); }
+.paso-barra::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--cuerda); }
+.paso-frase { min-height: 3.2em; margin-top: 10px; }
+.paso-frase code { padding: .12em .38em; border-radius: 5px; background: var(--suave-2); overflow-wrap: anywhere; }
+.paso-memoria { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 14px; margin-top: 8px; }
+.paso-memoria .salida, .ejemplo .paso-memoria .salida { padding: 8px 14px 10px; border: 0; border-radius: var(--radio); background: var(--suave); }
+.dato-de { margin-bottom: 5px; }
+.dato-de code { padding: 0; background: none; color: var(--tinta-suave); font-weight: 600; }
+.llamadas { display: grid; gap: 4px; }
+.llamadas li { margin: 0 !important; padding: 5px 12px; border-left: 3px solid var(--linea); color: var(--tinta-suave); font: 400 .92rem/1.5 var(--mono); overflow-wrap: anywhere; }
+.llamadas span { margin-left: 12px; }
+.llamada-activa { padding: 5px 12px; border-left: 3px solid var(--cuerda); font: 400 1rem/1.5 var(--mono); }
+@container (min-width: 720px) {
+  .paso-cuerpo { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+}
 
 /* Los números de línea de un código que solo se lee. */
 .numerado { display: grid; grid-template-columns: auto minmax(0, 1fr); overflow: hidden; border-radius: var(--radio); background: var(--suave); }

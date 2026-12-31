@@ -1,0 +1,706 @@
+id = "algo-buscar"
+titulo = "Buscar"
+resumen = "De mirar uno por uno a encontrar entre un millón en veinte miradas."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "algo-lineal"
+titulo = "Uno por uno"
+teoria = '''
+Buscar es de lo que más hace un computador: un contacto, un archivo, un precio. La forma más simple es mirar cada dato hasta encontrarlo. Se llama **búsqueda lineal**.
+
+```python pasos
+def buscar(datos, meta):
+    for i in range(len(datos)):
+        if datos[i] == meta:
+            return i
+    return -1
+
+print(buscar([14, 3, 27, 9, 31], 9))
+```
+```salida
+3
+```
+
+Dos decisiones que conviene tener claras:
+
+- **Qué se devuelve si no está.** Aquí es -1, porque ninguna posición vale eso. También podría ser `None`. Lo que no sirve es devolver 0, que sí es una posición.
+- **Dónde va el `return -1`.** Fuera del ciclo. Adentro, la función se rendiría con el primer dato que no coincida.
+
+Cuesta O(n) en el peor caso. A cambio, no pide nada: los datos pueden estar en cualquier orden.
+
+### Buscar el mejor en vez del igual
+
+Muchas búsquedas no preguntan «¿es este?», sino «¿es este mejor que el que tengo?». Ahí no se puede terminar antes, porque el mejor podría ser el último:
+
+```python pasos
+def mas_barato(precios, dinero):
+    donde = -1
+    for i in range(len(precios)):
+        if precios[i] <= dinero:
+            if donde == -1 or precios[i] > precios[donde]:
+                donde = i
+    return donde
+
+print(mas_barato([80, 45, 60, 95], 70))
+```
+```salida
+2
+```
+
+Busca lo más caro que se puede pagar con 70. Fíjate en `donde == -1 or …`: mientras no haya ninguno, el primero que sirva es el mejor.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "El `return` quedó mal puesto. ¿Qué muestra?"
+codigo = '''
+def buscar(datos, meta):
+    for i in range(len(datos)):
+        if datos[i] == meta:
+            return i
+        return -1
+
+print(buscar([5, 8, 2], 8))
+'''
+respuesta = "-1"
+explica = "El `return -1` está dentro del `for`: en la primera vuelta, como el 5 no es, se rinde."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Hay que buscar un nombre en una lista desordenada, **una sola vez**. ¿Qué conviene?"
+opciones = [
+  "Recorrerla hasta encontrarlo",
+  "Ordenarla primero y después buscar",
+  "Convertirla en un conjunto y después buscar",
+  "Recorrerla toda, para estar seguros",
+]
+correcta = 0
+explica = "Ordenar o armar un conjunto ya cuesta al menos un recorrido completo. Solo vale la pena si se va a buscar muchas veces."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena las líneas para que diga dónde está el 7, o -1 si no está."
+lineas = ["datos, donde = [4, 7, 7], -1", "for i, d in enumerate(datos):", "    if d == 7:", "        donde = i", "        break", "print(donde)"]
+salida = "1"
+explica = "Se supone que no está hasta encontrarlo. El `break` hace que gane el primero de los dos."
+
+[lecciones.reto]
+titulo = "La parada más cercana"
+enunciado = '''
+Las paradas de un sendero están en ciertos kilómetros, sin ningún orden. Escribe `cercana(paradas, aqui)`: devuelve la **posición** en la lista de la parada más cercana al kilómetro donde estás.
+
+- `cercana([12, 3, 8, 20], 9)` devuelve `2`: la del kilómetro 8 está a uno.
+- Si hay empate, gana la que aparece antes en la lista. `cercana([10, 6], 8)` devuelve `0`.
+- Si no hay paradas, devuelve `-1`.
+'''
+inicial = '''
+def cercana(paradas, aqui):
+    donde = -1
+
+    return donde
+'''
+solucion = '''
+def cercana(paradas, aqui):
+    donde = -1
+    for i in range(len(paradas)):
+        if donde == -1 or abs(paradas[i] - aqui) < abs(paradas[donde] - aqui):
+            donde = i
+    return donde
+'''
+pistas = [
+  "La distancia entre dos kilómetros es `abs(a - b)`: nunca da negativa.",
+  "Es el molde del mejor: ¿esta parada está más cerca que la que tengo guardada?",
+  "Para que el empate lo gane la primera, compara con `<` y no con `<=`.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "cercana([12, 3, 8, 20], 9)"
+da = "2"
+
+[[lecciones.reto.pruebas]]
+llama = "cercana([10, 6], 8)"
+da = "0"
+
+[[lecciones.reto.pruebas]]
+llama = "cercana([], 5)"
+da = "-1"
+
+[[lecciones.reto.pruebas]]
+llama = "cercana([40, 2, 90], 70)"
+da = "2"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "algo-binaria"
+titulo = "Partir por la mitad"
+teoria = '''
+Alguien piensa un número del 1 al 100 y te dice «más» o «menos» en cada intento. ¿Por cuál empiezas? Por el 50: pase lo que pase, descartas la mitad.
+
+Con una lista **ordenada** se puede hacer lo mismo. Se mira el dato de la mitad: si es menor que la meta, todo lo de la izquierda también lo es y se descarta de un golpe. Es la **búsqueda binaria**.
+
+```python pasos
+def buscar(datos, meta):
+    izq = 0
+    der = len(datos) - 1
+    while izq <= der:
+        medio = (izq + der) // 2
+        if datos[medio] == meta:
+            return medio
+        if datos[medio] < meta:
+            izq = medio + 1
+        else:
+            der = medio - 1
+    return -1
+
+print(buscar([3, 8, 12, 17, 21, 34, 40, 58], 34))
+```
+```salida
+5
+```
+```vista
+tramo datos izq der
+```
+
+Ábrela paso a paso y mira el tramo donde todavía puede estar: se encoge a la mitad en cada vuelta.
+
+### Lo que siempre se cumple
+
+El invariante es: «si la meta está en la lista, está entre `izq` y `der`, los dos incluidos». Todo lo demás sale de esa frase:
+
+- El ciclo sigue mientras `izq <= der`. Con el tramo de **un solo** dato todavía hay que mirar.
+- Se pasa a `medio + 1` o a `medio - 1`, no a `medio`: ese ya se miró. Si se dejara adentro, el tramo podría no encogerse nunca.
+
+### Cuánto se gana
+
+Con un millón de datos bastan 20 miradas. Con mil millones, 30. Es O(log n).
+
+Parece fácil y no lo es. Jon Bentley, un investigador, se la pidió a cientos de profesionales, con horas para escribirla: nueve de cada diez la hicieron mal. Los errores estaban casi siempre en los bordes. Por eso vale la pena pensarla con la frase y no de memoria.
+
+Y recuerda la condición: si los datos no están ordenados, descarta mitades donde sí podía estar.
+'''
+
+[[lecciones.preguntas]]
+tipo = "rastro"
+enunciado = "Se busca el 25. Completa la tabla."
+codigo = '''
+datos = [4, 9, 15, 25, 31, 46, 52]
+izq, der = 0, 6
+while izq <= der:
+    medio = (izq + der) // 2
+    if datos[medio] >= 26:
+        der = medio - 1
+    else:
+        izq = medio + 1
+print(der)
+'''
+rastro = '''
+línea | medio | izq | der | pantalla
+2 |  | 0 | 6 |
+4 | 3 |  |  |
+8 |  | ?4 |  |
+4 | ?5 |  |  |
+6 |  |  | 4 |
+4 | ?4 |  |  |
+6 |  |  | ?3 |
+9 |  |  |  | ?3
+'''
+explica = "Esta versión no se detiene al encontrarlo: busca el último que no pasa de 25. Al terminar, `der` queda en ese lugar."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una lista ordenada tiene 1000 datos y la búsqueda binaria mira, como mucho, 10. ¿Cuántos mira con 4000?"
+opciones = ["12", "40", "20", "14"]
+correcta = 0
+explica = "Cada vez que se duplica la lista hace falta una mirada más. De 1000 a 4000 se duplicó dos veces."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué pasa si en la búsqueda binaria se escribe `izq = medio` en vez de `izq = medio + 1`?"
+opciones = [
+  "Puede quedarse dando vueltas para siempre",
+  "Mira un dato de más, pero siempre termina",
+  "Se salta el dato que busca",
+  "Solo falla si la lista está vacía",
+]
+correcta = 0
+explica = "Con `izq` en 3 y `der` en 4, el medio es 3. Si `izq` pasa a 3, nada cambió y la siguiente vuelta es igual."
+
+[lecciones.reto]
+titulo = "La libreta de carnés"
+enunciado = '''
+Un refugio tiene los carnés de sus visitantes en una lista ordenada. Escribe `buscar(carnes, carne)`: devuelve la posición del carné o `-1` si no está.
+
+Una de las pruebas tiene cien mil carnés y un límite de 160 pasos.
+
+Intenta escribirla sin mirar la lección, partiendo de la frase: «si está, está entre `izq` y `der`».
+'''
+inicial = '''
+def buscar(carnes, carne):
+    izq = 0
+    der = len(carnes) - 1
+
+    return -1
+'''
+solucion = '''
+def buscar(carnes, carne):
+    izq = 0
+    der = len(carnes) - 1
+    while izq <= der:
+        medio = (izq + der) // 2
+        if carnes[medio] == carne:
+            return medio
+        if carnes[medio] < carne:
+            izq = medio + 1
+        else:
+            der = medio - 1
+    return -1
+'''
+lenta = '''
+def buscar(carnes, carne):
+    for i in range(len(carnes)):
+        if carnes[i] == carne:
+            return i
+    return -1
+'''
+vista = "tramo carnes izq der"
+pistas = [
+  "El ciclo sigue mientras quede tramo: `while izq <= der`.",
+  "Calcula `medio = (izq + der) // 2` y compara `carnes[medio]` con lo que buscas. Son tres casos.",
+  "Si el del medio es menor, lo que buscas está a la derecha: `izq = medio + 1`.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "buscar([2, 5, 8, 11, 14], 11)"
+da = "3"
+
+[[lecciones.reto.pruebas]]
+llama = "buscar([2, 5, 8, 11, 14], 2)"
+da = "0"
+
+[[lecciones.reto.pruebas]]
+llama = "buscar([2, 5, 8, 11, 14], 14)"
+da = "4"
+
+[[lecciones.reto.pruebas]]
+llama = "buscar([2, 5, 8, 11, 14], 9)"
+da = "-1"
+
+[[lecciones.reto.pruebas]]
+llama = "buscar([], 9)"
+da = "-1"
+
+[[lecciones.reto.pruebas]]
+llama = "buscar(list(range(0, 200000, 2)), 199998)"
+da = "99999"
+limite = 160
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "algo-primera"
+titulo = "La primera que cumple"
+teoria = '''
+La búsqueda binaria sirve para mucho más que encontrar un dato igual. Sirve siempre que haya un punto donde la respuesta cambia de **no** a **sí** y ya no vuelve atrás.
+
+¿Cuál es la primera altura que pasa de 2500?
+
+```casillas
+Alturas: 1200 1850 2300 2650* 3100 3900
+¿Pasa de 2500?: no no no sí* sí sí
+```
+
+No importa cuáles sean los datos: importa que primero están todos los «no» y después todos los «sí».
+
+```python pasos
+def primera_que_pasa(datos, tope):
+    izq = 0
+    der = len(datos)
+    while izq < der:
+        medio = (izq + der) // 2
+        if datos[medio] > tope:
+            der = medio          # puede ser esta o una anterior
+        else:
+            izq = medio + 1      # esta no es: más adelante
+    return izq
+
+print(primera_que_pasa([1200, 1850, 2300, 2650, 3100, 3900], 2500))
+```
+```salida
+3
+```
+```vista
+tramo datos izq der-1
+```
+
+Compara con la de la lección pasada. Aquí `der` empieza **después** del último, porque quizá ninguna pasa, y cuando el medio cumple se conserva: podría ser la respuesta.
+
+### Python ya la trae
+
+El módulo `bisect` hace esa búsqueda en una lista ordenada:
+
+- `bisect_left(datos, x)`: la primera posición cuyo dato es **mayor o igual** que `x`.
+- `bisect_right(datos, x)`: la primera cuyo dato es **mayor** que `x`.
+
+```python
+from bisect import bisect_left, bisect_right
+
+notas = [2, 3, 3, 3, 4, 5]
+print(bisect_left(notas, 3), bisect_right(notas, 3))
+print("Hay", bisect_right(notas, 3) - bisect_left(notas, 3), "treses")
+```
+```salida
+1 4
+Hay 3 treses
+```
+
+Restando las dos posiciones se cuentan los repetidos sin recorrerlos. Con un millón de treses costaría lo mismo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+from bisect import bisect_left
+print(bisect_left([10, 20, 20, 30], 25))
+'''
+respuesta = "3"
+explica = "El primero que es mayor o igual que 25 es el 30, en la posición 3. También es el lugar donde habría que insertar el 25 para no dañar el orden."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿En cuál de estos casos **no** sirve la búsqueda binaria?"
+opciones = [
+  "Encontrar el día más lluvioso en una lista de lluvias",
+  "Encontrar la primera versión de un programa que trae un error, si las siguientes también lo traen",
+  "Encontrar una palabra en un diccionario de papel",
+  "Encontrar el primer mes en el que el ahorro pasó de cierta cantidad, si solo se guarda dinero",
+]
+correcta = 0
+explica = "Las lluvias suben y bajan: saber una no dice nada de las demás. En los otros tres, lo que se pregunta cambia una sola vez de «no» a «sí»."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "`primera_que_pasa` devuelve `len(datos)`. ¿Qué quiere decir?"
+opciones = [
+  "Que ningún dato pasa del tope",
+  "Que el último dato es el que pasa",
+  "Que todos los datos pasan del tope",
+  "Que la lista no estaba ordenada",
+]
+correcta = 0
+explica = "Es la posición que sigue a la última. Por eso `der` empieza ahí: «ninguno» también es una respuesta posible."
+
+[lecciones.reto]
+titulo = "Cuántas en ese rango"
+enunciado = '''
+Un catálogo tiene las alturas de las montañas de un país, ordenadas. Escribe `entre(alturas, desde, hasta)`: devuelve cuántas hay entre esos dos valores, los dos incluidos.
+
+- `entre([900, 1500, 1500, 2100, 3000], 1500, 2500)` devuelve `3`.
+- `entre([900, 1500], 2000, 3000)` devuelve `0`.
+
+El catálogo de la última prueba tiene cincuenta mil, y el límite es de 200 pasos. Puedes usar `bisect` o escribir tu propia búsqueda.
+'''
+inicial = '''
+def entre(alturas, desde, hasta):
+    cuantas = 0
+    for a in alturas:
+        if desde <= a <= hasta:
+            cuantas = cuantas + 1
+    return cuantas
+'''
+solucion = '''
+from bisect import bisect_left, bisect_right
+
+def entre(alturas, desde, hasta):
+    return bisect_right(alturas, hasta) - bisect_left(alturas, desde)
+'''
+lenta = '''
+def entre(alturas, desde, hasta):
+    cuantas = 0
+    for a in alturas:
+        if desde <= a <= hasta:
+            cuantas = cuantas + 1
+    return cuantas
+'''
+pistas = [
+  "No hace falta recorrer las que están en el medio. Basta con saber dónde empiezan y dónde terminan.",
+  "Empiezan en la primera que es mayor o igual que `desde`. Terminan justo antes de la primera que es mayor que `hasta`.",
+  "`bisect_right(alturas, hasta) - bisect_left(alturas, desde)`.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "entre([900, 1500, 1500, 2100, 3000], 1500, 2500)"
+da = "3"
+
+[[lecciones.reto.pruebas]]
+llama = "entre([900, 1500], 2000, 3000)"
+da = "0"
+
+[[lecciones.reto.pruebas]]
+llama = "entre([900, 1500, 3000], 900, 3000)"
+da = "3"
+
+[[lecciones.reto.pruebas]]
+llama = "entre([], 1, 2)"
+da = "0"
+
+[[lecciones.reto.pruebas]]
+llama = "entre(list(range(50000)), 1000, 40999)"
+da = "40000"
+limite = 200
+
+[lecciones.extra]
+titulo = "La tabla de los dos órdenes"
+enunciado = '''
+Una tabla de precios sube hacia la derecha, porque hay más noches, y sube hacia abajo, porque hay más personas:
+
+```tabla
+1 noche | 2 noches | 3 noches
+40 | 70 | 95
+55 | 90 | 120
+75 | 110 | 160
+```
+
+Escribe `esta(tabla, precio)`: devuelve `True` si el precio aparece en ella. Con una tabla de 100 × 100, no puede pasar de 900 pasos: mirarlos todos serían más de diez mil.
+
+Párate en la esquina de arriba a la **derecha**. Si el precio que buscas es menor que ese, ¿qué puedes descartar de un golpe? ¿Y si es mayor?
+'''
+inicial = '''
+def esta(tabla, precio):
+    for fila in tabla:
+        if precio in fila:
+            return True
+    return False
+'''
+solucion = '''
+def esta(tabla, precio):
+    if not tabla:
+        return False
+    fila = 0
+    columna = len(tabla[0]) - 1
+    while fila < len(tabla) and columna >= 0:
+        if tabla[fila][columna] == precio:
+            return True
+        if tabla[fila][columna] > precio:
+            columna = columna - 1
+        else:
+            fila = fila + 1
+    return False
+'''
+lenta = '''
+def esta(tabla, precio):
+    for fila in tabla:
+        if precio in fila:
+            return True
+    return False
+'''
+pistas = [
+  "En la esquina de arriba a la derecha está el 95. Todo lo de su columna es mayor; todo lo de su fila es menor.",
+  "Si buscas menos que 95, sobra la columna entera: muévete a la izquierda. Si buscas más, sobra la fila: baja.",
+  "En cada paso se descarta una fila o una columna, así que son como mucho 200 miradas. Termina cuando te sales de la tabla.",
+]
+
+[[lecciones.extra.pruebas]]
+llama = "esta([[40, 70, 95], [55, 90, 120], [75, 110, 160]], 110)"
+da = "True"
+
+[[lecciones.extra.pruebas]]
+llama = "esta([[40, 70, 95], [55, 90, 120], [75, 110, 160]], 60)"
+da = "False"
+
+[[lecciones.extra.pruebas]]
+llama = "esta([[40, 70, 95], [55, 90, 120], [75, 110, 160]], 75)"
+da = "True"
+
+[[lecciones.extra.pruebas]]
+llama = "esta([], 5)"
+da = "False"
+
+[[lecciones.extra.pruebas]]
+llama = "esta([[f * 3 + c * 5 for c in range(100)] for f in range(100)], 791)"
+da = "False"
+limite = 900
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "algo-respuesta"
+titulo = "Adivinar la respuesta"
+teoria = '''
+Hay problemas en los que **calcular** la respuesta es difícil, pero **comprobar** una es fácil. Entonces se adivina, y la búsqueda binaria se encarga de adivinar bien.
+
+Tienes rollos de cuerda de 80, 50 y 120 metros. Necesitas 6 trozos iguales, lo más largos posible, sin hacer nudos. ¿De cuánto?
+
+No hay una fórmula clara. Pero si alguien propone 30, comprobarlo es una cuenta: salen 2 + 1 + 4 = 7 trozos. Alcanza.
+
+### Dónde está la búsqueda
+
+- Si 30 alcanza, cualquier largo **menor** también.
+- Si 60 no alcanza, cualquiera **mayor** tampoco.
+
+Hay un punto donde cambia de «sí» a «no»: es lo que hace falta para una búsqueda binaria. Solo que en vez de buscar en una lista, se busca entre los **largos posibles**.
+
+```python pasos
+def largo(rollos, trozos):
+    izq = 0
+    der = max(rollos)
+    while izq < der:
+        medio = (izq + der + 1) // 2
+        salen = sum(r // medio for r in rollos)
+        if salen >= trozos:
+            izq = medio          # alcanza: quizá uno más largo
+        else:
+            der = medio - 1      # no alcanza
+    return izq
+
+print(largo([80, 50, 120], 6))
+```
+```salida
+40
+```
+
+El `+ 1` de `medio` importa. Como aquí se guarda `izq = medio`, si `izq` y `der` son vecinos el medio tiene que ser el de la derecha; si no, el ciclo no avanzaría.
+
+### La receta
+
+1. Pregunta: «con esta respuesta, ¿se puede?». Escribe eso como una función.
+2. Comprueba que cambia una sola vez.
+3. Elige entre qué valores puede estar.
+4. Búsqueda binaria.
+
+Con respuestas entre 0 y mil millones, bastan 30 comprobaciones.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con los rollos de 80, 50 y 120, se prueba un largo de 45. ¿Qué se hace después, si hacen falta 6 trozos?"
+opciones = [
+  "Buscar uno más corto: solo salen 4",
+  "Buscar uno más largo: salen 6",
+  "Terminar: 45 es la respuesta",
+  "Buscar uno más corto: salen 7",
+]
+correcta = 0
+explica = "80 // 45 es 1, 50 // 45 es 1 y 120 // 45 es 2. Con 4 no alcanza, así que 45 y todo lo mayor quedan descartados."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Busca el número más grande cuyo cuadrado no pase de 50. ¿Qué muestra?"
+codigo = '''
+izq, der = 0, 50
+while izq < der:
+    medio = (izq + der + 1) // 2
+    if medio * medio <= 50:
+        izq = medio
+    else:
+        der = medio - 1
+print(izq)
+'''
+respuesta = "7"
+explica = "7 × 7 es 49 y 8 × 8 es 64. Así se saca una raíz cuadrada entera sin saber calcular raíces."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué tiene que cumplirse para poder buscar la respuesta de esta forma?"
+opciones = [
+  "Que si una respuesta sirve, sirvan también todas las de un lado",
+  "Que los datos que entran estén ordenados de menor a mayor",
+  "Que la respuesta sea un número par",
+  "Que haya una sola respuesta que sirva",
+]
+correcta = 0
+explica = "Los rollos no estaban ordenados, y no importó. Lo que tiene orden son las respuestas: hasta cierto punto se puede y después no."
+
+[lecciones.reto]
+titulo = "La canasta más pequeña"
+enunciado = '''
+Hay que subir unos bultos a una vereda en el cable. Se suben **en el orden en que están** y en cada viaje caben los que no pasen del peso que aguanta la canasta. Quieren hacer como mucho cierta cantidad de viajes.
+
+Escribe `canasta(bultos, viajes)`: devuelve el peso **mínimo** que debe aguantar.
+
+- `canasta([30, 20, 40, 10, 50], 3)` devuelve `50`: van 30 + 20, luego 40 + 10 y luego 50.
+- `canasta([30, 20, 40], 3)` devuelve `40`.
+
+Ya está escrita `alcanza`, que dice si con cierta capacidad se puede. Con mil bultos que suman más de un millón, el límite es de 120000 pasos.
+'''
+inicial = '''
+def alcanza(bultos, viajes, capacidad):
+    usados = 1
+    lleva = 0
+    for b in bultos:
+        if lleva + b > capacidad:
+            usados = usados + 1
+            lleva = 0
+        lleva = lleva + b
+    return usados <= viajes
+
+def canasta(bultos, viajes):
+    izq = max(bultos)
+    der = sum(bultos)
+
+    return izq
+'''
+solucion = '''
+def alcanza(bultos, viajes, capacidad):
+    usados = 1
+    lleva = 0
+    for b in bultos:
+        if lleva + b > capacidad:
+            usados = usados + 1
+            lleva = 0
+        lleva = lleva + b
+    return usados <= viajes
+
+def canasta(bultos, viajes):
+    izq = max(bultos)
+    der = sum(bultos)
+    while izq < der:
+        medio = (izq + der) // 2
+        if alcanza(bultos, viajes, medio):
+            der = medio
+        else:
+            izq = medio + 1
+    return izq
+'''
+lenta = '''
+def alcanza(bultos, viajes, capacidad):
+    usados = 1
+    lleva = 0
+    for b in bultos:
+        if lleva + b > capacidad:
+            usados = usados + 1
+            lleva = 0
+        lleva = lleva + b
+    return usados <= viajes
+
+def canasta(bultos, viajes):
+    capacidad = max(bultos)
+    while not alcanza(bultos, viajes, capacidad):
+        capacidad = capacidad + 1
+    return capacidad
+'''
+pistas = [
+  "La canasta debe aguantar al menos el bulto más pesado, y con la suma de todos basta un viaje. La respuesta está entre esos dos.",
+  "Si con cierta capacidad alcanza, con más también. Buscas la **primera** que alcanza.",
+  "Si `medio` alcanza, puede ser la respuesta: `der = medio`. Si no, `izq = medio + 1`.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "canasta([30, 20, 40, 10, 50], 3)"
+da = "50"
+
+[[lecciones.reto.pruebas]]
+llama = "canasta([30, 20, 40], 3)"
+da = "40"
+
+[[lecciones.reto.pruebas]]
+llama = "canasta([30, 20, 40], 1)"
+da = "90"
+
+[[lecciones.reto.pruebas]]
+llama = "canasta([12, 25, 9, 14, 31, 6], 3)"
+da = "37"
+
+[[lecciones.reto.pruebas]]
+llama = "canasta([1000 + n * 37 % 500 for n in range(1000)], 40)"
+da = "31725"
+limite = 120000

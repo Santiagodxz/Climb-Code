@@ -1,0 +1,633 @@
+id = "algo-que-es"
+titulo = "Qué es un algoritmo"
+resumen = "Instrucciones que cualquiera podría seguir sin preguntar: qué entra, qué se hace y qué sale."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "algo-instrucciones"
+titulo = "Instrucciones sin dudas"
+lenguaje = "pseudo"
+teoria = '''
+Le pides a alguien que suba al mirador: «ve por el camino de siempre y cruza cuando puedas». Una persona del pueblo llega. Un computador no: no sabe cuál es el camino de siempre ni qué significa «cuando puedas».
+
+Un **algoritmo** es una lista de instrucciones que resuelve un problema y que cualquiera puede seguir sin preguntar nada. Para eso cumple tres condiciones:
+
+- **Es preciso.** Cada paso se entiende de una sola forma.
+- **Tiene orden.** Se sabe qué va primero y qué va después.
+- **Termina.** En algún momento se acaban los pasos y hay un resultado.
+
+La palabra viene del nombre de al-Juarismi, un matemático que trabajó en Bagdad hace unos mil doscientos años. Los algoritmos no nacieron con los computadores: sumar en una hoja, llevando lo que sobra, ya es uno.
+
+### Escribirlos sin pensar en un lenguaje
+
+Un algoritmo no depende de Python ni de ningún otro lenguaje. Para diseñarlo se usa **pseudocódigo**: instrucciones en español, con unas pocas palabras fijas. Aquí el pseudocódigo se ejecuta de verdad:
+
+```pseudo
+Algoritmo Mirador
+  Escribir "Camina 200 pasos hasta el puente"
+  Escribir "Cruza el puente"
+  Escribir "Sube por el sendero de la izquierda"
+FinAlgoritmo
+```
+```salida
+Camina 200 pasos hasta el puente
+Cruza el puente
+Sube por el sendero de la izquierda
+```
+
+`Algoritmo` y `FinAlgoritmo` marcan dónde empieza y dónde termina. Cada `Escribir` muestra una línea en la pantalla.
+
+No hay una única forma de escribir pseudocódigo. La de este curso se parece a la de PSeInt, un programa muy usado para aprender en América Latina.
+
+### Cómo es este curso
+
+En los primeros capítulos trabajas en pseudocódigo. Después pasas a Python, así que conviene que ya conozcas sus variables, condiciones, ciclos, listas y funciones. Si todavía no, haz antes la parte Fundamentos de ese curso.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál de estas instrucciones puede ir en un algoritmo, tal como está?"
+opciones = [
+  "Agrega 5 gramos de sal",
+  "Agrega sal al gusto",
+  "Agrega un poco de sal",
+  "Agrega la sal que haga falta",
+]
+correcta = 0
+explica = "«5 gramos» se entiende de una sola forma. Las demás dejan la decisión a quien las lee, y cada quien haría algo distinto."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Estas instrucciones son precisas y tienen orden: «1. Da un paso. 2. Vuelve al paso 1». ¿Por qué no son un algoritmo?"
+opciones = [
+  "Porque nunca terminan",
+  "Porque son muy pocas",
+  "Porque no están en un lenguaje de programación",
+  "Porque el paso 2 no se entiende",
+]
+correcta = 0
+explica = "Un algoritmo llega al final en algún momento. Aquí siempre hay otro paso por dar."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena el algoritmo para preparar un tinto. Debe mostrar los pasos como aparecen abajo."
+dibujo = '''
+```casillas
+Hierve Agrega Cuela Sirve
+```
+'''
+lineas = ['Escribir "Hierve"', 'Escribir "Agrega"', 'Escribir "Cuela"', 'Escribir "Sirve"']
+salida = "Hierve\nAgrega\nCuela\nSirve"
+explica = "Las instrucciones se siguen de arriba hacia abajo. Con las mismas líneas en otro orden, el café sale distinto."
+
+[lecciones.reto]
+titulo = "La carpa en orden"
+enunciado = '''
+Alguien escribió cómo armar una carpa, pero los pasos quedaron en desorden y falta uno.
+
+Ordena las líneas y agrega, antes de guardar la bolsa, el paso que falta: `Clava las estacas`. El algoritmo debe mostrar esto:
+
+```salida
+Limpia el suelo
+Extiende la carpa
+Arma las varillas
+Clava las estacas
+Guarda la bolsa
+```
+'''
+inicial = '''
+Algoritmo Carpa
+  Escribir "Arma las varillas"
+  Escribir "Guarda la bolsa"
+  Escribir "Limpia el suelo"
+  Escribir "Extiende la carpa"
+FinAlgoritmo
+'''
+solucion = '''
+Algoritmo Carpa
+  Escribir "Limpia el suelo"
+  Escribir "Extiende la carpa"
+  Escribir "Arma las varillas"
+  Escribir "Clava las estacas"
+  Escribir "Guarda la bolsa"
+FinAlgoritmo
+'''
+pistas = [
+  "Corta y pega las líneas completas, sin cambiar lo que hay entre comillas.",
+  "La línea nueva es `Escribir \"Clava las estacas\"` y va de penúltima, antes de guardar la bolsa.",
+]
+
+[[lecciones.reto.pruebas]]
+salida = "Limpia el suelo\nExtiende la carpa\nArma las varillas\nClava las estacas\nGuarda la bolsa"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "algo-entra-sale"
+titulo = "Lo que entra y lo que sale"
+lenguaje = "pseudo"
+teoria = '''
+Casi todos los algoritmos tienen la misma forma: reciben unos datos, hacen algo con ellos y entregan un resultado.
+
+- **Entrada:** lo que hay que saber antes de empezar.
+- **Proceso:** lo que se calcula.
+- **Salida:** la respuesta.
+
+Este dice cuánto vale una compra:
+
+```pseudo pasos
+Algoritmo Compra
+  Leer precio
+  Leer cantidad
+  total <- precio * cantidad
+  Escribir "Total: ", total
+FinAlgoritmo
+```
+```entrada
+4500
+3
+```
+```salida
+4500
+3
+Total: 13500
+```
+
+`Leer precio` espera un dato y lo guarda con el nombre `precio`. Ese lugar con nombre es una **variable**.
+
+La flecha `<-` guarda un resultado: a la izquierda va el nombre, y a la derecha, lo que se guarda. Se lee «`total` recibe `precio` por `cantidad`».
+
+`Escribir` puede mostrar varias cosas seguidas, separadas con comas.
+
+### Las cuentas
+
+Los signos son `+`, `-`, `*` y `/`. Además hay dos muy útiles:
+
+- `17 MOD 5` es lo que sobra al dividir: 2.
+- `trunc(17 / 5)` es la división sin decimales: 3.
+
+```pseudo
+huevos <- 40
+Escribir "Cubetas llenas: ", trunc(huevos / 30)
+Escribir "Sueltos: ", huevos MOD 30
+```
+```salida
+Cubetas llenas: 1
+Sueltos: 10
+```
+
+### Una variable guarda un solo dato
+
+Si guardas otro, el anterior se pierde. Por eso `cuenta <- cuenta + 1` tiene sentido: toma lo que había, le suma 1 y guarda el resultado en el mismo lugar.
+
+```pseudo pasos
+cuenta <- 5
+cuenta <- cuenta + 1
+cuenta <- cuenta * 2
+Escribir cuenta
+```
+```salida
+12
+```
+
+Pulsa **Ver paso a paso** en los dos ejemplos que lo tienen. Vas a usar esa vista en todo el curso: muestra la línea que se acaba de hacer y cómo quedó cada variable.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un algoritmo dice cuánta pintura hace falta para una pared. ¿Cuál es su entrada?"
+opciones = [
+  "El ancho y el alto de la pared",
+  "La cantidad de pintura",
+  "Multiplicar el ancho por el alto",
+  "El color de la pared",
+]
+correcta = 0
+explica = "La entrada es lo que hay que saber antes de empezar. La cantidad de pintura es la salida, multiplicar es el proceso y el color no cambia la cuenta."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra este algoritmo?"
+codigo = '''
+a <- 3
+b <- 10
+a <- b
+b <- a + 1
+Escribir b
+'''
+respuesta = "11"
+explica = "En la tercera línea `a` recibe el 10 y el 3 se pierde. Después `b` recibe 10 + 1."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Van 23 personas en grupos de 4. ¿Qué muestra?"
+codigo = '''
+personas <- 23
+Escribir trunc(personas / 4), " y ", personas MOD 4
+'''
+respuesta = "5 y 3"
+explica = "Se forman 5 grupos completos, que son 20 personas, y sobran 3."
+
+[lecciones.reto]
+titulo = "Horas y minutos"
+enunciado = '''
+Una caminata duró cierta cantidad de minutos. Lee esa cantidad y muestra cuántas horas y cuántos minutos son. Con 135 minutos debe quedar así:
+
+```salida
+2 h 15 min
+```
+'''
+inicial = '''
+Algoritmo Caminata
+  Leer minutos
+  // Calcula las horas y lo que sobra
+
+FinAlgoritmo
+'''
+solucion = '''
+Algoritmo Caminata
+  Leer minutos
+  horas <- trunc(minutos / 60)
+  sobran <- minutos MOD 60
+  Escribir horas, " h ", sobran, " min"
+FinAlgoritmo
+'''
+pistas = [
+  "Una hora tiene 60 minutos. ¿Cuántas veces cabe 60 en 135? ¿Cuánto sobra?",
+  "Las horas son `trunc(minutos / 60)` y lo que sobra es `minutos MOD 60`.",
+  "En `Escribir`, los espacios van dentro de las comillas: `\" h \"`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "135"
+salida = "2 h 15 min"
+
+[[lecciones.reto.pruebas]]
+entrada = "60"
+salida = "1 h 0 min"
+
+[[lecciones.reto.pruebas]]
+entrada = "48"
+salida = "0 h 48 min"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "algo-decidir"
+titulo = "Un camino u otro"
+lenguaje = "pseudo"
+teoria = '''
+A veces lo que sigue depende de los datos. Para eso está `Si`: hace una pregunta que se responde con sí o no, y según la respuesta toma un camino.
+
+```pseudo pasos
+Algoritmo Entrada
+  Leer edad
+  Si edad < 12 Entonces
+    Escribir "Entra gratis"
+  Sino
+    Escribir "Paga 8000"
+  FinSi
+FinAlgoritmo
+```
+```entrada
+9
+```
+```salida
+9
+Entra gratis
+```
+
+Solo se hace uno de los dos caminos. Lo que hay después de `FinSi` se hace siempre. Si no hay nada que hacer cuando la respuesta es no, el `Sino` se quita.
+
+### Las preguntas
+
+Se compara con `<`, `>`, `<=`, `>=`, `=` (igual) y `<>` (distinto). Fíjate: `=` pregunta y `<-` guarda.
+
+Dos preguntas se unen con `Y`, si deben cumplirse las dos, o con `O`, si basta una. `No` da la vuelta a la respuesta.
+
+```pseudo
+hora <- 7
+llueve <- Falso
+Si hora >= 6 Y No llueve Entonces
+  Escribir "Buen momento para salir"
+FinSi
+```
+```salida
+Buen momento para salir
+```
+
+### Más de dos caminos
+
+Dentro de un camino puede haber otra pregunta. El orden importa: cuando se llega a la segunda, ya se sabe que la primera respuesta fue no.
+
+```pseudo pasos
+Algoritmo Clima
+  Leer grados
+  Si grados < 10 Entonces
+    Escribir "Páramo"
+  Sino
+    Si grados < 18 Entonces
+      Escribir "Tierra fría"
+    Sino
+      Escribir "Tierra templada o caliente"
+    FinSi
+  FinSi
+FinAlgoritmo
+```
+```entrada
+14
+```
+```salida
+14
+Tierra fría
+```
+
+En la segunda pregunta no hace falta escribir `grados >= 10 Y grados < 18`. Si fuera menor que 10, no habría llegado hasta ahí.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué muestra este algoritmo?"
+codigo = '''
+peso <- 20
+Si peso > 20 Entonces
+  Escribir "Paga exceso"
+Sino
+  Escribir "Pasa"
+FinSi
+'''
+comprobar = true
+opciones = ["Pasa", "Paga exceso", "Paga exceso\nPasa"]
+correcta = 0
+explica = "20 no es mayor que 20. El límite justo es donde más se falla: decide si va con `>` o con `>=`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con una nota de 95, ¿qué muestra?"
+codigo = '''
+nota <- 95
+Si nota >= 60 Entonces
+  Escribir "Aprueba"
+Sino
+  Si nota >= 90 Entonces
+    Escribir "Sobresaliente"
+  FinSi
+FinSi
+'''
+comprobar = true
+opciones = ["Aprueba", "Sobresaliente", "Aprueba\nSobresaliente"]
+correcta = 0
+explica = "La primera pregunta ya se cumple, así que nunca se llega a la otra. Para arreglarlo, se pregunta primero por la más exigente."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena las líneas para que el algoritmo muestre el menor de los dos números."
+lineas = ["Leer a, b", "Si a < b Entonces", "Escribir a", "Sino", "Escribir b", "FinSi"]
+entrada = "8\n5"
+salida = "5"
+explica = "Primero se leen los dos números. Si `a` es menor, se muestra `a`. Si no, se muestra `b`."
+
+[lecciones.reto]
+titulo = "El peaje"
+enunciado = '''
+En un peaje se cobra según el tipo de vehículo:
+
+- `moto` paga 0.
+- `carro` paga 9500.
+- Cualquier otro paga 9500 más 4000 por cada eje después del segundo.
+
+Lee el tipo y la cantidad de ejes, y muestra cuánto se paga. Para `camion` con 4 ejes:
+
+```salida
+17500
+```
+'''
+inicial = '''
+Algoritmo Peaje
+  Leer tipo
+  Leer ejes
+
+FinAlgoritmo
+'''
+solucion = '''
+Algoritmo Peaje
+  Leer tipo
+  Leer ejes
+  Si tipo = "moto" Entonces
+    Escribir 0
+  Sino
+    Si tipo = "carro" Entonces
+      Escribir 9500
+    Sino
+      Escribir 9500 + 4000 * (ejes - 2)
+    FinSi
+  FinSi
+FinAlgoritmo
+'''
+pistas = [
+  "Empieza por preguntar si es una moto: `Si tipo = \"moto\" Entonces`. El texto va entre comillas.",
+  "En el `Sino` va otra pregunta completa, con su propio `Sino` y su propio `FinSi`.",
+  "Los ejes que se cobran aparte son `ejes - 2`.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "camion\n4"
+salida = "17500"
+
+[[lecciones.reto.pruebas]]
+entrada = "moto\n2"
+salida = "0"
+
+[[lecciones.reto.pruebas]]
+entrada = "carro\n2"
+salida = "9500"
+
+[[lecciones.reto.pruebas]]
+entrada = "bus\n2"
+salida = "9500"
+
+[lecciones.extra]
+titulo = "Año bisiesto"
+enunciado = '''
+Un año tiene 366 días si es múltiplo de 4. Pero los múltiplos de 100 no los tienen, salvo que también sean múltiplos de 400.
+
+Lee un año y muestra cuántos días tiene. Con 2028:
+
+```salida
+366
+```
+'''
+inicial = '''
+Algoritmo Bisiesto
+  Leer año
+
+FinAlgoritmo
+'''
+solucion = '''
+Algoritmo Bisiesto
+  Leer año
+  Si año MOD 400 = 0 O (año MOD 4 = 0 Y año MOD 100 <> 0) Entonces
+    Escribir 366
+  Sino
+    Escribir 365
+  FinSi
+FinAlgoritmo
+'''
+pistas = [
+  "Un número es múltiplo de 4 si `año MOD 4 = 0`.",
+  "Hay dos formas de ser bisiesto: ser múltiplo de 400, o ser múltiplo de 4 sin serlo de 100.",
+  "Une las dos formas con `O`, y encierra la segunda entre paréntesis.",
+]
+
+[[lecciones.extra.pruebas]]
+entrada = "2028"
+salida = "366"
+
+[[lecciones.extra.pruebas]]
+entrada = "2027"
+salida = "365"
+
+[[lecciones.extra.pruebas]]
+entrada = "1900"
+salida = "365"
+
+[[lecciones.extra.pruebas]]
+entrada = "2000"
+salida = "366"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "algo-entender"
+titulo = "Entender antes de escribir"
+lenguaje = "pseudo"
+teoria = '''
+Cuando un algoritmo no sale, casi siempre es porque el problema todavía no está claro. El matemático George Pólya propuso en 1945 cuatro fases que sirven igual para programar:
+
+1. **Entender.** ¿Qué me dan? ¿Qué me piden? ¿Qué pasa en los casos raros?
+2. **Hacer un plan.** ¿Se parece a algo que ya resolví? ¿Puedo partirlo en problemas más chicos?
+3. **Llevarlo a cabo.** Escribir los pasos, comprobando cada uno.
+4. **Mirar atrás.** ¿Da lo que debe dar? ¿Se puede hacer más simple?
+
+### Un problema completo
+
+«Una tienda da el vuelto con billetes de 10000, 5000 y 1000, usando los menos posibles. ¿Cuántos billetes entrega?»
+
+**Entender.** Entra el vuelto y sale una cantidad de billetes. Lo mejor es resolver uno a mano: para 27000 son dos de 10000, uno de 5000 y dos de 1000. Cinco billetes.
+
+**Plan.** Fíjate en lo que hiciste con las manos: primero los más grandes que cupieran, y con lo que sobró, los siguientes. Eso ya es el algoritmo.
+
+**Llevarlo a cabo.** Cuántos caben es una división, y lo que sobra es `MOD`:
+
+```pseudo pasos
+Algoritmo Vuelto
+  Leer vuelto
+  billetes <- trunc(vuelto / 10000)
+  vuelto <- vuelto MOD 10000
+  billetes <- billetes + trunc(vuelto / 5000)
+  vuelto <- vuelto MOD 5000
+  billetes <- billetes + trunc(vuelto / 1000)
+  Escribir billetes
+FinAlgoritmo
+```
+```entrada
+27000
+```
+```salida
+27000
+5
+```
+
+**Mirar atrás.** Da 5, igual que a mano. ¿Y con 0? Muestra 0, que está bien. ¿Y con 27500? Muestra 5 y se quedan 500 sin entregar: habría que preguntar qué hacer con las monedas.
+
+### Resuelve primero a mano
+
+Es el consejo más útil de este curso. Toma un ejemplo pequeño, resuélvelo en papel y observa qué hiciste. Si no puedes hacerlo a mano, tampoco vas a poder explicárselo a un computador.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Te piden un algoritmo que diga cuánto demora un bus entre dos pueblos. ¿Qué conviene hacer primero?"
+opciones = [
+  "Averiguar qué datos te dan y resolver un caso a mano",
+  "Escribir primero los `Leer` y después ver qué se necesita",
+  "Buscar una fórmula y escribirla",
+  "Elegir en qué lenguaje se va a programar",
+]
+correcta = 0
+explica = "Todavía no se sabe qué entra: ¿la distancia y la velocidad?, ¿las paradas?, ¿la hora de salida? Sin eso no hay nada que escribir."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Terminaste un algoritmo y tu ejemplo da bien. ¿Qué es «mirar atrás»?"
+opciones = [
+  "Probarlo con otros casos y ver si se puede simplificar",
+  "Borrarlo y escribirlo de nuevo sin mirar el anterior",
+  "Leer otra vez el enunciado sin ejecutar nada",
+  "Cambiarles el nombre a las variables",
+]
+correcta = 0
+explica = "Un solo ejemplo no basta. Los casos raros, como el cero o el límite justo, son los que muestran los errores."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Con el algoritmo del vuelto, ¿qué muestra si el vuelto es 19000?"
+codigo = '''
+vuelto <- 19000
+billetes <- trunc(vuelto / 10000)
+vuelto <- vuelto MOD 10000
+billetes <- billetes + trunc(vuelto / 5000)
+vuelto <- vuelto MOD 5000
+billetes <- billetes + trunc(vuelto / 1000)
+Escribir billetes
+'''
+respuesta = "6"
+explica = "Uno de 10000, uno de 5000 y cuatro de 1000."
+
+[lecciones.reto]
+titulo = "¿Cuántas lanchas?"
+enunciado = '''
+En un embalse se cruza en lancha. En cada lancha caben 6 personas y sale aunque no se llene, siempre que vaya al menos una.
+
+Lee cuántas personas hay y muestra cuántas lanchas hacen falta. Con 20 personas:
+
+```salida
+4
+```
+
+Antes de escribir, resuelve a mano los casos de 6, 7 y 0 personas.
+'''
+inicial = '''
+Algoritmo Lanchas
+  Leer personas
+
+FinAlgoritmo
+'''
+solucion = '''
+Algoritmo Lanchas
+  Leer personas
+  lanchas <- trunc(personas / 6)
+  Si personas MOD 6 > 0 Entonces
+    lanchas <- lanchas + 1
+  FinSi
+  Escribir lanchas
+FinAlgoritmo
+'''
+pistas = [
+  "Con 6 personas es 1 lancha y con 7 son 2. ¿Qué cambia entre las dos?",
+  "`trunc(personas / 6)` cuenta las lanchas llenas.",
+  "Si sobra alguien, es decir, si `personas MOD 6 > 0`, hace falta una más.",
+]
+
+[[lecciones.reto.pruebas]]
+entrada = "20"
+salida = "4"
+
+[[lecciones.reto.pruebas]]
+entrada = "6"
+salida = "1"
+
+[[lecciones.reto.pruebas]]
+entrada = "7"
+salida = "2"
+
+[[lecciones.reto.pruebas]]
+entrada = "0"
+salida = "0"

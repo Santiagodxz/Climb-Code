@@ -1,6 +1,7 @@
 // Lo abre verificar.py en varios navegadores sin ventana, y a cada uno le dice
 // qué parte del trabajo le toca. Al terminar, cada uno envía lo que encontró.
 import { informe } from './comun.js';
+import { revisarAlgoritmia } from './algoritmia.js';
 import { revisarGit } from './git.js';
 import { revisarHtml } from './html.js';
 import { revisarTodo } from './javascript.js';
@@ -22,6 +23,7 @@ const PARTES = {
   git: () => revisarGit().then((guiones) => [{ ...informe, guiones }]),
   html: () => revisarHtml(leToca).then(() => [informe]),
   react: () => revisarReact(leToca).then(() => [informe]),
+  algoritmia: () => revisarAlgoritmia().then(() => [informe]),
 };
 const informes = await PARTES[parte]();
 const cuenta = {};

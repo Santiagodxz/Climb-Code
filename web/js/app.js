@@ -36,6 +36,19 @@ function mostrar({ mantenerFoco = false } = {}) {
   principal.focus({ preventScroll: true });
 }
 
+/*
+ * Una pestaña puede quedar abierta mucho tiempo mientras las lecciones cambian.
+ * Se vuelve a cargar sola, pero no dentro de una lección: ahí se perdería lo que se está haciendo.
+ */
+let version;
+const pedirVersion = () => fetch('version.txt', { cache: 'no-store' }).then((r) => (r.ok ? r.text() : undefined), () => undefined);
+
+async function ponerseAlDia() {
+  if (document.hidden || !['', 'progreso'].includes(rutaActual().seccion)) return;
+  const ahora = await pedirVersion();
+  if (version && ahora && ahora !== version) location.reload();
+}
+
 function pintarCabecera() {
   const { seccion } = rutaActual();
   const pendientes = estado.pendientesDeRepaso().length;
@@ -76,10 +89,13 @@ document.addEventListener('aviso', ({ detail }) => {
 });
 document.addEventListener('progreso', pintarCabecera);
 sistemaOscuro.addEventListener('change', pintarCabecera);
-addEventListener('hashchange', () => mostrar());
+addEventListener('hashchange', () => { mostrar(); ponerseAlDia(); });
+addEventListener('focus', ponerseAlDia);
+document.addEventListener('visibilitychange', ponerseAlDia);
 document.getElementById('saltar').addEventListener('click', () => principal.focus());
 
 try {
+  version = await pedirVersion();
   await cargarCursos();
   mostrar({ mantenerFoco: true });
 } catch (error) {

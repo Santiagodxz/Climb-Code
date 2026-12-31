@@ -1,0 +1,42 @@
+titulo = "Algoritmia"
+
+# Se practica en pseudocódigo al comienzo y después en Python.
+lenguaje = "python"
+
+# El curso tiene partes, y cada parte, capítulos.
+# Cada nombre corresponde a un archivo .toml de esta carpeta, en orden.
+
+[[partes]]
+id = "pensar"
+titulo = "Pensar en pasos"
+resumen = "Entender un problema, escribir su solución paso a paso y comprobarla en el papel."
+capitulos = [
+  "01-que-es",
+  "02-dibujar",
+  "03-rastro",
+  "04-moldes",
+]
+
+[[partes]]
+id = "medir"
+titulo = "Medir, buscar y ordenar"
+resumen = "Saber cuánto cuesta un algoritmo antes de usarlo, y los que más se usan para buscar y ordenar."
+capitulos = [
+  "05-costo",
+  "06-buscar",
+  "07-ordenar",
+  "08-dividir",
+  "09-vueltas",
+]
+
+[[partes]]
+id = "estructuras"
+titulo = "Estructuras y estrategias"
+resumen = "Dónde guardar los datos para que el algoritmo sea fácil, y las grandes formas de atacar un problema."
+capitulos = [
+  "10-estructuras",
+  "11-arboles",
+  "12-grafos",
+  "13-estrategias",
+  "14-cumbre",
+]

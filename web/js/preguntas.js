@@ -1,8 +1,9 @@
 // Preguntas de los cuestionarios y del repaso.
-import { h, icono, enLinea, codigoPintado, archivo, mezclar, pintar } from './formato.js';
+import { h, icono, enLinea, codigoPintado, archivo, formato, mezclar, pintar, salida } from './formato.js';
 import { leerTerminal } from './bloques.js';
 import { motorDe, motorDePaginas } from './ejecutor.js';
 import { historiaDespues, ordenPintada, terminalFija } from './git.js';
+import { leerRastro, tablaRastro } from './dibujos.js';
 import { crearDibujo, paginaCompleta, partesPintadas } from './pagina.js';
 import { dibujarTablas, leerTabla, miniatura, tablasNombradas } from './tablas.js';
 
@@ -57,7 +58,7 @@ function tarjeta(pregunta, { alResponder, alSeguir, ultima }) {
       h('div.veredicto', { clase: acierto ? 'bien' : 'mal' },
         icono(acierto ? 'listo' : 'no'),
         h('div', null,
-          h('p.veredicto-titulo', null, acierto ? 'Correcto' : 'No es esa'),
+          h('p.veredicto-titulo', null, acierto ? 'Correcto' : pregunta.tipo === 'rastro' ? 'Algo no coincide' : 'No es esa'),
           !acierto && correccion,
           h('p', null, enLinea(pregunta.explica)))),
       seguir,
@@ -71,7 +72,10 @@ function tarjeta(pregunta, { alResponder, alSeguir, ultima }) {
     pregunta.base && dibujarTablas(pregunta.base, pregunta.tablas ?? tablasNombradas(pregunta.base, pregunta.codigo ?? pregunta.lineas?.join('\n') ?? '')),
     pregunta.html || pregunta.css || pregunta.modulos
       ? h('div.partes-pagina', null, partesPintadas(pregunta.vista === 'opciones' ? paginaDeOpcion(pregunta, pregunta.correcta) : paginaDe(pregunta)))
-      : pregunta.codigo && pintado(pregunta.codigo.trimEnd(), pregunta, { numerado: pregunta.mide === 'linea' }),
+      : pregunta.codigo && !pregunta.oculto && pintado(pregunta.codigo.trimEnd(), pregunta, { numerado: pregunta.mide === 'linea' || pregunta.tipo === 'rastro' }),
+    pregunta.llama && codigoPintado(pregunta.llama.trim(), 'python'),
+    pregunta.curso.id === 'algoritmia' && pregunta.entrada && salida(pregunta.entrada.trimEnd(), 'Recibe'),
+    pregunta.dibujo && formato(pregunta.dibujo),
     pregunta.mapa && historiaDespues(pregunta.antes, pregunta.codigo),
     pregunta.vista === 'pregunta' && h('div.pregunta-dibujo', null, crearDibujo(paginaDeOpcion(pregunta, pregunta.correcta), 'Así se ve')),
     cuerpo,
@@ -104,7 +108,7 @@ export const leFaltaAlgo = (pregunta) => esDeReact(pregunta) && Object.values(pa
 const paginaDe = (pregunta) => (esDeReact(pregunta) ? paginaDeReact(pregunta) : { html: pregunta.html, css: pregunta.css, js: pregunta.codigo });
 
 /** Las preguntas sobre páginas también pueden mostrar HTML o CSS. */
-const lenguajeDe = (pregunta) => pregunta.lenguaje ?? pregunta.curso.id;
+const lenguajeDe = (pregunta) => pregunta.enLenguaje;
 
 /** El código de una pregunta. En las de Git es una terminal, una orden suelta o el texto de un archivo. */
 function pintado(codigo, pregunta, opciones) {
@@ -130,7 +134,7 @@ async function intentar(pregunta, dada) {
 }
 
 /** Lo que se dice antes de la respuesta correcta, según lo que se pregunta. */
-const ES = { orden: 'Sirve ', completa: 'Sirve ', filas: 'Son ', tipo: 'Es ', linea: 'Es la línea ', cuantos: 'Son ', ancho: 'Mide ', alto: 'Mide ' };
+const ES = { orden: 'Sirve ', completa: 'Sirve ', filas: 'Son ', tipo: 'Es ', pasos: 'Da ', linea: 'Es la línea ', cuantos: 'Son ', ancho: 'Mide ', alto: 'Mide ' };
 const EN_PIXELES = ['ancho', 'alto'];
 
 const CUERPOS = {
@@ -171,6 +175,7 @@ const CUERPOS = {
           || (Boolean(pregunta.base) && mismoNumero(dada, pregunta.respuesta))
           || (pregunta.mide === 'tipo' && mismoTipo(dada, pregunta.respuesta))
           || (pregunta.mide === 'linea' && dada.replace(/^línea\s*/i, '') === pregunta.respuesta)
+          || (pregunta.mide === 'pasos' && dada.replace(/\s*pasos?$/i, '') === pregunta.respuesta)
           || (EN_PIXELES.includes(pregunta.mide) && mismoNumero(dada.replace(/\s*(px|p[ií]xeles)$/i, ''), pregunta.respuesta));
         campo.classList.add(acierto ? 'correcta' : 'incorrecta');
         boton.remove();
@@ -179,6 +184,35 @@ const CUERPOS = {
           h('p', null, ES[pregunta.mide] ?? 'Muestra ', h('code', null, pregunta.respuesta), EN_PIXELES.includes(pregunta.mide) && ' px', '. ', !intento && pista(dada, pregunta.respuesta))));
       },
     }, h('label', { for: 'respuesta' }, 'Tu respuesta'), h('div.escribe-fila', null, campo, boton));
+  },
+
+  /** Una prueba de escritorio con casillas por completar. */
+  rastro(pregunta, responder) {
+    const rastro = leerRastro(pregunta.rastro);
+    const campos = [];
+    const tabla = tablaRastro(rastro, (celda, i, j) => {
+      if (!celda.falta) return celda.valor;
+      const campo = h('input.campo', { type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': `${rastro.columnas[j]}, fila ${i + 1}` });
+      campos.push({ campo, valor: celda.valor });
+      return campo;
+    });
+    const boton = h('button.boton.principal', { type: 'submit' }, 'Comprobar');
+    const limpio = (t) => t.replace(/["'\s]/g, '').toLowerCase();
+    return h('form.escribe', {
+      onsubmit(e) {
+        e.preventDefault();
+        const vacio = campos.find(({ campo }) => !campo.value.trim());
+        if (vacio || !boton.isConnected) { vacio?.campo.focus(); return; }
+        const bien = campos.map(({ campo, valor }) => {
+          const ok = limpio(campo.value) === limpio(valor);
+          campo.readOnly = true;
+          campo.classList.add(ok ? 'correcta' : 'incorrecta');
+          return ok;
+        });
+        boton.remove();
+        responder(bien.every(Boolean), h('div', null, h('p', null, 'Así queda completa:'), tablaRastro(rastro)));
+      },
+    }, tabla, h('div.acciones', null, boton));
   },
 
   ordena(pregunta, responder) {

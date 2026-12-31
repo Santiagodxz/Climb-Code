@@ -1,0 +1,729 @@
+id = "algo-vueltas"
+titulo = "Menos vueltas"
+resumen = "Cuatro trucos para resolver en un recorrido lo que parecía necesitar dos ciclos, uno dentro de otro."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "algo-acumuladas"
+titulo = "Sumas acumuladas"
+teoria = '''
+Tienes la lluvia de cada día del año y te preguntan una y otra vez: ¿cuánto llovió entre este día y aquel? Sumar el tramo cada vez es un recorrido por pregunta.
+
+Hay algo mejor. Anota una sola vez cuánto se lleva acumulado **antes** de cada día:
+
+```python pasos
+def acumular(datos):
+    p = [0]
+    for d in datos:
+        p.append(p[-1] + d)
+    return p
+
+lluvia = [5, 0, 12, 3, 8]
+p = acumular(lluvia)
+print(p)
+print(p[4] - p[1])
+```
+```salida
+[0, 5, 5, 17, 20, 28]
+15
+```
+
+`p[4]` es lo que llovió en los cuatro primeros días. `p[1]`, lo del primero. Al restarlos queda lo de los días 1, 2 y 3: 0 + 12 + 3.
+
+Es lo mismo que haces con los mojones de una carretera: del kilómetro 48 al 73 hay 25, y no hace falta medir el tramo.
+
+### La regla
+
+`p[b] - p[a]` es la suma desde la posición `a` hasta la `b`, **sin incluir** la `b`. Igual que `datos[a:b]`.
+
+El 0 del comienzo no sobra: sin él, los tramos que empiezan en el primer día serían un caso especial.
+
+### Qué se gana
+
+Armar `p` cuesta O(n), una sola vez. Cada pregunta, O(1). Con un millón de días y un millón de preguntas, son dos millones de pasos en vez de medio billón.
+
+Sirve para todo lo que se pueda **deshacer** restando: sumas, cuántos hay de algo. No sirve para el máximo: si sabes el mayor de los 10 primeros y el de los 5 primeros, no puedes saber el de los otros 5.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "`p` son las sumas acumuladas de una lista. ¿Qué muestra?"
+codigo = '''
+p = [0, 4, 9, 10, 17]
+print(p[3] - p[1])
+'''
+respuesta = "6"
+explica = "La lista era `[4, 5, 1, 7]`. Desde la posición 1 hasta antes de la 3 están el 5 y el 1."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con `p`, ¿cómo se obtiene la suma de los datos de la posición 2 a la 5, las dos incluidas?"
+opciones = ["`p[6] - p[2]`", "`p[5] - p[2]`", "`p[5] - p[1]`", "`p[6] - p[3]`"]
+correcta = 0
+explica = "El final no se incluye, así que hay que ir uno más allá: hasta el 6."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuándo **no** conviene usar sumas acumuladas?"
+opciones = [
+  "Cuando los datos cambian entre una pregunta y otra",
+  "Cuando hay números negativos",
+  "Cuando hay muchas preguntas",
+  "Cuando los tramos son casi tan largos como la lista",
+]
+correcta = 0
+explica = "Si cambia un dato, cambian todas las sumas que vienen después y hay que volver a armarlas. Con negativos funciona igual."
+
+[lecciones.reto]
+titulo = "Preguntas sobre la caja"
+enunciado = '''
+Una tienda anota cuánto vendió cada día. Escribe `ventas(dias, preguntas)`: cada pregunta es una tupla `(desde, hasta)`, con las posiciones de dos días, **los dos incluidos**. Devuelve una lista con el total de cada una.
+
+- `ventas([10, 20, 30, 40], [(0, 1), (2, 3), (1, 1)])` devuelve `[30, 70, 20]`.
+
+Con 500 días y 500 preguntas, el límite es de 6000 pasos.
+'''
+inicial = '''
+def ventas(dias, preguntas):
+    respuestas = []
+    for desde, hasta in preguntas:
+        respuestas.append(sum(dias[desde:hasta + 1]))
+    return respuestas
+'''
+solucion = '''
+def ventas(dias, preguntas):
+    p = [0]
+    for d in dias:
+        p.append(p[-1] + d)
+    respuestas = []
+    for desde, hasta in preguntas:
+        respuestas.append(p[hasta + 1] - p[desde])
+    return respuestas
+'''
+lenta = '''
+def ventas(dias, preguntas):
+    respuestas = []
+    for desde, hasta in preguntas:
+        respuestas.append(sum(dias[desde:hasta + 1]))
+    return respuestas
+'''
+pistas = [
+  "Antes de responder nada, arma la lista de acumuladas. Empieza con un 0.",
+  "Como el día `hasta` se incluye, hay que ir hasta `hasta + 1`.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "ventas([10, 20, 30, 40], [(0, 1), (2, 3), (1, 1)])"
+da = "[30, 70, 20]"
+
+[[lecciones.reto.pruebas]]
+llama = "ventas([7], [(0, 0)])"
+da = "[7]"
+
+[[lecciones.reto.pruebas]]
+llama = "ventas([5, -2, 4], [(0, 2), (1, 2)])"
+da = "[7, 2]"
+
+[[lecciones.reto.pruebas]]
+llama = "ventas([1, 2, 3], [])"
+da = "[]"
+
+[[lecciones.reto.pruebas]]
+llama = "sum(ventas(list(range(500)), [(n, 499) for n in range(500)]))"
+da = "41666500"
+limite = 6000
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "algo-punteros"
+titulo = "Dos dedos sobre la lista"
+teoria = '''
+En una lista **ordenada**, ¿hay dos números que sumen exactamente 30? Probar todas las parejas es O(n²). Pero el orden dice algo.
+
+Pon un dedo en el primero y otro en el último, y suma:
+
+- Si da **menos** que 30, el primero no sirve: ya está con el mayor posible y no alcanza. Avanza el dedo izquierdo.
+- Si da **más**, el último no sirve: ya está con el menor posible y se pasa. Retrocede el derecho.
+
+```python pasos
+def pareja(datos, meta):
+    izq = 0
+    der = len(datos) - 1
+    while izq < der:
+        suma = datos[izq] + datos[der]
+        if suma == meta:
+            return datos[izq], datos[der]
+        if suma < meta:
+            izq = izq + 1
+        else:
+            der = der - 1
+    return None
+
+print(pareja([3, 8, 11, 17, 19, 26], 30))
+```
+```salida
+(11, 19)
+```
+```vista
+tramo datos izq der
+```
+
+Cada paso descarta un dato **con todas sus parejas** de una sola vez. Como cada dedo solo avanza, son como mucho `n` pasos: O(n).
+
+Lo importante no es mover dos dedos: es poder decir **por qué** el que se descarta ya no hace falta. Si no hay una razón, el algoritmo está adivinando.
+
+### Los dos hacia el mismo lado
+
+Los dedos también pueden ir juntos: uno **lee** y el otro marca dónde **escribir**. Así se quitan repetidos de una lista ordenada sin crear otra:
+
+```python pasos
+def sin_repetir(datos):
+    escribe = 0
+    for lee in range(len(datos)):
+        if lee == 0 or datos[lee] != datos[lee - 1]:
+            datos[escribe] = datos[lee]
+            escribe = escribe + 1
+    return datos[:escribe]
+
+print(sin_repetir([2, 2, 5, 7, 7, 7]))
+```
+```salida
+[2, 5, 7]
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Se busca una pareja que sume 20 en `[2, 5, 9, 14, 16]`. Los dedos están en el 2 y el 16. ¿Qué sigue?"
+opciones = [
+  "Avanzar el izquierdo: 18 es muy poco",
+  "Retroceder el derecho: 18 es muy poco",
+  "Avanzar los dos",
+  "Terminar: ninguna pareja da 20",
+]
+correcta = 0
+explica = "El 2, ni con el mayor, llega a 20. Queda descartado. Con 5 y 16 se pasa, con 5 y 14 no llega, y con 9 y 14 se pasa: no hay."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué hace falta que la lista esté ordenada?"
+opciones = [
+  "Porque si no, no se puede saber qué dedo mover",
+  "Porque si no, `izq` y `der` nunca se encuentran",
+  "Porque Python no deja recorrerla desde el final",
+  "Porque la suma daría otro resultado",
+]
+correcta = 0
+explica = "Descartar el de la izquierda solo es válido si el de la derecha es el mayor de los que quedan."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Cuántas sumas hace antes de encontrar la pareja?"
+codigo = '''
+datos = [1, 4, 6, 10, 13]
+izq, der, sumas = 0, 4, 0
+while izq < der:
+    sumas += 1
+    s = datos[izq] + datos[der]
+    if s == 16:
+        break
+    if s < 16:
+        izq += 1
+    else:
+        der -= 1
+print(sumas)
+'''
+respuesta = "4"
+explica = "1 + 13 = 14, 4 + 13 = 17, 4 + 10 = 14 y 6 + 10 = 16."
+
+[lecciones.reto]
+titulo = "Parejas para la tirolesa"
+enunciado = '''
+En una tirolesa van de a uno o de a dos, y el arnés aguanta cierto peso. Quieren hacer la menor cantidad de bajadas.
+
+Escribe `bajadas(pesos, tope)`: devuelve cuántas hacen falta. Nadie pesa más que el tope, y los pesos llegan en cualquier orden.
+
+- `bajadas([70, 50, 80, 50], 120)` devuelve `3`: 70 con 50, 80 solo y 50 solo.
+- `bajadas([60, 60, 60], 120)` devuelve `2`.
+
+Con 600 personas, el límite es de 14000 pasos. Piénsalo así: ¿con quién puede ir la persona **más pesada**? Si no cabe ni con la más liviana, va sola.
+'''
+inicial = '''
+def bajadas(pesos, tope):
+    pass
+'''
+solucion = '''
+def bajadas(pesos, tope):
+    orden = sorted(pesos)
+    izq = 0
+    der = len(orden) - 1
+    cuantas = 0
+    while izq <= der:
+        if orden[izq] + orden[der] <= tope:
+            izq = izq + 1
+        der = der - 1
+        cuantas = cuantas + 1
+    return cuantas
+'''
+lenta = '''
+def bajadas(pesos, tope):
+    quedan = sorted(pesos)
+    cuantas = 0
+    while quedan:
+        mayor = quedan.pop()
+        for i in range(len(quedan) - 1, -1, -1):
+            if quedan[i] + mayor <= tope:
+                quedan.pop(i)
+                break
+        cuantas = cuantas + 1
+    return cuantas
+'''
+vista = "tramo orden izq der"
+pistas = [
+  "Ordena los pesos y pon un dedo en cada punta.",
+  "La más pesada baja siempre en este viaje: `der` retrocede en cada vuelta. La más liviana la acompaña solo si caben.",
+  "Cuando queda una sola persona, `izq` es igual a `der` y todavía hace falta un viaje: el ciclo va mientras `izq <= der`.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "bajadas([70, 50, 80, 50], 120)"
+da = "3"
+
+[[lecciones.reto.pruebas]]
+llama = "bajadas([60, 60, 60], 120)"
+da = "2"
+
+[[lecciones.reto.pruebas]]
+llama = "bajadas([90], 100)"
+da = "1"
+
+[[lecciones.reto.pruebas]]
+llama = "bajadas([], 100)"
+da = "0"
+
+[[lecciones.reto.pruebas]]
+llama = "bajadas([40, 45, 50, 85, 90, 95], 130)"
+da = "4"
+
+[[lecciones.reto.pruebas]]
+llama = "bajadas([40 + n * 37 % 60 for n in range(600)], 110)"
+da = "445"
+limite = 14000
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "algo-ventana"
+titulo = "Una ventana que se desliza"
+teoria = '''
+¿Cuál fue la semana más lluviosa? Hay que revisar todos los grupos de 7 días seguidos. Sumar cada uno desde cero repite casi todo: de una semana a la siguiente solo cambian **dos** días, el que entra y el que sale.
+
+```python pasos
+def mejor_racha(datos, k):
+    suma = sum(datos[:k])
+    mejor = suma
+    for der in range(k, len(datos)):
+        suma = suma + datos[der] - datos[der - k]
+        if suma > mejor:
+            mejor = suma
+    return mejor
+
+print(mejor_racha([4, 1, 7, 2, 6, 3], 3))
+```
+```salida
+15
+```
+```vista
+tramo datos der-2 der
+```
+
+Es como mirar por la ventana de un bus: entra paisaje por un lado y sale por el otro. En vez de O(n × k), es O(n).
+
+### Una ventana que crece y se encoge
+
+A veces el tamaño no es fijo. ¿Cuál es el tramo **más largo** que no pasa de cierta suma?
+
+- El borde derecho avanza y mete un dato.
+- Si se pasó, el izquierdo avanza y saca datos hasta que vuelva a caber.
+
+```python pasos
+def tramo_mas_largo(datos, tope):
+    izq = suma = mejor = 0
+    for der in range(len(datos)):
+        suma = suma + datos[der]
+        while suma > tope:
+            suma = suma - datos[izq]
+            izq = izq + 1
+        mejor = max(mejor, der - izq + 1)
+    return mejor
+
+print(tramo_mas_largo([4, 2, 1, 5, 1, 1, 2], 8))
+```
+```salida
+4
+```
+```vista
+tramo datos izq der
+```
+
+Hay un `while` dentro de un `for`, pero **no** es O(n²). `izq` solo avanza, y como mucho `n` veces en total. Cada dato entra una vez y sale una vez: O(n).
+
+### Cuándo funciona
+
+Cuando achicar la ventana siempre ayuda. Si hubiera números negativos, sacar un dato podría **aumentar** la suma, y ya no se sabría si conviene. En ese caso sirven las sumas acumuladas.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Una ventana de 3 suma 14. Sale un 6 y entra un 2. ¿Cuánto suma ahora?"
+codigo = '''
+suma = 14
+suma = suma + 2 - 6
+print(suma)
+'''
+oculto = true
+respuesta = "10"
+explica = "14 + 2 − 6. No hizo falta saber cuáles eran los otros dos."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En `tramo_mas_largo`, ¿cuántas veces se ejecuta en total el cuerpo del `while`, con `n` datos?"
+opciones = [
+  "Como mucho `n`",
+  "Como mucho `n` por cada vuelta del `for`",
+  "Exactamente `n`",
+  "Depende del tope: puede ser más de `n`",
+]
+correcta = 0
+explica = "Cada vez que se ejecuta sale un dato, y un dato no puede salir dos veces."
+
+[[lecciones.preguntas]]
+tipo = "rastro"
+enunciado = "Tope 5. Completa la tabla de la ventana."
+codigo = '''
+datos = [3, 1, 4, 1]
+izq = suma = 0
+for der in range(4):
+    suma = suma + datos[der]
+    while suma > 5:
+        suma = suma - datos[izq]
+        izq = izq + 1
+print(der - izq + 1)
+'''
+rastro = '''
+línea | der | suma | izq | pantalla
+2 |  | 0 | 0 |
+3 | 0 |  |  |
+4 |  | 3 |  |
+3 | 1 |  |  |
+4 |  | ?4 |  |
+3 | 2 |  |  |
+4 |  | ?8 |  |
+6 |  | ?5 |  |
+7 |  |  | ?1 |
+3 | 3 |  |  |
+4 |  | 6 |  |
+6 |  | 5 |  |
+7 |  |  | 2 |
+8 |  |  |  | ?2
+'''
+explica = "Al entrar el 4 la suma llega a 8, y al sacar el 3 queda en 5. Con el último 1 vuelve a pasarse y sale otro."
+
+[lecciones.reto]
+titulo = "Fotos sin repetir"
+enunciado = '''
+En un sendero, una cámara anota qué animal pasa. Para un cartel quieren el tramo **seguido** más largo en el que ningún animal se repita.
+
+Escribe `variado(animales)`: devuelve cuántos tiene ese tramo.
+
+- `variado(["zorro", "oso", "zorro", "ave", "tapir"])` devuelve `4`: oso, zorro, ave, tapir.
+
+Con 800 animales el límite es de 9000 pasos.
+'''
+inicial = '''
+def variado(animales):
+    dentro = set()
+    izq = 0
+    mejor = 0
+
+    return mejor
+'''
+solucion = '''
+def variado(animales):
+    dentro = set()
+    izq = 0
+    mejor = 0
+    for der in range(len(animales)):
+        while animales[der] in dentro:
+            dentro.remove(animales[izq])
+            izq = izq + 1
+        dentro.add(animales[der])
+        if der - izq + 1 > mejor:
+            mejor = der - izq + 1
+    return mejor
+'''
+lenta = '''
+def variado(animales):
+    mejor = 0
+    for izq in range(len(animales)):
+        dentro = set()
+        for der in range(izq, len(animales)):
+            if animales[der] in dentro:
+                break
+            dentro.add(animales[der])
+            if der - izq + 1 > mejor:
+                mejor = der - izq + 1
+    return mejor
+'''
+vista = "tramo animales izq der"
+pistas = [
+  "`dentro` guarda los animales que están ahora en la ventana. Preguntar en un conjunto es O(1).",
+  "Antes de meter el nuevo, saca por la izquierda **mientras** ya esté adentro.",
+  "Después de meterlo, la ventana no tiene repetidos: compara su tamaño, `der - izq + 1`, con el mejor.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = '''variado(["zorro", "oso", "zorro", "ave", "tapir"])'''
+da = "4"
+
+[[lecciones.reto.pruebas]]
+llama = '''variado(["oso", "oso", "oso"])'''
+da = "1"
+
+[[lecciones.reto.pruebas]]
+llama = "variado([])"
+da = "0"
+
+[[lecciones.reto.pruebas]]
+llama = '''variado(["ave", "oso", "tapir", "oso", "zorro", "ave", "puma"])'''
+da = "5"
+
+[[lecciones.reto.pruebas]]
+llama = "variado([n % 80 for n in range(800)])"
+da = "80"
+limite = 9000
+
+[lecciones.extra]
+titulo = "La colección completa"
+enunciado = '''
+Hay un sendero con plantas y una lista de las que busca una botánica. Quiere caminar el **menor** tramo seguido en el que aparezcan todas, sin importar el orden ni si hay otras en el medio.
+
+Escribe `tramo(plantas, busca)`: devuelve cuántas plantas tiene ese tramo, o 0 si no existe. En `busca` no hay repetidas.
+
+- `tramo(["a", "b", "a", "c", "b"], ["b", "c"])` devuelve `2`: el tramo c, b.
+
+Con 600 plantas y un límite de 9000 pasos.
+'''
+inicial = '''
+def tramo(plantas, busca):
+    pass
+'''
+solucion = '''
+def tramo(plantas, busca):
+    hay = {planta: 0 for planta in busca}
+    faltan = len(hay)
+    izq = 0
+    mejor = 0
+    for der in range(len(plantas)):
+        if plantas[der] in hay:
+            if hay[plantas[der]] == 0:
+                faltan = faltan - 1
+            hay[plantas[der]] += 1
+        while faltan == 0:
+            if mejor == 0 or der - izq + 1 < mejor:
+                mejor = der - izq + 1
+            if plantas[izq] in hay:
+                hay[plantas[izq]] -= 1
+                if hay[plantas[izq]] == 0:
+                    faltan = 1
+            izq = izq + 1
+    return mejor
+'''
+lenta = '''
+def tramo(plantas, busca):
+    mejor = 0
+    for izq in range(len(plantas)):
+        faltan = set(busca)
+        for der in range(izq, len(plantas)):
+            faltan.discard(plantas[der])
+            if not faltan:
+                if mejor == 0 or der - izq + 1 < mejor:
+                    mejor = der - izq + 1
+                break
+    return mejor
+'''
+vista = "tramo plantas izq der"
+pistas = [
+  "Aquí la ventana crece hasta que **sirve** y se encoge mientras siga sirviendo. Es al contrario del reto.",
+  "Lleva en un diccionario cuántas hay adentro de cada una de las que busca, y en `faltan`, cuántas clases aún no aparecen.",
+  "Mientras `faltan` sea 0, anota el tamaño y saca la de la izquierda. Si con eso una llega a cero, ya no sirve y hay que volver a crecer.",
+]
+
+[[lecciones.extra.pruebas]]
+llama = '''tramo(["a", "b", "a", "c", "b"], ["b", "c"])'''
+da = "2"
+
+[[lecciones.extra.pruebas]]
+llama = '''tramo(["a", "b"], ["z"])'''
+da = "0"
+
+[[lecciones.extra.pruebas]]
+llama = '''tramo(["a", "x", "x", "b", "c", "x", "a"], ["a", "b", "c"])'''
+da = "4"
+
+[[lecciones.extra.pruebas]]
+llama = '''tramo(["a"], ["a"])'''
+da = "1"
+
+[[lecciones.extra.pruebas]]
+llama = "tramo([n % 60 for n in range(600)], [3, 30, 50])"
+da = "34"
+limite = 9000
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "algo-recordar"
+titulo = "Recordar lo que ya pasó"
+teoria = '''
+Volvamos a buscar dos números que sumen una meta, ahora en una lista **desordenada** y pidiendo las posiciones. Se podría ordenar, pero hay una forma directa.
+
+Cuando llega un 8 y la meta es 30, solo le sirve un 22. No hay que buscarlo en toda la lista: basta con saber si **ya pasó**. Y eso lo responde un diccionario en O(1).
+
+```python pasos
+def pareja(datos, meta):
+    visto = {}
+    for i in range(len(datos)):
+        falta = meta - datos[i]
+        if falta in visto:
+            return visto[falta], i
+        visto[datos[i]] = i
+    return None
+
+print(pareja([14, 22, 5, 8], 30))
+```
+```salida
+(1, 3)
+```
+
+Cada número se pregunta primero por su pareja y después **se anota**, para que lo encuentren los que vienen. El orden de esas dos cosas importa: si se anotara antes, un 15 se encontraría a sí mismo.
+
+Es O(n) con un solo recorrido. A cambio, gasta memoria: el diccionario puede llegar a tener todos los datos. Cambiar **memoria por tiempo** es de lo más común en algoritmos.
+
+### Elegir bien la clave
+
+La clave del diccionario es aquello por lo que vas a preguntar. ¿Quieres juntar palabras que tienen las mismas letras? La pregunta es «¿qué letras tiene, sin importar el orden?»:
+
+```python
+def grupos(palabras):
+    por_letras = {}
+    for p in palabras:
+        clave = "".join(sorted(p))
+        por_letras.setdefault(clave, []).append(p)
+    return list(por_letras.values())
+
+print(grupos(["roma", "pala", "amor", "alpa", "mora"]))
+```
+```salida
+[['roma', 'amor', 'mora'], ['pala', 'alpa']]
+```
+
+«roma», «amor» y «mora», con sus letras ordenadas, dan todas «amor». La misma clave, el mismo grupo.
+
+### Los cuatro trucos
+
+- Muchas preguntas sobre tramos: **sumas acumuladas**.
+- Datos ordenados y parejas: **dos dedos**.
+- El mejor tramo seguido: **ventana**.
+- ¿Ya vi algo así?: **diccionario**.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con `[5, 9, 1, 11]` y meta 10, ¿qué hay en `visto` cuando se encuentra la pareja?"
+opciones = ["El 5 y el 9", "El 5, el 9 y el 1", "El 9 y el 1", "Nada"]
+correcta = 0
+explica = "Al llegar al 1 falta un 9, que ya está anotado. El 1 no alcanza a anotarse porque la función termina."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Se quieren juntar los puntos de un mapa que están en la misma **columna**. ¿Qué clave se usa?"
+opciones = ["La `x` de cada punto", "La tupla `(x, y)`", "La `y` de cada punto", "La posición del punto en la lista"]
+correcta = 0
+explica = "Dos puntos van juntos si tienen la misma `x`. Con `(x, y)` solo se juntarían los que son el mismo punto."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena las líneas para que muestre el primer número que se repite."
+lineas = ["datos, vistos = [3, 8, 5, 8, 3], set()", "for d in datos:", "    if d in vistos:", "        print(d)", "        break", "    vistos.add(d)"]
+salida = "8"
+explica = "Primero se pregunta y después se anota. Al revés, todos se encontrarían a sí mismos y saldría el 3."
+
+[lecciones.reto]
+titulo = "El tramo en equilibrio"
+enunciado = '''
+Un sendero se anota con números: 1 si el metro sube y -1 si baja. Un tramo está en **equilibrio** si sube tanto como baja.
+
+Escribe `equilibrio(metros)`: devuelve el largo del tramo seguido más largo que esté en equilibrio, o 0 si no hay.
+
+- `equilibrio([1, 1, -1, 1, -1, -1, -1])` devuelve `6`.
+
+Junta dos de los cuatro trucos. Lleva la suma acumulada: si vale lo mismo en dos lugares, ¿qué pasó entre ellos? Con 1000 metros, el límite es de 9000 pasos.
+'''
+inicial = '''
+def equilibrio(metros):
+    pass
+'''
+solucion = '''
+def equilibrio(metros):
+    primera = {0: 0}
+    altura = 0
+    mejor = 0
+    for i in range(len(metros)):
+        altura = altura + metros[i]
+        if altura in primera:
+            if i + 1 - primera[altura] > mejor:
+                mejor = i + 1 - primera[altura]
+        else:
+            primera[altura] = i + 1
+    return mejor
+'''
+lenta = '''
+def equilibrio(metros):
+    mejor = 0
+    for izq in range(len(metros)):
+        altura = 0
+        for der in range(izq, len(metros)):
+            altura = altura + metros[der]
+            if altura == 0 and der - izq + 1 > mejor:
+                mejor = der - izq + 1
+    return mejor
+'''
+pistas = [
+  "Si la altura es 2 en el metro 3 y vuelve a ser 2 en el metro 9, entre los dos subió tanto como bajó.",
+  "Guarda en un diccionario **la primera vez** que se llegó a cada altura. Para el tramo más largo, solo esa importa.",
+  "Antes de empezar, la altura 0 ya apareció en el metro 0: `primera = {0: 0}`.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "equilibrio([1, 1, -1, 1, -1, -1, -1])"
+da = "6"
+
+[[lecciones.reto.pruebas]]
+llama = "equilibrio([1, 1, 1])"
+da = "0"
+
+[[lecciones.reto.pruebas]]
+llama = "equilibrio([1, -1])"
+da = "2"
+
+[[lecciones.reto.pruebas]]
+llama = "equilibrio([])"
+da = "0"
+
+[[lecciones.reto.pruebas]]
+llama = "equilibrio([1, 1, 1, -1, -1, 1, 1, 1])"
+da = "4"
+
+[[lecciones.reto.pruebas]]
+llama = "equilibrio([1 if n % 3 else -1 for n in range(1000)])"
+da = "4"
+limite = 9000

@@ -1,6 +1,6 @@
 // Lee el texto de una lección, sin dibujarlo: lo usan la página y los revisores.
 
-const EJECUTABLES = ['python', 'javascript', 'sql', 'typescript'];
+const EJECUTABLES = ['python', 'pseudo', 'javascript', 'sql', 'typescript'];
 const DE_PAGINA = { html: 'html', css: 'css', javascript: 'js', jsx: 'App.jsx' };
 
 const DE_GIT = {
@@ -38,7 +38,8 @@ const sinUltimoSalto = (texto) => texto.replace(/\n$/, '');
  * - texto: párrafos, títulos y listas.
  * - programa: un ejemplo con lo que recibe y muestra (null si no se dice), los
  *   archivos que encuentra y los que deja. En SQL muestra tablas, una por cada
- *   consulta. `marca` es lo escrito junto al lenguaje.
+ *   consulta. `marca` es lo escrito junto al lenguaje. Con `pasos` se puede seguir
+ *   línea por línea; `rastro` es su prueba de escritorio y `vista`, cómo se dibuja.
  * - pagina: bloques html, css y javascript seguidos de uno `pagina`. Trae todas
  *   sus partes, cuáles se muestran y los pasos que la comprueban. El HTML y el
  *   CSS que falten son los de la página anterior. Con la marca `aviso` muestra un
@@ -50,6 +51,7 @@ const sinUltimoSalto = (texto) => texto.replace(/\n$/, '');
  *   que se cambia), `github` (algo que se hace en esa página) y `escena` (quién está y
  *   cuánto tiempo pasa) cuenta una historia seguida: `guion` es lo que hace cada bloque y
  *   `antes`, todo lo que ya pasó. `mapa`, `zonas` y `sitio` dibujan cómo está todo ahí.
+ * - casillas, arbol, grafo, diagrama y crecimiento: dibujos, a partir de su texto.
  * - archivo, queda, salida, tabla y error: tal como están escritos.
  */
 export function leerBloques(texto) {
@@ -84,7 +86,9 @@ export function leerBloques(texto) {
       for (let q; (q = siguiente('queda')) !== null;) quedan[partes[i + 2]] = q;
       const tablas = [];
       for (let t; (t = siguiente('tabla')) !== null;) tablas.push(t);
-      bloques.push({ tipo: 'programa', codigo, lenguaje, marca, entrada, muestra, quedan, tablas, archivos: { ...archivos } });
+      const rastro = siguiente('rastro');
+      const vista = siguiente('vista');
+      bloques.push({ tipo: 'programa', codigo, lenguaje, marca, entrada, muestra, quedan, tablas, rastro, vista, archivos: { ...archivos } });
     } else if (lenguaje in DE_PAGINA) bloques.push({ tipo: 'codigo', codigo, lenguaje, marca });
     else if (lenguaje in DE_GIT) {
       const bloque = { tipo: lenguaje, nombre: marca, contenido, antes, ...DE_GIT[lenguaje](contenido, marca) };

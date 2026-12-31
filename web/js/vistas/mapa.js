@@ -1,5 +1,5 @@
 // Inicio: la ruta con las lecciones del curso elegido.
-import { h, icono } from '../formato.js';
+import { h, icono, plural } from '../formato.js';
 import * as estado from '../estado.js';
 import { cursos, cursoActual, elegirCurso, leccionesDe, actual, estaAbierta } from '../datos.js';
 import { escena, terreno, huellasDeRuta } from '../montana.js';
@@ -31,35 +31,47 @@ function ruta({ partes }) {
   const sigue = actual();
   const visible = () => (elegida?.en === sigue && partes.includes(elegida.parte) ? elegida.parte : sigue?.capitulo.parte ?? partes.at(-1));
 
+  const cambiar = (parte) => { elegida = { parte, en: sigue }; pintar(true); };
+
   function pintar(foco) {
     const activa = visible();
+    const otra = partes[partes.indexOf(activa) + 1];
     caja.replaceChildren(...[
       partes.length > 1 && h('nav.partes', { 'aria-label': 'Partes del curso' }, partes.map((parte) => {
         const lecciones = parte.capitulos.flatMap((c) => c.lecciones);
         const hechas = lecciones.filter((l) => estado.estaHecha(l.id)).length;
         return h('button.parte', {
           type: 'button', 'aria-pressed': String(parte === activa),
-          onclick: () => { elegida = { parte, en: sigue }; pintar(true); },
+          onclick: () => cambiar(parte),
         },
         h('span.parte-titulo', null, parte.titulo),
         h('span.parte-resumen', null, parte.resumen),
         h('span.parte-avance', null, `${hechas} de ${lecciones.length} lecciones`));
       })),
-      ...activa.capitulos.map(capitulo)].filter(Boolean));
+      ...activa.capitulos.map(capitulo),
+      // Sin esto, al llegar al final parece que el curso se acaba ahí.
+      otra && h('div.parte-sigue', null,
+        h('p', null, `El curso sigue con ${plural(contar(otra), 'lección', 'lecciones')} más en esta parte:`),
+        h('button.boton', { type: 'button', onclick: () => { cambiar(otra); caja.scrollIntoView({ block: 'start' }); } }, otra.titulo))].filter(Boolean));
     if (foco) caja.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
   }
   pintar();
   return caja;
 }
 
+const contar = (parte) => parte.capitulos.reduce((suma, c) => suma + c.lecciones.length, 0);
+
 function portada(curso) {
   const sigue = actual();
-  const empezado = leccionesDe(curso).some((l) => estado.estaHecha(l.id) || estado.cuestionarioHecho(l.id));
+  const todas = leccionesDe(curso);
+  const hechas = todas.filter((l) => estado.estaHecha(l.id)).length;
+  const capitulos = curso.partes.reduce((suma, p) => suma + p.capitulos.length, 0);
+  const empezado = todas.some((l) => estado.estaHecha(l.id) || estado.cuestionarioHecho(l.id));
   const [arriba, titulo, abajo, destino, boton] = !sigue
     ? ['Ruta completa', 'Llegaste a la cima', `Superaste todas las lecciones de ${curso.titulo}. Puedes repasar, ir por los retos extra que te falten o empezar otro curso.`, '#/repaso', 'Ir a Repaso']
     : empezado
-      ? [`${sigue.capitulo.titulo}, lección ${sigue.numero} de ${sigue.capitulo.lecciones.length}`, sigue.titulo, null, `#/leccion/${sigue.id}`, 'Continuar']
-      : [null, `Aprende ${curso.titulo} escribiendo código`, 'Lee una idea corta, compruébala y resuelve un reto. Cada lección te sube unos metros.', `#/leccion/${sigue.id}`, 'Empezar'];
+      ? [`${sigue.capitulo.titulo}, lección ${sigue.numero} de ${sigue.capitulo.lecciones.length}`, sigue.titulo, `Llevas ${hechas} de las ${todas.length} lecciones de ${curso.titulo}.`, `#/leccion/${sigue.id}`, 'Continuar']
+      : [`${todas.length} lecciones en ${capitulos} capítulos`, `Aprende ${curso.titulo} escribiendo código`, 'Lee una idea corta, compruébala y resuelve un reto. Cada lección te sube unos metros.', `#/leccion/${sigue.id}`, 'Empezar'];
 
   return h('section.portada', null,
     h('div', null,

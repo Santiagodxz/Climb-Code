@@ -1,0 +1,845 @@
+id = "algo-costo"
+titulo = "Cuánto cuesta"
+resumen = "Dos algoritmos correctos pueden tardar un segundo o un siglo. Aprende a saberlo antes de ejecutarlos."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "algo-contar-pasos"
+titulo = "Contar pasos"
+teoria = '''
+¿Cuál de dos algoritmos es más rápido? Medir con un reloj engaña: depende del computador, del lenguaje y de qué más esté abierto. En vez de segundos se cuentan **pasos**.
+
+En este curso, un paso es una línea que se ejecuta. Aquí la cuenta la lleva el mismo programa:
+
+```python
+def suma(datos):
+    pasos = 1            # total = 0
+    total = 0
+    for d in datos:
+        pasos += 2       # el for y la suma
+        total += d
+    pasos += 2           # el for que descubre que se acabó y el return
+    return pasos
+
+for n in [10, 100, 1000]:
+    print(n, "datos:", suma([1] * n), "pasos")
+```
+```salida
+10 datos: 23 pasos
+100 datos: 203 pasos
+1000 datos: 2003 pasos
+```
+
+Con `n` datos son `2n + 3` pasos. Ya se puede decir cuántos harían falta con un millón sin tener que probarlo.
+
+### Una línea puede esconder muchos pasos
+
+`dato in lista` parece un solo paso, pero Python recorre la lista por dentro hasta encontrarlo. `sum(lista)`, `max(lista)` y `lista[1:]` también la recorren. Que el código sea corto no quiere decir que haga poco.
+
+Por eso, cuando un reto de este curso cuenta tus pasos, suma también los que da Python por dentro:
+
+- `x in lista`, `sum`, `max`, `min`, `lista.count(x)` y copiar un trozo: uno por cada dato que miran.
+- `sorted` y `sort`: bastantes más. Lo verás en el capítulo de ordenar.
+
+### Dónde ves tus pasos
+
+En los retos con límite, **Solo ejecutar** te dice cuántos pasos dio tu función. Pruébala con listas de varios tamaños y mira cómo crece el número: eso importa más que su valor.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Cuántos pasos da este programa? Cuenta cada línea que se ejecuta, y recuerda la última vez del `for`."
+mide = "pasos"
+codigo = '''
+total = 0
+for i in range(4):
+    total = total + i
+print(total)
+'''
+respuesta = "11"
+explica = "1 al comienzo, 5 veces la línea del `for` (cuatro vueltas y la que descubre que se acabó), 4 sumas y 1 `print`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con una lista de 1000 datos, ¿cuál de estas líneas da más pasos por dentro?"
+opciones = [
+  "`total = sum(datos)`",
+  "`ultimo = datos[999]`",
+  "`cuantos = len(datos)`",
+  "`datos.append(5)`",
+]
+correcta = 0
+explica = "`sum` tiene que mirar los mil. Python ya sabe cuántos datos tiene la lista y dónde está cada uno, así que las otras no la recorren."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué se cuentan pasos y no segundos?"
+opciones = [
+  "Porque los pasos no dependen del computador",
+  "Porque los computadores no pueden medir el tiempo",
+  "Porque contar es más exacto que cronometrar con la mano",
+  "Porque todos los pasos tardan exactamente lo mismo",
+]
+correcta = 0
+explica = "Un computador nuevo da los mismos pasos, solo que más rápido. Cada paso no tarda lo mismo, pero para comparar algoritmos no hace falta tanta precisión."
+
+[lecciones.reto]
+titulo = "El promedio sin repetir trabajo"
+enunciado = '''
+`sobre_promedio(datos)` devuelve cuántos datos están por encima del promedio de la lista. Está bien, pero en cada vuelta vuelve a sumar todo.
+
+Arréglala para que con 500 datos no pase de 5000 pasos. La lista nunca llega vacía.
+
+- `sobre_promedio([2, 4, 9])` devuelve `1`.
+
+Pulsa **Solo ejecutar** antes y después, para comparar.
+'''
+inicial = '''
+def sobre_promedio(datos):
+    cuantos = 0
+    for d in datos:
+        if d > sum(datos) / len(datos):
+            cuantos = cuantos + 1
+    return cuantos
+'''
+solucion = '''
+def sobre_promedio(datos):
+    promedio = sum(datos) / len(datos)
+    cuantos = 0
+    for d in datos:
+        if d > promedio:
+            cuantos = cuantos + 1
+    return cuantos
+'''
+lenta = '''
+def sobre_promedio(datos):
+    cuantos = 0
+    for d in datos:
+        if d > sum(datos) / len(datos):
+            cuantos = cuantos + 1
+    return cuantos
+'''
+pistas = [
+  "¿Cambia el promedio de una vuelta a otra?",
+  "Lo que da siempre lo mismo se calcula una sola vez, antes del ciclo.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "sobre_promedio([2, 4, 9])"
+da = "1"
+
+[[lecciones.reto.pruebas]]
+llama = "sobre_promedio([5, 5, 5])"
+da = "0"
+
+[[lecciones.reto.pruebas]]
+llama = "sobre_promedio(list(range(500)))"
+da = "250"
+limite = 5000
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "algo-crecer"
+titulo = "¿Y si hay el doble de datos?"
+teoria = '''
+Con diez datos, cualquier algoritmo es rápido. La pregunta que importa es otra: **si los datos se duplican, ¿qué pasa con los pasos?**
+
+```python
+def una_mirada(n):          # mirar solo el primero
+    return 1
+
+def un_recorrido(n):        # mirarlos todos
+    return n
+
+def todos_con_todos(n):     # comparar cada uno con cada uno
+    vueltas = 0
+    for i in range(n):
+        for j in range(n):
+            vueltas += 1
+    return vueltas
+
+for n in [100, 200, 400]:
+    print(n, una_mirada(n), un_recorrido(n), todos_con_todos(n))
+```
+```salida
+100 1 100 10000
+200 1 200 40000
+400 1 400 160000
+```
+
+Tres formas de crecer:
+
+- **Constante:** no cambia. Da igual tener cien datos o un millón.
+- **Lineal:** con el doble de datos, el doble de pasos.
+- **Cuadrática:** con el doble de datos, **cuatro veces** más pasos.
+
+Un ciclo dentro de otro, los dos sobre los mismos datos, casi siempre es cuadrático.
+
+### La que casi no crece
+
+Hay otra muy buena. Si en cada vuelta se descarta la **mitad** de lo que queda, duplicar los datos agrega solo una vuelta:
+
+```python
+def partiendo(n):
+    vueltas = 0
+    while n > 1:
+        n = n // 2
+        vueltas += 1
+    return vueltas
+
+for n in [1000, 2000, 1000000]:
+    print(n, partiendo(n))
+```
+```salida
+1000 9
+2000 10
+1000000 19
+```
+
+Se llama **logarítmica**. Un millón de datos en 19 vueltas.
+
+```crecimiento
+hasta 20 datos 100 pasos
+log n
+n
+* n²
+2ⁿ
+```
+
+Al comienzo todas se parecen. La diferencia aparece cuando los datos crecen, y por eso un algoritmo lento no se nota probando con diez datos.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un algoritmo tardó 1 segundo con 1000 datos y 4 segundos con 2000. ¿Cuánto tardará con 4000, más o menos?"
+opciones = ["16 segundos", "8 segundos", "4 segundos", "6 segundos"]
+correcta = 0
+explica = "Con el doble de datos tardó cuatro veces más: es cuadrático. Al duplicar otra vez, se vuelve a multiplicar por cuatro."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo crecen las vueltas de este ciclo cuando `n` se duplica?"
+codigo = '''
+for i in range(n):
+    for j in range(3):
+        print(i, j)
+'''
+opciones = [
+  "Se duplican: son 3 por cada `i`",
+  "Se multiplican por cuatro, porque hay dos ciclos",
+  "No cambian",
+  "Aumentan en 3",
+]
+correcta = 0
+explica = "El ciclo de adentro siempre da 3 vueltas, sin importar `n`. Dos ciclos anidados solo son cuadráticos si los dos dependen de los datos."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "En un torneo se eliminan la mitad en cada ronda. ¿Cuántas rondas hacen falta con 64 equipos?"
+codigo = '''
+equipos = 64
+rondas = 0
+while equipos > 1:
+    equipos = equipos // 2
+    rondas = rondas + 1
+print(rondas)
+'''
+respuesta = "6"
+explica = "64, 32, 16, 8, 4, 2, 1. Con 128 equipos serían 7: solo una más."
+
+[lecciones.reto]
+titulo = "Un cable para cada pareja"
+enunciado = '''
+En un campamento hay `n` cabañas y se tiende un cable directo entre cada pareja. `cables(n)` los cuenta de uno en uno, así que es cuadrática.
+
+Con 4 cabañas son 6 cables:
+
+```grafo
+A 0 0
+B 1 0
+C 1 1
+D 0 1
+A-B
+B-C
+C-D
+D-A
+A-C
+B-D
+```
+
+Escríbela para que sea **constante**: que dé la respuesta en menos de 10 pasos, sin importar cuántas cabañas haya.
+
+- `cables(4)` devuelve `6`.
+- `cables(1)` devuelve `0`.
+'''
+inicial = '''
+def cables(n):
+    total = 0
+    for i in range(n):
+        for j in range(i + 1, n):
+            total = total + 1
+    return total
+'''
+solucion = '''
+def cables(n):
+    return n * (n - 1) // 2
+'''
+lenta = '''
+def cables(n):
+    total = 0
+    for i in range(n):
+        for j in range(i + 1, n):
+            total = total + 1
+    return total
+'''
+pistas = [
+  "¿De cada cabaña cuántos cables salen? De una a todas las demás.",
+  "Son `n` cabañas y de cada una salen `n - 1` cables. Pero así cada cable se cuenta dos veces, una desde cada punta.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "cables(4)"
+da = "6"
+
+[[lecciones.reto.pruebas]]
+llama = "cables(1)"
+da = "0"
+
+[[lecciones.reto.pruebas]]
+llama = "cables(2)"
+da = "1"
+
+[[lecciones.reto.pruebas]]
+llama = "cables(300)"
+da = "44850"
+limite = 10
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "algo-o-grande"
+titulo = "La O grande"
+teoria = '''
+Decir «crece como el cuadrado de los datos» es largo. Se escribe **O(n²)** y se lee «o de ene al cuadrado». Es la **notación O grande**, y casi todo el mundo que programa la usa.
+
+`n` es la cantidad de datos. Lo que va entre paréntesis dice cómo crecen los pasos, sin los detalles.
+
+### Dos reglas para simplificar
+
+**1. Los números que multiplican no cuentan.** `3n` pasos y `n` pasos crecen igual: con el doble de datos, el doble. Los dos son O(n).
+
+**2. Solo cuenta lo que más crece.** En `n² + 100n`, cuando `n` es grande, el `100n` casi no se nota:
+
+```python
+for n in [10, 1000, 100000]:
+    print(n, "->", round(100 * n * n / (n * n + 100 * n)), "% es del cuadrado")
+```
+```salida
+10 -> 9 % es del cuadrado
+1000 -> 91 % es del cuadrado
+100000 -> 100 % es del cuadrado
+```
+
+Así que `n² + 100n` es O(n²).
+
+### Cómo sacarla mirando el código
+
+- Una línea simple: O(1).
+- Un recorrido: O(n).
+- Partir por la mitad en cada vuelta: O(log n).
+- Dos recorridos **seguidos**: se suman. O(n) + O(n) sigue siendo O(n).
+- Un recorrido **dentro** de otro: se multiplican. O(n) × O(n) = O(n²).
+
+```python
+def ejemplo(datos):
+    total = 0
+    for d in datos:             # n
+        total += d
+    for a in datos:             # n veces…
+        for b in datos:         # …n
+            total += a * b
+    return total                # n + n² → O(n²)
+
+print(ejemplo([1, 2, 3]))
+```
+```salida
+42
+```
+
+### De la mejor a la peor
+
+```crecimiento
+hasta 24 datos 120 pasos
+1
+log n
+n
+n log n
+n²
+2ⁿ
+```
+
+Con un millón de datos, O(n) son un millón de pasos, y O(n²), un billón. A cien millones de pasos por segundo, el primero termina al instante y el segundo tarda casi tres horas.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un algoritmo da `5n + 200` pasos. ¿Cuál es su O grande?"
+opciones = ["O(n)", "O(5n)", "O(n + 200)", "O(1)"]
+correcta = 0
+explica = "Se quita el 5, que solo multiplica, y el 200, que no crece."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál es la O grande de esta función?"
+codigo = '''
+def raro(datos):
+    mayor = max(datos)
+    for d in datos:
+        if d == mayor:
+            print(sum(datos))
+            break
+'''
+opciones = ["O(n)", "O(n²)", "O(1)", "O(log n)"]
+correcta = 0
+explica = "`sum` está dentro del ciclo, pero se hace una sola vez, porque después viene `break`. Son tres recorridos seguidos: O(n)."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál de estas crece **menos**?"
+opciones = ["O(n log n)", "O(n²)", "O(2ⁿ)", "O(n³)"]
+correcta = 0
+explica = "log n es muy pequeño: con un millón de datos vale unos 20. Por eso O(n log n) queda cerca de O(n) y lejísimos de las demás."
+
+[lecciones.reto]
+titulo = "El trueque del mercado"
+enunciado = '''
+En un mercado de trueque, cada familia cambia productos una vez con cada una de las demás. Si una lleva `a` canastos y la otra `b`, en ese cambio se mueven `a * b`.
+
+`trueque(canastos)` suma lo de todas las parejas, y es O(n²). Conviértela en O(n): con 300 familias no puede pasar de 2500 pasos.
+
+- `trueque([2, 3, 4])` devuelve `26`, que es 2 × 3 + 2 × 4 + 3 × 4.
+'''
+inicial = '''
+def trueque(canastos):
+    total = 0
+    for i in range(len(canastos)):
+        for j in range(i + 1, len(canastos)):
+            total = total + canastos[i] * canastos[j]
+    return total
+'''
+solucion = '''
+def trueque(canastos):
+    total = 0
+    antes = 0
+    for c in canastos:
+        total = total + c * antes
+        antes = antes + c
+    return total
+'''
+lenta = '''
+def trueque(canastos):
+    total = 0
+    for i in range(len(canastos)):
+        for j in range(i + 1, len(canastos)):
+            total = total + canastos[i] * canastos[j]
+    return total
+'''
+pistas = [
+  "En el ejemplo, el 4 se multiplica por 2 y por 3. Eso es lo mismo que 4 × (2 + 3).",
+  "Cuando llega una familia, hace sus cambios con todas las que ya llegaron. ¿Qué necesitas saber de ellas?",
+  "Guarda en `antes` la suma de los canastos que ya pasaron. Cada familia suma `c * antes`.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "trueque([2, 3, 4])"
+da = "26"
+
+[[lecciones.reto.pruebas]]
+llama = "trueque([7])"
+da = "0"
+
+[[lecciones.reto.pruebas]]
+llama = "trueque([1, 1, 1, 1])"
+da = "6"
+
+[[lecciones.reto.pruebas]]
+llama = "trueque(list(range(300)))"
+da = "1001283725"
+limite = 2500
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "algo-peor-caso"
+titulo = "El mejor día y el peor"
+teoria = '''
+Buscar un nombre en una lista puede tomar un paso, si está de primero, o recorrerla toda, si está al final. El mismo algoritmo, con la misma cantidad de datos.
+
+```python
+def miradas(lista, dato):
+    cuantas = 0
+    for d in lista:
+        cuantas += 1
+        if d == dato:
+            break
+    return cuantas
+
+nombres = ["Ana", "Beto", "Caro", "Dani", "Eva", "Fabio"]
+print(miradas(nombres, "Ana"), miradas(nombres, "Fabio"), miradas(nombres, "Zoe"))
+```
+```salida
+1 6 6
+```
+
+- **Mejor caso:** está de primero. O(1).
+- **Peor caso:** está de último o no está. O(n).
+- **Caso promedio:** si puede estar en cualquier lugar, se mira la mitad. La mitad de `n` sigue siendo O(n).
+
+### Cuál se usa
+
+Cuando alguien dice «es O(n)» sin más, casi siempre habla del **peor caso**. Es una promesa: por mal que salga, no pasa de ahí.
+
+El promedio importa cuando el peor caso es muy raro. El mejor caso, solo, no dice gran cosa.
+
+### El mejor caso también se diseña
+
+Terminar en cuanto se sabe la respuesta no cambia el peor caso, pero ahorra muchísimo en los demás. Fíjate en estas dos formas de saber si todos los datos son positivos:
+
+```python
+def todos_positivos(datos):
+    for d in datos:
+        if d <= 0:
+            return False      # uno basta para saberlo
+    return True
+
+print(todos_positivos([-1] + [5] * 1000000))
+```
+```salida
+False
+```
+
+La lista tiene un millón de datos y la función miró uno. Si contara primero cuántos hay positivos y comparara al final, los habría mirado todos.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Para esta función, ¿cuál es el peor caso?"
+codigo = '''
+def hay_negativo(datos):
+    for d in datos:
+        if d < 0:
+            return True
+    return False
+'''
+opciones = [
+  "Una lista sin negativos",
+  "Una lista con todos negativos",
+  "Una lista con un negativo de primero",
+  "Una lista vacía",
+]
+correcta = 0
+explica = "Si no hay ninguno, tiene que mirarlos todos para estar segura. Con todos negativos termina en el primero."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Cuántos datos mira antes de responder?"
+codigo = '''
+miradas = 0
+for d in [8, 6, 4, 7, 2, 0]:
+    miradas += 1
+    if d % 2 == 1:
+        break
+print(miradas)
+'''
+respuesta = "4"
+explica = "Busca un impar y lo encuentra en el 7, que es el cuarto. Los otros dos no se miran."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un algoritmo es O(1) en el mejor caso y O(n²) en el peor. ¿Qué se puede decir de él?"
+opciones = [
+  "Que con algunos datos termina enseguida y con otros tarda muchísimo",
+  "Que siempre es más rápido que uno O(n), porque puede llegar a O(1)",
+  "Que en promedio es O(n)",
+  "Que la O grande está mal calculada",
+]
+correcta = 0
+explica = "Son dos situaciones distintas del mismo algoritmo. El promedio hay que calcularlo aparte: no es «lo de la mitad»."
+
+[lecciones.reto]
+titulo = "Sendero de ida y vuelta"
+enunciado = '''
+Un sendero es «parejo» si sus alturas son las mismas de ida que de vuelta, como `[10, 40, 40, 10]`.
+
+Escribe `parejo(alturas)`: devuelve `True` o `False`. Una de las pruebas es un sendero de cien mil puntos en el que el primero y el último ya son distintos: ahí no puede dar más de 20 pasos.
+
+- `parejo([10, 40, 40, 10])` devuelve `True`.
+- `parejo([10, 40, 15])` devuelve `False`.
+- `parejo([])` devuelve `True`.
+'''
+inicial = '''
+def parejo(alturas):
+    pass
+'''
+solucion = '''
+def parejo(alturas):
+    izq = 0
+    der = len(alturas) - 1
+    while izq < der:
+        if alturas[izq] != alturas[der]:
+            return False
+        izq = izq + 1
+        der = der - 1
+    return True
+'''
+lenta = '''
+def parejo(alturas):
+    return alturas == alturas[::-1]
+'''
+pistas = [
+  "Darle la vuelta a la lista y comparar funciona, pero copia los cien mil datos antes de mirar nada.",
+  "Compara el primero con el último, el segundo con el penúltimo… En la primera diferencia, ya sabes la respuesta.",
+  "Usa dos posiciones, `izq` y `der`, que se acercan. El ciclo sigue mientras `izq < der`.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "parejo([10, 40, 40, 10])"
+da = "True"
+
+[[lecciones.reto.pruebas]]
+llama = "parejo([10, 40, 15])"
+da = "False"
+
+[[lecciones.reto.pruebas]]
+llama = "parejo([10, 40, 25, 40, 10])"
+da = "True"
+
+[[lecciones.reto.pruebas]]
+llama = "parejo([10, 20, 30, 10])"
+da = "False"
+
+[[lecciones.reto.pruebas]]
+llama = "parejo([])"
+da = "True"
+
+[[lecciones.reto.pruebas]]
+llama = "parejo([1] + [2] * 99998 + [3])"
+da = "False"
+limite = 20
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "algo-costo-python"
+titulo = "Lo que cuesta cada cosa en Python"
+teoria = '''
+Elegir bien dónde guardar los datos puede convertir un O(n²) en un O(n) cambiando una sola palabra.
+
+### Listas
+
+- `lista[i]`, `lista[i] = x`, `len(lista)`: O(1). La lista sabe dónde está cada posición.
+- `lista.append(x)` y `lista.pop()`: O(1). Trabajan en el final.
+- `lista.insert(0, x)` y `lista.pop(0)`: O(n). Hay que **correr** todos los demás un lugar.
+- `x in lista`: O(n). No sabe dónde está: tiene que buscar.
+
+### Conjuntos y diccionarios
+
+- `x in conjunto`, `x in diccionario`: O(1) en promedio. En otro capítulo verás cómo lo logran.
+- `conjunto.add(x)`, `diccionario[clave] = valor`: O(1) en promedio.
+
+Mira la diferencia. Las dos funciones hacen lo mismo:
+
+```python
+def comunes_con_lista(a, b):
+    miradas = 0
+    for x in a:
+        miradas += b.index(x) + 1 if x in b else len(b)
+    return miradas
+
+def comunes_con_conjunto(a, b):
+    return len(b) + len(a)      # armar el conjunto y preguntar una vez por dato
+
+a = list(range(1000))
+b = list(range(500, 1500))
+print(comunes_con_lista(a, b), comunes_con_conjunto(a, b))
+```
+```salida
+625250 2000
+```
+
+Convertir `b` en conjunto cuesta un recorrido, pero solo se paga una vez.
+
+### ¿`append` siempre es O(1)?
+
+Casi. Cuando la lista se llena, Python busca un lugar más grande y copia todo: esa vez es O(n). Pero reserva espacio de sobra, así que pasa muy pocas veces. Repartido entre todos los `append`, sale O(1) por cada uno. A eso se le llama costo **amortizado**.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Este ciclo es O(n²) aunque solo tenga un `for`. ¿Por qué?"
+codigo = '''
+al_reves = []
+for d in datos:
+    al_reves.insert(0, d)
+'''
+opciones = [
+  "Porque insertar al comienzo corre todos los que ya están",
+  "Porque la lista empieza vacía",
+  "Porque `insert` ordena la lista",
+  "Porque el `for` recorre la lista dos veces en cada vuelta",
+]
+correcta = 0
+explica = "Con `append` y dándole la vuelta al final serían dos recorridos: O(n)."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Hay que preguntar miles de veces si un carné está entre los registrados. ¿Dónde conviene guardarlos?"
+opciones = [
+  "En un conjunto",
+  "En una lista",
+  "En una lista ordenada con `sort` antes de cada pregunta",
+  "En una tupla",
+]
+correcta = 0
+explica = "En un conjunto, `in` cuesta lo mismo con diez carnés que con un millón. En una lista o una tupla habría que recorrerlos en cada pregunta."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál es el costo de esta función?"
+codigo = '''
+def primeros(datos):
+    vistos = set()
+    for d in datos:
+        if d in vistos:
+            return d
+        vistos.add(d)
+'''
+opciones = ["O(n)", "O(n²)", "O(1)", "O(log n)"]
+correcta = 0
+explica = "Un recorrido con operaciones O(1) adentro. Si `vistos` fuera una lista, cada `in` la recorrería y sería O(n²)."
+
+[lecciones.reto]
+titulo = "Quién vino hoy por primera vez"
+enunciado = '''
+Un mirador guarda los carnés de quienes lo han visitado y los de quienes vinieron hoy. Escribe `nuevos(antes, hoy)`: devuelve, en el orden en que llegaron, los de hoy que **no** habían venido antes. Si alguien entró dos veces hoy, sale una sola vez.
+
+- `nuevos([5, 8], [8, 3, 5, 3, 9])` devuelve `[3, 9]`.
+
+Con mil carnés en cada lista no puede pasar de 12000 pasos.
+'''
+inicial = '''
+def nuevos(antes, hoy):
+    resultado = []
+    for carne in hoy:
+        if carne not in antes and carne not in resultado:
+            resultado.append(carne)
+    return resultado
+'''
+solucion = '''
+def nuevos(antes, hoy):
+    vistos = set(antes)
+    resultado = []
+    for carne in hoy:
+        if carne not in vistos:
+            vistos.add(carne)
+            resultado.append(carne)
+    return resultado
+'''
+lenta = '''
+def nuevos(antes, hoy):
+    resultado = []
+    for carne in hoy:
+        if carne not in antes and carne not in resultado:
+            resultado.append(carne)
+    return resultado
+'''
+pistas = [
+  "Lo que hay escrito está bien, pero cada `not in` recorre una lista entera.",
+  "Convierte `antes` en un conjunto **una sola vez**, antes del ciclo.",
+  "Si agregas al conjunto cada carné nuevo que sale, ya no hace falta mirar en `resultado`.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "nuevos([5, 8], [8, 3, 5, 3, 9])"
+da = "[3, 9]"
+
+[[lecciones.reto.pruebas]]
+llama = "nuevos([], [4, 4, 4])"
+da = "[4]"
+
+[[lecciones.reto.pruebas]]
+llama = "nuevos([1, 2], [])"
+da = "[]"
+
+[[lecciones.reto.pruebas]]
+llama = "len(nuevos(list(range(1000)), list(range(500, 1500))))"
+da = "500"
+limite = 12000
+
+[lecciones.extra]
+titulo = "La fila que se corre"
+enunciado = '''
+En una taquilla se atiende a la persona de adelante; si quiere más de una boleta, vuelve al final de la fila después de comprar **una**.
+
+`orden(pedidos)` recibe una lista de tuplas `(nombre, boletas)` y devuelve los nombres en el orden en que se van con todo comprado.
+
+- `orden([("Ana", 2), ("Beto", 1), ("Caro", 3)])` devuelve `["Beto", "Ana", "Caro"]`.
+
+Está hecha con `fila.pop(0)`, que corre toda la fila cada vez. Una `deque`, del módulo `collections`, saca por delante con `popleft()` en O(1). Cámbiala para que con 400 personas no pase de 12000 pasos.
+'''
+inicial = '''
+def orden(pedidos):
+    fila = list(pedidos)
+    salieron = []
+    while fila:
+        nombre, faltan = fila.pop(0)
+        if faltan == 1:
+            salieron.append(nombre)
+        else:
+            fila.append((nombre, faltan - 1))
+    return salieron
+'''
+solucion = '''
+from collections import deque
+
+def orden(pedidos):
+    fila = deque(pedidos)
+    salieron = []
+    while fila:
+        nombre, faltan = fila.popleft()
+        if faltan == 1:
+            salieron.append(nombre)
+        else:
+            fila.append((nombre, faltan - 1))
+    return salieron
+'''
+lenta = '''
+def orden(pedidos):
+    fila = list(pedidos)
+    salieron = []
+    while fila:
+        nombre, faltan = fila.pop(0)
+        if faltan == 1:
+            salieron.append(nombre)
+        else:
+            fila.append((nombre, faltan - 1))
+    return salieron
+'''
+pistas = [
+  "Agrega arriba `from collections import deque`.",
+  "Solo cambian dos cosas: cómo se crea la fila y cómo se saca al primero.",
+]
+
+[[lecciones.extra.pruebas]]
+llama = '''orden([("Ana", 2), ("Beto", 1), ("Caro", 3)])'''
+da = '''["Beto", "Ana", "Caro"]'''
+
+[[lecciones.extra.pruebas]]
+llama = "orden([])"
+da = "[]"
+
+[[lecciones.extra.pruebas]]
+llama = '''orden([("Ana", 1), ("Beto", 1)])'''
+da = '''["Ana", "Beto"]'''
+
+[[lecciones.extra.pruebas]]
+llama = "len(orden([(n, 3) for n in range(400)]))"
+da = "400"
+limite = 12000

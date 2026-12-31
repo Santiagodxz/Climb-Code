@@ -1,4 +1,4 @@
-"""Ejecuta y califica el código de los retos.
+"""Ejecuta y califica el código de los retos, en Python o en pseudocódigo.
 
 Este archivo se usa en dos sitios: en el navegador (dentro de Pyodide) y en
 verificar.py. Por eso solo depende de la biblioteca estándar de Python.
@@ -16,9 +16,12 @@ import re
 import sys
 import tempfile
 import tokenize
+from math import isclose
 from pathlib import Path
 
-ARCHIVO = "<tu código>"
+import pseudo
+from pasos import ARCHIVO, Contador, DemasiadosPasos, Seguidor, apuntadores, compilar_contando, siguiendo
+
 MAX_SALIDA = 20_000
 
 
@@ -36,7 +39,7 @@ class _Salida(io.StringIO):
 # ---------------------------------------------------------------- ejecución
 
 
-def ejecutar(codigo, entrada="", archivos=None, mostrar_entrada=False, al_terminar=None):
+def ejecutar(codigo, entrada="", archivos=None, mostrar_entrada=False, al_terminar=None, lenguaje="python", llama="", contador=None, seguir=0):
     """Ejecuta `codigo` y devuelve su salida, sus variables, sus archivos y el error, si hubo.
 
     Con `mostrar_entrada`, lo que lee input() también aparece en la salida,
@@ -45,6 +48,10 @@ def ejecutar(codigo, entrada="", archivos=None, mostrar_entrada=False, al_termin
 
     `archivos` son los que el programa encuentra al empezar: {nombre: texto}.
     `al_terminar` recibe el resultado mientras esos archivos todavía existen.
+
+    `llama` son líneas que usan el programa; lo que vale la última queda en
+    `valor`. Con un `contador` se cuentan los pasos, solo los de esa última
+    si la hay, y con `seguir` se anotan los primeros pasos, con lo que vale todo.
     """
     salida = _Salida()
     pendientes = iter(entrada.splitlines())
@@ -61,26 +68,66 @@ def ejecutar(codigo, entrada="", archivos=None, mostrar_entrada=False, al_termin
         return valor
 
     variables = {"__name__": "__main__"}
-    error = None
+    error = valor = seguidor = None
+    escrito, nombres = codigo, {}
+    en_pseudo = lenguaje == "pseudo"
+    if en_pseudo:
+        try:
+            codigo, nombres, _ = pseudo.traducir(codigo)
+        except pseudo.ErrorDePseudo as e:
+            mal = {"tipo": "No se entiende", "linea": e.linea, "detalle": "", "explicacion": str(e), "de_escritura": True}
+            return {"salida": "", "variables": {}, "archivos": {}, "error": mal, "valor": None, "pasos": []}
+        variables.update(pseudo.AYUDANTES)
+    if contador:
+        variables.update(contador.ayudantes())
     with _carpeta(archivos or {}) as carpeta, _con_input(leer):
         with contextlib.redirect_stdout(salida):
             try:
-                exec(compile(codigo, ARCHIVO, "exec"), variables)
+                limite = contador.limite if contador else None
+                if llama and contador:
+                    contador.limite = None  # solo cuenta la última línea de `llama`
+                programa = compilar_contando(codigo) if contador else compile(codigo, ARCHIVO, "exec")
+                if seguir:
+                    seguidor = Seguidor(codigo, seguir, salida.tell, nombres, pseudo.mostrar_dato if en_pseudo else repr)
+                    with siguiendo(seguidor):
+                        exec(programa, variables)
+                else:
+                    exec(programa, variables)
+                if llama:
+                    valor = _usar(llama, variables, contador, limite)
             except SystemExit:
                 pass
+            except DemasiadosPasos:
+                pass  # lo dice el contador o el seguidor
             except BaseException as e:  # el error se le explica a quien aprende
                 error = describir_error(e, variables, codigo)
+                if en_pseudo:
+                    tipo, explicacion = pseudo.explicar(e, nombres)
+                    error.update(tipo=tipo, detalle="", explicacion=error["explicacion"] if isinstance(e, SalidaExcesiva) else explicacion)
         _cerrar_archivos(variables)
         resultado = {
             "salida": salida.getvalue(),
             "variables": variables,
             "archivos": _leer_carpeta(carpeta),
             "error": error,
+            "valor": valor,
+            "pasos": seguidor.pasos([seguidor.foto("<module>", variables)], salida.tell()) if seguidor else [],
+            "cortado": bool(seguidor and seguidor.cortado),
         }
         if al_terminar:
             with contextlib.redirect_stdout(io.StringIO()):
                 al_terminar(resultado)
     return resultado
+
+
+def _usar(llama, variables, contador=None, limite=None):
+    """Ejecuta esas líneas y devuelve lo que vale la última, que es la que se cuenta: las otras preparan los datos."""
+    lineas = ast.parse(llama).body
+    ultima = lineas.pop() if isinstance(lineas[-1], ast.Expr) else None
+    exec(compile(ast.Module(lineas, []), "<prueba>", "exec"), variables)
+    if contador:
+        contador.pasos, contador.limite = 0, limite
+    return eval(compile(ast.Expression(ultima.value), "<prueba>", "eval"), variables) if ultima else None
 
 
 @contextlib.contextmanager
@@ -248,6 +295,8 @@ def _explicar(e, detalle, variables):
             return f"{texto} Es un dato del objeto: escribe `self.{nombre}`."
         if parecido:
             return f"{texto} ¿Querías escribir `{parecido}`?"
+        if e.__traceback__ and _linea_del_error(e) is None:
+            return f"{texto} La prueba lo necesita: créalo con ese mismo nombre, sin borrar el que venía."
         return f"{texto} Si es una variable, créala antes de usarla. Si es un texto, ponlo entre comillas."
 
     if isinstance(e, TypeError):
@@ -495,6 +544,20 @@ def misma_salida(obtenida, esperada):
     return _normalizar(obtenida) == _normalizar(esperada)
 
 
+def mismo_valor(uno, otro):
+    """Compara lo que devuelve una función. `True` no es lo mismo que 1, y a los decimales se les perdona lo mínimo."""
+    if isinstance(uno, float) or isinstance(otro, float):
+        numeros = all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in (uno, otro))
+        return numeros and (uno == otro or isclose(uno, otro, rel_tol=1e-9, abs_tol=1e-9))
+    if type(uno) is not type(otro):
+        return False
+    if isinstance(uno, (list, tuple)):
+        return len(uno) == len(otro) and all(map(mismo_valor, uno, otro))
+    if isinstance(uno, dict):
+        return uno.keys() == otro.keys() and all(mismo_valor(uno[k], otro[k]) for k in uno)
+    return uno == otro
+
+
 def mismo_archivo(nombre, obtenido, esperado):
     if obtenido is None:
         return False
@@ -645,14 +708,46 @@ def _ayudantes(codigo, resultado):
     }
 
 
-def calificar(codigo, pruebas, revisiones=(), archivos=None):
+def _ayudantes_de_pseudo(codigo, resultado):
+    _, nombres, usadas = pseudo.traducir(codigo)
+
+    def cuantos(palabra):
+        return usadas.count(pseudo.sin_tildes(palabra).lower().replace(" ", ""))
+
+    return {"codigo": codigo, "cuantos": cuantos, "usa": lambda palabra: cuantos(palabra) > 0, "variables": list(nombres.values()), "re": re}
+
+
+def _probar_llamada(codigo, prueba, archivos, al_terminar):
+    """Usa el programa como dice `llama` y compara lo que da. Con `limite`, tampoco puede dar más pasos que esos."""
+    limite = prueba.get("limite")
+    contador = Contador(limite) if limite else None
+    r = ejecutar(codigo, prueba.get("entrada", ""), archivos, al_terminar=al_terminar, llama=prueba["llama"], contador=contador)
+    lento = bool(contador and not r["error"] and contador.pasos > limite)
+    obtenida = "" if r["error"] or lento else repr(r["valor"])
+    return {
+        "llama": prueba["llama"],
+        "texto": prueba.get("texto"),
+        "entrada": prueba.get("entrada", ""),
+        "archivos": {},
+        "esperada": prueba["da"],
+        "obtenida": obtenida if len(obtenida) < 2000 else f"{obtenida[:2000]}…",
+        "quedan": [],
+        "error": r["error"],
+        "pasos": contador.pasos if contador else None,
+        "limite": limite,
+        "lento": lento,
+        "ok": not r["error"] and not lento and mismo_valor(r["valor"], ast.literal_eval(prueba["da"])),
+    }
+
+
+def calificar(codigo, pruebas, revisiones=(), archivos=None, lenguaje="python"):
     """Compara el programa con cada prueba. `archivos` son los que existen en todas."""
     informe = {"ok": False, "error": None, "pruebas": [], "revisiones": []}
 
     def revisar(resultado):
         if resultado["error"]:
             return
-        ayudantes = _ayudantes(codigo, resultado)
+        ayudantes = (_ayudantes_de_pseudo if lenguaje == "pseudo" else _ayudantes)(codigo, resultado)
         for revision in revisiones:
             try:
                 ok = bool(eval(revision["codigo"], dict(ayudantes)))
@@ -662,7 +757,14 @@ def calificar(codigo, pruebas, revisiones=(), archivos=None):
 
     for i, prueba in enumerate(pruebas):
         dados = {**(archivos or {}), **prueba.get("archivos", {})}
-        r = ejecutar(codigo, prueba.get("entrada", ""), dados, al_terminar=None if i else revisar)
+        if "llama" in prueba:
+            p = _probar_llamada(codigo, prueba, dados, None if i else revisar)
+            informe["pruebas"].append(p)
+            if _de_escritura(p["error"]):
+                informe["error"] = p["error"]
+                return informe
+            continue
+        r = ejecutar(codigo, prueba.get("entrada", ""), dados, al_terminar=None if i else revisar, lenguaje=lenguaje)
         quedan = [
             {
                 "nombre": nombre,
@@ -686,7 +788,7 @@ def calificar(codigo, pruebas, revisiones=(), archivos=None):
             }
         )
         # Un error de sintaxis es igual en todas las pruebas: basta con mostrarlo una vez.
-        if r["error"] and r["error"]["tipo"] in ("SyntaxError", "IndentationError", "TabError"):
+        if _de_escritura(r["error"]):
             informe["error"] = r["error"]
             return informe
 
@@ -698,14 +800,49 @@ def calificar(codigo, pruebas, revisiones=(), archivos=None):
     return informe
 
 
+def _de_escritura(error):
+    return bool(error) and (error.get("de_escritura", False) or error["tipo"] in ("SyntaxError", "IndentationError", "TabError"))
+
+
+MAX_SEGUIR = 800
+
+
+def seguir_pasos(codigo, entrada="", archivos=None, lenguaje="python"):
+    """El programa línea por línea: qué se ejecuta y cómo queda todo después."""
+    r = ejecutar(codigo, entrada, archivos, mostrar_entrada=True, lenguaje=lenguaje, seguir=MAX_SEGUIR)
+    escrito = _de_escritura(r["error"])
+    marcas = {}
+    if not escrito:
+        python, nombres = (pseudo.traducir(codigo)[:2]) if lenguaje == "pseudo" else (codigo, {})
+        marcas = {nombres.get(lista, lista): {nombres.get(i, i): que for i, que in suyas.items()} for lista, suyas in apuntadores(python).items()}
+    return {"pasos": r["pasos"], "salida": r["salida"], "error": r["error"], "cortado": r.get("cortado", False), "marcas": marcas}
+
+
+def _llamada_mal_escrita(llama):
+    try:
+        ast.parse(llama or "0")
+    except SyntaxError as e:
+        return {"tipo": "Prueba mal escrita", "linea": None, "detalle": e.msg, "explicacion": "Lo que falla no es tu función, sino las líneas con que la pruebas. Revisa sus paréntesis, comas y comillas."}
+    return None
+
+
 def atender(peticion_json):
     """Punto de entrada desde el navegador: recibe y devuelve JSON."""
     p = json.loads(peticion_json)
-    archivos = p.get("archivos", {})
+    archivos, lenguaje = p.get("archivos", {}), p.get("lenguaje", "python")
     if p["tipo"] == "calificar":
-        respuesta = calificar(p["codigo"], p["pruebas"], p.get("revisiones", []), archivos)
+        respuesta = calificar(p["codigo"], p["pruebas"], p.get("revisiones", []), archivos, lenguaje)
+    elif p["tipo"] == "seguir":
+        respuesta = seguir_pasos(p["codigo"], p.get("entrada", ""), archivos, lenguaje)
+    elif mal := _llamada_mal_escrita(p.get("llama")):
+        respuesta = {"salida": "", "error": mal, "archivos": {}}
     else:
-        r = ejecutar(p["codigo"], p.get("entrada", ""), archivos, mostrar_entrada=True)
+        contador = Contador() if p.get("contar") else None
+        r = ejecutar(p["codigo"], p.get("entrada", ""), archivos, mostrar_entrada=True, lenguaje=lenguaje, llama=p.get("llama", ""), contador=contador)
         cambiados = {n: texto for n, texto in r["archivos"].items() if archivos.get(n) != texto}
         respuesta = {"salida": r["salida"], "error": r["error"], "archivos": cambiados}
+        if p.get("llama") and not r["error"]:
+            respuesta["valor"] = repr(r["valor"])
+        if contador:
+            respuesta["pasos"] = contador.pasos
     return json.dumps(respuesta, ensure_ascii=False)

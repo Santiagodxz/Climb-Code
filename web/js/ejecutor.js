@@ -61,12 +61,14 @@ function crearMotor(nombre, archivo, limite) {
   return {
     nombre,
     preparar,
-    ejecutar: (codigo, { entrada = '', archivos = {}, base = '' } = {}) => pedir({ tipo: 'ejecutar', codigo, entrada, archivos, base }),
+    ejecutar: (codigo, { entrada = '', archivos = {}, base = '', ...mas } = {}) => pedir({ tipo: 'ejecutar', codigo, entrada, archivos, base, ...mas }),
+    /** Solo en Python y en pseudocódigo: lo que hace cada línea y cómo queda la memoria. */
+    seguir: (codigo, { entrada = '', archivos = {}, lenguaje } = {}) => pedir({ tipo: 'seguir', codigo, entrada, archivos, lenguaje }),
     /** Solo en TypeScript: los errores de tipos, sin ejecutar, y lo que se sabe de un nombre. */
     revisar: (codigo) => pedir({ tipo: 'revisar', codigo }),
     nombreEn: (codigo, posicion) => pedir({ tipo: 'nombre', codigo, posicion }),
-    calificar: (codigo, { solucion, pruebas, revisiones = [], archivos = {}, base }) =>
-      pedir({ tipo: 'calificar', codigo, solucion, pruebas, revisiones, archivos, base: base?.sql }),
+    calificar: (codigo, { solucion, pruebas, revisiones = [], archivos = {}, base, lenguaje }) =>
+      pedir({ tipo: 'calificar', codigo, solucion, pruebas, revisiones, archivos, base: base?.sql, lenguaje }),
   };
 }
 
@@ -84,6 +86,15 @@ MOTORES.git = {
     try { return await import('../motor/git/motor.js'); } catch (error) { throw Object.assign(new SinMotor(error.message), { nombre: 'Git' }); }
   },
   calificar: async (mundo, reto) => (await MOTORES.git.preparar()).calificar(mundo, reto),
+};
+
+// El pseudocódigo lo traduce y lo ejecuta el motor de Python.
+MOTORES.pseudo = {
+  nombre: 'el pseudocódigo',
+  preparar: MOTORES.python.preparar,
+  ejecutar: (codigo, opciones) => MOTORES.python.ejecutar(codigo, { ...opciones, lenguaje: 'pseudo' }),
+  seguir: (codigo, opciones) => MOTORES.python.seguir(codigo, { ...opciones, lenguaje: 'pseudo' }),
+  calificar: (codigo, reto) => MOTORES.python.calificar(codigo, { ...reto, lenguaje: 'pseudo' }),
 };
 
 export const motorDe = (lenguaje) => MOTORES[lenguaje];

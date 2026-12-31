@@ -4,6 +4,8 @@ import { crearEditor } from '../editor.js';
 import { motorDe, motorDePaginas, explicarFalla } from '../ejecutor.js';
 import { alEjecutar } from '../mensajes.js';
 import { crearTaller, crearVisor, modoDePagina, partesPintadas } from '../pagina.js';
+import { tablaRastro, leerRastro } from '../dibujos.js';
+import { crearPasos } from '../pasos.js';
 import { sesion } from '../preguntas.js';
 import { dibujarBloque } from '../git.js';
 import { dibujarTablas, leerTabla, loQueHizo, tabla } from '../tablas.js';
@@ -19,7 +21,7 @@ export function vistaLeccion(id, paso = 'lee') {
   elegirCurso(leccion.curso);
   if (!estaAbierta(leccion)) return cerrada(leccion);
   // Se va cargando mientras la persona lee.
-  (leccion.dePaginas ? motorDePaginas({ conReact: leccion.curso.id === 'react' }) : motorDe(leccion.curso.id).preparar()).catch(() => {});
+  (leccion.dePaginas ? motorDePaginas({ conReact: leccion.curso.id === 'react' }) : motorDe(leccion.lenguaje).preparar()).catch(() => {});
 
   return {
     titulo: leccion.titulo,
@@ -67,7 +69,7 @@ const actualizarPasos = (leccion, activo) => document.querySelector('.pasos')?.r
 const VISTAS = {
   lee: (leccion) => h('article.lectura', null,
     formato(leccion.teoria, {
-      alPrograma: (datos) => ejemplo(datos, motorDe(datos.lenguaje), leccion.base),
+      alPrograma: (datos) => ejemplo(datos, motorDe(datos.lenguaje), leccion),
       alPagina: (datos) => paginaDeEjemplo(datos, modoDePagina(leccion)),
       alTablas: (nombres) => dibujarTablas(leccion.base, nombres),
       alTabla: (texto, titulo) => tabla(leerTabla(texto), titulo),
@@ -112,19 +114,65 @@ const VISTAS = {
   }),
 };
 
-/** Un ejemplo de la teoría que se puede modificar y ejecutar ahí mismo. `base` son las tablas, si es de SQL. */
-function ejemplo({ codigo, lenguaje, muestra, entrada, archivos, quedan, tablas }, motor, base) {
+/**
+ * Un ejemplo de la teoría que se puede modificar y ejecutar ahí mismo. Con la
+ * marca `pasos` también se sigue línea por línea. `base` son las tablas, si es de SQL.
+ */
+function ejemplo({ codigo, lenguaje, marca, muestra, entrada, archivos, quedan, tablas, rastro, vista }, motor, { base }) {
+  const conPasos = marca === 'pasos';
   const caja = h('div.ejemplo', null,
-    codigoPintado(codigo, lenguaje),
+    codigoPintado(codigo, lenguaje, { numerado: Boolean(rastro) }),
     h('button.probar', { type: 'button', 'aria-label': 'Probar este ejemplo', onclick: editar }, 'Probar'),
     entrada !== null && salida(entrada, 'Recibe'),
     muestra !== null && salida(muestra),
     tablas.map((t) => tabla(leerTabla(t))),
-    archivosQueQuedan(quedan));
+    archivosQueQuedan(quedan),
+    rastro !== null && tablaRastro(leerRastro(rastro)),
+    conPasos && h('div.acciones', null, h('button.boton', { type: 'button', onclick: (e) => seguir(e.currentTarget, codigo, { entrada: entrada ?? '', archivos }) }, 'Ver paso a paso')));
+  let taller = null; // se crea la primera vez que alguien lo modifica
+  let ocupado = false;
+
+  /** Hace algo que puede demorar mientras se descarga el lenguaje. Si falla, lo explica debajo. */
+  async function esperar(boton, tarea) {
+    if (ocupado) return;
+    ocupado = true;
+    const texto = boton.textContent;
+    boton.setAttribute('aria-busy', 'true');
+    const aviso = setTimeout(() => { boton.textContent = `Preparando ${motor.nombre}…`; }, 900);
+    caja.querySelector('.ejemplo-falla')?.remove();
+    try {
+      await tarea();
+    } catch (error) {
+      caja.append(h('p.nota.ejemplo-falla', null, explicarFalla(error)));
+    } finally {
+      clearTimeout(aviso);
+      boton.textContent = texto;
+      boton.removeAttribute('aria-busy');
+      ocupado = false;
+    }
+  }
+
+  const seguir = (boton, escrito, opciones) => esperar(boton, async () => {
+    const informe = await motor.seguir(escrito, opciones);
+    taller?.editor.marcarLinea(informe.error?.linea);
+    const pasos = crearPasos(informe, { codigo: escrito, lenguaje, vista, nombre: motor.nombre });
+    if (!informe.pasos.length) return (taller?.resultado ?? caja).append(pasos);
+    caja.replaceChildren(pasos, h('div.acciones', null, h('button.boton', { type: 'button', onclick: editar }, 'Cambiar el código')));
+    caja.querySelector('.paso-siguiente').focus({ preventScroll: true });
+  });
 
   function editar() {
+    const nuevo = !taller;
+    taller ??= crear();
+    caja.replaceChildren(...taller.partes);
+    taller.editor.refrescar();
+    taller.editor.enfocar();
+    if (nuevo) taller.correr();
+  }
+
+  function crear() {
     const resultado = h('div', { 'aria-live': 'polite' });
-    const boton = h('button.boton', { type: 'button', onclick: correr }, 'Ejecutar');
+    const boton = h('button.boton', { type: 'button', onclick: () => correr() }, 'Ejecutar');
     const campo = (texto) => {
       const caja = h('textarea.campo', { rows: String(texto.split('\n').length), spellcheck: 'false' });
       caja.value = texto;
@@ -134,39 +182,30 @@ function ejemplo({ codigo, lenguaje, muestra, entrada, archivos, quedan, tablas 
     // Los archivos que usa el ejemplo también se pueden cambiar.
     const usados = Object.entries(archivos).filter(([nombre]) => codigo.includes(nombre.replace(/\.py$/, '')))
       .map(([nombre, texto]) => [nombre, campo(texto.replace(/\n$/, ''))]);
-    const editor = crearEditor({ valor: codigo, lenguaje, etiqueta: 'Ejemplo editable. Pulsa Escape para salir del editor.', alEnviar: correr, alSalir: () => boton.focus() });
-    async function correr() {
-      if (boton.getAttribute('aria-busy')) return;
-      boton.setAttribute('aria-busy', 'true');
-      const aviso = setTimeout(() => { boton.textContent = `Preparando ${motor.nombre}…`; }, 900);
-      try {
-        const r = await motor.ejecutar(editor.leer(), {
-          entrada: datos ? datos.value : '',
-          archivos: { ...archivos, ...Object.fromEntries(usados.map(([nombre, caja]) => [nombre, caja.value && `${caja.value}\n`])) },
-          base: base?.sql,
-        });
-        editor.marcarLinea(r.error?.linea);
-        resultado.replaceChildren(...(base ? loQueHizo(r) : [
-          ...(r.error?.codigo ? [] : [salida(r.salida || '(nada)', 'Ahora muestra')]),
-          ...archivosQueQuedan(r.archivos),
-          ...alEjecutar(r, motor.nombre)]));
-      } catch (error) {
-        resultado.replaceChildren(h('p.nota', null, explicarFalla(error)));
-      } finally {
-        clearTimeout(aviso);
-        boton.textContent = 'Ejecutar';
-        boton.removeAttribute('aria-busy');
-      }
-    }
-    caja.replaceChildren(...[
+    const editor = crearEditor({ valor: codigo, lenguaje, etiqueta: 'Ejemplo editable. Pulsa Escape para salir del editor.', alEnviar: () => correr(), alSalir: () => boton.focus() });
+    const opciones = () => ({
+      entrada: datos ? datos.value : '',
+      archivos: { ...archivos, ...Object.fromEntries(usados.map(([nombre, caja]) => [nombre, caja.value && `${caja.value}\n`])) },
+      base: base?.sql,
+    });
+    const correr = () => esperar(boton, async () => {
+      const r = await motor.ejecutar(editor.leer(), opciones());
+      editor.marcarLinea(r.error?.linea);
+      resultado.replaceChildren(...(base ? loQueHizo(r) : [
+        ...(r.error?.codigo ? [] : [salida(r.salida || '(nada)', 'Ahora muestra')]),
+        ...archivosQueQuedan(r.archivos),
+        ...alEjecutar(r, motor.nombre)]));
+    });
+    const partes = [
       editor.caja,
       datos && h('label.ejemplo-datos', null, 'Datos que recibe, uno por línea', datos),
       ...usados.map(([nombre, caja]) => h('label.ejemplo-datos', null, `Contenido de ${nombre}`, caja)),
-      h('div.acciones', null, boton),
+      h('div.acciones', null, boton, conPasos && h('button.boton', {
+        type: 'button', onclick: (e) => { resultado.replaceChildren(); seguir(e.currentTarget, editor.leer().trimEnd(), opciones()); },
+      }, 'Paso a paso')),
       resultado,
-    ].filter(Boolean));
-    editor.enfocar();
-    correr();
+    ].filter(Boolean);
+    return { editor, partes, resultado, correr };
   }
   return caja;
 }

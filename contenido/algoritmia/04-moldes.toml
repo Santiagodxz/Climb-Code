@@ -1,0 +1,797 @@
+id = "algo-moldes"
+titulo = "Moldes clásicos"
+resumen = "Cinco algoritmos con historia, que vuelven una y otra vez dentro de otros más grandes."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "algo-mayor"
+titulo = "El mayor y dónde está"
+teoria = '''
+Muchas veces no basta con saber cuál es el mayor: hace falta saber **dónde** está. Si guardas la posición, tienes las dos cosas, porque el valor es `datos[donde]`.
+
+```python pasos
+def posicion_mayor(datos):
+    donde = 0
+    for i in range(1, len(datos)):
+        if datos[i] > datos[donde]:
+            donde = i
+    return donde
+
+print(posicion_mayor([6, 11, 4, 11, 8]))
+```
+```salida
+1
+```
+
+Hay dos 11 y se quedó con el primero. Con `>`, un empate no cambia nada. Con `>=` ganaría el último. Ese signo decide los empates, así que elígelo a propósito.
+
+### Los dos mejores de una pasada
+
+Para dar oro y plata se podría recorrer la lista dos veces. Con dos variables basta una:
+
+- `primero`: el mayor de los que ya vi.
+- `segundo`: el que le sigue.
+
+Cuando llega un dato nuevo hay tres casos, y en el primero hay que **correr** al que estaba:
+
+```python pasos
+def dos_mejores(puntos):
+    primero = segundo = -1
+    for p in puntos:
+        if p > primero:
+            segundo = primero
+            primero = p
+        elif p > segundo:
+            segundo = p
+    return primero, segundo
+
+print(dos_mejores([40, 75, 60, 90]))
+```
+```salida
+(90, 75)
+```
+
+El orden de las dos líneas importa. Si `primero = p` fuera antes, el valor anterior ya se habría perdido cuando `segundo` quisiera guardarlo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+datos = [7, 3, 9, 3]
+donde = 0
+for i in range(1, len(datos)):
+    if datos[i] <= datos[donde]:
+        donde = i
+print(donde)
+'''
+respuesta = "3"
+explica = "Busca el menor, y con `<=` un empate sí cambia la posición. Hay un 3 en la posición 1 y otro en la 3: gana el último."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Al buscar los dos mejores, alguien borra el `elif` y su línea. ¿Con qué lista da mal?"
+opciones = ["`[90, 60, 75]`", "`[60, 75, 90]`", "`[75, 90]`", "`[10, 20, 30, 40]`"]
+correcta = 0
+explica = "El 90 llega de primero y ya nadie lo pasa, así que `segundo` nunca se entera del 60 ni del 75. Si los datos van subiendo, el error no se nota."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena las líneas para que se muestre la posición del dato más grande."
+lineas = ["datos, donde = [4, 9, 2], 0", "for i in range(1, 3):", "    if datos[i] > datos[donde]:", "        donde = i", "print('Está en', donde)"]
+salida = "Está en 1"
+explica = "Se supone que el mayor es el primero y se compara con cada uno de los demás."
+
+[lecciones.reto]
+titulo = "La segunda cumbre"
+enunciado = '''
+Escribe `segunda(alturas)`: devuelve la segunda altura más grande, **distinta** de la mayor. Si no hay, devuelve `None`.
+
+- `segunda([4100, 5300, 4700])` devuelve `4700`.
+- `segunda([5300, 5300, 4700])` devuelve `4700`.
+- `segunda([5300, 5300])` devuelve `None`.
+
+Hazlo en un solo recorrido, sin ordenar.
+'''
+inicial = '''
+def segunda(alturas):
+    mayor = None
+    otra = None
+
+    return otra
+'''
+solucion = '''
+def segunda(alturas):
+    mayor = None
+    otra = None
+    for a in alturas:
+        if mayor is None or a > mayor:
+            otra = mayor
+            mayor = a
+        elif a < mayor and (otra is None or a > otra):
+            otra = a
+    return otra
+'''
+pistas = [
+  "Mientras `mayor` sea `None` no se puede comparar. Pregunta primero `mayor is None or a > mayor`.",
+  "Cuando aparece uno más grande, el que era `mayor` pasa a ser `otra`.",
+  "Si `a` es igual a `mayor`, no se hace nada. Por eso en el otro caso se pregunta `a < mayor`.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "segunda([4100, 5300, 4700])"
+da = "4700"
+
+[[lecciones.reto.pruebas]]
+llama = "segunda([5300, 5300, 4700])"
+da = "4700"
+
+[[lecciones.reto.pruebas]]
+llama = "segunda([5300, 5300])"
+da = "None"
+
+[[lecciones.reto.pruebas]]
+llama = "segunda([5300, 4100, 4700, 1200])"
+da = "4700"
+
+[[lecciones.reto.pruebas]]
+llama = "segunda([])"
+da = "None"
+
+[[lecciones.reto.pruebas]]
+llama = "segunda([-9, -4, -7])"
+da = "-7"
+
+[[lecciones.reto.revisiones]]
+texto = "Un solo ciclo, sin `sorted`, `sort` ni `max`"
+codigo = "cuantos('for') + cuantos('while') == 1 and not (llamadas('sorted') or metodo('sort') or llamadas('max'))"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "algo-euclides"
+titulo = "Un algoritmo de dos mil años"
+teoria = '''
+Tienes una tabla de 48 centímetros y otra de 18, y quieres cortarlas en trozos iguales, lo más largos posible, sin que sobre nada. La respuesta es el **máximo común divisor** de los dos números: 6.
+
+Se podría probar con 18, con 17, con 16… hasta encontrarlo. Euclides explicó algo mejor hacia el año 300 antes de nuestra era, y todavía se usa.
+
+### La idea
+
+Si un trozo mide justo en 48 y en 18, también mide justo en lo que sobra al quitarle a 48 todos los 18 que se pueda. O sea que el problema de 48 y 18 tiene **la misma respuesta** que el de 18 y 12. Y ese, la misma que el de 12 y 6.
+
+Cuando el que sobra es 0, el otro es la respuesta:
+
+```python pasos
+def mcd(a, b):
+    while b > 0:
+        a, b = b, a % b
+    return a
+
+print(mcd(48, 18))
+```
+```salida
+6
+```
+
+`a, b = b, a % b` cambia los dos a la vez: primero calcula lo de la derecha y después guarda.
+
+### ¿Por qué termina?
+
+Porque `b` siempre baja. Lo que sobra al dividir entre `b` es menor que `b`, así que en algún momento llega a 0.
+
+Y baja muy rápido. En 1844, Gabriel Lamé demostró que las divisiones nunca pasan de cinco veces la cantidad de cifras del número menor. Con números de mil millones bastan 50 vueltas; probando de uno en uno harían falta millones.
+
+### La enseñanza
+
+Euclides no buscó la respuesta: cambió el problema por **otro más pequeño con la misma respuesta**, hasta que quedó uno evidente. Esa idea vuelve en la búsqueda binaria, en la recursión y en casi todo lo que viene.
+'''
+
+[[lecciones.preguntas]]
+tipo = "rastro"
+enunciado = "Completa la prueba de escritorio de Euclides con 30 y 21."
+codigo = '''
+a, b = 30, 21
+while b > 0:
+    resto = a % b
+    a = b
+    b = resto
+print(a)
+'''
+rastro = '''
+línea | resto | a | b | pantalla
+1 |  | 30 | 21 |
+3 | 9 |  |  |
+4 |  | 21 |  |
+5 |  |  | 9 |
+3 | ?3 |  |  |
+4 |  | 9 |  |
+5 |  |  | 3 |
+3 | ?0 |  |  |
+4 |  | ?3 |  |
+5 |  |  | ?0 |
+6 |  |  |  | ?3
+'''
+explica = "Los restos son 9, 3 y 0. Cuando `b` llega a 0, `a` tiene la respuesta: 3."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué pasa si se llama `mcd(18, 48)`, con el menor de primero?"
+opciones = [
+  "Da 6 igual: la primera vuelta los pone al derecho",
+  "Da 18, porque se queda con el menor de los dos",
+  "Falla, porque `a` debe ser el mayor",
+  "Se queda dando vueltas",
+]
+correcta = 0
+explica = "18 % 48 es 18, así que después de la primera vuelta quedan 48 y 18."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Dos buses salen juntos y vuelven a coincidir en el **mínimo común múltiplo** de sus tiempos. ¿Qué muestra?"
+codigo = '''
+def mcd(a, b):
+    while b > 0:
+        a, b = b, a % b
+    return a
+
+print(12 * 20 // mcd(12, 20))
+'''
+respuesta = "60"
+explica = "El mcd de 12 y 20 es 4, y 240 entre 4 da 60. Con el mcd, el mínimo común múltiplo sale gratis."
+
+[lecciones.reto]
+titulo = "Baldosas sin cortar"
+enunciado = '''
+Se va a cubrir un piso rectangular con baldosas **cuadradas**, todas iguales, sin cortar ninguna. Las quieren lo más grandes posible.
+
+Escribe `baldosas(largo, ancho)`: devuelve cuántas hacen falta.
+
+- `baldosas(48, 18)` devuelve `24`. Son de 6: caben 8 a lo largo y 3 a lo ancho.
+- `baldosas(5, 5)` devuelve `1`.
+
+Una de las pruebas usa medidas de millones, y el algoritmo tiene un límite de 200 **pasos**, que son las líneas que se ejecutan. Probar tamaños de uno en uno no alcanza.
+'''
+inicial = '''
+def baldosas(largo, ancho):
+    lado = min(largo, ancho)
+    while largo % lado > 0 or ancho % lado > 0:
+        lado = lado - 1
+    return (largo // lado) * (ancho // lado)
+'''
+solucion = '''
+def baldosas(largo, ancho):
+    a, b = largo, ancho
+    while b > 0:
+        a, b = b, a % b
+    return (largo // a) * (ancho // a)
+'''
+lenta = '''
+def baldosas(largo, ancho):
+    lado = min(largo, ancho)
+    while largo % lado > 0 or ancho % lado > 0:
+        lado = lado - 1
+    return (largo // lado) * (ancho // lado)
+'''
+pistas = [
+  "Lo que ya está escrito da bien, pero baja de uno en uno. ¿Qué número está buscando?",
+  "El lado es el máximo común divisor del largo y el ancho.",
+  "Guarda `largo` y `ancho` en otras dos variables antes de aplicar Euclides, porque los necesitas al final.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "baldosas(48, 18)"
+da = "24"
+
+[[lecciones.reto.pruebas]]
+llama = "baldosas(5, 5)"
+da = "1"
+
+[[lecciones.reto.pruebas]]
+llama = "baldosas(7, 3)"
+da = "21"
+
+[[lecciones.reto.pruebas]]
+llama = "baldosas(7654320, 1234567)"
+da = "9449770879440"
+limite = 200
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "algo-primos"
+titulo = "Probar solo lo necesario"
+teoria = '''
+Un número es **primo** si solo se divide exacto entre 1 y él mismo. Para saber si 97 lo es, se puede probar con todos los que hay entre 2 y 96:
+
+```python
+def es_primo(n):
+    for d in range(2, n):
+        if n % d == 0:
+            return False
+    return n > 1
+
+print(es_primo(97), es_primo(91))
+```
+```salida
+True False
+```
+
+Funciona. Pero con un número de diez cifras da miles de millones de vueltas. ¿Hacen falta todas?
+
+### Los divisores vienen en pareja
+
+Mira los de 36: 1 × 36, 2 × 18, 3 × 12, 4 × 9, 6 × 6. Después del 6 se repiten las mismas parejas al revés.
+
+En cada pareja, uno de los dos es menor o igual que la raíz cuadrada. Si llegaste hasta ahí sin encontrar ninguno, no existe. Basta con probar mientras `d * d <= n`:
+
+```python pasos
+def es_primo(n):
+    if n < 2:
+        return False
+    d = 2
+    while d * d <= n:
+        if n % d == 0:
+            return False
+        d = d + 1
+    return True
+
+print(es_primo(97))
+```
+```salida
+True
+```
+
+Con 97 se detiene en el 9, porque 10 × 10 ya se pasa. Fueron 8 vueltas en vez de 95. Con un número de diez cifras son cien mil en vez de miles de millones.
+
+### Salir en cuanto se sabe
+
+El `return False` de adentro también ahorra: apenas aparece un divisor, ya no hay nada que averiguar. Pregúntate siempre si puedes terminar antes.
+
+Aquí no cambió el computador ni el lenguaje. Cambió la cantidad de trabajo, porque alguien se fijó en cómo es el problema.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Para saber si 53 es primo con `while d * d <= n`, ¿cuál es el último `d` que se prueba?"
+codigo = '''
+n = 53
+d = 2
+ultimo = 0
+while d * d <= n:
+    ultimo = d
+    d = d + 1
+print(ultimo)
+'''
+respuesta = "7"
+explica = "7 × 7 es 49 y cabe en 53. 8 × 8 es 64 y ya se pasa."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Alguien cambia `d * d <= n` por `d * d < n`. ¿Con cuál número da mal?"
+opciones = ["25", "24", "27", "29"]
+correcta = 0
+explica = "25 es 5 × 5: su único divisor está justo en el límite. Sin el igual nunca se prueba el 5 y diría que es primo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué basta con probar hasta la raíz cuadrada?"
+opciones = [
+  "Porque si hay un divisor más grande, su pareja es más pequeña y ya se probó",
+  "Porque un número grande no puede dividir a otro que es menor que su cuadrado",
+  "Porque los primos son siempre menores que la raíz",
+  "Porque después de la raíz ya no caben más números",
+]
+correcta = 0
+explica = "18 divide a 36, pero su pareja es 2. Probar el 2 ya dice todo lo que diría el 18."
+
+[lecciones.reto]
+titulo = "Las piezas de un número"
+enunciado = '''
+Todo número mayor que 1 se arma multiplicando primos, y de una sola forma. Escribe `piezas(n)`: devuelve esos primos en una lista, de menor a mayor.
+
+- `piezas(60)` devuelve `[2, 2, 3, 5]`.
+- `piezas(7)` devuelve `[7]`.
+
+Mientras `n` se deje dividir entre `d`, agrega `d` y divide. Si no se deja, pasa al siguiente.
+
+Hay una prueba con `n` de más de dos millones y un límite de 10000 pasos.
+'''
+inicial = '''
+def piezas(n):
+    primos = []
+    d = 2
+
+    return primos
+'''
+solucion = '''
+def piezas(n):
+    primos = []
+    d = 2
+    while d * d <= n:
+        if n % d == 0:
+            primos.append(d)
+            n = n // d
+        else:
+            d = d + 1
+    if n > 1:
+        primos.append(n)
+    return primos
+'''
+lenta = '''
+def piezas(n):
+    primos = []
+    d = 2
+    while n > 1:
+        if n % d == 0:
+            primos.append(d)
+            n = n // d
+        else:
+            d = d + 1
+    return primos
+'''
+pistas = [
+  "Con 60: 60 entre 2 es 30, entre 2 es 15; ya no se deja con 2, pasas al 3 y queda 5.",
+  "Usa el mismo truco de la raíz: el ciclo sigue mientras `d * d <= n`. Fíjate en que `n` va bajando.",
+  "Cuando el ciclo termina puede quedar un `n` mayor que 1. Ese también es primo y falta agregarlo.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "piezas(60)"
+da = "[2, 2, 3, 5]"
+
+[[lecciones.reto.pruebas]]
+llama = "piezas(7)"
+da = "[7]"
+
+[[lecciones.reto.pruebas]]
+llama = "piezas(49)"
+da = "[7, 7]"
+
+[[lecciones.reto.pruebas]]
+llama = "piezas(1024)"
+da = "[2, 2, 2, 2, 2, 2, 2, 2, 2, 2]"
+
+[[lecciones.reto.pruebas]]
+llama = "piezas(2000006)"
+da = "[2, 1000003]"
+limite = 10000
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "algo-criba"
+titulo = "Tachar en vez de probar"
+teoria = '''
+Para tener **todos** los primos hasta 100 se podría preguntar por cada número. Hay una forma mejor, que se atribuye a Eratóstenes: en vez de probar números, **tachar** los que no sirven.
+
+Se escriben todos y se empieza por el 2. No está tachado, así que es primo, y se tachan sus múltiplos: 4, 6, 8… Se pasa al 3 y se hace lo mismo. El 4 ya está tachado: se salta. Y así.
+
+```python pasos
+def criba(tope):
+    primo = [True] * (tope + 1)
+    primo[0] = primo[1] = False
+    d = 2
+    while d * d <= tope:
+        if primo[d]:
+            for multiplo in range(d * d, tope + 1, d):
+                primo[multiplo] = False
+        d = d + 1
+    return [n for n in range(tope + 1) if primo[n]]
+
+print(criba(20))
+```
+```salida
+[2, 3, 5, 7, 11, 13, 17, 19]
+```
+
+`primo[n]` dice si `n` sigue sin tachar. La **posición** de la lista es el número: es una idea muy útil, y ahorra buscar.
+
+### Dos ahorros
+
+- Los múltiplos se tachan desde `d * d`. Los menores, como 3 × 2, ya se tacharon con el 2.
+- El ciclo de afuera para en la raíz de `tope`, igual que en la lección pasada.
+
+### ¿Qué se gana?
+
+Preguntar por cada número repite trabajo: para el 90, el 92 y el 94 se descubre tres veces que son pares. La criba lo hace una sola vez y lo deja anotado.
+
+Cambiar «calcular cada vez» por «calcular una vez y anotar» es de los cambios que más rinden al diseñar un algoritmo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En la criba hasta 30, ¿qué número se tacha primero cuando llega el turno del 5?"
+opciones = ["25", "10", "15", "5"]
+correcta = 0
+explica = "10, 15 y 20 ya los tacharon el 2 y el 3. El primero nuevo es 5 × 5."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Es la misma idea con otro uso: cada persona cambia unas luces. ¿Qué muestra?"
+codigo = '''
+luces = [False] * 7
+for salto in [2, 3]:
+    for i in range(0, 7, salto):
+        luces[i] = not luces[i]
+print(luces.count(True))
+'''
+respuesta = "3"
+explica = "Con el 2 se encienden 0, 2, 4 y 6. Con el 3 se cambian 0, 3 y 6: quedan encendidas 2, 3 y 4."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuándo conviene la criba en vez de `es_primo`?"
+opciones = [
+  "Cuando se necesitan todos los primos hasta un tope",
+  "Cuando se pregunta por un solo número muy grande",
+  "Cuando los números son negativos",
+  "Siempre, porque es más nueva",
+]
+correcta = 0
+explica = "Para un solo número habría que tachar toda una lista enorme. `es_primo` responde sin guardar nada."
+
+[lecciones.reto]
+titulo = "Cuántos divisores tiene cada uno"
+enunciado = '''
+Escribe `divisores(tope)`: devuelve una lista en la que la posición `n` dice **cuántos** divisores tiene `n`. La posición 0 vale 0.
+
+- `divisores(6)` devuelve `[0, 1, 2, 2, 3, 2, 4]`. El 6 tiene cuatro: 1, 2, 3 y 6.
+
+Probar cada número con cada posible divisor se pasa del límite: con un tope de 1000 hay 30000 pasos. Piénsalo como la criba: en vez de buscar los divisores de cada número, que cada divisor visite a sus múltiplos.
+'''
+inicial = '''
+def divisores(tope):
+    cuantos = [0] * (tope + 1)
+
+    return cuantos
+'''
+solucion = '''
+def divisores(tope):
+    cuantos = [0] * (tope + 1)
+    for d in range(1, tope + 1):
+        for multiplo in range(d, tope + 1, d):
+            cuantos[multiplo] += 1
+    return cuantos
+'''
+lenta = '''
+def divisores(tope):
+    cuantos = [0] * (tope + 1)
+    for n in range(1, tope + 1):
+        for d in range(1, n + 1):
+            if n % d == 0:
+                cuantos[n] += 1
+    return cuantos
+'''
+pistas = [
+  "El 1 visita a todos y les suma 1. El 2 visita a 2, 4, 6…",
+  "Los múltiplos de `d` son `range(d, tope + 1, d)`.",
+  "Son dos ciclos, uno dentro de otro: el de afuera recorre los divisores y el de adentro, sus múltiplos.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "divisores(6)"
+da = "[0, 1, 2, 2, 3, 2, 4]"
+
+[[lecciones.reto.pruebas]]
+llama = "divisores(1)"
+da = "[0, 1]"
+
+[[lecciones.reto.pruebas]]
+llama = "divisores(12)[12]"
+da = "6"
+
+[[lecciones.reto.pruebas]]
+llama = "sum(divisores(1000))"
+da = "7069"
+limite = 30000
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "algo-cifras"
+titulo = "Las cifras de un número"
+teoria = '''
+4825 es 4 × 1000 + 8 × 100 + 2 × 10 + 5. Para sacar las cifras no hace falta convertirlo en texto; bastan dos cuentas:
+
+- `n % 10` es la **última** cifra.
+- `n // 10` es el número **sin** esa cifra.
+
+Repitiéndolas, salen todas, de la última a la primera:
+
+```python pasos
+n = 4825
+while n > 0:
+    cifra = n % 10
+    n = n // 10
+    print(cifra)
+```
+```salida
+5
+2
+8
+4
+```
+
+Para armar un número a partir de sus cifras se hace al revés: multiplicar por 10 abre un lugar y sumar lo llena.
+
+```python pasos
+numero = 0
+for cifra in [4, 8, 2, 5]:
+    numero = numero * 10 + cifra
+print(numero)
+```
+```salida
+4825
+```
+
+### Otras bases
+
+El 10 no tiene nada de especial: contamos así porque tenemos diez dedos. Un computador guarda los números en **binario**, con solo dos cifras, 0 y 1. Cada lugar vale el doble del siguiente:
+
+```casillas
+13 en binario: 1 1 0 1
+Lo que vale cada lugar: 8 4 2 1
+```
+
+8 + 4 + 1 = 13. Para pasar a binario sirve el mismo algoritmo, cambiando el 10 por un 2:
+
+```python pasos
+n = 13
+bits = ""
+while n > 0:
+    bits = str(n % 2) + bits
+    n = n // 2
+print(bits)
+```
+```salida
+1101
+```
+
+Cada bit nuevo se pone **delante**, porque salen de atrás para adelante.
+
+### ¿Cuántas cifras?
+
+Un número de diez cifras se acaba en diez vueltas, aunque valga miles de millones. En binario son unas 34. Dividir en cada vuelta hace que hasta los números enormes se acaben pronto.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+n = 507
+suma = 0
+while n > 0:
+    suma = suma + n % 10
+    n = n // 10
+print(suma)
+'''
+respuesta = "12"
+explica = "7 + 0 + 5. El cero de la mitad también da su vuelta, solo que no suma nada."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué número es `10110` en binario?"
+codigo = '''
+print(int("10110", 2))
+'''
+oculto = true
+comprobar = true
+opciones = ["22", "10110", "13", "44"]
+correcta = 0
+explica = "16 + 0 + 4 + 2 + 0. Los lugares valen 16, 8, 4, 2 y 1."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "El primer ciclo de la lección usa `while n > 0`. ¿Qué pasa si `n` empieza en 0?"
+opciones = [
+  "No da ninguna vuelta, y no muestra ni el 0",
+  "Muestra un 0, que es su única cifra",
+  "Nunca termina",
+  "Da error al dividir",
+]
+correcta = 0
+explica = "Es un caso de borde: el número 0 tiene una cifra, pero el ciclo no entra. Hay que tratarlo aparte."
+
+[lecciones.reto]
+titulo = "Cualquier base"
+enunciado = '''
+Escribe `en_base(n, base)`: devuelve un texto con el número `n` escrito en esa base, que va de 2 a 9.
+
+- `en_base(13, 2)` devuelve `"1101"`.
+- `en_base(100, 8)` devuelve `"144"`.
+- `en_base(0, 2)` devuelve `"0"`.
+
+Hazlo con cuentas, sin `bin`, `oct` ni `format`.
+'''
+inicial = '''
+def en_base(n, base):
+    cifras = ""
+
+    return cifras
+'''
+solucion = '''
+def en_base(n, base):
+    if n == 0:
+        return "0"
+    cifras = ""
+    while n > 0:
+        cifras = str(n % base) + cifras
+        n = n // base
+    return cifras
+'''
+pistas = [
+  "Es el algoritmo del binario: cambia el 2 por `base`.",
+  "Cada cifra es un número y `cifras` es un texto: conviértela con `str`.",
+  "El 0 no entra al ciclo. Trátalo antes.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "en_base(13, 2)"
+da = "'1101'"
+
+[[lecciones.reto.pruebas]]
+llama = "en_base(100, 8)"
+da = "'144'"
+
+[[lecciones.reto.pruebas]]
+llama = "en_base(0, 2)"
+da = "'0'"
+
+[[lecciones.reto.pruebas]]
+llama = "en_base(80, 3)"
+da = "'2222'"
+
+[[lecciones.reto.revisiones]]
+texto = "Usa cuentas, sin `bin`, `oct`, `format` ni f-strings con formato"
+codigo = "not (llamadas('bin') or llamadas('oct') or llamadas('format') or metodo('format') or re.search(r'f[\"\\']', codigo))"
+
+[lecciones.extra]
+titulo = "La cifra que cuida"
+enunciado = '''
+En una estación, cada carné lleva al final una cifra que sirve para descubrir errores al digitarlo. Se calcula con las demás cifras, empezando por la **última**: se multiplican por 2, 3, 2, 3… y se suman. La cifra que cuida es lo que le falta a esa suma para llegar a un múltiplo de 10.
+
+Con 472: 2 × 2 + 7 × 3 + 4 × 2 = 33. Para 40 faltan 7. El carné completo es 4727.
+
+Escribe `es_valido(carne)`: recibe el número completo y devuelve `True` si su última cifra es la que debe ser.
+
+- `es_valido(4727)` devuelve `True`.
+- `es_valido(4277)` devuelve `False`: alguien cambió dos cifras de lugar.
+'''
+inicial = '''
+def es_valido(carne):
+    pass
+'''
+solucion = '''
+def es_valido(carne):
+    cuida = carne % 10
+    n = carne // 10
+    suma = 0
+    por = 2
+    while n > 0:
+        suma = suma + n % 10 * por
+        por = 5 - por
+        n = n // 10
+    return (suma + cuida) % 10 == 0
+'''
+pistas = [
+  "Separa primero la última cifra. Lo que queda es el número sobre el que se hace la cuenta.",
+  "El multiplicador alterna entre 2 y 3. Una forma corta: `por = 5 - por`.",
+  "Lo que falta para un múltiplo de 10, más la suma, da un múltiplo de 10. Entonces basta con preguntar si `(suma + cuida) % 10 == 0`.",
+]
+
+[[lecciones.extra.pruebas]]
+llama = "es_valido(4727)"
+da = "True"
+
+[[lecciones.extra.pruebas]]
+llama = "es_valido(4277)"
+da = "False"
+
+[[lecciones.extra.pruebas]]
+llama = "es_valido(505)"
+da = "True"
+
+[[lecciones.extra.pruebas]]
+llama = "es_valido(18)"
+da = "True"
+
+[[lecciones.extra.pruebas]]
+llama = "es_valido(98765430)"
+da = "False"

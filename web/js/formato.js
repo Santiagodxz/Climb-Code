@@ -1,5 +1,7 @@
 // Ayudas para crear elementos, iconos y texto con formato.
 import { leerBloques } from './bloques.js';
+import { dibujarDiagrama } from './diagrama.js';
+import { arbolFijo, casillasFijas, crecimiento, grafoFijo } from './dibujos.js';
 
 /** h('p.clase', { onclick }, 'texto', otroElemento) */
 export function h(etiqueta, props, ...hijos) {
@@ -94,6 +96,11 @@ export function formato(texto, { alPrograma = ({ codigo, lenguaje }) => codigoPi
     queda: (b) => archivosQueQuedan({ [b.nombre]: b.contenido }),
     error: (b) => h('pre.mensaje-error', { tabindex: '0', 'aria-label': 'Mensaje de error' }, b.contenido.replace(/\n$/, '')),
     salida: (b) => salida(b.contenido.replace(/\n$/, '')),
+    casillas: (b) => casillasFijas(b.contenido),
+    arbol: (b) => arbolFijo(b.contenido),
+    grafo: (b) => grafoFijo(b.contenido),
+    diagrama: (b) => dibujarDiagrama(b.contenido),
+    crecimiento: (b) => crecimiento(b.contenido),
   };
   return leerBloques(texto).flatMap((b) => (VISTAS[b.tipo] ?? alGit)(b));
 }

@@ -5,12 +5,14 @@ Ejecuta cada ejemplo, cada pregunta y cada solución, y confirma que:
 - las respuestas correctas de los cuestionarios lo son de verdad;
 - las líneas para ordenar tienen un solo orden posible;
 - cada solución pasa todas sus pruebas;
-- el código inicial de cada reto todavía NO las pasa.
+- el código inicial de cada reto todavía NO las pasa;
+- en Algoritmia, las pruebas de escritorio dicen lo que de verdad pasa en cada línea, los
+  pasos son los que se cuentan y una solución lenta no cabe en el límite.
 
-Las lecciones de HTML, JavaScript, TypeScript, SQL y Git las revisan los programas de la
-carpeta revisores/ en Chrome o Edge, sin abrir ninguna ventana. Además, todo lo que las
-lecciones de Git escriben en la terminal se repite en el Git de verdad, en carpetas
-temporales, y debe dar lo mismo.
+Las lecciones de HTML, JavaScript, TypeScript, React, SQL y Git, y los dibujos de las de
+Algoritmia, los revisan los programas de la carpeta revisores/ en Chrome o Edge, sin abrir
+ninguna ventana. Además, todo lo que las lecciones de Git escriben en la terminal se repite
+en el Git de verdad, en carpetas temporales, y debe dar lo mismo.
 """
 
 import json
@@ -30,13 +32,17 @@ RAIZ = Path(__file__).parent
 sys.path[:0] = [str(RAIZ / "web" / "motor" / "python"), str(RAIZ / "revisores")]
 sys.stdout.reconfigure(encoding="utf-8")
 
-from calificador import ARCHIVO, calificar, ejecutar, misma_salida, mismo_archivo  # noqa: E402
+from calificador import ARCHIVO, _usar, calificar, ejecutar, misma_salida, mismo_archivo, mismo_valor, seguir_pasos  # noqa: E402
 from contenido import cargar_cursos  # noqa: E402
 from git_real import buscar_git, comparar_todos  # noqa: E402
 from iniciar import Manejador, Servidor  # noqa: E402
+from pasos import Contador  # noqa: E402
+from pseudo import ErrorDePseudo, traducir  # noqa: E402
 
 BLOQUE = re.compile(r"^```(\w+)(?: ([\w.-]+))?\n(.*?)^```$", re.M | re.S)
-CONOCIDOS = ("python", "entrada", "salida", "error", "archivo", "queda")
+EJECUTABLES = ("python", "pseudo")
+DIBUJOS = ("casillas", "arbol", "grafo", "diagrama", "crecimiento", "tabla")  # los prueba revisores/algoritmia.js
+CONOCIDOS = (*EJECUTABLES, "entrada", "salida", "error", "archivo", "queda", "rastro", "vista", *DIBUJOS)
 
 fallos = []
 cuenta = Counter()
@@ -54,12 +60,24 @@ def revisar_teoria(donde, teoria):
         exigir(lenguaje in CONOCIDOS, donde, f"bloque desconocido «{lenguaje}»")
         if lenguaje == "archivo":
             archivos[marca] = codigo
-        if lenguaje != "python":
+        if lenguaje == "diagrama":
+            exigir_pseudo(donde, codigo)
+        if lenguaje not in EJECUTABLES:
             continue
         cuenta["ejemplos"] += 1
-        siguientes = bloques[i + 1 : i + 5]
+        siguientes = bloques[i + 1 : i + 7]
         entrada = siguientes.pop(0)[2] if siguientes and siguientes[0][0] == "entrada" else ""
-        r = ejecutar(codigo, entrada, archivos, mostrar_entrada=True)
+        r = ejecutar(codigo, entrada, archivos, mostrar_entrada=True, lenguaje=lenguaje)
+        propios = {}
+        for tipo, _, texto in siguientes:
+            if tipo in EJECUTABLES:
+                break
+            propios.setdefault(tipo, texto)
+        if "rastro" in propios:
+            revisar_rastro(donde, codigo, entrada, lenguaje, propios["rastro"])
+        exigir(marca == "pasos" or "vista" not in propios, donde, f"tiene una vista, pero le falta la marca `pasos`:\n{codigo}")
+        if marca == "pasos":
+            revisar_vista(donde, codigo, entrada, lenguaje, propios.get("vista", ""))
         esperada = siguientes[0][2] if siguientes and siguientes[0][0] == "salida" else None
         cambiados = {n: t for n, t in r["archivos"].items() if archivos.get(n) != t}
         for tipo, nombre, texto in siguientes[esperada is not None :]:
@@ -81,13 +99,89 @@ def revisar_teoria(donde, teoria):
             exigir(esperada is not None or not r["salida"], donde, f"falta mostrar la salida de:\n{codigo}")
 
 
-def da_la_salida(orden, p):
+def exigir_pseudo(donde, codigo):
+    try:
+        traducir(codigo)
+    except ErrorDePseudo as e:
+        exigir(False, donde, f"el pseudocódigo está mal escrito, línea {e.linea}: {e}\n{codigo}")
+
+
+def rastro_real(codigo, entrada, lenguaje, columnas):
+    """La prueba de escritorio de un programa: una fila por cada línea que cambia algo de lo que se anota."""
+    r = seguir_pasos(codigo, entrada, lenguaje=lenguaje)
+    pantalla = ejecutar(codigo, entrada, lenguaje=lenguaje)["salida"]
+    escrito, filas, antes = 0, [], {}
+    comillas = str.maketrans("", "", "\"'")
+    for paso in r["pasos"][1:]:
+        todas = {n: v for marco in paso["estado"] for n, v in marco["variables"].items()}
+        ahora = {n: en_texto(todas[n]).translate(comillas) for n in columnas if n in todas}
+        fila = [ahora[n] if ahora.get(n) != antes.get(n) and n in ahora else "" for n in columnas]
+        # Sin lo que se leyó, la pantalla es lo que muestra el programa.
+        if "pantalla" in columnas and paso["linea"] in _lineas_que_muestran(codigo):
+            linea, _, _ = pantalla[escrito:].partition("\n")
+            escrito += len(linea) + 1
+            fila[columnas.index("pantalla")] = linea
+        if any(fila):
+            filas.append([str(paso["linea"]), *fila])
+        antes = ahora
+    return filas
+
+
+def _lineas_que_muestran(codigo):
+    return {i for i, linea in enumerate(codigo.split("\n"), 1) if re.match(r"\s*(print\(|Escribir\b)", linea)}
+
+
+def en_texto(v):
+    """Un valor de los que anota el seguidor, en una sola línea."""
+    if isinstance(v, str):
+        return v
+    if datos := next((v[t] for t in ("lista", "cola") if t in v), None):
+        return f"[{', '.join(map(en_texto, datos))}]"
+    if "pares" in v:
+        return "{" + ", ".join(f"{k}: {en_texto(x)}" for k, x in v["pares"]) + "}"
+    return "[]" if "lista" in v or "cola" in v else "{" + ", ".join(v["conjunto"]) + "}" if "conjunto" in v else "(" + ", ".join(map(en_texto, v["tupla"])) + ")"
+
+
+def revisar_rastro(donde, codigo, entrada, lenguaje, texto):
+    columnas, *filas = [[c.strip().removeprefix("?") for c in linea.split("|")] for linea in texto.strip().split("\n")]
+    exigir(columnas[0] == "línea", donde, "la prueba de escritorio empieza por la columna «línea»")
+    reales = rastro_real(codigo, entrada, lenguaje, columnas[1:])
+    if filas != reales:
+        asi = "\n".join(" | ".join(f) for f in [columnas, *reales])
+        exigir(False, donde, f"la prueba de escritorio es otra:\n{codigo}\n{asi}")
+
+
+def revisar_vista(donde, codigo, entrada, lenguaje, vista):
+    r = seguir_pasos(codigo, entrada, lenguaje=lenguaje)
+    exigir(not r["cortado"], donde, f"son demasiados pasos para seguirlos:\n{codigo}")
+    existen = {n for p in r["pasos"] for m in p["estado"] for nombre, v in m["variables"].items() for n in _nombres(nombre, v)}
+    for linea in vista.strip().split("\n") if vista.strip() else []:
+        que, *resto = linea.split()
+        nombrados = {
+            "grafo": lambda: [resto[0], *(x.split("=")[1] for x in resto[1:])],
+            "titulos": lambda: [x for x in resto if x != "-"],
+            "tramo": lambda: [re.sub(r"[+-]\d+$", "", x) for x in resto],
+            "hechas": lambda: [resto[0], re.sub(r"[+-]\d+$", "", resto[2])],
+            "barras": lambda: resto, "monton": lambda: resto, "oculta": lambda: resto,
+        }.get(que, list)()
+        for n in nombrados:
+            exigir(n in existen or n.isdigit(), donde, f"la vista nombra `{n}`, que no existe en:\n{codigo}")
+
+
+def _nombres(nombre, v):
+    yield nombre
+    if isinstance(v, dict) and "objeto" in v:
+        for dentro, x in v["datos"].items():
+            yield from _nombres(f"{nombre}.{dentro}", x) if not (isinstance(x, dict) and "objeto" in x) else ()
+
+
+def da_la_salida(orden, p, lenguaje="python"):
     """Un orden equivocado puede no terminar nunca: se corta a las 5000 líneas."""
     quedan = 5000
     codigo = "\n".join(orden)
     try:
-        compile(codigo, ARCHIVO, "exec")
-    except SyntaxError:  # la mayoría: así no hace falta prepararles una carpeta
+        compile(codigo if lenguaje == "python" else traducir(codigo)[0], ARCHIVO, "exec")
+    except (SyntaxError, ErrorDePseudo):  # la mayoría: así no hace falta prepararles una carpeta
         return False
 
     def contar(marco, *_):
@@ -101,51 +195,96 @@ def da_la_salida(orden, p):
 
     sys.settrace(contar)
     try:
-        r = ejecutar(codigo, p.get("entrada", ""), p.get("archivos"))
+        r = ejecutar(codigo, p.get("entrada", ""), p.get("archivos"), lenguaje=lenguaje)
     finally:
         sys.settrace(None)
     return not r["error"] and misma_salida(r["salida"], p["salida"])
 
 
-def revisar_pregunta(donde, p):
+def lo_que_da(p, lenguaje):
+    """Lo que se pregunta de un código: lo que muestra, lo que devuelve si se llama o cuántos pasos da."""
+    contador = Contador() if p.get("mide") == "pasos" else None
+    r = ejecutar(p["codigo"], p.get("entrada", ""), p.get("archivos"), lenguaje=lenguaje, llama=p.get("llama", ""), contador=contador)
+    da = str(contador.pasos) if contador else repr(r["valor"]) if p.get("llama") else r["salida"]
+    return da if not r["error"] else f"error: {r['error']}"
+
+
+def revisar_pregunta(donde, p, lenguaje):
     cuenta["preguntas"] += 1
+    lenguaje = p.get("lenguaje", lenguaje)
     exigir(p.get("explica"), donde, "falta la explicación")
+    for tipo, _, texto in BLOQUE.findall(p.get("dibujo", "")):
+        exigir(tipo in DIBUJOS, donde, f"dibujo desconocido «{tipo}»")
+        if tipo == "diagrama":
+            exigir_pseudo(donde, texto)
+            exigir(not p.get("oculto") or texto.strip() == p["codigo"].strip(), donde, "el diagrama no es el del código que se ejecuta")
+    if lenguaje == "pseudo" and p.get("codigo") and p["tipo"] == "opcion" and not p.get("comprobar"):
+        exigir_pseudo(donde, p["codigo"])
     if p["tipo"] == "opcion":
         exigir(0 <= p["correcta"] < len(p["opciones"]), donde, "la respuesta correcta no existe")
         exigir(len(set(p["opciones"])) == len(p["opciones"]) >= 2, donde, "opciones repetidas o insuficientes")
         if p.get("comprobar"):
-            r = ejecutar(p["codigo"], p.get("entrada", ""), p.get("archivos"))
-            exigir(not r["error"] and misma_salida(r["salida"], p["opciones"][p["correcta"]]), donde, f"la correcta no coincide con {r['salida']!r}")
+            da = lo_que_da(p, lenguaje)
+            exigir(misma_salida(da, p["opciones"][p["correcta"]]), donde, f"la correcta no coincide con {da!r}")
     elif p["tipo"] == "escribe":
         exigir("\n" not in p["respuesta"], donde, "la respuesta tiene varias líneas y la casilla solo admite una")
-        r = ejecutar(p["codigo"], p.get("entrada", ""), p.get("archivos"))
-        exigir(not r["error"] and misma_salida(r["salida"], p["respuesta"]), donde, f"la respuesta no coincide con {r['salida']!r}")
+        da = lo_que_da(p, lenguaje)
+        exigir(misma_salida(da, p["respuesta"]), donde, f"la respuesta no coincide con {da!r}")
+    elif p["tipo"] == "rastro":
+        exigir("?" in p["rastro"], donde, "no hay ninguna casilla por completar")
+        revisar_rastro(donde, p["codigo"].strip("\n"), p.get("entrada", ""), lenguaje, p["rastro"])
     elif p["tipo"] == "ordena":
-        r = ejecutar("\n".join(p["lineas"]), p.get("entrada", ""), p.get("archivos"))
+        r = ejecutar("\n".join(p["lineas"]), p.get("entrada", ""), p.get("archivos"), lenguaje=lenguaje)
         exigir(not r["error"] and misma_salida(r["salida"], p["salida"]), donde, f"el orden correcto no da la salida: {r['salida']!r} {r['error']}")
         exigir(len(set(p["lineas"])) == len(p["lineas"]), donde, "líneas repetidas")
         for orden in permutations(p["lineas"]):
-            if orden != tuple(p["lineas"]) and da_la_salida(orden, p):
+            if orden != tuple(p["lineas"]) and da_la_salida(orden, p, lenguaje):
                 exigir(False, donde, "otro orden también da la salida:\n" + "\n".join(orden))
                 break
     else:
         exigir(False, donde, f"tipo de pregunta desconocido: {p['tipo']}")
 
 
-def revisar_reto(donde, reto):
+def revisar_reto(donde, reto, lenguaje):
     cuenta["pruebas"] += len(reto["pruebas"])
+    lenguaje = reto.get("lenguaje", lenguaje)
     exigir(reto["pruebas"] and reto["pistas"], donde, "faltan pruebas o pistas")
-    comunes = (reto["pruebas"], reto.get("revisiones", []), reto.get("archivos"))
+    comunes = (reto["pruebas"], reto.get("revisiones", []), reto.get("archivos"), lenguaje)
     con_solucion = calificar(reto["solucion"], *comunes)
     exigir(con_solucion["ok"], donde, f"la solución no pasa: {con_solucion}")
     exigir(not calificar(reto["inicial"], *comunes)["ok"], donde, "el código inicial ya pasa las pruebas")
+    for p in con_solucion["pruebas"]:
+        if p.get("limite") and p["ok"]:
+            exigir(p["pasos"] <= p["limite"] * 0.75, donde, f"el límite de {p['limite']} está muy cerca de los {p['pasos']} pasos de la solución")
+    if any("limite" in p for p in reto["pruebas"]):
+        exigir("lenta" in reto, donde, "con un límite de pasos hace falta una solución `lenta` que no lo cumpla")
+    if "lenta" in reto:
+        r = calificar(reto["lenta"], *comunes)
+        exigir(any(p.get("lento") for p in r["pruebas"]), donde, "la solución lenta cabe en el límite")
+        exigir(all(p["ok"] or p.get("lento") for p in r["pruebas"]), donde, f"la solución lenta falla por otra cosa: {[p for p in r['pruebas'] if not p['ok']]}")
+    if "llama" in reto["pruebas"][0]:
+        revisar_usos(donde, reto)
+    if "vista" in reto:
+        revisar_vista(donde, f"{reto['solucion']}\n{reto['pruebas'][0].get('llama', '')}", reto["pruebas"][0].get("entrada", ""), lenguaje, reto["vista"])
     # El resultado que muestra el enunciado debe ser el de la primera prueba.
     primera = reto["pruebas"][0]
-    for lenguaje, marca, texto in BLOQUE.findall(reto["enunciado"]):
-        if lenguaje == "salida":
+    for bloque, marca, texto in BLOQUE.findall(reto["enunciado"]):
+        exigir(bloque in CONOCIDOS, donde, f"bloque desconocido «{bloque}»")
+        if bloque == "salida" and "salida" in primera:
             exigir(misma_salida(texto, primera["salida"]), donde, "el enunciado muestra otra salida")
-        if lenguaje == "queda":
+        if bloque == "queda":
             exigir(mismo_archivo(marca, texto, primera.get("quedan", {}).get(marca, "")), donde, f"el enunciado muestra otro {marca}")
+
+
+def revisar_usos(donde, reto):
+    """Donde el enunciado dice «`esto` devuelve `aquello`», la solución lo cumple."""
+    variables = ejecutar(reto["solucion"])["variables"]
+    for uso, valor in re.findall(r"`([^`]+\))` devuelve `([^`]+)`", reto["enunciado"]):
+        try:
+            da = _usar(uso, variables)
+            exigir(mismo_valor(da, _usar(valor, {})), donde, f"el enunciado dice que {uso} devuelve {valor}, y da {da!r}")
+        except Exception as e:
+            exigir(False, donde, f"no se pudo probar {uso}: {e!r}")
 
 
 def revisar_capitulo(capitulo):
@@ -154,14 +293,15 @@ def revisar_capitulo(capitulo):
     for leccion in capitulo["lecciones"]:
         cuenta["lecciones"] += 1
         donde = f"{capitulo['id']}/{leccion['id']}"
+        lenguaje = leccion.get("lenguaje", "python")
         revisar_teoria(donde, leccion["teoria"])
         for i, pregunta in enumerate(leccion["preguntas"], 1):
-            revisar_pregunta(f"{donde} pregunta {i}", pregunta)
+            revisar_pregunta(f"{donde} pregunta {i}", pregunta, lenguaje)
         cuenta["retos"] += 1
-        revisar_reto(f"{donde} reto", leccion["reto"])
+        revisar_reto(f"{donde} reto", leccion["reto"], lenguaje)
         if "extra" in leccion:
             cuenta["extras"] += 1
-            revisar_reto(f"{donde} extra", leccion["extra"])
+            revisar_reto(f"{donde} extra", leccion["extra"], lenguaje)
     return list(fallos), Counter(cuenta)
 
 
@@ -172,6 +312,36 @@ const fallar = (m) => fetch('/informe', { method: 'POST', body: JSON.stringify({
 addEventListener('error', (e) => fallar(e.message));
 addEventListener('unhandledrejection', (e) => fallar(e.reason?.stack ?? e.reason));
 </script><script type="module" src="/revisores/inicio.js" onerror="fallar('no se pudieron cargar')"></script>"""
+
+
+def recorridos():
+    """Los programas de Algoritmia que se pueden seguir paso a paso, con lo que pasa en cada uno."""
+    lista = []
+
+    def anotar(donde, codigo, entrada, lenguaje, vista):
+        lista.append({"donde": donde, "codigo": codigo, "lenguaje": lenguaje, "vista": vista, "informe": seguir_pasos(codigo, entrada, lenguaje=lenguaje)})
+
+    curso = next(c for c in cargar_cursos() if c["id"] == "algoritmia")
+    for capitulo in (c for parte in curso["partes"] for c in parte["capitulos"]):
+        for leccion in capitulo["lecciones"]:
+            donde = f"{capitulo['id']}/{leccion['id']}"
+            bloques = BLOQUE.findall(leccion["teoria"])
+            for i, (tipo, marca, codigo) in enumerate(bloques):
+                if marca == "pasos":
+                    siguen = dict((b[0], b[2]) for b in reversed(_los_suyos(bloques[i + 1:])))
+                    anotar(f"{donde} teoría", codigo.rstrip("\n"), siguen.get("entrada", ""), tipo, siguen.get("vista", ""))
+            for cual in ("reto", "extra"):
+                if reto := leccion.get(cual):
+                    prueba = reto["pruebas"][0]
+                    codigo = f"{reto['solucion'].strip()}\n\n{prueba.get('llama', '').strip()}".rstrip()
+                    anotar(f"{donde} {cual}", codigo, prueba.get("entrada", ""), reto.get("lenguaje", leccion.get("lenguaje", "python")), reto.get("vista", ""))
+    return json.dumps(lista, ensure_ascii=False)
+
+
+def _los_suyos(bloques):
+    """De los bloques que siguen a un ejemplo, los que hablan de él."""
+    fin = next((i for i, b in enumerate(bloques) if b[0] not in ("entrada", "salida", "queda", "rastro", "vista")), len(bloques))
+    return bloques[:fin]
 
 
 def buscar_navegador():
@@ -188,7 +358,7 @@ def buscar_navegador():
 
 
 # Cada parte va en su propio navegador, y varias a la vez: así se termina mucho antes.
-PARTES = ["git", "react-0-4", "react-1-4", "react-2-4", "react-3-4", "paginas", "hilos", "html-0-3", "html-1-3", "html-2-3"]
+PARTES = ["git", "react-0-4", "react-1-4", "react-2-4", "react-3-4", "algoritmia", "paginas", "hilos", "html-0-3", "html-1-3", "html-2-3"]
 # Sin ventana, el navegador cree que nadie mira la página y la haría trabajar más despacio.
 SIN_PAUSAS = ["--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", "--disable-background-timer-throttling"]
 
@@ -207,6 +377,9 @@ def revisar_en_navegador(parte, contenido, espera=90):
                 self.responder(200, "text/html", PAGINA)
             elif self.path == "/cursos.json":
                 self.responder(200, "application/json", contenido)
+            elif self.path == "/pasos.json":
+                with ProcessPoolExecutor(1) as aparte:  # los programas cambian de carpeta: van en otro proceso
+                    self.responder(200, "application/json", aparte.submit(recorridos).result())
             elif self.path.startswith("/revisores/"):
                 archivo = RAIZ / "revisores" / Path(self.path).name
                 self.responder(200, "text/javascript", archivo.read_text(encoding="utf-8"))
@@ -250,7 +423,7 @@ def main():
     # Un proceso por capítulo: cada programa cambia de carpeta y no deben estorbarse.
     a_la_vez = max(1, min(3, (os.cpu_count() or 1) // 4))  # con más, el equipo se satura y tarda lo mismo
     with ProcessPoolExecutor(max_workers=4) as procesos, ThreadPoolExecutor(max_workers=a_la_vez) as navegadores:
-        de_python = procesos.map(revisar_capitulo, cursos["python"])
+        de_python = procesos.map(revisar_capitulo, cursos["python"] + cursos["algoritmia"])
         for suyos, cantidades in [*navegadores.map(lambda parte: revisar_parte(parte, contenido), PARTES), *de_python]:
             problemas += suyos
             total += cantidades

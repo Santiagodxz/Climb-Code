@@ -1,0 +1,814 @@
+id = "algo-estructuras"
+titulo = "Estructuras de datos"
+resumen = "Pilas, colas, listas enlazadas y lo que hay dentro de un diccionario."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "algo-pila"
+titulo = "La pila"
+teoria = '''
+En una pila de platos pones uno **encima** y sacas el de **encima**. El último que entró es el primero que sale. En algoritmos, una **pila** es justo eso: una lista que solo se toca por un extremo.
+
+En Python basta una lista con `append` y `pop`, los dos O(1).
+
+¿Para qué sirve? Para recordar cosas que quedaron **pendientes** y que hay que cerrar en orden contrario. El botón de deshacer, el botón de atrás del navegador y las llamadas de una función recursiva son pilas.
+
+El ejemplo clásico: saber si los paréntesis de un texto están bien puestos.
+
+```python pasos
+def bien_puestos(texto):
+    pareja = {")": "(", "]": "["}
+    pila = []
+    for letra in texto:
+        if letra in "([":
+            pila.append(letra)
+        elif letra in pareja:
+            if not pila or pila.pop() != pareja[letra]:
+                return False
+    return not pila
+
+print(bien_puestos("(a[1])"), bien_puestos("(a[1)]"))
+```
+```salida
+True False
+```
+
+Cuando aparece uno que cierra, debe cerrar al **último** que se abrió, que está justo encima. Mira los tres casos en que falla:
+
+- Cierra uno distinto del que está encima.
+- Cierra y no hay nada abierto: la pila está vacía.
+- Al terminar quedaron abiertos. Por eso el `return not pila`.
+
+Contar cuántos abren y cuántos cierran no alcanza: en `(a[1)]` las cuentas dan bien y está mal.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+pila = []
+for n in [4, 7, 1]:
+    pila.append(n)
+pila.pop()
+pila.append(9)
+pila.pop()
+print(pila[-1])
+'''
+respuesta = "7"
+explica = "Sale el 1, entra el 9 y sale el 9. Queda encima el 7."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Para cuál de estas cosas sirve una pila?"
+opciones = [
+  "Volver por donde viniste en un laberinto",
+  "Atender a la gente en el orden en que llegó",
+  "Encontrar el número más grande de una lista",
+  "Saber cuántas veces aparece cada palabra",
+]
+correcta = 0
+explica = "Para devolverse se deshace primero el último paso. Atender por orden de llegada es una cola: sale el primero que entró."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué hay en la pila cuando `bien_puestos` termina de leer `[(x)(`?"
+opciones = ["`[` y `(`", "`[`, `(` y `(`", "Solo `(`", "Nada"]
+correcta = 0
+explica = "El primer paréntesis se cerró y salió. Quedan abiertos el corchete y el último paréntesis."
+
+[lecciones.reto]
+titulo = "El próximo más alto"
+enunciado = '''
+En una fila de montañas, desde cada una se mira hacia la derecha. Escribe `siguiente(alturas)`: devuelve, para cada montaña, la altura de la **primera** más alta que tiene a su derecha, o 0 si no hay.
+
+- `siguiente([4, 2, 3, 6, 5])` devuelve `[6, 3, 6, 0, 0]`.
+
+Con 600 montañas, el límite es de 7000 pasos. Mirar hacia la derecha desde cada una puede ser O(n²).
+
+Usa una pila con las posiciones de las que **todavía esperan** ver a su más alta. Cuando llega una nueva, ¿a cuáles les responde?
+'''
+inicial = '''
+def siguiente(alturas):
+    respuesta = [0] * len(alturas)
+    esperan = []
+
+    return respuesta
+'''
+solucion = '''
+def siguiente(alturas):
+    respuesta = [0] * len(alturas)
+    esperan = []
+    for i in range(len(alturas)):
+        while esperan and alturas[esperan[-1]] < alturas[i]:
+            respuesta[esperan.pop()] = alturas[i]
+        esperan.append(i)
+    return respuesta
+'''
+lenta = '''
+def siguiente(alturas):
+    respuesta = [0] * len(alturas)
+    for i in range(len(alturas)):
+        for j in range(i + 1, len(alturas)):
+            if alturas[j] > alturas[i]:
+                respuesta[i] = alturas[j]
+                break
+    return respuesta
+'''
+pistas = [
+  "Las que esperan van de mayor a menor: si alguna fuera más alta que la de abajo, ya le habría respondido.",
+  "Cuando llega la montaña `i`, mientras la de encima de la pila sea más baja, sácala: su respuesta es `alturas[i]`.",
+  "Guarda posiciones, no alturas, para saber en qué lugar de `respuesta` escribir. Después de responder, la nueva también se pone a esperar.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "siguiente([4, 2, 3, 6, 5])"
+da = "[6, 3, 6, 0, 0]"
+
+[[lecciones.reto.pruebas]]
+llama = "siguiente([1, 2, 3])"
+da = "[2, 3, 0]"
+
+[[lecciones.reto.pruebas]]
+llama = "siguiente([5, 5, 6])"
+da = "[6, 6, 0]"
+
+[[lecciones.reto.pruebas]]
+llama = "siguiente([])"
+da = "[]"
+
+[[lecciones.reto.pruebas]]
+llama = "sum(siguiente(list(range(600, 0, -1)) + [700]))"
+da = "420000"
+limite = 7000
+
+[lecciones.extra]
+titulo = "Cuentas sin paréntesis"
+enunciado = '''
+Hay una forma de escribir cuentas en la que el signo va **después** de sus dos números, y nunca hacen falta paréntesis. `(3 + 4) * 2` se escribe `3 4 + 2 *`.
+
+Escribe `calcular(texto)`: devuelve el resultado. Las partes vienen separadas por espacios, los números son enteros y los signos son `+`, `-` y `*`.
+
+- `calcular("3 4 + 2 *")` devuelve `14`.
+- `calcular("10 4 -")` devuelve `6`.
+
+No uses `eval`.
+'''
+inicial = '''
+def calcular(texto):
+    pila = []
+
+    return pila[0]
+'''
+solucion = '''
+def calcular(texto):
+    pila = []
+    for parte in texto.split():
+        if parte in ("+", "-", "*"):
+            b = pila.pop()
+            a = pila.pop()
+            if parte == "+":
+                pila.append(a + b)
+            elif parte == "-":
+                pila.append(a - b)
+            else:
+                pila.append(a * b)
+        else:
+            pila.append(int(parte))
+    return pila[0]
+'''
+pistas = [
+  "Los números esperan en la pila. Cuando llega un signo, se aplica a los dos últimos.",
+  "El primero que sale es el **segundo** número de la cuenta. En la suma da igual; en la resta, no.",
+  "El resultado vuelve a la pila, porque puede hacer falta para otra cuenta.",
+]
+
+[[lecciones.extra.pruebas]]
+llama = '''calcular("3 4 + 2 *")'''
+da = "14"
+
+[[lecciones.extra.pruebas]]
+llama = '''calcular("10 4 -")'''
+da = "6"
+
+[[lecciones.extra.pruebas]]
+llama = '''calcular("7")'''
+da = "7"
+
+[[lecciones.extra.pruebas]]
+llama = '''calcular("2 3 4 * + 5 -")'''
+da = "9"
+
+[[lecciones.extra.pruebas]]
+llama = '''calcular("100 20 30 + -")'''
+da = "50"
+
+[[lecciones.extra.revisiones]]
+texto = "No usa `eval`"
+codigo = "not llamadas('eval')"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "algo-cola"
+titulo = "La cola"
+teoria = '''
+En la fila del bus, el primero que llega es el primero que se sube. Eso es una **cola**: se entra por un lado y se sale por el otro.
+
+Con una lista, sacar el primero cuesta O(n), porque los demás se corren. Para eso está `deque`, del módulo `collections`, que entra y sale por los dos extremos en O(1):
+
+```python pasos
+from collections import deque
+
+fila = deque(["Ana", "Beto"])
+fila.append("Caro")
+primera = fila.popleft()
+print("Sube", primera)
+print("Quedan", list(fila))
+```
+```salida
+Sube Ana
+Quedan ['Beto', 'Caro']
+```
+
+Las colas aparecen cuando hay que atender **por orden de llegada**: una impresora, los mensajes de un chat, los pedidos de una cocina. Y son la pieza central del recorrido en anchura, que verás con los grafos.
+
+### Sin correr nada
+
+¿Cómo haría una cola si solo tuvieras una lista de tamaño fijo? Con un truco: en vez de correr a la gente, se mueve **el comienzo**. Y cuando se llega al final de la lista, se vuelve al principio con `%`:
+
+```python pasos
+lugares = [None] * 4
+inicio = 0
+cuantos = 0
+
+for nombre in ["Ana", "Beto", "Caro"]:
+    lugares[(inicio + cuantos) % 4] = nombre
+    cuantos = cuantos + 1
+
+inicio = (inicio + 1) % 4
+cuantos = cuantos - 1
+
+for nombre in ["Dani", "Eva"]:
+    lugares[(inicio + cuantos) % 4] = nombre
+    cuantos = cuantos + 1
+
+print(lugares, "empieza en", inicio)
+```
+```salida
+['Eva', 'Beto', 'Caro', 'Dani'] empieza en 1
+```
+
+Eva quedó en la posición 0, el lugar que dejó Ana. Se llama **cola circular**. La usan los programas de música y video para guardar lo próximo que va a sonar sin gastar más memoria de la reservada.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+from collections import deque
+fila = deque([1, 2, 3])
+for _ in range(4):
+    fila.append(fila.popleft())
+print(fila[0])
+'''
+respuesta = "2"
+explica = "Cada vuelta pasa el primero al final. Con 3 vueltas queda igual que al comienzo, y con la cuarta el 1 se va atrás."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En una cola circular de 5 lugares, `inicio` es 3 y hay 4 personas. ¿En qué posición está la última?"
+opciones = ["1", "7", "4", "2"]
+correcta = 0
+explica = "Ocupan 3, 4, 0 y 1. La cuenta es `(3 + 4 - 1) % 5`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un programa guarda las páginas visitadas para el botón **atrás**. ¿Qué estructura necesita?"
+opciones = [
+  "Una pila",
+  "Una cola",
+  "Un conjunto",
+  "Una lista ordenada",
+]
+correcta = 0
+explica = "Al ir atrás se vuelve a la última visitada. Con una cola volvería a la primera de todas."
+
+[lecciones.reto]
+titulo = "Los últimos minutos"
+enunciado = '''
+Un sensor cuenta quién pasa por un puente, y por seguridad hay que saber cuántas personas pasaron en los últimos `k` minutos, contando el actual.
+
+Escribe `trafico(minutos, k)`: recibe los minutos en que pasó alguien, ya en orden, y devuelve, **para cada uno**, cuántas personas iban en ese momento.
+
+- `trafico([1, 2, 5, 6], 3)` devuelve `[1, 2, 1, 2]`. En el minuto 5 cuentan los minutos 3, 4 y 5.
+
+Con 800 personas y ventanas grandes, el límite es de 9000 pasos. Usa una `deque`: quien pasó hace mucho sale por delante.
+'''
+inicial = '''
+from collections import deque
+
+def trafico(minutos, k):
+    cuentas = []
+    recientes = deque()
+
+    return cuentas
+'''
+solucion = '''
+from collections import deque
+
+def trafico(minutos, k):
+    cuentas = []
+    recientes = deque()
+    for m in minutos:
+        recientes.append(m)
+        while recientes[0] <= m - k:
+            recientes.popleft()
+        cuentas.append(len(recientes))
+    return cuentas
+'''
+lenta = '''
+def trafico(minutos, k):
+    cuentas = []
+    for i in range(len(minutos)):
+        cuantas = 0
+        for j in range(i, -1, -1):
+            if minutos[j] <= minutos[i] - k:
+                break
+            cuantas = cuantas + 1
+        cuentas.append(cuantas)
+    return cuentas
+'''
+pistas = [
+  "Cada persona entra a la cola cuando pasa. Antes de contar, saca a las que ya no cuentan.",
+  "Con `k` igual a 3 y en el minuto 5, ya no cuentan las del minuto 2 o antes: las que cumplen `minuto <= 5 - 3`.",
+  "Las más viejas siempre están delante, así que basta con mirar `recientes[0]`.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "trafico([1, 2, 5, 6], 3)"
+da = "[1, 2, 1, 2]"
+
+[[lecciones.reto.pruebas]]
+llama = "trafico([4, 4, 4], 1)"
+da = "[1, 2, 3]"
+
+[[lecciones.reto.pruebas]]
+llama = "trafico([], 5)"
+da = "[]"
+
+[[lecciones.reto.pruebas]]
+llama = "trafico([10, 20, 30], 100)"
+da = "[1, 2, 3]"
+
+[[lecciones.reto.pruebas]]
+llama = "sum(trafico(list(range(800)), 300))"
+da = "195150"
+limite = 9000
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "algo-enlazada"
+titulo = "La lista enlazada"
+teoria = '''
+Una lista de Python guarda sus datos uno al lado del otro. Por eso llega a cualquier posición al instante, y por eso meter uno en la mitad obliga a correr a los demás.
+
+Hay otra forma. Como en una búsqueda del tesoro, cada pieza tiene un dato y una pista de **dónde está la siguiente**. Es una **lista enlazada**, y cada pieza se llama **nodo**.
+
+```python pasos
+class Nodo:
+    def __init__(self, dato, siguiente=None):
+        self.dato = dato
+        self.siguiente = siguiente
+
+ruta = Nodo("Valle", Nodo("Cueva", Nodo("Cima")))
+
+ruta.siguiente = Nodo("Puente", ruta.siguiente)
+
+parada = ruta
+while parada:
+    print(parada.dato)
+    parada = parada.siguiente
+```
+```salida
+Valle
+Puente
+Cueva
+Cima
+```
+
+Para meter el puente entre el valle y la cueva no se movió a nadie: el valle ahora apunta al puente y el puente apunta a la cueva. O(1).
+
+### Lo que se gana y lo que se pierde
+
+- Meter o quitar **si ya tienes el nodo de antes**: O(1). En una lista normal, O(n).
+- Llegar a la posición 500: hay que pasar por las otras 499. O(n). En una lista normal, O(1).
+
+En Python casi siempre conviene la lista normal. Pero las enlazadas están por dentro de muchas cosas, como `deque`, y trabajar con ellas enseña algo que hará falta para árboles y grafos: **moverse siguiendo flechas**.
+
+### Cuidado con el orden
+
+Al cambiar flechas es fácil perder un pedazo. Si primero haces `ruta.siguiente = puente`, ya no sabes dónde estaba la cueva. Guarda la flecha vieja antes de cambiarla.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué muestra?"
+codigo = '''
+class Nodo:
+    def __init__(self, dato, siguiente=None):
+        self.dato = dato
+        self.siguiente = siguiente
+
+lista = Nodo(3, Nodo(8, Nodo(5)))
+lista.siguiente = lista.siguiente.siguiente
+print(lista.siguiente.dato)
+'''
+respuesta = "5"
+explica = "El primero se salta al 8 y apunta directo al 5. Así se quita un nodo del medio: sin mover nada."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué es más rápido en una lista enlazada que en una lista normal de Python?"
+opciones = [
+  "Poner un dato al comienzo",
+  "Leer el dato de la mitad",
+  "Saber si contiene un dato",
+  "Recorrerla de principio a fin",
+]
+correcta = 0
+explica = "`Nodo(nuevo, lista)` y listo. En una lista normal hay que correr a todos. Las otras tres no mejoran, y leer la mitad es peor."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "`actual` es un nodo y se quiere poner `nuevo` justo después. ¿Cuál es el orden correcto?"
+opciones = [
+  "`nuevo.siguiente = actual.siguiente` y después `actual.siguiente = nuevo`",
+  "`actual.siguiente = nuevo` y después `nuevo.siguiente = actual.siguiente`",
+  "`actual = nuevo` y después `nuevo.siguiente = actual`",
+  "Da igual, si se hacen las dos",
+]
+correcta = 0
+explica = "En el orden contrario, `actual.siguiente` ya es `nuevo` y el nodo termina apuntándose a sí mismo. Lo que seguía se pierde."
+
+[lecciones.reto]
+titulo = "El camino de regreso"
+enunciado = '''
+Escribe `invertir(primero)`: recibe el primer nodo de una lista enlazada y le da la vuelta cambiando las **flechas**. Devuelve el nodo que queda de primero.
+
+```casillas
+Antes: 1 2 3
+Después: 3 2 1
+```
+
+No crees nodos nuevos ni pases los datos a una lista. Las funciones `armar` y `datos` ya están: las usan las pruebas.
+
+Necesitas tres nombres: el nodo de **antes**, el **actual** y el que sigue, para no perderlo.
+'''
+inicial = '''
+class Nodo:
+    def __init__(self, dato, siguiente=None):
+        self.dato = dato
+        self.siguiente = siguiente
+
+def armar(valores):
+    primero = None
+    for v in reversed(valores):
+        primero = Nodo(v, primero)
+    return primero
+
+def datos(nodo):
+    valores = []
+    while nodo:
+        valores.append(nodo.dato)
+        nodo = nodo.siguiente
+    return valores
+
+def invertir(primero):
+    antes = None
+    actual = primero
+
+    return antes
+'''
+solucion = '''
+class Nodo:
+    def __init__(self, dato, siguiente=None):
+        self.dato = dato
+        self.siguiente = siguiente
+
+def armar(valores):
+    primero = None
+    for v in reversed(valores):
+        primero = Nodo(v, primero)
+    return primero
+
+def datos(nodo):
+    valores = []
+    while nodo:
+        valores.append(nodo.dato)
+        nodo = nodo.siguiente
+    return valores
+
+def invertir(primero):
+    antes = None
+    actual = primero
+    while actual:
+        sigue = actual.siguiente
+        actual.siguiente = antes
+        antes = actual
+        actual = sigue
+    return antes
+'''
+pistas = [
+  "En cada vuelta, la flecha del nodo actual pasa a apuntar al de antes.",
+  "Antes de cambiarla, guarda a dónde apuntaba: `sigue = actual.siguiente`.",
+  "Después avanza: `antes` pasa a ser `actual`, y `actual` pasa a ser `sigue`.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = "datos(invertir(armar([1, 2, 3])))"
+da = "[3, 2, 1]"
+
+[[lecciones.reto.pruebas]]
+llama = "datos(invertir(armar([7])))"
+da = "[7]"
+
+[[lecciones.reto.pruebas]]
+llama = "invertir(armar([]))"
+da = "None"
+
+[[lecciones.reto.pruebas]]
+llama = "datos(invertir(armar(['a', 'b', 'c', 'd'])))"
+da = "['d', 'c', 'b', 'a']"
+
+[[lecciones.reto.revisiones]]
+texto = "`invertir` no crea nodos: solo hay un `Nodo(…)`, el de `armar`"
+codigo = "llamadas('Nodo') == 1"
+
+[lecciones.extra]
+titulo = "La ruta que nunca termina"
+enunciado = '''
+En una lista enlazada mal armada, un nodo puede apuntar a uno anterior. Quien la recorra no saldrá nunca.
+
+Escribe `da_vueltas(primero)`: devuelve `True` si la lista tiene un ciclo y `False` si termina. **Sin guardar** los nodos visitados.
+
+Piensa en dos personas trotando en una pista circular, una al doble de velocidad que la otra. ¿Qué pasa tarde o temprano? ¿Y si la pista no fuera circular?
+'''
+inicial = '''
+class Nodo:
+    def __init__(self, dato, siguiente=None):
+        self.dato = dato
+        self.siguiente = siguiente
+
+def armar(cuantos, vuelve_a=None):
+    nodos = [Nodo(i) for i in range(cuantos)]
+    for i in range(cuantos - 1):
+        nodos[i].siguiente = nodos[i + 1]
+    if vuelve_a is not None:
+        nodos[-1].siguiente = nodos[vuelve_a]
+    return nodos[0] if nodos else None
+
+def da_vueltas(primero):
+    pass
+'''
+solucion = '''
+class Nodo:
+    def __init__(self, dato, siguiente=None):
+        self.dato = dato
+        self.siguiente = siguiente
+
+def armar(cuantos, vuelve_a=None):
+    nodos = [Nodo(i) for i in range(cuantos)]
+    for i in range(cuantos - 1):
+        nodos[i].siguiente = nodos[i + 1]
+    if vuelve_a is not None:
+        nodos[-1].siguiente = nodos[vuelve_a]
+    return nodos[0] if nodos else None
+
+def da_vueltas(primero):
+    lenta = primero
+    rapida = primero
+    while rapida and rapida.siguiente:
+        lenta = lenta.siguiente
+        rapida = rapida.siguiente.siguiente
+        if lenta is rapida:
+            return True
+    return False
+'''
+pistas = [
+  "Usa dos nombres que recorren la lista: uno avanza un nodo por vuelta y el otro, dos.",
+  "Si hay un ciclo, la rápida alcanza a la lenta. Si no, la rápida llega al final.",
+  "La rápida da pasos dobles: antes de avanzar, comprueba que `rapida` y `rapida.siguiente` existan.",
+]
+
+[[lecciones.extra.pruebas]]
+llama = "da_vueltas(armar(5, 2))"
+da = "True"
+
+[[lecciones.extra.pruebas]]
+llama = "da_vueltas(armar(5))"
+da = "False"
+
+[[lecciones.extra.pruebas]]
+llama = "da_vueltas(armar(1, 0))"
+da = "True"
+
+[[lecciones.extra.pruebas]]
+llama = "da_vueltas(armar(0))"
+da = "False"
+
+[[lecciones.extra.pruebas]]
+llama = "da_vueltas(armar(4, 0))"
+da = "True"
+
+[[lecciones.extra.revisiones]]
+texto = "No guarda los visitados en una lista, un conjunto ni un diccionario"
+codigo = "not (metodo('add') or metodo('append') or llamadas('set') or llamadas('dict'))"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "algo-hash"
+titulo = "Un diccionario por dentro"
+teoria = '''
+Buscar en un diccionario cuesta lo mismo con diez claves que con un millón. ¿Cómo hace?
+
+Imagina un perchero con 7 ganchos y una regla: el gancho de cada persona es la suma de los números de su carné, entre 7, y lo que **sobre**. Para guardar un abrigo haces la cuenta y lo cuelgas. Para encontrarlo haces la misma cuenta y vas directo, sin mirar los otros.
+
+Eso es una **tabla hash**. La regla que convierte la clave en un lugar es la **función hash**:
+
+```python
+def lugar(palabra, ganchos):
+    suma = 0
+    for letra in palabra:
+        suma = suma * 31 + ord(letra)
+    return suma % ganchos
+
+for nombre in ["Ana", "Beto", "Caro", "Dani"]:
+    print(nombre, "->", lugar(nombre, 7))
+```
+```salida
+Ana -> 4
+Beto -> 0
+Caro -> 6
+Dani -> 1
+```
+
+`ord` da el número de una letra. Se multiplica por 31 en cada paso para que «amor» y «roma» no den lo mismo.
+
+### Cuando dos caen en el mismo lugar
+
+Es una **colisión**, y tarde o temprano pasa. Una solución es que cada gancho tenga una **lista**: se va al gancho y se busca ahí, entre pocos.
+
+Si hay muchas claves y pocos ganchos, esas listas crecen y todo se vuelve lento. Por eso, cuando la tabla se va llenando, se cambia por una más grande y se vuelven a acomodar todas. Python lo hace solo.
+
+Con ganchos de sobra y una buena función, en cada uno hay una clave o ninguna: O(1) **en promedio**. Si todas cayeran en el mismo, sería una lista: O(n).
+
+### Lo que explica
+
+- Las claves de un diccionario no pueden ser listas. Si la lista cambiara, su cuenta daría otro lugar y ya no se encontraría.
+- `d["Ana"]` es rápido, pero encontrar **qué clave** tiene cierto valor es un recorrido: la cuenta solo funciona con la clave.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Con 10 ganchos y la regla `numero % 10`, ¿cuáles dos claves chocan?"
+opciones = ["37 y 107", "37 y 73", "10 y 11", "5 y 50"]
+correcta = 0
+explica = "Las dos terminan en 7. 5 % 10 es 5 y 50 % 10 es 0."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Alguien usa como función hash `return 1`, siempre. ¿Qué pasa?"
+opciones = [
+  "Funciona, pero cada búsqueda es un recorrido",
+  "Falla al guardar la segunda clave",
+  "Cada clave nueva borra la anterior",
+  "Es más rápida, porque no hace cuentas",
+]
+correcta = 0
+explica = "Todas van al mismo gancho, que se vuelve una lista larga. Se encuentra lo correcto, pero en O(n)."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Cuántas claves quedan en el gancho más lleno?"
+codigo = '''
+ganchos = [[] for _ in range(4)]
+for clave in [3, 8, 11, 6, 15, 4]:
+    ganchos[clave % 4].append(clave)
+print(max(len(g) for g in ganchos))
+'''
+respuesta = "3"
+explica = "3, 11 y 15 dejan 3 al dividir entre 4. El 8 y el 4 van al gancho 0, y el 6 al 2."
+
+[lecciones.reto]
+titulo = "Tu propio diccionario"
+enunciado = '''
+Termina la clase `Tabla`. Cada gancho es una lista de parejas `[clave, valor]`.
+
+- `guardar(clave, valor)`: si la clave ya está, cambia su valor; si no, la agrega.
+- `buscar(clave)`: devuelve su valor, o `None` si no está.
+
+Usa `self.lugar(clave)` para saber a qué gancho ir. No uses un diccionario de Python: la idea es hacer uno. Con 300 claves en 400 ganchos, buscar una no puede pasar de 30 pasos.
+'''
+inicial = '''
+class Tabla:
+    def __init__(self, cuantos):
+        self.ganchos = [[] for _ in range(cuantos)]
+
+    def lugar(self, clave):
+        return hash(clave) % len(self.ganchos)
+
+    def guardar(self, clave, valor):
+        pass
+
+    def buscar(self, clave):
+        pass
+'''
+solucion = '''
+class Tabla:
+    def __init__(self, cuantos):
+        self.ganchos = [[] for _ in range(cuantos)]
+
+    def lugar(self, clave):
+        return hash(clave) % len(self.ganchos)
+
+    def guardar(self, clave, valor):
+        gancho = self.ganchos[self.lugar(clave)]
+        for pareja in gancho:
+            if pareja[0] == clave:
+                pareja[1] = valor
+                return
+        gancho.append([clave, valor])
+
+    def buscar(self, clave):
+        for pareja in self.ganchos[self.lugar(clave)]:
+            if pareja[0] == clave:
+                return pareja[1]
+        return None
+'''
+lenta = '''
+class Tabla:
+    def __init__(self, cuantos):
+        self.ganchos = [[] for _ in range(cuantos)]
+
+    def lugar(self, clave):
+        return 0
+
+    def guardar(self, clave, valor):
+        gancho = self.ganchos[self.lugar(clave)]
+        for pareja in gancho:
+            if pareja[0] == clave:
+                pareja[1] = valor
+                return
+        gancho.append([clave, valor])
+
+    def buscar(self, clave):
+        for pareja in self.ganchos[self.lugar(clave)]:
+            if pareja[0] == clave:
+                return pareja[1]
+        return None
+'''
+pistas = [
+  "Empieza por saber qué gancho es: `gancho = self.ganchos[self.lugar(clave)]`. Es una lista normal.",
+  "Para guardar, recorre las parejas del gancho. Si una tiene esa clave, cambia `pareja[1]` y termina.",
+  "Si el recorrido acaba sin encontrarla, agrega `[clave, valor]`. Buscar es el mismo recorrido.",
+]
+
+[[lecciones.reto.pruebas]]
+llama = '''
+t = Tabla(5)
+t.guardar(3, "Ana")
+t.guardar(8, "Beto")
+[t.buscar(3), t.buscar(8), t.buscar(13)]
+'''
+da = '''["Ana", "Beto", None]'''
+
+[[lecciones.reto.pruebas]]
+llama = '''
+t = Tabla(4)
+t.guardar(2, "vieja")
+t.guardar(2, "nueva")
+[t.buscar(2), sum(len(g) for g in t.ganchos)]
+'''
+da = '''["nueva", 1]'''
+
+[[lecciones.reto.pruebas]]
+llama = '''
+t = Tabla(1)
+for n in range(5):
+    t.guardar(n, n * 10)
+[t.buscar(n) for n in range(6)]
+'''
+da = "[0, 10, 20, 30, 40, None]"
+
+[[lecciones.reto.pruebas]]
+llama = '''
+t = Tabla(400)
+for n in range(300):
+    t.guardar(n * 7, n)
+t.buscar(299 * 7)
+'''
+da = "299"
+limite = 30
+
+[[lecciones.reto.revisiones]]
+texto = "No usa un diccionario de Python"
+codigo = "not llamadas('dict') and '{}' not in codigo.replace(' ', '')"
