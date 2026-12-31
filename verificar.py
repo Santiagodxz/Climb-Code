@@ -165,10 +165,10 @@ def revisar_capitulo(capitulo):
     return list(fallos), Counter(cuenta)
 
 
-# ------------------------------------------- HTML, JavaScript, TypeScript y SQL
+# ------------------------------------ HTML, JavaScript, TypeScript, React y SQL
 
 PAGINA = """<!doctype html><meta charset="utf-8"><body><script>
-const fallar = (m) => fetch('/informe', { method: 'POST', body: JSON.stringify({ fallos: [`revisores: ${m}`], cuenta: {} }) });
+const fallar = (m) => fetch('/informe', { method: 'POST', body: JSON.stringify({ fallos: [`revisores: ${m}`], cuenta: {}, guiones: [] }) });
 addEventListener('error', (e) => fallar(e.message));
 addEventListener('unhandledrejection', (e) => fallar(e.reason?.stack ?? e.reason));
 </script><script type="module" src="/revisores/inicio.js" onerror="fallar('no se pudieron cargar')"></script>"""
@@ -188,7 +188,7 @@ def buscar_navegador():
 
 
 # Cada parte va en su propio navegador, y varias a la vez: así se termina mucho antes.
-PARTES = ["git", "paginas", "hilos", "html-0-3", "html-1-3", "html-2-3"]
+PARTES = ["git", "react-0-4", "react-1-4", "react-2-4", "react-3-4", "paginas", "hilos", "html-0-3", "html-1-3", "html-2-3"]
 # Sin ventana, el navegador cree que nadie mira la página y la haría trabajar más despacio.
 SIN_PAUSAS = ["--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", "--disable-background-timer-throttling"]
 

@@ -19,7 +19,7 @@ export function vistaLeccion(id, paso = 'lee') {
   elegirCurso(leccion.curso);
   if (!estaAbierta(leccion)) return cerrada(leccion);
   // Se va cargando mientras la persona lee.
-  (leccion.dePaginas ? motorDePaginas() : motorDe(leccion.curso.id).preparar()).catch(() => {});
+  (leccion.dePaginas ? motorDePaginas({ conReact: leccion.curso.id === 'react' }) : motorDe(leccion.curso.id).preparar()).catch(() => {});
 
   return {
     titulo: leccion.titulo,

@@ -1,7 +1,7 @@
 // Preguntas de los cuestionarios y del repaso.
 import { h, icono, enLinea, codigoPintado, archivo, mezclar, pintar } from './formato.js';
 import { leerTerminal } from './bloques.js';
-import { motorDe } from './ejecutor.js';
+import { motorDe, motorDePaginas } from './ejecutor.js';
 import { historiaDespues, ordenPintada, terminalFija } from './git.js';
 import { crearDibujo, paginaCompleta, partesPintadas } from './pagina.js';
 import { dibujarTablas, leerTabla, miniatura, tablasNombradas } from './tablas.js';
@@ -69,8 +69,8 @@ function tarjeta(pregunta, { alResponder, alSeguir, ultima }) {
     h('p.pregunta-enunciado', { tabindex: '-1' }, enLinea(pregunta.enunciado)),
     Object.entries(pregunta.archivos ?? {}).map(([nombre, texto]) => archivo(nombre, texto)),
     pregunta.base && dibujarTablas(pregunta.base, pregunta.tablas ?? tablasNombradas(pregunta.base, pregunta.codigo ?? pregunta.lineas?.join('\n') ?? '')),
-    pregunta.html || pregunta.css
-      ? h('div.partes-pagina', null, partesPintadas(pregunta.vista === 'opciones' ? paginaDeOpcion(pregunta, pregunta.correcta) : { html: pregunta.html, css: pregunta.css, js: pregunta.codigo }))
+    pregunta.html || pregunta.css || pregunta.modulos
+      ? h('div.partes-pagina', null, partesPintadas(pregunta.vista === 'opciones' ? paginaDeOpcion(pregunta, pregunta.correcta) : paginaDe(pregunta)))
       : pregunta.codigo && pintado(pregunta.codigo.trimEnd(), pregunta, { numerado: pregunta.mide === 'linea' }),
     pregunta.mapa && historiaDespues(pregunta.antes, pregunta.codigo),
     pregunta.vista === 'pregunta' && h('div.pregunta-dibujo', null, crearDibujo(paginaDeOpcion(pregunta, pregunta.correcta), 'Así se ve')),
@@ -83,9 +83,25 @@ function tarjeta(pregunta, { alResponder, alSeguir, ultima }) {
  * página o, con `lenguaje = "html"`, su HTML. Se ve el dibujo y se elige el
  * código (`vista = "pregunta"`), o al revés (`vista = "opciones"`).
  */
-export function paginaDeOpcion({ html, css = '', lenguaje, opciones }, i) {
+export function paginaDeOpcion(pregunta, i) {
+  const { html, css = '', lenguaje, opciones } = pregunta;
+  if (esDeReact(pregunta)) return paginaDeReact(pregunta, opciones[i]);
   return paginaCompleta(lenguaje === 'html' ? { html: opciones[i], css } : { html, css: `${css}${css && '\n'}${opciones[i]}` });
 }
+
+/** En las preguntas de React, `codigo` es App.jsx entero. Los demás archivos van en `modulos`, y los estilos en `css`. */
+const esDeReact = ({ codigo = '' }) => codigo.includes('export default');
+
+/** La página de una pregunta de React. Donde dice `___` va lo que falta: una opción, la respuesta o las líneas en orden. */
+export function paginaDeReact({ codigo, css, modulos = {} }, falta = '___') {
+  const poner = (texto) => texto.replace(/^([ \t]*)___$/m, (_, margen) => falta.replace(/^(?=.)/gm, margen)).replace('___', () => falta);
+  return Object.fromEntries(Object.entries({ 'App.jsx': codigo, ...modulos, ...(css && { 'estilos.css': css }) }).map(([nombre, texto]) => [nombre, poner(texto)]));
+}
+
+/** Si a la página de una pregunta de React le falta algo, en cualquiera de sus archivos. */
+export const leFaltaAlgo = (pregunta) => esDeReact(pregunta) && Object.values(paginaDeReact(pregunta)).some((texto) => texto.includes('___'));
+
+const paginaDe = (pregunta) => (esDeReact(pregunta) ? paginaDeReact(pregunta) : { html: pregunta.html, css: pregunta.css, js: pregunta.codigo });
 
 /** Las preguntas sobre páginas también pueden mostrar HTML o CSS. */
 const lenguajeDe = (pregunta) => pregunta.lenguaje ?? pregunta.curso.id;
@@ -100,13 +116,21 @@ function pintado(codigo, pregunta, opciones) {
 function textoOpcion(pregunta, i) {
   const { vista, comprobar, base, lenguaje = 'css', opciones: { [i]: texto } } = pregunta;
   if (vista === 'opciones') return crearDibujo(paginaDeOpcion(pregunta, i), 'Una opción');
-  if (vista === 'pregunta') return pintar(h('span.opcion-literal'), texto.trim(), lenguaje);
+  if (vista === 'pregunta' || leFaltaAlgo(pregunta)) return pintar(h('span.opcion-literal'), texto.trim(), esDeReact(pregunta) ? 'jsx' : lenguaje);
   if (!comprobar) return h('span', null, enLinea(texto));
   return base ? miniatura(leerTabla(texto)) : h('span.opcion-literal', null, texto);
 }
 
+/** Prueba lo que escribió una persona: una orden de Git, o lo que le falta a una página de React. */
+async function intentar(pregunta, dada) {
+  if (pregunta.mide === 'orden') return (await motorDe('git').preparar()).logra(pregunta.antes, dada, pregunta.logra);
+  if (pregunta.mide !== 'completa') return null;
+  const { ok, ahora } = await (await motorDePaginas({ conReact: true })).cumplePasos(paginaDeReact(pregunta, dada), pregunta.pasos, pregunta.archivos);
+  return { ok, ahora };
+}
+
 /** Lo que se dice antes de la respuesta correcta, según lo que se pregunta. */
-const ES = { orden: 'Sirve ', filas: 'Son ', tipo: 'Es ', linea: 'Es la línea ', cuantos: 'Son ', ancho: 'Mide ', alto: 'Mide ' };
+const ES = { orden: 'Sirve ', completa: 'Sirve ', filas: 'Son ', tipo: 'Es ', linea: 'Es la línea ', cuantos: 'Son ', ancho: 'Mide ', alto: 'Mide ' };
 const EN_PIXELES = ['ancho', 'alto'];
 
 const CUERPOS = {
@@ -141,8 +165,8 @@ const CUERPOS = {
         if (!campo.value.trim()) { campo.focus(); return; }
         const dada = campo.value.trim().replace(/^\$ /, '');
         campo.readOnly = true;
-        // Una orden de Git se prueba: sirve cualquiera que logre lo mismo.
-        const intento = pregunta.mide === 'orden' && dada !== pregunta.respuesta && (await motorDe('git').preparar()).logra(pregunta.antes, dada, pregunta.logra);
+        // Una orden de Git se prueba, y lo que completa una página también: sirve todo lo que logre lo mismo.
+        const intento = dada !== pregunta.respuesta && await intentar(pregunta, dada).catch(() => null);
         const acierto = dada === pregunta.respuesta || Boolean(intento && intento.ok)
           || (Boolean(pregunta.base) && mismoNumero(dada, pregunta.respuesta))
           || (pregunta.mide === 'tipo' && mismoTipo(dada, pregunta.respuesta))
@@ -151,7 +175,7 @@ const CUERPOS = {
         campo.classList.add(acierto ? 'correcta' : 'incorrecta');
         boton.remove();
         responder(acierto, h('div', null,
-          intento && h('p', null, 'Con esa orden no: ', enLinea(intento.ahora.replace(/^./, (l) => l.toLowerCase()))),
+          intento && h('p', null, pregunta.mide === 'orden' ? 'Con esa orden no: ' : 'Con eso no: ', enLinea(intento.ahora.replace(/^./, (l) => l.toLowerCase()))),
           h('p', null, ES[pregunta.mide] ?? 'Muestra ', h('code', null, pregunta.respuesta), EN_PIXELES.includes(pregunta.mide) && ' px', '. ', !intento && pista(dada, pregunta.respuesta))));
       },
     }, h('label', { for: 'respuesta' }, 'Tu respuesta'), h('div.escribe-fila', null, campo, boton));

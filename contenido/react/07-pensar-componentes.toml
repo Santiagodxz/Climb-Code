@@ -1,0 +1,1530 @@
+id = "react-pensar"
+titulo = "Pensar en componentes"
+resumen = "Dónde vive cada dato, quién lo cambia y cómo se parte una página completa."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "react-subir-estado"
+titulo = "Subir el estado"
+teoria = '''
+Estos dos paneles deberían abrirse de a uno: al abrir el segundo, el primero se cierra. Pero cada uno guarda su propio estado, y el estado es privado. Ninguno se entera de lo que hace el otro.
+
+La salida es **subirlo**: se quita de los hijos y se pone en el padre más cercano que los tenga a los dos.
+
+```jsx
+import { useState } from 'react';
+
+function Panel({ titulo, abierto, alAbrir, children }) {
+  return (
+    <section>
+      <button aria-expanded={abierto} onClick={alAbrir}>{titulo}</button>
+      {abierto && <p>{children}</p>}
+    </section>
+  );
+}
+
+export default function App() {
+  const [cual, setCual] = useState('ruta');
+
+  return (
+    <main>
+      <Panel titulo="Ruta" abierto={cual === 'ruta'} alAbrir={() => setCual('ruta')}>
+        Doce kilómetros, casi todos de subida.
+      </Panel>
+      <Panel titulo="Clima" abierto={cual === 'clima'} alAbrir={() => setCual('clima')}>
+        Sol en la mañana y niebla en la tarde.
+      </Panel>
+    </main>
+  );
+}
+```
+```pagina
+hay 1 p
+p contiene "Doce"
+pulsa section:last-child button
+hay 1 p
+p contiene "Sol"
+```
+
+Son tres pasos:
+
+1. Quitar el `useState` del hijo.
+2. Recibir ese dato por props, y también una función para avisar.
+3. Poner el estado en el padre, y bajarle a cada uno lo suyo.
+
+Mira que el estado no es «abierto sí o no» para cada panel. Es **cuál** está abierto. Así es imposible que haya dos a la vez.
+
+### ¿Quién manda?
+
+Ahora `Panel` hace lo que le digan sus props. Se dice que está **controlado** por su padre, como un campo con `value`. Antes, con su propio estado, se mandaba solo.
+
+Los dos sirven. Pregunta quién necesita saberlo: si solo le importa al componente, que lo guarde él; si le importa a otro, súbelo.
+
+### ¿Hasta dónde se sube?
+
+Hasta el padre común más cercano, y no más. Si lo subes todo a `App`, cada cambio pasará por componentes a los que no les importa.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Dos componentes hermanos muestran el mismo dato y los dos lo cambian. ¿Dónde va?"
+opciones = ["En el estado del padre que los tiene a los dos", "En el estado de cada uno, con el mismo valor inicial", "En el estado del primero, que se lo pasa al segundo", "En una variable fuera de los componentes"]
+correcta = 0
+explica = "Hay un solo dato, y el padre se lo baja a los dos. Con dos copias, tarde o temprano dirán cosas distintas."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué recibe `Ruta` para saber si es la elegida?"
+codigo = '''
+import { useState } from 'react';
+
+function Ruta({ nombre, elegida, alElegir }) {
+  return <button aria-pressed={elegida} onClick={alElegir}>{nombre}</button>;
+}
+
+export default function App() {
+  const [ruta, setRuta] = useState('Azul');
+  return ['Azul', 'Roja'].map((n) => (
+    <Ruta key={n} nombre={n} elegida={___} alElegir={() => setRuta(n)} />
+  ));
+}
+'''
+opciones = ["ruta === n", "ruta", "setRuta(n)", "n"]
+correcta = 0
+pasos = '''
+button:first-child tiene aria-pressed "true"
+button:last-child tiene aria-pressed "false"
+pulsa button:last-child
+button:first-child tiene aria-pressed "false"
+button:last-child tiene aria-pressed "true"
+'''
+explica = "El padre sabe cuál se eligió, y a cada una le contesta con sí o no."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Se pulsa el segundo botón. ¿Cuántos `<p>` hay en la página?"
+codigo = '''
+import { useState } from 'react';
+
+function Panel({ n }) {
+  const [abierto, setAbierto] = useState(n === 1);
+  return <li><button onClick={() => setAbierto(!abierto)}>{n}</button>{abierto && <p>{n}</p>}</li>;
+}
+
+export default function App() {
+  return <ul><Panel n={1} /><Panel n={2} /></ul>;
+}
+'''
+en = "p"
+mide = "cuantos"
+pasos = '''
+pulsa li:last-child button
+'''
+respuesta = "2"
+explica = "Cada panel tiene su propio estado, así que abrir el segundo no cierra el primero. Para eso habría que subirlo."
+
+[lecciones.reto]
+titulo = "Dos unidades, una temperatura"
+enunciado = '''
+Los dos campos muestran la misma temperatura, pero cada uno guarda la suya y no se ponen de acuerdo. Sube el estado:
+
+- `App` guarda **una sola** temperatura, y cuál de los dos campos se escribió de último.
+- `Campo` deja de tener estado: recibe `nombre`, `valor` y `alCambiar`.
+- Al escribir `20` en Celsius, Fahrenheit dice `68`. Al escribir `50` en Fahrenheit, Celsius dice `10`.
+- Lo que se está escribiendo se ve tal cual. El otro campo se calcula, redondeado con `Math.round`. Si está vacío, el otro también.
+
+Las fórmulas ya están escritas.
+'''
+pistas = [
+  "Estado: `const [dato, setDato] = useState({ texto: '', escala: 'c' });`. El texto es lo que se escribió, y la escala dice dónde.",
+  "`const celsius = dato.escala === 'c' ? dato.texto : convertir(dato.texto, aCelsius);`, y al revés para el otro.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { useState } from 'react';
+
+const aCelsius = (f) => (f - 32) * 5 / 9;
+const aFahrenheit = (c) => c * 9 / 5 + 32;
+
+function convertir(texto, formula) {
+  if (texto === '') return '';
+  return String(Math.round(formula(Number(texto))));
+}
+
+function Campo({ nombre }) {
+  const [valor, setValor] = useState('');
+
+  return (
+    <label>
+      {nombre} <input type="number" name={nombre} value={valor} onChange={(e) => setValor(e.target.value)} />
+    </label>
+  );
+}
+
+export default function App() {
+  return (
+    <main>
+      <Campo nombre="Celsius" />
+      <Campo nombre="Fahrenheit" />
+    </main>
+  );
+}
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import { useState } from 'react';
+
+const aCelsius = (f) => (f - 32) * 5 / 9;
+const aFahrenheit = (c) => c * 9 / 5 + 32;
+
+function convertir(texto, formula) {
+  if (texto === '') return '';
+  return String(Math.round(formula(Number(texto))));
+}
+
+function Campo({ nombre, valor, alCambiar }) {
+  return (
+    <label>
+      {nombre} <input type="number" name={nombre} value={valor} onChange={(e) => alCambiar(e.target.value)} />
+    </label>
+  );
+}
+
+export default function App() {
+  const [dato, setDato] = useState({ texto: '', escala: 'c' });
+  const celsius = dato.escala === 'c' ? dato.texto : convertir(dato.texto, aCelsius);
+  const fahrenheit = dato.escala === 'f' ? dato.texto : convertir(dato.texto, aFahrenheit);
+
+  return (
+    <main>
+      <Campo nombre="Celsius" valor={celsius} alCambiar={(texto) => setDato({ texto, escala: 'c' })} />
+      <Campo nombre="Fahrenheit" valor={fahrenheit} alCambiar={(texto) => setDato({ texto, escala: 'f' })} />
+    </main>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Celsius cambia a Fahrenheit"
+pasos = '''
+escribe "20" en [name=Celsius]
+[name=Fahrenheit] dice "68"
+[name=Celsius] dice "20"
+escribe "0" en [name=Celsius]
+[name=Fahrenheit] dice "32"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Y Fahrenheit a Celsius"
+pasos = '''
+escribe "50" en [name=Fahrenheit]
+[name=Celsius] dice "10"
+escribe "51" en [name=Fahrenheit]
+[name=Celsius] dice "11"
+[name=Fahrenheit] dice "51"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Al borrar uno, se borra el otro"
+pasos = '''
+escribe "20" en [name=Celsius]
+escribe "" en [name=Celsius]
+[name=Fahrenheit] dice ""
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "`Campo` ya no tiene estado"
+codigo = "llamadas('useState') <= 2 && !/useState/.test(archivo('App.jsx').split('function Campo')[1].split('export default')[0])"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "react-un-dato"
+titulo = "Un dato, un solo lugar"
+teoria = '''
+Muchos errores vienen de guardar lo mismo dos veces. Aquí se guarda **el objeto** elegido, y ya está también en la lista:
+
+```jsx
+import { useState } from 'react';
+
+export default function App() {
+  const [guias, setGuias] = useState([{ id: 1, nombre: 'Mara' }, { id: 2, nombre: 'Joel' }]);
+  const [elegido, setElegido] = useState(guias[0]);
+
+  function renombrar(nombre) {
+    setGuias(guias.map((g) => (g.id === elegido.id ? { ...g, nombre } : g)));
+  }
+
+  return (
+    <main>
+      {guias.map((g) => <button key={g.id} onClick={() => setElegido(g)}>{g.nombre}</button>)}
+      <button id="cambiar" onClick={() => renombrar('Mara Luz')}>Completar el nombre</button>
+      <p>Te guía {elegido.nombre}</p>
+    </main>
+  );
+}
+```
+```pagina
+pulsa #cambiar
+button:first-child dice "Mara Luz"
+p dice "Te guía Mara"
+```
+
+El botón dice una cosa y el párrafo otra. Al renombrar se creó un objeto nuevo en la lista, y `elegido` se quedó con el viejo.
+
+### Guarda quién, no qué
+
+Se guarda solo el `id`, y lo demás se busca al dibujar:
+
+```jsx
+import { useState } from 'react';
+
+export default function App() {
+  const [guias, setGuias] = useState([{ id: 1, nombre: 'Mara' }, { id: 2, nombre: 'Joel' }]);
+  const [idElegido, setIdElegido] = useState(1);
+  const elegido = guias.find((g) => g.id === idElegido);
+
+  function renombrar(nombre) {
+    setGuias(guias.map((g) => (g.id === idElegido ? { ...g, nombre } : g)));
+  }
+
+  return (
+    <main>
+      {guias.map((g) => <button key={g.id} onClick={() => setIdElegido(g.id)}>{g.nombre}</button>)}
+      <button id="cambiar" onClick={() => renombrar('Mara Luz')}>Completar el nombre</button>
+      <p>Te guía {elegido.nombre}</p>
+    </main>
+  );
+}
+```
+```pagina
+pulsa #cambiar
+p dice "Te guía Mara Luz"
+```
+
+### Estados que se contradicen
+
+Con `cargando`, `listo` y `error` por separado puede pasar que los tres sean verdaderos. ¿Qué se muestra entonces? Si solo uno puede ser cierto, es **un** estado con varios valores:
+
+```jsx
+const [fase, setFase] = useState('escribiendo'); // o 'enviando', o 'listo'
+```
+
+Lo que no puede pasar, mejor que no se pueda ni escribir.
+
+### Props copiadas al estado
+
+`useState(props.precio)` toma el valor **solo la primera vez**. Si el padre cambia el precio, el hijo sigue con el viejo. Usa la prop directamente. Cópiala solo si de verdad quieres un valor *inicial*, y dilo en el nombre: `precioInicial`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Se pulsa el botón una vez. ¿Qué dice el párrafo?"
+codigo = '''
+import { useState } from 'react';
+
+function Precio({ valor }) {
+  const [precio] = useState(valor);
+  return <p>{precio}</p>;
+}
+
+export default function App() {
+  const [valor, setValor] = useState(100);
+  return <><button onClick={() => setValor(250)}>Subir</button><Precio valor={valor} /></>;
+}
+'''
+en = "p"
+pasos = '''
+pulsa button
+'''
+respuesta = "100"
+explica = "`useState(valor)` solo mira el valor la primera vez. Para que siga al padre, se usa la prop: `<p>{valor}</p>`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una lista de fotos tiene una ampliada. ¿Qué guardas en el estado, además de la lista?"
+opciones = ["El `id` de la ampliada, o `null`", "Una copia de la foto ampliada", "Un `ampliada: true` en cada foto", "Otra lista con las que no están ampliadas"]
+correcta = 0
+explica = "Con el `id` se busca la foto, siempre al día. Y solo puede haber una, que con un sí o no en cada foto no está asegurado."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un formulario puede estar escribiéndose, enviándose o enviado. ¿Cómo lo guardas?"
+opciones = ["Un estado con uno de tres textos", "Tres estados de sí o no", "Un número que sube con cada clic", "No hace falta: se calcula con los campos"]
+correcta = 0
+explica = "Solo puede estar en una fase. Con tres estados habría combinaciones que no significan nada."
+
+[lecciones.reto]
+titulo = "El correo de la montaña"
+enunciado = '''
+Este buzón guarda cosas repetidas y se contradice: al marcar una carta como leída, la abierta no cambia, y el contador se queda atrás. Déjalo con **dos** estados: las cartas y el `id` de la abierta.
+
+- Al pulsar una carta de la lista, se abre y queda leída.
+- El `<h1>` dice cuántas faltan por leer: `Sin leer: 2`.
+- En la carta abierta, el botón `Marcar sin leer` la deja sin leer, y sigue abierta.
+- El `<small>` de la carta abierta dice `Leída` o `Sin leer`.
+- El botón `Botar` la quita de la lista y cierra la carta. Con ninguna abierta aparece `<p id="vacio">Elige una carta</p>`.
+'''
+pistas = [
+  "`const abierta = cartas.find((c) => c.id === idAbierta);`. Si no hay ninguna, es `undefined`.",
+  "Una función `marcar(id, leida)` sirve para las dos cosas: abrir y marcar sin leer.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { useState } from 'react';
+
+const INICIAL = [
+  { id: 1, de: 'Rosa', texto: 'Llegó la nieve.', leida: false },
+  { id: 2, de: 'Teo', texto: 'Manden panela.', leida: false },
+  { id: 3, de: 'Luz', texto: 'El puente ya abrió.', leida: true },
+];
+
+export default function App() {
+  const [cartas, setCartas] = useState(INICIAL);
+  const [abierta, setAbierta] = useState(null);
+  const [sinLeer, setSinLeer] = useState(2);
+
+  function abrir(carta) {
+    setAbierta(carta);
+    setCartas(cartas.map((c) => (c.id === carta.id ? { ...c, leida: true } : c)));
+  }
+
+  return (
+    <main>
+      <h1>Sin leer: {sinLeer}</h1>
+      <ul>
+        {cartas.map((carta) => (
+          <li key={carta.id}>
+            <button onClick={() => abrir(carta)}>{carta.de}</button>
+          </li>
+        ))}
+      </ul>
+      {abierta ? (
+        <article>
+          <h2>{abierta.de}</h2>
+          <p>{abierta.texto}</p>
+          <small>{abierta.leida ? 'Leída' : 'Sin leer'}</small>
+          <button id="sin-leer">Marcar sin leer</button>
+          <button id="botar">Botar</button>
+        </article>
+      ) : <p id="vacio">Elige una carta</p>}
+    </main>
+  );
+}
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import { useState } from 'react';
+
+const INICIAL = [
+  { id: 1, de: 'Rosa', texto: 'Llegó la nieve.', leida: false },
+  { id: 2, de: 'Teo', texto: 'Manden panela.', leida: false },
+  { id: 3, de: 'Luz', texto: 'El puente ya abrió.', leida: true },
+];
+
+export default function App() {
+  const [cartas, setCartas] = useState(INICIAL);
+  const [idAbierta, setIdAbierta] = useState(null);
+
+  const abierta = cartas.find((c) => c.id === idAbierta);
+  const sinLeer = cartas.filter((c) => !c.leida).length;
+
+  function marcar(id, leida) {
+    setCartas(cartas.map((c) => (c.id === id ? { ...c, leida } : c)));
+  }
+
+  function abrir(id) {
+    setIdAbierta(id);
+    marcar(id, true);
+  }
+
+  function botar() {
+    setCartas(cartas.filter((c) => c.id !== idAbierta));
+    setIdAbierta(null);
+  }
+
+  return (
+    <main>
+      <h1>Sin leer: {sinLeer}</h1>
+      <ul>
+        {cartas.map((carta) => (
+          <li key={carta.id}>
+            <button onClick={() => abrir(carta.id)}>{carta.de}</button>
+          </li>
+        ))}
+      </ul>
+      {abierta ? (
+        <article>
+          <h2>{abierta.de}</h2>
+          <p>{abierta.texto}</p>
+          <small>{abierta.leida ? 'Leída' : 'Sin leer'}</small>
+          <button id="sin-leer" onClick={() => marcar(idAbierta, false)}>Marcar sin leer</button>
+          <button id="botar" onClick={botar}>Botar</button>
+        </article>
+      ) : <p id="vacio">Elige una carta</p>}
+    </main>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Abrir una carta la deja leída"
+pasos = '''
+h1 dice "Sin leer: 2"
+#vacio dice "Elige una carta"
+pulsa li:nth-child(1) button
+h2 dice "Rosa"
+small dice "Leída"
+h1 dice "Sin leer: 1"
+pulsa li:nth-child(3) button
+h2 dice "Luz"
+h1 dice "Sin leer: 1"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Se puede marcar sin leer, y se nota en todas partes"
+pasos = '''
+pulsa li:nth-child(3) button
+pulsa #sin-leer
+h2 dice "Luz"
+small dice "Sin leer"
+h1 dice "Sin leer: 3"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Botar la quita y cierra"
+pasos = '''
+pulsa li:nth-child(2) button
+pulsa #botar
+li dicen "Rosa", "Luz"
+hay 0 article
+#vacio dice "Elige una carta"
+h1 dice "Sin leer: 1"
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Quedan dos estados"
+codigo = "llamadas('useState') === 2"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "react-partir"
+titulo = "Partir una página"
+teoria = '''
+Ante un diseño completo, ¿por dónde se empieza? Este orden funciona casi siempre.
+
+### 1. Dibuja las cajas
+
+Encierra cada parte que tenga **una sola tarea** y ponle nombre. En una página para buscar rutas:
+
+- `App`: todo.
+- `Filtros`: el campo y la casilla.
+- `Lista`: las rutas.
+- `Ruta`: una fila.
+
+### 2. Hazla quieta
+
+Escribe los componentes con datos de ejemplo y props, sin ningún `useState`. Es mucho escribir y poco pensar.
+
+```jsx
+function Filtros({ texto, soloFaciles }) {
+  return (
+    <form>
+      <input aria-label="Buscar" defaultValue={texto} />
+      <label><input type="checkbox" defaultChecked={soloFaciles} /> Solo fáciles</label>
+    </form>
+  );
+}
+
+function Lista({ rutas }) {
+  return <ul>{rutas.map((r) => <li key={r.id}>{r.nombre}</li>)}</ul>;
+}
+
+export default function App() {
+  const rutas = [{ id: 1, nombre: 'Robles' }, { id: 2, nombre: 'Nevado' }];
+
+  return <><Filtros texto="" soloFaciles={false} /><Lista rutas={rutas} /></>;
+}
+```
+```pagina
+li dicen "Robles", "Nevado"
+```
+
+### 3. Busca el estado mínimo
+
+Haz la lista de todos los datos y tacha: lo que llega por props, lo que no cambia y lo que se calcula. Aquí hay cuatro: las rutas, el texto, la casilla y las rutas filtradas. Quedan **dos**: el texto y la casilla.
+
+### 4. Decide dónde vive
+
+¿Quién lo usa? `Filtros` lo muestra y `Lista` depende de él. El padre común es `App`.
+
+### 5. Conecta de vuelta
+
+Baja los valores y las funciones que los cambian:
+
+```jsx
+import { useState } from 'react';
+
+const RUTAS = [
+  { id: 1, nombre: 'Robles', facil: true },
+  { id: 2, nombre: 'Nevado', facil: false },
+  { id: 3, nombre: 'Roca Alta', facil: false },
+];
+
+function Filtros({ texto, alEscribir, soloFaciles, alMarcar }) {
+  return (
+    <form>
+      <input aria-label="Buscar" value={texto} onChange={(e) => alEscribir(e.target.value)} />
+      <label>
+        <input type="checkbox" checked={soloFaciles} onChange={(e) => alMarcar(e.target.checked)} /> Solo fáciles
+      </label>
+    </form>
+  );
+}
+
+function Lista({ rutas }) {
+  return <ul>{rutas.map((r) => <li key={r.id}>{r.nombre}</li>)}</ul>;
+}
+
+export default function App() {
+  const [texto, setTexto] = useState('');
+  const [soloFaciles, setSoloFaciles] = useState(false);
+
+  const visibles = RUTAS
+    .filter((r) => r.nombre.toLowerCase().includes(texto.toLowerCase()))
+    .filter((r) => !soloFaciles || r.facil);
+
+  return (
+    <>
+      <Filtros texto={texto} alEscribir={setTexto} soloFaciles={soloFaciles} alMarcar={setSoloFaciles} />
+      <Lista rutas={visibles} />
+    </>
+  );
+}
+```
+```pagina
+escribe "ro" en input
+li dicen "Robles", "Roca Alta"
+pulsa [type=checkbox]
+li dicen "Robles"
+```
+
+### ¿Cuándo partir un componente?
+
+Cuando hace dos cosas, cuando se repite o cuando ya no cabe en la pantalla. No hay premio por hacer muchos.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una tienda tiene productos fijos, un texto de búsqueda, los productos filtrados y cuántos son. ¿Qué va en el estado?"
+opciones = ["Solo el texto de búsqueda", "El texto y los productos filtrados", "Los productos y el texto", "Los cuatro"]
+correcta = 0
+explica = "Los productos no cambian, y los filtrados y su cantidad se calculan con el texto."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Ya dibujaste las cajas y les pusiste nombre. ¿Qué sigue?"
+opciones = ["Hacer la página quieta, solo con props", "Escribir todos los `useState` en `App`", "Decidir en qué componente vive cada estado", "Conectar los eventos de los botones"]
+correcta = 0
+explica = "Primero la forma y después el movimiento. Decidir dónde vive el estado es fácil cuando ya se ve quién lo usa."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál es una buena razón para sacar un componente aparte?"
+opciones = ["Tiene su propia tarea o se repite", "Tiene más de tres etiquetas", "Usa una clase de CSS distinta", "Está al final de la página"]
+correcta = 0
+explica = "Partir por partir obliga a pasar props de un lado a otro. Se parte cuando hace más fácil leer, probar o repetir."
+
+[lecciones.reto]
+titulo = "Parte la página"
+enunciado = '''
+Esta página funciona, pero todo está en `App`. Pártela en tres archivos, sin que cambie lo que se ve ni lo que hace:
+
+- `Formulario.jsx`: el formulario. Guarda **ella** lo que se está escribiendo, y avisa con `alAgregar(nombre)`.
+- `Cosa.jsx`: el `<li>` completo de una cosa. Recibe `cosa`, `alAlternar` y `alQuitar`.
+- `App.jsx`: guarda la lista y las funciones que la cambian, y usa los otros dos.
+
+Los tres exportan con `export default`.
+'''
+pistas = [
+  "Empieza por `Cosa`: copia el `<li>`, cámbiale lo que usa de `App` por props, y en `App` deja `<Cosa key={cosa.id} cosa={cosa} ... />`. La `key` se queda en el `map`.",
+  "`Formulario` necesita su propio `import { useState } from 'react';`.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [cosas, setCosas] = useState([
+    { id: 'c1', nombre: 'Gorro', lista: true },
+    { id: 'c2', nombre: 'Guantes', lista: false },
+  ]);
+  const [nueva, setNueva] = useState('');
+
+  function agregar(evento) {
+    evento.preventDefault();
+    if (!nueva.trim()) return;
+    setCosas([...cosas, { id: crypto.randomUUID(), nombre: nueva.trim(), lista: false }]);
+    setNueva('');
+  }
+
+  function alternar(id) {
+    setCosas(cosas.map((c) => (c.id === id ? { ...c, lista: !c.lista } : c)));
+  }
+
+  function quitar(id) {
+    setCosas(cosas.filter((c) => c.id !== id));
+  }
+
+  return (
+    <main>
+      <form onSubmit={agregar}>
+        <input name="nueva" aria-label="Qué llevas" value={nueva} onChange={(e) => setNueva(e.target.value)} />
+        <button>Agregar</button>
+      </form>
+      <ul>
+        {cosas.map((cosa) => (
+          <li key={cosa.id} className={cosa.lista ? 'lista' : undefined}>
+            <label>
+              <input type="checkbox" checked={cosa.lista} onChange={() => alternar(cosa.id)} /> {cosa.nombre}
+            </label>
+            <button aria-label={`Quitar ${cosa.nombre}`} onClick={() => quitar(cosa.id)}>×</button>
+          </li>
+        ))}
+      </ul>
+    </main>
+  );
+}
+'''
+"Formulario.jsx" = ""
+"Cosa.jsx" = ""
+"estilos.css" = '''
+li { display: flex; justify-content: space-between; max-width: 260px; }
+.lista { opacity: 0.6; }
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import { useState } from 'react';
+import Cosa from './Cosa.jsx';
+import Formulario from './Formulario.jsx';
+
+export default function App() {
+  const [cosas, setCosas] = useState([
+    { id: 'c1', nombre: 'Gorro', lista: true },
+    { id: 'c2', nombre: 'Guantes', lista: false },
+  ]);
+
+  function agregar(nombre) {
+    setCosas([...cosas, { id: crypto.randomUUID(), nombre, lista: false }]);
+  }
+
+  function alternar(id) {
+    setCosas(cosas.map((c) => (c.id === id ? { ...c, lista: !c.lista } : c)));
+  }
+
+  function quitar(id) {
+    setCosas(cosas.filter((c) => c.id !== id));
+  }
+
+  return (
+    <main>
+      <Formulario alAgregar={agregar} />
+      <ul>
+        {cosas.map((cosa) => (
+          <Cosa key={cosa.id} cosa={cosa} alAlternar={() => alternar(cosa.id)} alQuitar={() => quitar(cosa.id)} />
+        ))}
+      </ul>
+    </main>
+  );
+}
+'''
+"Formulario.jsx" = '''
+import { useState } from 'react';
+
+export default function Formulario({ alAgregar }) {
+  const [nueva, setNueva] = useState('');
+
+  function enviar(evento) {
+    evento.preventDefault();
+    if (!nueva.trim()) return;
+    alAgregar(nueva.trim());
+    setNueva('');
+  }
+
+  return (
+    <form onSubmit={enviar}>
+      <input name="nueva" aria-label="Qué llevas" value={nueva} onChange={(e) => setNueva(e.target.value)} />
+      <button>Agregar</button>
+    </form>
+  );
+}
+'''
+"Cosa.jsx" = '''
+export default function Cosa({ cosa, alAlternar, alQuitar }) {
+  return (
+    <li className={cosa.lista ? 'lista' : undefined}>
+      <label>
+        <input type="checkbox" checked={cosa.lista} onChange={alAlternar} /> {cosa.nombre}
+      </label>
+      <button aria-label={`Quitar ${cosa.nombre}`} onClick={alQuitar}>×</button>
+    </li>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Sigue agregando"
+pasos = '''
+hay 2 li
+escribe " Bufanda " en [name=nueva]
+pulsa form button
+hay 3 li
+li:last-child label dice "Bufanda"
+[name=nueva] dice ""
+pulsa form button
+hay 3 li
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Sigue marcando y quitando"
+pasos = '''
+li:first-child tiene la clase lista
+pulsa li:last-child [type=checkbox]
+li:last-child tiene la clase lista
+pulsa [aria-label="Quitar Gorro"]
+hay 1 li
+li label dice "Guantes"
+React no avisa nada
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "`Formulario` y `Cosa` se crean en sus archivos"
+codigo = "crea('Formulario', 'Formulario.jsx') && crea('Cosa', 'Cosa.jsx')"
+
+[[lecciones.reto.revisiones]]
+texto = "`App` ya no guarda lo que se escribe, ni tiene el formulario"
+codigo = "/useState/.test(archivo('Formulario.jsx')) && !/<(form|li|input)\\b/.test(archivo('App.jsx'))"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "react-reiniciar"
+titulo = "Empezar de nuevo con key"
+teoria = '''
+Cambia de persona y mira la nota:
+
+```jsx
+import { useState } from 'react';
+
+function Nota({ para }) {
+  const [texto, setTexto] = useState('');
+
+  return (
+    <label>
+      Nota para {para} <input value={texto} onChange={(e) => setTexto(e.target.value)} />
+    </label>
+  );
+}
+
+export default function App() {
+  const [persona, setPersona] = useState('Ana');
+
+  return (
+    <main>
+      <button onClick={() => setPersona('Omar')}>Omar</button>
+      <Nota para={persona} />
+    </main>
+  );
+}
+```
+```pagina
+escribe "Lleva abrigo" en input
+pulsa button
+label contiene "Nota para Omar"
+input dice "Lleva abrigo"
+```
+
+La nota de Ana quedó puesta a Omar. React ve una `Nota` en el mismo lugar que antes, así que es *la misma*, con otra prop. Y conserva su estado.
+
+### Otra key, otro componente
+
+Con `key` le dices quién es. Si la `key` cambia, el anterior se bota con todo su estado y nace uno nuevo:
+
+```jsx
+import { useState } from 'react';
+
+function Nota({ para }) {
+  const [texto, setTexto] = useState('');
+
+  return (
+    <label>
+      Nota para {para} <input value={texto} onChange={(e) => setTexto(e.target.value)} />
+    </label>
+  );
+}
+
+export default function App() {
+  const [persona, setPersona] = useState('Ana');
+
+  return (
+    <main>
+      <button onClick={() => setPersona('Omar')}>Omar</button>
+      <Nota key={persona} para={persona} />
+    </main>
+  );
+}
+```
+```pagina
+escribe "Lleva abrigo" en input
+pulsa button
+input dice ""
+```
+
+`key` no es solo para listas. Sirve en cualquier componente que deba empezar de cero cuando cambia de qué se trata.
+
+### Por qué la posición es mala key
+
+Ahora se entiende del todo. Con `key={i}`, al quitar la primera fila de una lista, la segunda hereda la `key` 0 y con ella **el estado de la que se fue**: lo escrito en su campo, si estaba abierta, la casilla marcada.
+
+### Un botón de «empezar de nuevo»
+
+El mismo truco sirve para reiniciar un juego entero: una `key` con un número que sube.
+
+```jsx
+<Juego key={partida} />
+<button onClick={() => setPartida(partida + 1)}>Otra partida</button>
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Se pulsa el botón que suma dos veces, y luego «Cambiar». ¿Qué dice el botón `.n`?"
+codigo = '''
+import { useState } from 'react';
+
+function Cuenta() {
+  const [n, setN] = useState(0);
+  return <button className="n" onClick={() => setN(n + 1)}>{n}</button>;
+}
+
+export default function App() {
+  const [id, setId] = useState('a');
+  return <><Cuenta key={id} /><button className="cambiar" onClick={() => setId('b')}>Cambiar</button></>;
+}
+'''
+en = ".n"
+pasos = '''
+pulsa .n
+pulsa .n
+pulsa .cambiar
+'''
+respuesta = "0"
+explica = "La `key` pasó de `a` a `b`, así que es otra `Cuenta`, y empieza de cero."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Es lo mismo, sin `key`. ¿Qué dice ahora el botón `.n`?"
+codigo = '''
+import { useState } from 'react';
+
+function Cuenta({ de }) {
+  const [n, setN] = useState(0);
+  return <button className="n" onClick={() => setN(n + 1)}>{de}: {n}</button>;
+}
+
+export default function App() {
+  const [id, setId] = useState('a');
+  return <><Cuenta de={id} /><button className="cambiar" onClick={() => setId('b')}>Cambiar</button></>;
+}
+'''
+en = ".n"
+pasos = '''
+pulsa .n
+pulsa .n
+pulsa .cambiar
+'''
+respuesta = "b: 2"
+explica = "Está en el mismo lugar, así que es el mismo componente. Cambia la prop y conserva el estado."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué le pasa a un componente cuando cambia su `key`?"
+opciones = ["Se quita y nace otro en su lugar, con el estado inicial", "Se mueve a otra parte de la página", "Se dibuja otra vez, con el mismo estado", "Recibe la `key` como una prop nueva"]
+correcta = 0
+explica = "Para React es otro. El dibujo de siempre, con el estado que tenía, es lo que pasa cuando la `key` no cambia."
+
+[lecciones.reto]
+titulo = "Una ficha para cada quien"
+enunciado = '''
+La página edita los datos de tres personas. Hoy tiene dos errores:
+
+- Al cambiar de persona, el formulario sigue mostrando los datos de la anterior.
+- Las filas usan la posición como `key`. Si escribes una nota en la fila de Omar y quitas a Ana, la nota se queda en la primera fila, que ahora es la de Omar... y la de Luz aparece con la de Omar.
+
+Corrígelos **solo con `key`**, y agrega el botón `Descartar` en `App`: devuelve el formulario a los datos guardados.
+'''
+pistas = [
+  "La ficha: `<Ficha key={elegida.id} ... />`. La lista: `key={persona.id}`.",
+  "Para descartar, un número `version` en `App` que suba, y que forme parte de la `key`: `key={`${elegida.id}-${version}`}`.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { useState } from 'react';
+
+function Ficha({ persona, alGuardar }) {
+  const [ciudad, setCiudad] = useState(persona.ciudad);
+
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); alGuardar(ciudad); }}>
+      <h2>{persona.nombre}</h2>
+      <input name="ciudad" aria-label="Ciudad" value={ciudad} onChange={(e) => setCiudad(e.target.value)} />
+      <button>Guardar</button>
+    </form>
+  );
+}
+
+function Fila({ persona, alElegir, alQuitar }) {
+  const [nota, setNota] = useState('');
+
+  return (
+    <li id={persona.nombre.toLowerCase()}>
+      <button className="elegir" onClick={alElegir}>{persona.nombre}, {persona.ciudad}</button>
+      <input className="nota" aria-label={`Nota de ${persona.nombre}`} value={nota} onChange={(e) => setNota(e.target.value)} />
+      <button className="quitar" onClick={alQuitar}>Quitar</button>
+    </li>
+  );
+}
+
+export default function App() {
+  const [personas, setPersonas] = useState([
+    { id: 11, nombre: 'Ana', ciudad: 'Tunja' },
+    { id: 12, nombre: 'Omar', ciudad: 'Pasto' },
+    { id: 13, nombre: 'Luz', ciudad: 'Neiva' },
+  ]);
+  const [id, setId] = useState(12);
+  const elegida = personas.find((p) => p.id === id);
+
+  function guardar(ciudad) {
+    setPersonas(personas.map((p) => (p.id === id ? { ...p, ciudad } : p)));
+  }
+
+  function quitar(otra) {
+    setPersonas(personas.filter((p) => p.id !== otra));
+  }
+
+  return (
+    <main>
+      <ul>
+        {personas.map((persona, i) => (
+          <Fila key={i} persona={persona} alElegir={() => setId(persona.id)} alQuitar={() => quitar(persona.id)} />
+        ))}
+      </ul>
+      {elegida && <Ficha persona={elegida} alGuardar={guardar} />}
+    </main>
+  );
+}
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import { useState } from 'react';
+
+function Ficha({ persona, alGuardar }) {
+  const [ciudad, setCiudad] = useState(persona.ciudad);
+
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); alGuardar(ciudad); }}>
+      <h2>{persona.nombre}</h2>
+      <input name="ciudad" aria-label="Ciudad" value={ciudad} onChange={(e) => setCiudad(e.target.value)} />
+      <button>Guardar</button>
+    </form>
+  );
+}
+
+function Fila({ persona, alElegir, alQuitar }) {
+  const [nota, setNota] = useState('');
+
+  return (
+    <li id={persona.nombre.toLowerCase()}>
+      <button className="elegir" onClick={alElegir}>{persona.nombre}, {persona.ciudad}</button>
+      <input className="nota" aria-label={`Nota de ${persona.nombre}`} value={nota} onChange={(e) => setNota(e.target.value)} />
+      <button className="quitar" onClick={alQuitar}>Quitar</button>
+    </li>
+  );
+}
+
+export default function App() {
+  const [personas, setPersonas] = useState([
+    { id: 11, nombre: 'Ana', ciudad: 'Tunja' },
+    { id: 12, nombre: 'Omar', ciudad: 'Pasto' },
+    { id: 13, nombre: 'Luz', ciudad: 'Neiva' },
+  ]);
+  const [id, setId] = useState(12);
+  const [version, setVersion] = useState(0);
+  const elegida = personas.find((p) => p.id === id);
+
+  function guardar(ciudad) {
+    setPersonas(personas.map((p) => (p.id === id ? { ...p, ciudad } : p)));
+  }
+
+  function quitar(otra) {
+    setPersonas(personas.filter((p) => p.id !== otra));
+  }
+
+  return (
+    <main>
+      <ul>
+        {personas.map((persona) => (
+          <Fila key={persona.id} persona={persona} alElegir={() => setId(persona.id)} alQuitar={() => quitar(persona.id)} />
+        ))}
+      </ul>
+      {elegida && <Ficha key={`${elegida.id}-${version}`} persona={elegida} alGuardar={guardar} />}
+      <button className="descartar" onClick={() => setVersion(version + 1)}>Descartar</button>
+    </main>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La ficha sigue a la persona elegida"
+pasos = '''
+h2 dice "Omar"
+[name=ciudad] dice "Pasto"
+pulsa #luz .elegir
+h2 dice "Luz"
+[name=ciudad] dice "Neiva"
+escribe "Ibagué" en [name=ciudad]
+pulsa form button
+#luz .elegir dice "Luz, Ibagué"
+pulsa #omar .elegir
+[name=ciudad] dice "Pasto"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Las notas se quedan con su dueño"
+pasos = '''
+escribe "Trae la carpa" en #omar .nota
+pulsa #ana .quitar
+#omar .nota dice "Trae la carpa"
+#luz .nota dice ""
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Descartar vuelve a lo guardado"
+pasos = '''
+escribe "Cali" en [name=ciudad]
+pulsa main > button:last-child
+main > button:last-child dice "Descartar"
+[name=ciudad] dice "Pasto"
+#omar .elegir dice "Omar, Pasto"
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "`Ficha` y `Fila` siguen con su propio estado"
+codigo = "llamadas('useState') >= 4 && !/key=\\{i\\}/.test(archivo('App.jsx'))"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "react-cumbre-estado"
+titulo = "Cumbre: planear la salida"
+teoria = '''
+Llegaste al final de la segunda parte. Ya sabes hacer páginas que responden, recuerdan y no se contradicen. Antes del reto, un repaso en cinco líneas:
+
+- El estado es lo **mínimo** que hay que recordar. Lo demás se calcula.
+- Cada dato vive en **un** lugar: el padre común de quienes lo usan.
+- Los datos bajan por props, y los avisos suben por funciones.
+- Lo que está en el estado no se cambia por dentro: se reemplaza.
+- La `key` dice quién es cada quien.
+
+### Cómo buscar un error
+
+Cuando algo no se vea bien, sigue el dato:
+
+1. ¿Lo que se muestra está bien calculado? Escribe un `console.log` antes del `return`.
+2. ¿El estado cambió? Si no, quizá lo cambiaste por dentro, o la función no se llamó.
+3. ¿La función recibió lo que esperabas? Otro `console.log`, al comienzo de ella.
+
+```jsx
+import { useState } from 'react';
+
+export default function App() {
+  const [n, setN] = useState(0);
+  console.log('dibujo con', n);
+
+  return <button onClick={() => setN(n + 1)}>{n}</button>;
+}
+```
+```pagina
+pulsa button
+la consola dice "dibujo con 0 dibujo con 1"
+```
+
+En tus proyectos también tendrás las **React Developer Tools**, una extensión del navegador que muestra el árbol de componentes, con las props y el estado de cada uno en vivo.
+
+Ahora, el reto más largo hasta aquí. Hazlo por partes: primero que se vea, después que se mueva.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Se pulsa el botón una vez. ¿Qué queda en la consola?"
+codigo = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [n, setN] = useState(1);
+  console.log(n * 10);
+  return <button onClick={() => setN(n + 1)}>{n}</button>;
+}
+'''
+pasos = '''
+pulsa button
+'''
+respuesta = """
+10
+20
+"""
+explica = "El componente se ejecuta al abrir la página y otra vez después del clic."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Pulsas un botón que marca una tarea y no se ve nada. La consola dice que la función sí se llamó. ¿Qué miras primero?"
+opciones = ["Si el estado se cambió por dentro en vez de reemplazarse", "Si el navegador está actualizado", "Si el componente tiene demasiadas props", "Si falta una clase de CSS en el botón"]
+correcta = 0
+explica = "Es la causa más común: React recibe el mismo objeto o la misma lista, y no dibuja."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál de estas ideas es correcta?"
+opciones = ["Los datos bajan por props y los avisos suben por funciones", "Un hijo puede cambiar sus props si el padre no las usa", "Mientras más estados, más rápida es la página", "Dos componentes iguales comparten su estado"]
+correcta = 0
+explica = "Las props son de solo lectura, el estado es de cada lugar donde se usa el componente, y cuanto menos haya, mejor."
+
+[lecciones.reto]
+titulo = "El plan de la salida"
+enunciado = '''
+Un grupo reparte la comida de una caminata. `datos.js` trae a las personas y las comidas. Haz la página completa:
+
+- Una lista con todas las comidas. Cada `<li>` tiene el nombre, su peso y un `<select>` para elegir quién la lleva, con las opciones `Nadie` (`value=""`) y las personas.
+- Una `<section>` por persona, con un `<h2>` que dice `Ana: 1.5 kg`: la suma de lo que lleva, con un decimal.
+- Si alguien lleva más de 3 kg, su `<section>` tiene la clase `pesada`.
+- Un `<p className="estado">` dice `Por repartir: 2`, o `Todo repartido` cuando no quede ninguna.
+- El botón `Repartir de nuevo` deja todas sin dueño.
+- Un campo con `name="buscar"` filtra las comidas por su nombre. Al filtrar no se pierde quién lleva cada una.
+
+Reparte el código en los componentes que creas necesarios.
+'''
+pistas = [
+  "Estado mínimo: quién lleva cada comida y el texto del buscador. Un objeto sirve para lo primero: `{ arroz: 'Ana' }`.",
+  "Para cambiarlo: `setDuenos({ ...duenos, [id]: persona })`.",
+  "El peso de alguien: `COMIDAS.filter((c) => duenos[c.id] === persona).reduce((suma, c) => suma + c.peso, 0)`, y `toFixed(1)` al mostrarlo.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { COMIDAS, PERSONAS } from './datos.js';
+
+export default function App() {
+  return (
+    <main>
+      <p>{COMIDAS.length} comidas para {PERSONAS.length} personas</p>
+    </main>
+  );
+}
+'''
+"datos.js" = '''
+export const PERSONAS = ['Ana', 'Omar', 'Luz'];
+
+export const COMIDAS = [
+  { id: 'arroz', nombre: 'Arroz', peso: 2 },
+  { id: 'panela', nombre: 'Panela', peso: 1.5 },
+  { id: 'cafe', nombre: 'Café', peso: 0.5 },
+  { id: 'papa', nombre: 'Papa', peso: 3 },
+];
+'''
+"estilos.css" = '''
+ul { padding: 0; list-style: none; }
+li { display: flex; gap: 12px; align-items: center; max-width: 320px; margin-bottom: 6px; }
+li span { flex: 1; }
+section { display: inline-block; margin: 0 8px 8px 0; padding: 0 14px; border-radius: 8px; background: #e8efe9; }
+.pesada { background: #f6dccf; }
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import { useState } from 'react';
+import { COMIDAS, PERSONAS } from './datos.js';
+
+function Comida({ comida, dueno, alAsignar }) {
+  return (
+    <li>
+      <span>{comida.nombre}, {comida.peso} kg</span>
+      <select aria-label={`Quién lleva ${comida.nombre}`} value={dueno} onChange={(e) => alAsignar(e.target.value)}>
+        <option value="">Nadie</option>
+        {PERSONAS.map((persona) => <option key={persona} value={persona}>{persona}</option>)}
+      </select>
+    </li>
+  );
+}
+
+function Morral({ persona, comidas }) {
+  const peso = comidas.reduce((suma, comida) => suma + comida.peso, 0);
+
+  return (
+    <section className={peso > 3 ? 'pesada' : undefined}>
+      <h2>{persona}: {peso.toFixed(1)} kg</h2>
+    </section>
+  );
+}
+
+export default function App() {
+  const [duenos, setDuenos] = useState({});
+  const [texto, setTexto] = useState('');
+
+  const visibles = COMIDAS.filter((c) => c.nombre.toLowerCase().includes(texto.toLowerCase()));
+  const faltan = COMIDAS.filter((c) => !duenos[c.id]).length;
+
+  return (
+    <main>
+      <input name="buscar" aria-label="Buscar comida" value={texto} onChange={(e) => setTexto(e.target.value)} />
+      <p className="estado">{faltan > 0 ? `Por repartir: ${faltan}` : 'Todo repartido'}</p>
+      <ul>
+        {visibles.map((comida) => (
+          <Comida
+            key={comida.id}
+            comida={comida}
+            dueno={duenos[comida.id] ?? ''}
+            alAsignar={(persona) => setDuenos({ ...duenos, [comida.id]: persona })}
+          />
+        ))}
+      </ul>
+      {PERSONAS.map((persona) => (
+        <Morral key={persona} persona={persona} comidas={COMIDAS.filter((c) => duenos[c.id] === persona)} />
+      ))}
+      <button onClick={() => setDuenos({})}>Repartir de nuevo</button>
+    </main>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Al comienzo nadie lleva nada"
+pasos = '''
+hay 4 li
+select dicen "", "", "", ""
+h2 dicen "Ana: 0.0 kg", "Omar: 0.0 kg", "Luz: 0.0 kg"
+.estado dice "Por repartir: 4"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Repartir suma los pesos y avisa si es mucho"
+pasos = '''
+elige "Ana" en li:nth-child(1) select
+elige "Ana" en li:nth-child(2) select
+h2 dicen "Ana: 3.5 kg", "Omar: 0.0 kg", "Luz: 0.0 kg"
+section:nth-of-type(1) tiene la clase pesada
+elige "Luz" en li:nth-child(1) select
+h2 dicen "Ana: 1.5 kg", "Omar: 0.0 kg", "Luz: 2.0 kg"
+section:nth-of-type(1) no tiene la clase pesada
+elige "Omar" en li:nth-child(4) select
+section:nth-of-type(2) no tiene la clase pesada
+.estado dice "Por repartir: 1"
+elige "Omar" en li:nth-child(3) select
+.estado dice "Todo repartido"
+section:nth-of-type(2) tiene la clase pesada
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Buscar no cambia el reparto"
+pasos = '''
+elige "Luz" en li:nth-child(3) select
+escribe "pa" en [name=buscar]
+hay 2 li
+h2 dicen "Ana: 0.0 kg", "Omar: 0.0 kg", "Luz: 0.5 kg"
+.estado dice "Por repartir: 3"
+escribe "" en [name=buscar]
+li:nth-child(3) select dice "Luz"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Se puede empezar de nuevo"
+pasos = '''
+elige "Luz" en li:nth-child(3) select
+pulsa button
+.estado dice "Por repartir: 4"
+li:nth-child(3) select dice ""
+React no avisa nada
+'''
+
+[lecciones.extra]
+titulo = "Tres en línea, con historia"
+enunciado = '''
+Haz el juego de tres en línea, con la posibilidad de **volver** a cualquier jugada:
+
+- El tablero son nueve `<button className="casilla">`. Empieza jugando `X`, y después alternan con `O`.
+- Un `<p className="turno">` dice `Juega X`, `Ganó X` o `Empate`.
+- Una casilla ocupada no cambia, y al terminar tampoco se puede jugar.
+- Las tres casillas de la línea ganadora tienen también la clase `gana`.
+- Una lista `<ol className="historia">` tiene un botón por cada momento: `Comienzo`, `Jugada 1`, `Jugada 2`... Al pulsarlo, el tablero vuelve a ese momento.
+- Si después de volver se juega algo distinto, lo que seguía se borra.
+
+**La idea que lo hace fácil:** en vez de guardar el tablero, guarda la lista de las casillas jugadas, en orden. El tablero, el turno y el ganador salen de ahí.
+'''
+pistas = [
+  "Dos estados: `jugadas` (por ejemplo `[4, 0, 8]`) y `momento` (cuántas de ellas se están viendo).",
+  "`const vistas = jugadas.slice(0, momento);`. La jugada `i` es de X si `i` es par.",
+  "Las líneas ganadoras son ocho: `[0, 1, 2], [3, 4, 5], ...`. Busca una con `find` cuyas tres casillas tengan lo mismo.",
+]
+
+[lecciones.extra.inicial]
+"App.jsx" = '''
+import { useState } from 'react';
+
+const LINEAS = [
+  [0, 1, 2], [3, 4, 5], [6, 7, 8],
+  [0, 3, 6], [1, 4, 7], [2, 5, 8],
+  [0, 4, 8], [2, 4, 6],
+];
+
+export default function App() {
+  return (
+    <main>
+      <p className="turno">Juega X</p>
+      <div className="tablero"></div>
+      <ol className="historia"></ol>
+    </main>
+  );
+}
+'''
+"estilos.css" = '''
+.tablero { display: grid; grid-template-columns: repeat(3, 64px); gap: 6px; }
+.casilla { height: 64px; border: 0; border-radius: 8px; background: #e8efe9; font-size: 1.6rem; }
+.gana { background: #ffd98a; }
+.historia { padding-left: 20px; }
+'''
+
+[lecciones.extra.solucion]
+"App.jsx" = '''
+import { useState } from 'react';
+
+const LINEAS = [
+  [0, 1, 2], [3, 4, 5], [6, 7, 8],
+  [0, 3, 6], [1, 4, 7], [2, 5, 8],
+  [0, 4, 8], [2, 4, 6],
+];
+const CASILLAS = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+
+const deQuien = (turno) => (turno % 2 === 0 ? 'X' : 'O');
+
+export default function App() {
+  const [jugadas, setJugadas] = useState([]);
+  const [momento, setMomento] = useState(0);
+
+  const vistas = jugadas.slice(0, momento);
+  const tablero = CASILLAS.map((casilla) => (
+    vistas.includes(casilla) ? deQuien(vistas.indexOf(casilla)) : ''
+  ));
+  const ganadora = LINEAS.find(([a, b, c]) => tablero[a] && tablero[a] === tablero[b] && tablero[a] === tablero[c]);
+
+  let turno = `Juega ${deQuien(momento)}`;
+  if (ganadora) turno = `Ganó ${tablero[ganadora[0]]}`;
+  else if (vistas.length === 9) turno = 'Empate';
+
+  function jugar(casilla) {
+    if (tablero[casilla] || ganadora) return;
+    setJugadas([...vistas, casilla]);
+    setMomento(momento + 1);
+  }
+
+  return (
+    <main>
+      <p className="turno">{turno}</p>
+      <div className="tablero">
+        {CASILLAS.map((casilla) => (
+          <button
+            key={casilla}
+            className={ganadora?.includes(casilla) ? 'casilla gana' : 'casilla'}
+            aria-label={`Casilla ${casilla + 1}: ${tablero[casilla] || 'vacía'}`}
+            onClick={() => jugar(casilla)}
+          >
+            {tablero[casilla]}
+          </button>
+        ))}
+      </div>
+      <ol className="historia">
+        <li><button onClick={() => setMomento(0)}>Comienzo</button></li>
+        {jugadas.map((casilla, i) => (
+          <li key={casilla}><button onClick={() => setMomento(i + 1)}>Jugada {i + 1}</button></li>
+        ))}
+      </ol>
+    </main>
+  );
+}
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Alternan, y no se pisa una casilla ocupada"
+pasos = '''
+hay 9 .casilla
+.turno dice "Juega X"
+pulsa .casilla:nth-child(5)
+.casilla:nth-child(5) dice "X"
+.turno dice "Juega O"
+pulsa .casilla:nth-child(5)
+.casilla:nth-child(5) dice "X"
+.turno dice "Juega O"
+pulsa .casilla:nth-child(1)
+.casilla:nth-child(1) dice "O"
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Reconoce la línea ganadora y termina"
+pasos = '''
+pulsa .casilla:nth-child(1)
+pulsa .casilla:nth-child(4)
+pulsa .casilla:nth-child(2)
+pulsa .casilla:nth-child(5)
+pulsa .casilla:nth-child(3)
+.turno dice "Ganó X"
+hay 3 .gana
+.casilla:nth-child(2) tiene la clase gana
+pulsa .casilla:nth-child(9)
+.casilla:nth-child(9) dice ""
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Se puede volver y tomar otro camino"
+pasos = '''
+pulsa .casilla:nth-child(1)
+pulsa .casilla:nth-child(2)
+pulsa .casilla:nth-child(3)
+.historia button dicen "Comienzo", "Jugada 1", "Jugada 2", "Jugada 3"
+pulsa .historia li:nth-child(2) button
+.casilla:nth-child(1) dice "X"
+.casilla:nth-child(2) dice ""
+.turno dice "Juega O"
+hay 4 .historia li
+pulsa .casilla:nth-child(9)
+.casilla:nth-child(9) dice "O"
+.historia button dicen "Comienzo", "Jugada 1", "Jugada 2"
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "También hay empates"
+pasos = '''
+pulsa .casilla:nth-child(1)
+pulsa .casilla:nth-child(2)
+pulsa .casilla:nth-child(3)
+pulsa .casilla:nth-child(5)
+pulsa .casilla:nth-child(4)
+pulsa .casilla:nth-child(6)
+pulsa .casilla:nth-child(8)
+pulsa .casilla:nth-child(7)
+pulsa .casilla:nth-child(9)
+.turno dice "Empate"
+hay 0 .gana
+'''

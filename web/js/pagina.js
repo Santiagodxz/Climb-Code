@@ -2,30 +2,41 @@
 import { h, icono, enLinea, codigoPintado, salida } from './formato.js';
 import { crearEditor } from './editor.js';
 import { explicarFalla, motorDePaginas } from './ejecutor.js';
-import { listaRevisiones, resumen, tarjetaAviso, tarjetaError, tarjetaPrueba } from './mensajes.js';
+import { listaRevisiones, resumen, tarjetaAviso, tarjetaAvisoDeReact, tarjetaError, tarjetaPrueba } from './mensajes.js';
 
-export const ARCHIVOS = { html: 'index.html', css: 'estilos.css', js: 'programa.js' };
+const ARCHIVOS = { html: 'index.html', css: 'estilos.css', js: 'programa.js' };
 const PARTES = Object.keys(ARCHIVOS);
 const SIN_PROGRAMA = ['html', 'css'];
+const PRINCIPAL = 'App.jsx';
 const PAUSA = 700; // milisegundos sin escribir antes de mostrar los cambios
 const PANTALLAS = { Celular: 360, Tableta: 768, Computador: 1200 };
 const MAXIMO = 480; // píxeles de alto que ocupa una página antes de poder bajar por ella
 const MINIMO = 48;
 
-export const paginaCompleta = (partes) => ({ html: '', css: '', js: '', ...partes });
+/** Una página de React es un conjunto de archivos, cada uno con su nombre. Las demás tienen siempre las mismas partes. */
+const esDeReact = (pagina) => PRINCIPAL in pagina;
+const nombreDe = (parte) => ARCHIVOS[parte] ?? parte;
+const lenguajeDe = (parte) => parte.split('.').at(-1); // 'css' y 'estilos.css' son lo mismo
+
+/** Las partes de una página, en el orden en que se muestran: en React, App.jsx va primero y los estilos al final. */
+const partesDe = (pagina) => (esDeReact(pagina)
+  ? Object.keys(pagina).sort((a, b) => (b === PRINCIPAL) - (a === PRINCIPAL) || a.endsWith('.css') - b.endsWith('.css'))
+  : PARTES);
+
+export const paginaCompleta = (partes) => (esDeReact(partes) ? partes : { html: '', css: '', js: '', ...partes });
 
 /** El código de una página, un archivo debajo del otro. */
-export const partesPintadas = (pagina, cuales = PARTES) => {
-  const partes = PARTES.filter((p) => cuales.includes(p) && pagina[p]?.trim());
+export const partesPintadas = (pagina, cuales = null) => {
+  const partes = partesDe(pagina).filter((p) => (cuales?.includes(p) ?? true) && pagina[p]?.trim());
   return partes.map((p) => h('div.archivo', null,
-    partes.length > 1 && h('span.archivo-nombre', null, ARCHIVOS[p]),
-    codigoPintado(pagina[p].trimEnd(), p)));
+    (partes.length > 1 || (esDeReact(pagina) && p !== PRINCIPAL)) && h('span.archivo-nombre', null, nombreDe(p)),
+    codigoPintado(pagina[p].trimEnd(), lenguajeDe(p))));
 };
 
-/** Lo que cambia de una lección a otra: si sus páginas llevan programa y qué se puede cambiar al verlas. */
+/** Lo que cambia de una lección a otra: si sus páginas llevan programa, cuál, y qué se puede cambiar al verlas. */
 export const modoDePagina = (leccion) => ({
-  editables: leccion.curso.id === 'html' ? SIN_PROGRAMA : PARTES,
-  opciones: { envios: leccion.curso.id === 'html', pantallas: leccion.pantallas, modos: leccion.modos },
+  editables: { html: SIN_PROGRAMA, javascript: PARTES }[leccion.curso.id], // en React, todos sus archivos
+  opciones: { envios: leccion.curso.id === 'html', conReact: leccion.curso.id === 'react', pantallas: leccion.pantallas, modos: leccion.modos },
 });
 
 /** Acomoda el marco en su lugar. Con `ancho`, la página se ve como en una pantalla de ese tamaño, más chica si no cabe. */
@@ -54,7 +65,7 @@ function acomodador(lugar, maximo) {
 export function crearDibujo(pagina, titulo) {
   const lugar = h('span.visor-pagina.dibujo');
   const { ponerAlto } = acomodador(lugar, 340);
-  motorDePaginas().then((motor) => {
+  motorDePaginas({ conReact: esDeReact(pagina) }).then((motor) => {
     const vista = motor.crearPagina(titulo, { envios: true, avisar: (tipo, dato) => { if (tipo === 'alto') ponerAlto(dato); } });
     vista.el.tabIndex = -1;
     lugar.append(vista.el);
@@ -67,7 +78,7 @@ export function crearDibujo(pagina, titulo) {
  * Una página que se puede usar, con lo que escribe en la consola debajo.
  * `pantallas` deja verla en otros tamaños y `modos`, en modo oscuro.
  */
-export function crearVisor({ titulo = 'Página', archivos = {}, maximo = MAXIMO, descarga = null, envios = false, pantallas = false, modos = false }) {
+export function crearVisor({ titulo = 'Página', archivos = {}, maximo = MAXIMO, descarga = null, envios = false, conReact = false, pantallas = false, modos = false }) {
   const lugar = h('div.visor-pagina');
   const { ponerAlto, ponerAncho } = acomodador(lugar, maximo);
   const nombre = h('span.visor-titulo', null, titulo);
@@ -91,10 +102,11 @@ export function crearVisor({ titulo = 'Página', archivos = {}, maximo = MAXIMO,
     },
     // Un error puede repetirse con cada clic: basta con el último.
     error(error) { consola.querySelector('.veredicto')?.remove(); consola.append(tarjetaError(error, 'JavaScript')); },
+    aviso(aviso) { consola.append(tarjetaAvisoDeReact(aviso)); },
     nota(texto) { nota.replaceChildren(...enLinea(texto)); },
   };
 
-  const lista = motorDePaginas().then((motor) => {
+  const lista = motorDePaginas({ conReact }).then((motor) => {
     vista = motor.crearPagina(titulo, { archivos, envios, avisar: (tipo, dato) => avisos[tipo](dato) });
     lugar.replaceChildren(vista.el);
     if (pagina) mostrar(pagina);
@@ -106,12 +118,14 @@ export function crearVisor({ titulo = 'Página', archivos = {}, maximo = MAXIMO,
   function mostrar(nueva) {
     pagina = nueva;
     const error = vista?.abrir(nueva);
-    if (error) avisos.nota(`Hay un error de escritura en la línea ${error.linea} de \`${ARCHIVOS.js}\`. ${error.explicacion} Mientras tanto, aquí sigue la versión anterior.`);
+    if (error) avisos.nota(`Hay un error${error.linea ? ` en la línea ${error.linea}` : ''} de \`${error.archivo ?? ARCHIVOS.js}\`. ${error.explicacion} Mientras tanto, aquí sigue la versión anterior.`);
   }
 
   async function descargar() {
     const motor = await lista;
-    const enlace = h('a', { href: URL.createObjectURL(new Blob([motor.enUnArchivo(descarga, pagina)], { type: 'text/html' })), download: ARCHIVOS.html });
+    const texto = motor.enUnArchivo(descarga, pagina);
+    if (!texto) { avisos.nota('La página tiene un error. Corrígelo y vuelve a descargarla.'); return; }
+    const enlace = h('a', { href: URL.createObjectURL(new Blob([texto], { type: 'text/html' })), download: ARCHIVOS.html });
     enlace.click();
     setTimeout(() => URL.revokeObjectURL(enlace.href), 1000);
   }
@@ -147,8 +161,8 @@ export function crearVisor({ titulo = 'Página', archivos = {}, maximo = MAXIMO,
  * Editor de una página: una pestaña por archivo y la página funcionando debajo.
  * Las partes que no están en `editables` solo se pueden leer.
  */
-export function crearTaller({ pagina, editables, visor, etiqueta, alCambiar, alEnviar, alSalir }) {
-  const partes = PARTES.filter((p) => editables.includes(p) || pagina[p].trim());
+export function crearTaller({ pagina, editables = Object.keys(pagina), visor, etiqueta, alCambiar, alEnviar, alSalir }) {
+  const partes = partesDe(pagina).filter((p) => editables.includes(p) || pagina[p].trim());
   const editores = {};
   let espera;
   let activa = editables.includes('js') && !editables.includes('html') ? 'js' : partes.find((p) => editables.includes(p));
@@ -158,8 +172,8 @@ export function crearTaller({ pagina, editables, visor, etiqueta, alCambiar, alE
   for (const p of partes) {
     const editable = editables.includes(p);
     editores[p] = crearEditor({
-      valor: pagina[p], lenguaje: p, soloLectura: !editable,
-      etiqueta: editable ? `${ARCHIVOS[p]}. ${etiqueta}` : `${ARCHIVOS[p]}, solo para leer.`,
+      valor: pagina[p], lenguaje: lenguajeDe(p), soloLectura: !editable,
+      etiqueta: editable ? `${nombreDe(p)}. ${etiqueta}` : `${nombreDe(p)}, solo para leer.`,
       alCambiar() { alCambiar?.(); clearTimeout(espera); espera = setTimeout(actualizar, PAUSA); },
       alEnviar: () => { actualizar(); alEnviar?.(); },
       alSalir: () => (alSalir ? alSalir() : pestanas[p].focus()),
@@ -176,8 +190,8 @@ export function crearTaller({ pagina, editables, visor, etiqueta, alCambiar, alE
       elegir(otra);
       pestanas[otra].focus();
     },
-  }, ARCHIVOS[p], !editables.includes(p) && h('span.pestana-nota', null, 'solo leer'))]));
-  const paneles = Object.fromEntries(partes.map((p) => [p, h('div', { role: 'tabpanel', 'aria-label': ARCHIVOS[p] }, editores[p].caja)]));
+  }, nombreDe(p), !editables.includes(p) && h('span.pestana-nota', null, 'solo leer'))]));
+  const paneles = Object.fromEntries(partes.map((p) => [p, h('div', { role: 'tabpanel', 'aria-label': nombreDe(p) }, editores[p].caja)]));
 
   function elegir(parte) {
     activa = parte;
@@ -200,10 +214,10 @@ export function crearTaller({ pagina, editables, visor, etiqueta, alCambiar, alE
     leerCambios: () => Object.fromEntries(editables.map((p) => [p, editores[p].leer()])),
     poner(nueva) { for (const p of editables) editores[p].poner(nueva[p]); actualizar(); },
     enfocar: () => editores[activa].enfocar(),
-    /** Las líneas que se marcan son siempre las del programa. */
-    marcarLinea(n) {
-      editores.js?.marcarLinea(n);
-      if (n && editables.includes('js')) elegir('js');
+    /** Marca la línea donde pasó un error y abre su archivo. */
+    marcarError({ linea = null, archivo = 'js' } = {}) {
+      for (const p of partes) editores[p].marcarLinea(p === archivo ? linea : null);
+      if (linea && editables.includes(archivo)) elegir(archivo);
     },
   };
 }
@@ -213,10 +227,10 @@ export function crearTaller({ pagina, editables, visor, etiqueta, alCambiar, alE
 /** Cómo le fue a la página en cada prueba, paso por paso. */
 export function detallePagina(informe) {
   if (informe.error) return [tarjetaError(informe.error, 'JavaScript')];
-  const { pruebas, revisiones, aviso } = informe;
+  const { pruebas, revisiones, aviso, avisoDeReact } = informe;
   const primera = pruebas.findIndex((p) => !p.ok);
   return [
-    aviso && tarjetaAviso(aviso),
+    aviso ? tarjetaAviso(aviso) : avisoDeReact && tarjetaAvisoDeReact(avisoDeReact),
     resumen(informe),
     ...(primera < 0 ? [listaRevisiones(revisiones)] : pruebas.map((p, i) => tarjetaPrueba({ ok: p.ok, titulo: enLinea(p.texto), abierta: i === primera }, detallePrueba(p)))),
   ].filter(Boolean);

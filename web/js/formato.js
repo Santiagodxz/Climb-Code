@@ -49,7 +49,7 @@ export function enLinea(texto) {
 }
 
 /** Cómo llama CodeMirror a cada lenguaje, si no lo llama igual. */
-export const MODOS = { html: 'htmlmixed', js: 'javascript', sql: 'text/x-sqlite', typescript: 'text/typescript' };
+export const MODOS = { html: 'htmlmixed', js: 'javascript', sql: 'text/x-sqlite', typescript: 'text/typescript', react: 'jsx' };
 
 /** Escribe un código dentro de un elemento, con sus colores. */
 export function pintar(el, codigo, lenguaje) {

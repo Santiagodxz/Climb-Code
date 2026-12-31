@@ -113,7 +113,7 @@ const lasPropiedades = () => (propiedades ??= [...new Set(Object.keys(Object.get
   .filter((p) => /^[a-z][a-zA-Z]+$/.test(p) && !/^(webkit|css|length|item|get|set|remove|parent)/.test(p))
   .map((p) => p.replace(/[A-Z]/g, (l) => `-${l.toLowerCase()}`)));
 
-export function deCss(codigo, html = '', programa = null) {
+export function deCss(codigo, html = '', programa = null, { conPadres = true } = {}) {
   const css = sinTexto(codigo, /\/\*[\s\S]*?(\*\/|$)/g);
   const abiertas = [];
   let desde = 0;
@@ -135,14 +135,14 @@ export function deCss(codigo, html = '', programa = null) {
   }
   if (abiertas.length) return sinLlave(abiertas.at(-1));
   const documento = new DOMParser().parseFromString(html, 'text/html');
-  return deNombres(css, documento, programa) ?? deVariables(css) ?? sinEfecto(codigo, documento);
+  return deNombres(css, documento, programa) ?? deVariables(css) ?? (conPadres ? sinEfecto(codigo, documento) : null);
 }
 
 /** Clases e ids del CSS que se parecen a los del HTML, pero no son iguales. */
 function deNombres(css, documento, programa) {
   const todos = [...documento.querySelectorAll('*')];
   const hay = { '.': new Set(todos.flatMap((el) => [...el.classList])), '#': new Set(todos.map((el) => el.id).filter(Boolean)) };
-  const delPrograma = programa ? programa.nodos.map((n) => n.value).filter((v) => typeof v === 'string').join(' ') : '';
+  const delPrograma = programa ? programa.nodos.map((n) => n.value?.cooked ?? n.value).filter((v) => typeof v === 'string').join(' ') : '';
   for (const { selector } of leerReglas(css)) {
     for (const [, signo, nombre] of selector.replace(/\[[^\]]*\]/g, '').matchAll(/([.#])([\p{L}_][\p{L}\w-]*)/gu)) {
       if (hay[signo].has(nombre) || delPrograma.includes(nombre)) continue;

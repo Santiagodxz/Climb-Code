@@ -303,18 +303,21 @@ a.punto-enlace:hover .punto-texto { text-decoration: underline; text-underline-o
 .visor-nota:empty { display: none; }
 .visor-consola > * { border: 0; border-top: 1px solid var(--linea); border-radius: 0; }
 .visor-consola pre { overflow-y: auto; max-height: 220px; }
+.visor-consola .consejo { padding: 12px 16px; }
 
 .taller { overflow: hidden; border: 1px solid var(--linea); border-radius: 12px; }
 .reto-trabajo .taller:focus-within { border-color: var(--borde); }
 .taller .editor { border: 0; border-radius: 0; }
 .reto-trabajo .taller .editor :is(.CodeMirror, .CodeMirror-scroll) { min-height: 240px; }
 .ejemplo .taller { border: 0; border-radius: 0; }
-.pestanas { display: flex; background: var(--suave); box-shadow: inset 0 -1px var(--linea); }
-.pestana { min-height: 44px; padding: 0 16px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--tinta-suave); font-weight: 500; }
+.pestanas { display: flex; overflow-x: auto; background: var(--suave); box-shadow: inset 0 -1px var(--linea); scrollbar-width: thin; }
+.pestana { flex: none; min-height: 44px; padding: 0 16px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--tinta-suave); font-weight: 500; white-space: nowrap; }
 .pestana:hover { color: var(--tinta); }
 .pestana:focus-visible { outline-offset: -4px; }
 .pestana[aria-selected="true"] { border-color: var(--tinta); color: var(--tinta); font-weight: 600; }
 .pestana-nota { margin-left: 7px; color: var(--tinta-suave); font-size: .82rem; font-weight: 400; }
+.pestanas:has(> :nth-child(4)) .pestana { padding: 6px 12px; }
+.pestanas:has(> :nth-child(4)) .pestana-nota { display: block; margin: 0; }
 
 .pasos-prueba { display: grid; gap: 8px; padding: 0; list-style: none; }
 .pasos-prueba li { display: flex; gap: 9px; margin: 0 !important; }
@@ -672,7 +675,7 @@ input[role="switch"]:checked::before { background: var(--fondo); transform: tran
   .parte-avance { margin-top: 0; }
   .capitulo { padding-top: 48px; }
   .comparar { grid-template-columns: minmax(0, 1fr); }
-  .pestana { flex: 1; padding: 6px 4px; font-size: .95rem; }
+  .pestana, .pestanas:has(> :nth-child(4)) .pestana { flex: 1 0 auto; padding: 6px 10px; font-size: .95rem; }
   .panel { padding-inline: 14px; }
   .terminal { padding-inline: 14px; font-size: .9rem; }
   .zonas { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 6px 0; border-radius: var(--radio); background: var(--suave); }

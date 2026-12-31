@@ -2,12 +2,14 @@
 // eso el código de quien aprende no puede tocar su progreso. Habla con
 // paginas.js por mensajes. No es un módulo: paginas.js lo pega en el marco,
 // dentro de una función, después de consola.js, medidas.js, simular.js y fotos.js.
+// En las páginas de React va además ../react/marco.js.
 
 const MAX_VUELTAS = 200_000; // entre todos los bucles que se cumplen de una vez
 const MAX_CITAS = 5000; // funciones de setTimeout y setInterval que se atienden en una prueba
 const MAX_MOSTRADO = 4000; // letras de la consola que se ven debajo de la página
 const MAX_ESPERA = 2000; // milisegundos que se espera a que cargue una imagen o cambie el ancho
 const DEMORA_RED = 400; // milisegundos que tarda en responder el servidor de práctica
+const DEMORA_LENTA = 1500;
 
 const avisar = (tipo, datos = {}) => parent.postMessage({ ...datos, tipo }, '*');
 const alTerminarTurno = window.setTimeout.bind(window);
@@ -26,10 +28,11 @@ class BucleSinFin extends Error {
 const errores = [];
 const perdidos = []; // lo que se buscó en la página y no estaba
 
-function fallar(e) {
+/** Anota un error y lo cuenta. En React, `lugar` es el camino de componentes hasta donde pasó. */
+function fallar(e, lugar = '') {
   const datos = e instanceof Error
-    ? { sinFin: e instanceof BucleSinFin, nombre: e.name, mensaje: e.message.replace(/^Failed to execute 'append' on 'Element': (?=Identifier)/, ''), pila: String(e.stack), linea: e.linea ?? null }
-    : { valor: linea([e]) };
+    ? { sinFin: e instanceof BucleSinFin, nombre: e.name, mensaje: e.message.replace(/^Failed to execute 'append' on 'Element': (?=Identifier)/, ''), pila: String(e.stack), linea: e.linea ?? null, lugar }
+    : { valor: linea([e]), lugar };
   const todos = [...document.querySelectorAll('*')];
   const error = { ...datos, perdidos: [...perdidos], ids: todos.map((x) => x.id).filter(Boolean), clases: [...new Set(todos.flatMap((x) => [...x.classList]))] };
   errores.push(error);
@@ -88,10 +91,15 @@ function crearAlmacen(datos, alCambiar) {
 }
 
 let conectado = true;
-/** Un servidor de práctica: responde lo que diga la lección, con una pequeña demora. */
-const crearFetch = (servidor) => (direccion) => new Promise((resolver, rechazar) => {
+const pedidos = []; // las rutas que ha pedido la página
+/** Un servidor de práctica: responde lo que diga la lección, con una pequeña demora. Un archivo que se llama «lento» tarda más. */
+const crearFetch = (servidor) => (direccion, { signal } = {}) => new Promise((resolver, rechazar) => {
   const ruta = String(direccion?.url ?? direccion).replace(/^\.?\//, '');
+  pedidos.push(ruta);
   const respuesta = Object.entries(servidor).find(([r]) => r.replace(/^\.?\//, '') === ruta)?.[1];
+  const cancelar = () => rechazar(signal.reason); // con un AbortController
+  if (signal?.aborted) cancelar();
+  else signal?.addEventListener('abort', cancelar);
   window.setTimeout(() => {
     if (!conectado) { rechazar(new TypeError('Failed to fetch')); return; }
     const existe = respuesta !== undefined;
@@ -101,7 +109,7 @@ const crearFetch = (servidor) => (direccion) => new Promise((resolver, rechazar)
       text: async () => cuerpo,
       json: async () => JSON.parse(cuerpo),
     });
-  }, DEMORA_RED);
+  }, /lent[oa]/.test(ruta) ? DEMORA_LENTA : DEMORA_RED);
 });
 
 let probando = false;
@@ -131,8 +139,12 @@ addEventListener('click', (evento) => {
 // -------------------------------------------------------- el reloj de prueba
 
 const canal = new MessageChannel();
-/** Deja que terminen las promesas que ya están listas. */
-const respirar = () => new Promise((seguir) => { canal.port1.onmessage = seguir; canal.port2.postMessage(0); });
+const unTurno = () => new Promise((seguir) => { canal.port1.onmessage = seguir; canal.port2.postMessage(0); });
+/** Deja que terminen las promesas que ya están listas y, si la hay, el trabajo de React. */
+async function respirar() {
+  await unTurno();
+  if (deReact) await esperarAReact(unTurno);
+}
 
 const citas = new Map();
 let ahora = 0;
@@ -256,9 +268,16 @@ const conHex = (valor) => valor.replace(/rgb\((\d+), (\d+), (\d+)\)/g, (_, r, g,
 const lanzar = (el, tipo) => el.dispatchEvent(new Event(tipo, { bubbles: true }));
 const escribirEn = (el, texto) => { marcarTocado(el); ponerValor(el, texto); lanzar(el, 'input'); lanzar(el, 'change'); };
 
+/** Escribe el valor como lo hace el navegador. React vigila `el.value = …` para distinguir lo que pone él de lo que escribe una persona. */
+function cambiarValor(el, texto) {
+  const deSuClase = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value');
+  if (deSuClase?.set) deSuClase.set.call(el, texto);
+  else el.value = texto;
+}
+
 /** El navegador solo revisa minlength y maxlength cuando escribe una persona, así que aquí se revisan aparte. */
 function ponerValor(el, texto) {
-  el.value = texto;
+  cambiarValor(el, texto);
   if (!(el.minLength > 0 || el.maxLength > 0)) return;
   const cabe = !texto || (texto.length >= el.minLength && (el.maxLength < 0 || texto.length <= el.maxLength));
   el.setCustomValidity(cabe ? '' : 'El largo no es el que se pide.');
@@ -299,7 +318,7 @@ const HACER = {
   pantalla: cambiarPantalla,
   mouse: tocar((el) => { ponerMouse(el); }),
   manten: tocar((el) => { mantenerPulsado(el); }),
-  enfoca: tocar((el) => { enfocado = el; ponerFoco(el); }),
+  enfoca: tocar((el) => { el.focus(); ponerFoco(el); }),
   baja: ({ cuanto }) => { scrollBy(0, cuanto); },
   prefiere: ({ que }) => { preferir({ [que]: true }); },
 
@@ -314,7 +333,12 @@ const HACER = {
     ponerValor(el, antes);
     return acepta === si ? null : { mensaje: si ? `El campo rechaza ${texto === '' ? 'quedar vacío' : `«${texto}»`}, y debería aceptarlo.` : `El campo acepta ${texto === '' ? 'quedar vacío' : `«${texto}»`}, y debería rechazarlo.` };
   }),
+  sale: con((el) => { enfocado = null; lanzar(el, 'focusout'); el.dispatchEvent(new Event('blur')); }),
   consola: ({ texto }) => comparar(limpio(consola), limpio(texto)),
+  pestana: ({ texto }) => comparar(limpio(document.title), limpio(texto)),
+  pedido: ({ ruta, veces }) => comparar(`${pedidos.filter((p) => p === ruta).length}`, `${veces}`),
+  avisa: ({ texto }) => (avisosDeReact.some((a) => a.texto.includes(texto)) ? null : { esperado: `Un aviso con «${texto}»`, obtenido: avisosDeReact.map((a) => a.texto).join('\n') || 'ningún aviso' }),
+  noavisa: () => (avisosDeReact.length ? { esperado: 'ningún aviso', obtenido: avisosDeReact.map((a) => a.texto).join('\n') } : null),
   hay: ({ selector, cuantos }) => comparar(String(buscar(selector).length), String(cuantos)),
   seve({ selector, si }) {
     const el = buscar(selector)[0];
@@ -372,7 +396,7 @@ async function probar({ pasos, leer }) {
     await pasar(0);
     fallo = detener(i) ?? (problema && { paso: i, ...problema });
   }
-  return { fallo, texto: leer ? await LEER[leer.mide ?? 'texto'](buscar(leer.en ?? 'body')) : consola };
+  return { fallo, avisos: deReact ? avisosDeReact : [], texto: leer ? await LEER[leer.mide ?? 'texto'](buscar(leer.en ?? 'body')) : consola };
 }
 
 // ------------------------------------------------------------------- arranque
@@ -392,13 +416,23 @@ function ponerDocumento(html, css) {
   avisar('titulo', { titulo: document.title });
 }
 
-function abrir({ html, css, js, completo, envios, oscuro = false, servidor, guardado, enPrueba }) {
+/** Corre un programa aquí mismo, como si estuviera escrito en la página. */
+function ejecutar(js) {
+  const programa = document.createElement('script');
+  programa.textContent = js;
+  document.head.append(programa);
+  programa.remove();
+}
+
+let deReact = false;
+function abrir({ html = '', css, js, modulos, completo, envios, oscuro = false, servidor, guardado, enPrueba }) {
   probando = enPrueba;
   conEnvios = envios;
+  deReact = Boolean(modulos);
   if (enPrueba) {
     ponerReloj();
     // El foco se anota sin moverlo: si no, se lo quitaría al editor.
-    HTMLElement.prototype.focus = function () { enfocado = this; this.dispatchEvent(new Event('focus')); };
+    HTMLElement.prototype.focus = function () { enfocado = this; this.dispatchEvent(new Event('focus')); lanzar(this, 'focusin'); };
     addEventListener('invalid', (evento) => evento.preventDefault(), true); // igual con un campo mal lleno
     agregarEstilos('*, *::before, *::after { transition-duration: 0s !important; transition-delay: 0s !important; animation-duration: 0s !important; animation-delay: 0s !important; scroll-behavior: auto !important; } html { scrollbar-width: none; }');
   }
@@ -416,10 +450,8 @@ function abrir({ html, css, js, completo, envios, oscuro = false, servidor, guar
   ponerFotos();
   prepararReglas();
   preferir({ oscuro });
-  const programa = document.createElement('script');
-  programa.textContent = js;
-  document.head.append(programa); // se ejecuta aquí mismo
-  programa.remove();
+  if (deReact) montarReact(modulos);
+  else ejecutar(js);
   document.dispatchEvent(new Event('DOMContentLoaded', { bubbles: true }));
   dispatchEvent(new Event('load'));
 }

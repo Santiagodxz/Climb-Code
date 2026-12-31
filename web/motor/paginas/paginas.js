@@ -9,6 +9,7 @@ import { esCompleto } from './marcado.js';
 import { describirPaso, leerPasos } from './pasos.js';
 
 const LIMITE = 8000; // milisegundos reales que puede tardar una prueba
+const A_LA_VEZ = 6; // pruebas abiertas al mismo tiempo: todas comparten el procesador
 
 // Lo mínimo para que una página sin CSS se vea bien. El resto lo pone quien aprende.
 const LETRA_DE_CAMPOS = 'button, input, select, textarea { font: inherit; }'; // marco.js pone lo mismo
@@ -26,25 +27,37 @@ async function traer(ruta) {
   return respuesta.text();
 }
 
-let marco = null;
-/** El documento que se pone en cada marco: siempre el mismo. La página le llega por mensaje. */
-function documentoDelMarco() {
-  marco ??= Promise.all([
-    Promise.all(['../javascript/consola.js', './medidas.js', './simular.js', './fotos.js', './marco.js'].map(traer)),
+let react = null; // ../react/react.js, cuando una página lo necesita
+/** Las páginas de React tienen un archivo App.jsx. Las demás, sus partes: html, css y js. */
+const esDeReact = (pagina) => 'App.jsx' in pagina;
+
+const marcos = {};
+/** El documento que se pone en cada marco: siempre el mismo, o el de React. La página le llega por mensaje. */
+function documentoDelMarco(conReact) {
+  const cual = conReact ? 'react' : 'comun';
+  marcos[cual] ??= Promise.all([
+    Promise.all([
+      ...['../javascript/consola.js', './medidas.js', './simular.js', './fotos.js', './marco.js'].map(traer),
+      ...(conReact ? [react.textoDeReact(), traer('../react/marco.js')] : []),
+    ]),
     ...FOTOS.map(async (ruta) => { fotos[ruta] = `data:image/svg+xml;base64,${btoa(await traer(`../../${ruta}`))}`; }),
   ]).then(([partes]) => `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">`
     + `<title>Página de práctica</title><style>${ESTILO_BASE}</style><script>(function () {\nconst FOTOS = ${JSON.stringify(fotos)};\n`
     + `${partes.join('\n').replace(/^export /gm, '')}\n})();</script></head><body></body></html>`);
-  marco.catch(() => { marco = null; });
-  return marco;
+  marcos[cual].catch(() => { delete marcos[cual]; });
+  return marcos[cual];
 }
 
-export const preparar = () => documentoDelMarco().then(() => {});
+/** Baja lo que haga falta. Antes de esto no se puede abrir ninguna página. */
+export async function preparar({ conReact = false } = {}) {
+  if (conReact) react ??= await import('../react/react.js');
+  await documentoDelMarco(conReact);
+}
 
 const oyentes = new WeakMap();
 addEventListener('message', ({ source, data }) => { if (source) oyentes.get(source)?.(data); });
 
-/** Un marco aislado que abre la página cada vez que se carga. `alRecibir` escucha lo que cuenta. */
+/** Un marco aislado que abre la página cada vez que se carga. `pagina()` es lo que se le envía y `alRecibir` escucha lo que cuenta. */
 function crearMarco(titulo, pagina, alRecibir) {
   const el = document.createElement('iframe');
   el.title = titulo;
@@ -54,7 +67,7 @@ function crearMarco(titulo, pagina, alRecibir) {
     oyentes.set(el.contentWindow, alRecibir);
     el.contentWindow.postMessage({ tipo: 'abrir', ...pagina() }, '*');
   });
-  const cargar = () => documentoDelMarco().then((texto) => { el.srcdoc = texto; });
+  const cargar = () => documentoDelMarco('modulos' in pagina()).then((texto) => { el.srcdoc = texto; });
   return { el, cargar };
 }
 
@@ -70,24 +83,53 @@ function leerPrograma(js) {
 
 const completa = ({ html = '', css = '', js = '' }) => ({ html, css, js });
 
+/** Una página lista para el marco, o el error que no la deja abrir. Sabe explicar lo que le pase después. */
+function leerPagina(pagina) {
+  if (esDeReact(pagina)) {
+    const leida = react.leer(pagina);
+    return {
+      error: leida.error,
+      paraElMarco: leida.paraElMarco,
+      explicar: (e) => react.explicarError(e, leida),
+      aviso: (a) => react.explicarAvisoEn(a, leida),
+      descuido: () => react.descuidoDe(pagina, leida),
+      nombres: () => ({ ...react.ayudantesDe(pagina, leida), ...nombresDeEstilos(leida.paraElMarco.css) }),
+    };
+  }
+  const p = completa(pagina);
+  const { programa, js, error } = leerPrograma(p.js);
+  return {
+    error,
+    paraElMarco: { html: p.html, css: p.css, js, completo: esCompleto(p.html) },
+    explicar: (e) => explicarError(e, programa ?? { nodos: [] }),
+    aviso: () => null, // solo React avisa
+    descuido: () => descuidoDePagina(p, programa),
+    nombres() {
+      const documento = new DOMParser().parseFromString(p.html, 'text/html');
+      return { ...ayudantes(programa, () => undefined), ...nombresDeEstilos(p.css), html: p.html, css: p.css, hay: (selector) => documento.querySelectorAll(selector).length };
+    },
+  };
+}
+
 // -------------------------------------------------------------- vista previa
 
 /**
  * Una página que se puede usar. `avisar(tipo, dato)` cuenta lo que pasa en ella:
  * 'alto' (píxeles), 'titulo' (el de la pestaña), 'consola' (texto), 'error'
- * (explicado), 'nota' (texto) y 'limpiar' al abrirla de nuevo. Con `envios`, un
+ * (explicado), 'aviso' (de React, explicado), 'nota' (texto) y 'limpiar' al abrirla de nuevo. Con `envios`, un
  * formulario cuenta qué datos mandaría en vez de recargar la página.
  */
 export function crearPagina(titulo, { archivos = {}, avisar = () => {}, envios = false } = {}) {
   let actual = null;
   let oscuro = false;
   let guardado = {}; // lo que la página deja en localStorage dura mientras se ve esta pantalla
-  const { el, cargar } = crearMarco(titulo, () => ({ html: actual.html, css: actual.css, js: actual.js, completo: esCompleto(actual.html), envios, oscuro, servidor: archivos, guardado, enPrueba: false }), (datos) => {
+  const { el, cargar } = crearMarco(titulo, () => ({ ...actual.paraElMarco, envios, oscuro, servidor: archivos, guardado, enPrueba: false }), (datos) => {
     if (datos.tipo === 'alto') avisar('alto', datos.alto);
     if (datos.tipo === 'titulo') avisar('titulo', datos.titulo);
     if (datos.tipo === 'envio') avisar('nota', datos.datos ? `El navegador enviaría \`${datos.datos}\`.` : 'El formulario no enviaría ningún dato: a sus campos les falta el `name`.');
     if (datos.tipo === 'consola') avisar('consola', datos.texto);
-    if (datos.tipo === 'error') avisar('error', explicarError(datos.error, actual.programa));
+    if (datos.tipo === 'error') avisar('error', actual.explicar(datos.error));
+    if (datos.tipo === 'aviso') avisar('aviso', actual.aviso(datos));
     if (datos.tipo === 'guardado') guardado = datos.datos;
     if (datos.tipo === 'enlace') avisar('nota', `En una página de verdad, este enlace llevaría a \`${datos.destino}\`.`);
     if (datos.tipo === 'recarga') {
@@ -105,21 +147,22 @@ export function crearPagina(titulo, { archivos = {}, avisar = () => {}, envios =
     abrirDeNuevo,
     /** Muestra la página. Si el programa está mal escrito, devuelve el error y deja la que había. */
     abrir(paginaNueva) {
-      const p = completa(paginaNueva);
-      const leido = leerPrograma(p.js);
-      if (leido.error && actual) return leido.error;
-      actual = { ...p, js: leido.js, programa: leido.programa ?? { nodos: [] } };
+      const leida = leerPagina(paginaNueva);
+      if (leida.error && actual) return leida.error;
+      actual = leida;
       abrirDeNuevo();
-      return leido.error;
+      return leida.error;
     },
     /** Muestra la página como en un equipo en modo oscuro, o en uno claro. */
     verOscuro(si) {
       oscuro = si;
       el.contentWindow?.postMessage({ tipo: 'preferir', que: { oscuro } }, '*');
     },
-    descuido: (pagina) => descuidoDePagina(completa(pagina), leerPrograma(pagina.js ?? '').programa),
   };
 }
+
+/** Un descuido de la página, contado para quien aprende, o null. */
+export const descuidoEn = (pagina) => leerPagina(pagina).descuido();
 
 // ------------------------------------------------------------------- pruebas
 
@@ -133,6 +176,20 @@ function bodega() {
     document.body.append(el);
   }
   return el;
+}
+
+let abiertas = 0;
+const enFila = [];
+/** Espera un lugar libre, para que el reloj de una prueba no cuente lo que tardan las demás. */
+async function conTurno(tarea) {
+  if (abiertas < A_LA_VEZ) abiertas++;
+  else await new Promise((seguir) => { enFila.push(seguir); }); // quien termina le deja su lugar
+  try {
+    return await tarea();
+  } finally {
+    if (enFila.length) enFila.shift()();
+    else abiertas--;
+  }
 }
 
 /** Abre la página en un marco nuevo, cumple los pasos y lo cierra. */
@@ -169,27 +226,38 @@ async function enMarcoNuevo(pagina, pedido) {
 /**
  * Cumple los pasos y dice cuál falló, si alguno: { paso, mensaje | esperado y obtenido | error }.
  * El paso -1 es abrir la página. `texto` es lo que se lee al final, según `leer`
- * ({ en, mide }), o la consola si no se pide nada.
+ * ({ en, mide }), o la consola si no se pide nada. `avisos` es lo que dijo React.
+ * `guardado` es lo que ya había en localStorage: { clave: texto }.
  */
-export async function probarPagina(pagina, pasos, { archivos = {}, leer = null, envios = false } = {}) {
-  const p = completa(pagina);
-  const { programa, js, error } = leerPrograma(p.js);
-  if (error) return { fallo: { paso: -1, error }, texto: '' };
-  let guardado = {};
+export async function probarPagina(pagina, pasos, { archivos = {}, guardado = {}, leer = null, envios = false } = {}) {
+  const leida = leerPagina(pagina);
+  if (leida.error) return { fallo: { paso: -1, error: leida.error }, texto: '', avisos: [] };
+  const avisos = [];
   let hechos = 0;
   for (;;) {
     // «recarga» corta los pasos en tramos: cada uno abre la página otra vez con lo que se guardó.
     const corte = pasos.findIndex((x, i) => i >= hechos && x.tipo === 'recarga');
     const tramo = pasos.slice(hechos, corte < 0 ? undefined : corte);
-    const r = await enMarcoNuevo({ ...p, js, completo: esCompleto(p.html), envios, servidor: archivos, guardado }, { pasos: tramo, leer });
+    const abierta = { ...leida.paraElMarco, envios, servidor: archivos, guardado };
+    const r = await conTurno(() => enMarcoNuevo(abierta, { pasos: tramo, leer }));
+    avisos.push(...r.avisos.map(leida.aviso));
     if (r.fallo) {
       const { paso, error: suError, ...resto } = r.fallo;
-      return { texto: r.texto, fallo: { ...resto, paso: hechos + paso, ...(suError && { error: explicarError(suError, programa) }) } };
+      return { texto: r.texto, avisos, fallo: { ...resto, paso: hechos + paso, ...(suError && { error: leida.explicar(suError) }) } };
     }
-    if (corte < 0) return { fallo: null, texto: r.texto };
+    if (corte < 0) return { fallo: null, texto: r.texto, avisos };
     guardado = r.guardado;
     hechos = corte + 1;
   }
+}
+
+/** Si una página cumple unos pasos, escritos como en las lecciones. Si no, `ahora` cuenta qué pasó. */
+export async function cumplePasos(pagina, pasos, archivos) {
+  const leidos = leerPasos(pasos);
+  const { fallo } = await probarPagina(pagina, leidos, { archivos });
+  if (!fallo) return { ok: true };
+  const { error, mensaje, esperado, obtenido, paso } = fallo;
+  return { ok: false, ahora: error?.explicacion ?? mensaje ?? `En el paso «${describirPaso(leidos[paso])}» se espera \`${esperado}\` y se ve \`${obtenido || '(nada)'}\`.` };
 }
 
 const TARDO = { tipo: 'Tiempo agotado', linea: null, detalle: '', explicacion: 'Tu página tardó demasiado y la cerré. ¿Hay algo que se repite sin parar?' };
@@ -197,27 +265,26 @@ const TARDO = { tipo: 'Tiempo agotado', linea: null, detalle: '', explicacion: '
 /** Cada prueba con sus pasos contados: hechos, el que falló y los que quedaron pendientes. */
 async function correrPrueba(pagina, prueba, { archivos, envios }) {
   const pasos = leerPasos(prueba.pasos);
-  const { fallo } = await probarPagina(pagina, pasos, { archivos: { ...archivos, ...prueba.archivos }, envios });
+  const { fallo, avisos } = await probarPagina(pagina, pasos, { archivos: { ...archivos, ...prueba.archivos }, guardado: prueba.guardado, envios });
   const estado = (i) => (!fallo || i < fallo.paso ? 'bien' : i === fallo.paso ? 'mal' : 'pendiente');
-  return { texto: prueba.texto, ok: !fallo, fallo, pasos: pasos.map((p, i) => ({ texto: describirPaso(p), estado: estado(i) })) };
+  return { texto: prueba.texto, ok: !fallo, fallo, avisos, pasos: pasos.map((p, i) => ({ texto: describirPaso(p), estado: estado(i) })) };
 }
 
 /** Compara la página con cada prueba y cada condición del reto. */
 export async function calificarPagina(pagina, { inicial, pruebas, revisiones = [], archivos = {} }) {
-  const p = completa(pagina);
-  const envios = !('js' in inicial); // sin un programa que lo atienda, un formulario envía sus datos
+  const envios = !('js' in inicial) && !esDeReact(inicial); // sin un programa que lo atienda, un formulario envía sus datos
   const informe = { ok: false, error: null, pruebas: [], revisiones: [], aviso: null };
-  const { programa, error } = leerPrograma(p.js);
-  if (error) return { ...informe, error };
-  informe.aviso = descuidoDePagina(p, programa);
+  const leida = leerPagina(pagina);
+  if (leida.error) return { ...informe, error: leida.error };
+  informe.aviso = leida.descuido();
   try {
-    informe.pruebas = await Promise.all(pruebas.map((prueba) => correrPrueba(p, prueba, { archivos, envios })));
+    informe.pruebas = await Promise.all(pruebas.map((prueba) => correrPrueba(pagina, prueba, { archivos, envios })));
   } catch (e) {
     if (e.message !== 'tiempo') throw e;
     return { ...informe, error: TARDO };
   }
-  const documento = new DOMParser().parseFromString(p.html, 'text/html');
-  const nombres = { ...ayudantes(programa, () => undefined), ...nombresDeEstilos(p.css), html: p.html, css: p.css, hay: (selector) => documento.querySelectorAll(selector).length };
+  informe.avisoDeReact = informe.pruebas.flatMap((p) => p.avisos)[0] ?? null;
+  const nombres = leida.nombres();
   informe.revisiones = revisiones.map((revision) => ({ texto: revision.texto, ok: cumple(revision, nombres) }));
   informe.ok = informe.pruebas.every((x) => x.ok) && informe.revisiones.every((x) => x.ok);
   return informe;
@@ -226,9 +293,17 @@ export async function calificarPagina(pagina, { inicial, pruebas, revisiones = [
 /** Fuera de ClimbCode no está la carpeta de fotos, así que cada una va dentro del archivo. */
 const conSusFotos = (texto) => texto.replace(/(["'(])(?:\.\/)?(imagenes\/[\w-]+\.svg)(?=["')])/g, (todo, antes, ruta) => (fotos[ruta] ? antes + fotos[ruta] : todo));
 
-/** La página completa en un solo archivo, para abrirla fuera de ClimbCode. */
+/** La página completa en un solo archivo, para abrirla fuera de ClimbCode. En React es null si tiene un error. */
 export function enUnArchivo(titulo, pagina) {
-  const [html, css, js] = ['html', 'css', 'js'].map((parte) => conSusFotos(completa(pagina)[parte]));
+  if (esDeReact(pagina)) {
+    const junta = react.enUnPrograma(pagina);
+    return junta && enUnDocumento(titulo, { html: '<div id="root"></div>', css: pagina['estilos.css'] ?? '', js: junta.programa, cabeza: junta.cabeza, tipo: ' type="text/babel" data-type="module"' });
+  }
+  return enUnDocumento(titulo, completa(pagina));
+}
+
+function enUnDocumento(titulo, { cabeza = '', tipo = '', ...partes }) {
+  const [html, css, js] = ['html', 'css', 'js'].map((parte) => conSusFotos(partes[parte]));
   const seguro = (texto) => texto.trim().replace(/<\/(script|style)/gi, '<\\/$1');
   const base = `${ESTILO_BASE.trim().replace(/^ +/gm, '')}${js.trim() ? `\n${LETRA_DE_CAMPOS}` : ''}`;
   if (esCompleto(html)) {
@@ -245,11 +320,11 @@ export function enUnArchivo(titulo, pagina) {
 ${base}
 
 ${seguro(css)}
-</style>
+</style>${cabeza && `\n${cabeza}`}
 </head>
 <body>
 ${html.trim()}
-${js.trim() && `\n<script>\n${seguro(js)}\n</script>\n`}</body>
+${js.trim() && `\n<script${tipo}>\n${seguro(js)}\n</script>\n`}</body>
 </html>
 `;
 }

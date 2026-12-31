@@ -1,0 +1,1480 @@
+id = "react-efectos"
+titulo = "Efectos"
+resumen = "Hablar con lo que está afuera de React: el título, los relojes y los datos que llegan."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "react-efecto"
+titulo = "Hablar con el exterior"
+teoria = '''
+Un componente recibe props y estado, y devuelve lo que se ve. Mientras lo hace no debe tocar nada más: ni el título de la pestaña, ni un reloj, ni la red. ¿Dónde van esas cosas?
+
+Si pasan **porque alguien hizo algo**, en el evento. Eso ya lo sabes. Pero a veces algo debe pasar **porque el componente está en la página**, sin que nadie pulse nada. Para eso está `useEffect`:
+
+```jsx
+import { useEffect, useState } from 'react';
+
+export default function App() {
+  const [mensajes, setMensajes] = useState(0);
+
+  useEffect(() => {
+    document.title = `Radio (${mensajes})`;
+  }, [mensajes]);
+
+  return <button onClick={() => setMensajes(mensajes + 1)}>Llegó un mensaje</button>;
+}
+```
+```pagina
+la pestaña dice "Radio (0)"
+pulsa button
+la pestaña dice "Radio (1)"
+```
+
+React dibuja la página y **después** ejecuta la función. Es el momento de poner de acuerdo lo que está afuera con lo que dice el estado.
+
+### La lista del final
+
+`[mensajes]` son las **dependencias**: lo que usa el efecto. React lo repite solo cuando alguna cambió.
+
+- `[mensajes]`: al aparecer, y cada vez que cambie `mensajes`.
+- `[]`: solo al aparecer.
+- Sin lista: después de **cada** dibujo. Casi nunca es lo que quieres.
+
+```jsx
+import { useEffect, useState } from 'react';
+
+export default function App() {
+  const [a, setA] = useState(0);
+  const [b, setB] = useState(0);
+
+  useEffect(() => {
+    console.log(`a vale ${a}`);
+  }, [a]);
+
+  return (
+    <>
+      <button onClick={() => setA(a + 1)}>a: {a}</button>
+      <button onClick={() => setB(b + 1)}>b: {b}</button>
+    </>
+  );
+}
+```
+```pagina
+pulsa button:last-child
+pulsa button:last-child
+pulsa button:first-child
+la consola dice "a vale 0 a vale 1"
+```
+
+### Un efecto no es para todo
+
+Es una salida de emergencia hacia lo que React no controla. Si puedes calcularlo o hacerlo en un evento, no necesitas uno. Al final del capítulo vuelve esta idea.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Se pulsa el botón dos veces. ¿Qué queda en la consola?"
+codigo = '''
+import { useEffect, useState } from 'react';
+
+export default function App() {
+  const [n, setN] = useState(3);
+
+  useEffect(() => {
+    console.log(`Quedan ${n}`);
+  }, []);
+
+  return <button onClick={() => setN(n - 1)}>{n}</button>;
+}
+'''
+pasos = '''
+pulsa button
+pulsa button
+'''
+respuesta = """
+Quedan 3
+"""
+explica = "Con la lista vacía, el efecto corre solo al aparecer, aunque `n` siga cambiando. Para que lo siga, `n` va en la lista."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuándo se ejecuta la función de `useEffect`?"
+opciones = ["Después de que la página se dibuja", "Antes de llamar al componente", "Mientras se arma el JSX", "Solo cuando alguien pulsa algo"]
+correcta = 0
+explica = "Primero se ve la página y luego corre el efecto. Por eso no retrasa el dibujo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué lista lleva este efecto?"
+codigo = '''
+import { useEffect, useState } from 'react';
+
+export default function App() {
+  const [ruta, setRuta] = useState('Azul');
+  const [zoom, setZoom] = useState(1);
+
+  useEffect(() => {
+    document.title = ruta;
+    console.log('título');
+  }, ___);
+
+  return (
+    <>
+      <button className="ruta" onClick={() => setRuta('Roja')}>{ruta}</button>
+      <button className="zoom" onClick={() => setZoom(zoom + 1)}>{zoom}</button>
+    </>
+  );
+}
+'''
+opciones = ["[ruta]", "[ruta, zoom]", "[]", "ruta"]
+correcta = 0
+pasos = '''
+pulsa .zoom
+la consola dice "título"
+pulsa .ruta
+la pestaña dice "Roja"
+la consola dice "título título"
+'''
+explica = "Usa `ruta`, y nada más. Con `zoom` correría sin necesidad, y con la lista vacía el título no seguiría a la ruta."
+
+[lecciones.reto]
+titulo = "El título del contador"
+enunciado = '''
+Pon de acuerdo la pestaña del navegador con el conteo de aves:
+
+- La pestaña dice `Aves: 0` al abrir, y sigue al conteo.
+- Cuando el conteo pasa de 3, dice `Aves: 4 (¡muchas!)`.
+- Cambiar el **lugar** no debe repetir el efecto. Para comprobarlo, el efecto escribe `título` en la consola cada vez que corre.
+'''
+pistas = [
+  "`useEffect(() => { ... }, [aves]);`, con las dos líneas adentro.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [aves, setAves] = useState(0);
+  const [lugar, setLugar] = useState('Laguna');
+
+  return (
+    <main>
+      <h1>{lugar}</h1>
+      <button id="sumar" onClick={() => setAves(aves + 1)}>Vi una ({aves})</button>
+      <button id="lugar" onClick={() => setLugar(lugar === 'Laguna' ? 'Bosque' : 'Laguna')}>Cambiar de lugar</button>
+    </main>
+  );
+}
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import { useEffect, useState } from 'react';
+
+export default function App() {
+  const [aves, setAves] = useState(0);
+  const [lugar, setLugar] = useState('Laguna');
+
+  useEffect(() => {
+    document.title = aves > 3 ? `Aves: ${aves} (¡muchas!)` : `Aves: ${aves}`;
+    console.log('título');
+  }, [aves]);
+
+  return (
+    <main>
+      <h1>{lugar}</h1>
+      <button id="sumar" onClick={() => setAves(aves + 1)}>Vi una ({aves})</button>
+      <button id="lugar" onClick={() => setLugar(lugar === 'Laguna' ? 'Bosque' : 'Laguna')}>Cambiar de lugar</button>
+    </main>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La pestaña sigue al conteo"
+pasos = '''
+la pestaña dice "Aves: 0"
+pulsa #sumar
+pulsa #sumar
+la pestaña dice "Aves: 2"
+pulsa #sumar
+pulsa #sumar
+la pestaña dice "Aves: 4 (¡muchas!)"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Cambiar de lugar no repite el efecto"
+pasos = '''
+la consola dice "título"
+pulsa #lugar
+pulsa #lugar
+la consola dice "título"
+pulsa #sumar
+la consola dice "título título"
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "El título se cambia en un efecto"
+codigo = "llamadas('useEffect') === 1"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "react-limpiar"
+titulo = "Prender y apagar"
+teoria = '''
+Hay efectos que dejan algo **prendido**: un reloj que marca, un aviso que escucha, una conexión abierta. Si el componente se va y nadie los apaga, siguen ahí, gastando y molestando.
+
+Para apagarlos, el efecto **devuelve una función**:
+
+```jsx
+import { useEffect, useState } from 'react';
+
+function Reloj() {
+  const [segundos, setSegundos] = useState(0);
+
+  useEffect(() => {
+    const id = setInterval(() => setSegundos((s) => s + 1), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  return <p>Van {segundos} s</p>;
+}
+
+export default function App() {
+  const [andando, setAndando] = useState(true);
+
+  return (
+    <main>
+      <button onClick={() => setAndando(!andando)}>{andando ? 'Parar' : 'Empezar'}</button>
+      {andando && <Reloj />}
+    </main>
+  );
+}
+```
+```pagina
+pasa 3 segundos
+p dice "Van 3 s"
+pulsa button
+hay 0 p
+pulsa button
+p dice "Van 0 s"
+```
+
+React llama a esa función en dos momentos:
+
+- Cuando el componente **se quita** de la página.
+- **Antes de repetir** el efecto, si cambió una dependencia. Apaga el de antes y prende el nuevo.
+
+### Por qué `(s) => s + 1`
+
+El efecto corre una sola vez, así que vive en la primera foto, donde `segundos` es 0. Con `setSegundos(segundos + 1)` pediría siempre 1. Con la función, React le da el valor más reciente. Y de paso, el efecto no depende de `segundos`.
+
+### Escuchar a toda la página
+
+Lo mismo con `window`: lo que se agrega, se quita.
+
+```jsx
+import { useEffect, useState } from 'react';
+
+export default function App() {
+  const [tecla, setTecla] = useState('ninguna');
+
+  useEffect(() => {
+    const oir = (evento) => setTecla(evento.key);
+    window.addEventListener('keydown', oir);
+    return () => window.removeEventListener('keydown', oir);
+  }, []);
+
+  return <p>Última tecla: {tecla}</p>;
+}
+```
+```pagina
+tecla Escape
+p dice "Última tecla: Escape"
+```
+
+Tiene que ser **la misma función** en las dos líneas. Por eso se guarda en `oir`.
+
+### Una prueba que hace React
+
+Mientras desarrollas, con el modo estricto encendido, React monta cada componente, lo quita y lo vuelve a montar. Si algo se ve doble, a tu efecto le falta apagar algo. En la página publicada no lo hace.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué falta para que el reloj se detenga al quitar el componente?"
+codigo = '''
+import { useEffect, useState } from 'react';
+
+function Latido() {
+  useEffect(() => {
+    const id = setInterval(() => console.log('pum'), 1000);
+    ___
+  }, []);
+  return <p>Latiendo</p>;
+}
+
+export default function App() {
+  const [vivo, setVivo] = useState(true);
+  return <><button onClick={() => setVivo(false)}>Quitar</button>{vivo && <Latido />}</>;
+}
+'''
+opciones = ["return () => clearInterval(id);", "return clearInterval(id);", "clearInterval(id);", "return id;"]
+correcta = 0
+pasos = '''
+pasa 2 segundos
+la consola dice "pum pum"
+pulsa button
+pasa 3 segundos
+la consola dice "pum pum"
+'''
+explica = "Se devuelve una función, para que React la llame después. Sin la flecha, el reloj se apagaría apenas prendido."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Se pulsa el botón una vez. ¿Qué queda en la consola?"
+codigo = '''
+import { useEffect, useState } from 'react';
+
+export default function App() {
+  const [canal, setCanal] = useState(1);
+
+  useEffect(() => {
+    console.log(`abre ${canal}`);
+    return () => console.log(`cierra ${canal}`);
+  }, [canal]);
+
+  return <button onClick={() => setCanal(canal + 1)}>Canal {canal}</button>;
+}
+'''
+pasos = '''
+pulsa button
+'''
+respuesta = """
+abre 1
+cierra 1
+abre 2
+"""
+explica = "Antes de repetir el efecto, React limpia el anterior. Y la limpieza recuerda el canal de su propia foto: el 1."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál de estos efectos **no** necesita limpieza?"
+opciones = ["Cambiar el título de la pestaña", "Un `setInterval`", "Un `addEventListener` en `window`", "Una conexión con un chat"]
+correcta = 0
+explica = "El título no deja nada prendido: el siguiente reemplaza al anterior. Los otros siguen vivos hasta que alguien los apague."
+
+[lecciones.reto]
+titulo = "La cuenta para salir"
+enunciado = '''
+Completa `Cuenta`, que muestra cuántos segundos faltan para salir:
+
+- Empieza en `desde` y baja uno por segundo: `Faltan 3`.
+- Al llegar a 0 dice `¡A caminar!`, y el reloj **se apaga**.
+- Con la tecla `Escape` se detiene donde va y dice `En pausa: 2`. Con otra `Escape`, sigue.
+
+Cada vez que prendas el reloj escribe `prende` en la consola, y cada vez que lo apagues, `apaga`. Al quitar `Cuenta` no debe quedar nada prendido.
+'''
+pistas = [
+  "Dos estados: `quedan` y `pausa`. Dos efectos: uno para el reloj y otro para el teclado.",
+  "El efecto del reloj no hace nada si no debe andar: `const anda = !pausa && quedan > 0;` y `if (!anda) return;`, con `[anda]` en la lista.",
+  "En el teclado: `if (evento.key === 'Escape') setPausa((p) => !p);`.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { useState } from 'react';
+import Cuenta from './Cuenta.jsx';
+
+export default function App() {
+  const [visible, setVisible] = useState(true);
+
+  return (
+    <main>
+      <button onClick={() => setVisible(!visible)}>{visible ? 'Cancelar' : 'Preparar'}</button>
+      {visible && <Cuenta desde={3} />}
+    </main>
+  );
+}
+'''
+"Cuenta.jsx" = '''
+export default function Cuenta({ desde }) {
+  return <p>Faltan {desde}</p>;
+}
+'''
+
+[lecciones.reto.solucion]
+"Cuenta.jsx" = '''
+import { useEffect, useState } from 'react';
+
+export default function Cuenta({ desde }) {
+  const [quedan, setQuedan] = useState(desde);
+  const [pausa, setPausa] = useState(false);
+  const anda = !pausa && quedan > 0;
+
+  useEffect(() => {
+    if (!anda) return;
+    console.log('prende');
+    const id = setInterval(() => setQuedan((q) => q - 1), 1000);
+    return () => {
+      console.log('apaga');
+      clearInterval(id);
+    };
+  }, [anda]);
+
+  useEffect(() => {
+    const oir = (evento) => {
+      if (evento.key === 'Escape') setPausa((p) => !p);
+    };
+    window.addEventListener('keydown', oir);
+    return () => window.removeEventListener('keydown', oir);
+  }, []);
+
+  if (quedan === 0) return <p>¡A caminar!</p>;
+  return <p>{pausa ? 'En pausa:' : 'Faltan'} {quedan}</p>;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Baja uno por segundo y termina apagado"
+pasos = '''
+p dice "Faltan 3"
+pasa 2 segundos
+p dice "Faltan 1"
+pasa 1 segundo
+p dice "¡A caminar!"
+la consola dice "prende apaga"
+pasa 3 segundos
+p dice "¡A caminar!"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Escape pausa y continúa"
+pasos = '''
+pasa 1 segundo
+tecla Escape
+p dice "En pausa: 2"
+pasa 5 segundos
+p dice "En pausa: 2"
+tecla a
+p dice "En pausa: 2"
+tecla Escape
+p dice "Faltan 2"
+pasa 2 segundos
+p dice "¡A caminar!"
+la consola dice "prende apaga prende apaga"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Al cancelar no queda nada prendido"
+pasos = '''
+pasa 1 segundo
+pulsa button
+la consola dice "prende apaga"
+pasa 4 segundos
+tecla Escape
+la consola dice "prende apaga"
+pulsa button
+p dice "Faltan 3"
+React no avisa nada
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Hay un efecto para el reloj y otro para el teclado"
+codigo = "llamadas('useEffect') === 2 && metodo('removeEventListener')"
+
+[lecciones.extra]
+titulo = "Un carrusel que se mueve solo"
+enunciado = '''
+Completa el carrusel de la portada. Recibe `fotos`, una lista de títulos:
+
+- Muestra una a la vez en el `<h2>`, y un `<p>` con `1 de 3`.
+- Cada **4 segundos** pasa a la siguiente, y después de la última vuelve a la primera.
+- Los botones `Anterior` y `Siguiente` también dan la vuelta. Al pulsarlos, los 4 segundos empiezan a contar otra vez.
+- Las flechas `ArrowLeft` y `ArrowRight` del teclado hacen lo mismo que los botones.
+- El botón `Pausar` lo detiene, y pasa a decir `Seguir`. En pausa, los botones y las flechas siguen sirviendo.
+- Al quitar el carrusel no queda nada prendido.
+'''
+pistas = [
+  "Usa `setTimeout` en vez de `setInterval`, con la foto actual en las dependencias: cada cambio limpia el reloj y prende otro, y así la cuenta empieza de nuevo sola.",
+  "Para dar la vuelta en las dos direcciones: `(antes + paso + fotos.length) % fotos.length`.",
+]
+
+[lecciones.extra.inicial]
+"App.jsx" = '''
+import { useState } from 'react';
+import Carrusel from './Carrusel.jsx';
+
+const FOTOS = ['Amanecer', 'Laguna', 'Cumbre'];
+
+export default function App() {
+  const [visible, setVisible] = useState(true);
+
+  return (
+    <main>
+      {visible && <Carrusel fotos={FOTOS} />}
+      <footer><button onClick={() => setVisible(false)}>Quitar</button></footer>
+    </main>
+  );
+}
+'''
+"Carrusel.jsx" = '''
+export default function Carrusel({ fotos }) {
+  return (
+    <section>
+      <h2>{fotos[0]}</h2>
+      <p>1 de {fotos.length}</p>
+      <button id="anterior">Anterior</button>
+      <button id="pausa">Pausar</button>
+      <button id="siguiente">Siguiente</button>
+    </section>
+  );
+}
+'''
+
+[lecciones.extra.solucion]
+"Carrusel.jsx" = '''
+import { useEffect, useState } from 'react';
+
+const ESPERA = 4000;
+
+export default function Carrusel({ fotos }) {
+  const [cual, setCual] = useState(0);
+  const [pausa, setPausa] = useState(false);
+  const cuantas = fotos.length;
+
+  function mover(paso) {
+    setCual((antes) => (antes + paso + cuantas) % cuantas);
+  }
+
+  useEffect(() => {
+    if (pausa) return;
+    const id = setTimeout(() => setCual((cual + 1) % cuantas), ESPERA);
+    return () => clearTimeout(id);
+  }, [cual, pausa, cuantas]);
+
+  useEffect(() => {
+    function oir(evento) {
+      const paso = { ArrowLeft: -1, ArrowRight: 1 }[evento.key];
+      if (paso) setCual((antes) => (antes + paso + cuantas) % cuantas);
+    }
+    window.addEventListener('keydown', oir);
+    return () => window.removeEventListener('keydown', oir);
+  }, [cuantas]);
+
+  return (
+    <section>
+      <h2>{fotos[cual]}</h2>
+      <p>{cual + 1} de {cuantas}</p>
+      <button id="anterior" onClick={() => mover(-1)}>Anterior</button>
+      <button id="pausa" onClick={() => setPausa(!pausa)}>{pausa ? 'Seguir' : 'Pausar'}</button>
+      <button id="siguiente" onClick={() => mover(1)}>Siguiente</button>
+    </section>
+  );
+}
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Avanza solo y da la vuelta"
+pasos = '''
+h2 dice "Amanecer"
+p dice "1 de 3"
+pasa 4 segundos
+h2 dice "Laguna"
+pasa 8 segundos
+h2 dice "Amanecer"
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Los botones y las flechas también mueven, y la cuenta empieza otra vez"
+pasos = '''
+pulsa #anterior
+h2 dice "Cumbre"
+tecla ArrowRight
+h2 dice "Amanecer"
+pasa 3 segundos
+pulsa #siguiente
+h2 dice "Laguna"
+pasa 3 segundos
+h2 dice "Laguna"
+pasa 1 segundo
+h2 dice "Cumbre"
+tecla ArrowLeft
+h2 dice "Laguna"
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Se puede pausar"
+pasos = '''
+pulsa #pausa
+#pausa dice "Seguir"
+pasa 9 segundos
+h2 dice "Amanecer"
+pulsa #siguiente
+h2 dice "Laguna"
+pulsa #pausa
+pasa 4 segundos
+h2 dice "Cumbre"
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Al quitarlo no queda nada andando"
+pasos = '''
+pulsa footer button
+hay 0 section
+pasa 9 segundos
+tecla ArrowRight
+React no avisa nada
+'''
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "react-pedir"
+titulo = "Pedir datos"
+teoria = '''
+Una página real muestra datos que están en otra parte. Pedirlos es hablar con el exterior, así que va en un efecto:
+
+```archivo refugios.json
+[{ "id": 1, "nombre": "El Alto", "camas": 8 }, { "id": 2, "nombre": "La Peña", "camas": 0 }]
+```
+
+```jsx
+import { useEffect, useState } from 'react';
+
+export default function App() {
+  const [refugios, setRefugios] = useState(null);
+
+  useEffect(() => {
+    async function cargar() {
+      const respuesta = await fetch('refugios.json');
+      setRefugios(await respuesta.json());
+    }
+    cargar();
+  }, []);
+
+  if (!refugios) return <p>Cargando…</p>;
+  return <ul>{refugios.map((r) => <li key={r.id}>{r.nombre}</li>)}</ul>;
+}
+```
+```pagina
+p dice "Cargando…"
+pasa 1 segundo
+li dicen "El Alto", "La Peña"
+se pidió "refugios.json" 1 vez
+```
+
+La primera vez que se dibuja no hay datos: el estado es `null`, y se ve «Cargando…». Cuando llegan, el estado cambia y se dibuja la lista.
+
+### El efecto no puede ser `async`
+
+React espera que devuelva la función de limpieza o nada, y una función `async` siempre devuelve una promesa. Por eso se escribe **otra** adentro y se llama.
+
+### Lo que puede salir mal
+
+La red falla, y hay que decirlo. Son tres situaciones, y solo una a la vez:
+
+```jsx
+import { useEffect, useState } from 'react';
+
+export default function App() {
+  const [refugios, setRefugios] = useState(null);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    async function cargar() {
+      try {
+        const respuesta = await fetch('refugio.json');
+        if (!respuesta.ok) throw new Error(`Respondió ${respuesta.status}`);
+        setRefugios(await respuesta.json());
+      } catch (e) {
+        setError(e.message);
+      }
+    }
+    cargar();
+  }, []);
+
+  if (error) return <p role="alert">No se pudo cargar. {error}</p>;
+  if (!refugios) return <p>Cargando…</p>;
+  return <p>Hay {refugios.length} refugios</p>;
+}
+```
+```pagina
+pasa 1 segundo
+p dice "No se pudo cargar. Respondió 404"
+```
+
+Aquí el nombre está mal escrito a propósito. Recuerda que `fetch` no falla con un 404: hay que mirar `respuesta.ok`. Solo falla cuando no hay conexión.
+
+### Una lista vacía no es un error
+
+Son cuatro cosas las que se pueden ver: cargando, error, **nada que mostrar**, y los datos. La tercera se olvida mucho.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué el estado empieza en `null` y no en `[]`?"
+opciones = ["Para distinguir «todavía no llega» de «llegó y está vacía»", "Porque una lista vacía no se puede guardar en el estado", "Porque `fetch` siempre devuelve `null` primero", "Porque con `[]` el efecto se repetiría sin parar"]
+correcta = 0
+explica = "Con `[]` la página diría «No hay refugios» mientras carga."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué falta para que los datos lleguen al estado?"
+codigo = '''
+import { useEffect, useState } from 'react';
+
+export default function App() {
+  const [clima, setClima] = useState(null);
+
+  useEffect(() => {
+    async function cargar() {
+      const respuesta = await fetch('clima.json');
+      ___
+    }
+    cargar();
+  }, []);
+
+  return <p>{clima ? clima.cielo : 'Mirando el cielo'}</p>;
+}
+'''
+opciones = ["setClima(await respuesta.json());", "setClima(respuesta.json());", "setClima(respuesta);", "return await respuesta.json();"]
+correcta = 0
+archivos = { "clima.json" = '{ "cielo": "Despejado" }' }
+pasos = '''
+p dice "Mirando el cielo"
+pasa 1 segundo
+p dice "Despejado"
+'''
+explica = "`respuesta.json()` también tarda, y por eso lleva `await`. Lo que devuelva `cargar` no lo usa nadie."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué pasa si el efecto que pide los datos no lleva lista de dependencias?"
+opciones = ["Pide, guarda, dibuja, y vuelve a pedir sin parar", "No pide nada, porque falta decirle cuándo", "Pide una sola vez, como con `[]`", "Pide cada vez que alguien pulsa algo"]
+correcta = 0
+explica = "Sin lista corre después de cada dibujo, y guardar los datos provoca otro dibujo. Es un ciclo."
+
+[lecciones.reto]
+titulo = "El tablero de rutas"
+enunciado = '''
+Carga las rutas de `rutas.json` y muestra lo que corresponda. Cada ruta tiene `id`, `nombre` y `abierta`:
+
+- Mientras llegan: `<p>Buscando rutas…</p>`.
+- Si algo falla (sin conexión, o una respuesta que no es buena): `<p role="alert">No pudimos traer las rutas</p>` y un botón `Reintentar`, que las vuelve a pedir.
+- Si no hay ninguna **abierta**: `<p>Hoy no hay rutas abiertas</p>`.
+- Si las hay: una lista con el nombre de las abiertas.
+'''
+pistas = [
+  "Para reintentar, un estado `intento` que suba con el botón y que esté en la lista de dependencias. Al pulsarlo, vuelve a dejar el error en `null`.",
+  "No olvides `if (!respuesta.ok) throw new Error(...)`.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { useEffect, useState } from 'react';
+
+export default function App() {
+  const [rutas, setRutas] = useState(null);
+
+  return <p>Buscando rutas…</p>;
+}
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import { useEffect, useState } from 'react';
+
+export default function App() {
+  const [rutas, setRutas] = useState(null);
+  const [fallo, setFallo] = useState(false);
+  const [intento, setIntento] = useState(1);
+
+  useEffect(() => {
+    async function cargar() {
+      try {
+        const respuesta = await fetch('rutas.json');
+        if (!respuesta.ok) throw new Error(`Respondió ${respuesta.status} en el intento ${intento}`);
+        setRutas(await respuesta.json());
+      } catch (error) {
+        console.error(error);
+        setFallo(true);
+      }
+    }
+    cargar();
+  }, [intento]);
+
+  function reintentar() {
+    setFallo(false);
+    setIntento(intento + 1);
+  }
+
+  if (fallo) {
+    return (
+      <>
+        <p role="alert">No pudimos traer las rutas</p>
+        <button onClick={reintentar}>Reintentar</button>
+      </>
+    );
+  }
+  if (!rutas) return <p>Buscando rutas…</p>;
+
+  const abiertas = rutas.filter((ruta) => ruta.abierta);
+  if (abiertas.length === 0) return <p>Hoy no hay rutas abiertas</p>;
+  return <ul>{abiertas.map((ruta) => <li key={ruta.id}>{ruta.nombre}</li>)}</ul>;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Muestra solo las abiertas, y pide una vez"
+archivos = { "rutas.json" = '[{ "id": 1, "nombre": "Azul", "abierta": true }, { "id": 2, "nombre": "Roja", "abierta": false }, { "id": 3, "nombre": "Verde", "abierta": true }]' }
+pasos = '''
+p dice "Buscando rutas…"
+pasa 1 segundo
+li dicen "Azul", "Verde"
+se pidió "rutas.json" 1 vez
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Dice cuando no hay abiertas"
+archivos = { "rutas.json" = '[{ "id": 2, "nombre": "Roja", "abierta": false }]' }
+pasos = '''
+pasa 1 segundo
+p dice "Hoy no hay rutas abiertas"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Si falla, lo dice y deja reintentar"
+pasos = '''
+pasa 1 segundo
+[role=alert] dice "No pudimos traer las rutas"
+button dice "Reintentar"
+pulsa button
+p dice "Buscando rutas…"
+pasa 1 segundo
+[role=alert] dice "No pudimos traer las rutas"
+se pidió "rutas.json" 2 veces
+'''
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "react-pedir-cambia"
+titulo = "Pedir otra vez"
+teoria = '''
+Si lo que se pide depende de algo, ese algo va en la lista. Al cambiar, el efecto se repite:
+
+```archivo azul.json
+{ "nombre": "Ruta azul", "km": 6 }
+```
+
+```archivo roja.json
+{ "nombre": "Ruta roja", "km": 11 }
+```
+
+```jsx
+import { useEffect, useState } from 'react';
+
+function Ruta({ id }) {
+  const [ruta, setRuta] = useState(null);
+
+  useEffect(() => {
+    let vigente = true;
+
+    async function cargar() {
+      const respuesta = await fetch(`${id}.json`);
+      const datos = await respuesta.json();
+      if (vigente) setRuta(datos);
+    }
+
+    setRuta(null);
+    cargar();
+    return () => { vigente = false; };
+  }, [id]);
+
+  return <p>{ruta ? `${ruta.nombre}, ${ruta.km} km` : 'Cargando…'}</p>;
+}
+
+export default function App() {
+  const [id, setId] = useState('azul');
+
+  return (
+    <main>
+      <button onClick={() => setId('azul')}>Azul</button>
+      <button onClick={() => setId('roja')}>Roja</button>
+      <Ruta id={id} />
+    </main>
+  );
+}
+```
+```pagina
+pasa 1 segundo
+p dice "Ruta azul, 6 km"
+pulsa button:nth-of-type(2)
+p dice "Cargando…"
+pasa 1 segundo
+p dice "Ruta roja, 11 km"
+```
+
+### ¿Para qué es `vigente`?
+
+Las respuestas **no llegan en el orden en que se piden**. Alguien pulsa la azul, que está lenta, y enseguida la roja, que llega rápido. Se ve la roja. Un segundo después llega por fin la azul... y la pisa. La página dice una ruta y el botón otra.
+
+`vigente` lo evita. Cada vez que el efecto se repite, la limpieza le dice al anterior «ya no hace falta tu respuesta». Cuando llegue, la ignora.
+
+Es la limpieza que casi todos los efectos que piden datos necesitan.
+
+### Cancelar de verdad
+
+También se puede cortar la petición, con un `AbortController`:
+
+```jsx
+useEffect(() => {
+  const control = new AbortController();
+  fetch(`${id}.json`, { signal: control.signal })
+    .then((r) => r.json())
+    .then(setRuta)
+    .catch((e) => { if (e.name !== 'AbortError') setError(e); });
+  return () => control.abort();
+}, [id]);
+```
+
+### En proyectos grandes
+
+Repetir todo esto en cada componente cansa, y falta guardar lo ya pedido. Por eso muchos equipos usan una biblioteca, como TanStack Query, o un marco como Next.js, que lo resuelven. Por dentro hacen lo que acabas de ver.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Se pide `a`, que tarda 3 segundos, y luego `b`, que tarda 1. Sin limpieza, ¿qué queda en la página?"
+opciones = ["`a`, porque llegó de última", "`b`, porque se pidió de última", "Las dos, una debajo de otra", "Nada, porque se cancelan"]
+correcta = 0
+explica = "Cada respuesta reemplaza a la anterior al llegar. La limpieza hace que la de `a` se ignore."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Completa la limpieza para que se ignore una respuesta vieja."
+codigo = '''
+import { useEffect, useState } from 'react';
+
+export default function App() {
+  const [id, setId] = useState('lento');
+  const [texto, setTexto] = useState('');
+
+  useEffect(() => {
+    let vigente = true;
+    fetch(`${id}.txt`).then((r) => r.text()).then((t) => { if (vigente) setTexto(t); });
+    return () => { ___; };
+  }, [id]);
+
+  return <><button onClick={() => setId('rapido')}>Cambiar</button><p>{texto}</p></>;
+}
+'''
+mide = "completa"
+archivos = { "lento.txt" = "viejo", "rapido.txt" = "nuevo" }
+respuesta = "vigente = false"
+pasos = '''
+pulsa button
+pasa 1 segundo
+p dice "nuevo"
+pasa 3 segundos
+p dice "nuevo"
+'''
+explica = "Cada repetición tiene su propia `vigente`. La limpieza apaga la de la anterior, y la nueva empieza en `true`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "El efecto usa `id` y la lista está vacía. ¿Qué se verá al cambiar de `id`?"
+opciones = ["Los datos del primero, porque el efecto no se repite", "Los datos del nuevo, porque la prop cambió", "Un error, porque `id` no está definido", "«Cargando…» para siempre"]
+correcta = 0
+explica = "Todo lo que el efecto usa y puede cambiar va en la lista."
+
+[lecciones.reto]
+titulo = "El clima de cada refugio"
+enunciado = '''
+`Clima` debe pedir el archivo del refugio elegido, `alto.json`, `pena.json` o `lento.json`, y mostrar su cielo y su temperatura: `Niebla, 4 °C`.
+
+- Mientras llega, dice `Mirando el cielo…`. También al cambiar de refugio: no debe seguir viéndose el clima del anterior.
+- Si se cambia antes de que llegue una respuesta lenta, esa respuesta se ignora.
+- Si falla, dice `Sin datos`. Al cambiar a otro que sí funciona, se ve su clima.
+'''
+pistas = [
+  "Un solo estado puede guardar la situación: `{ fase: 'cargando' }`, `{ fase: 'error' }` o `{ fase: 'listo', datos }`.",
+  "Revisa `vigente` también antes de guardar el error.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { useState } from 'react';
+import Clima from './Clima.jsx';
+
+export default function App() {
+  const [refugio, setRefugio] = useState('alto');
+
+  return (
+    <main>
+      <select aria-label="Refugio" value={refugio} onChange={(e) => setRefugio(e.target.value)}>
+        <option value="alto">El Alto</option>
+        <option value="pena">La Peña</option>
+        <option value="lento">El Lejano</option>
+        <option value="nada">Sin estación</option>
+      </select>
+      <Clima refugio={refugio} />
+    </main>
+  );
+}
+'''
+"Clima.jsx" = '''
+import { useEffect, useState } from 'react';
+
+export default function Clima({ refugio }) {
+  const [datos, setDatos] = useState(null);
+
+  useEffect(() => {
+    async function cargar() {
+      const respuesta = await fetch(`${refugio}.json`);
+      setDatos(await respuesta.json());
+    }
+    cargar();
+  }, [refugio]);
+
+  return <p>{datos ? `${datos.cielo}, ${datos.grados} °C` : 'Mirando el cielo…'}</p>;
+}
+'''
+
+[lecciones.reto.solucion]
+"Clima.jsx" = '''
+import { useEffect, useState } from 'react';
+
+export default function Clima({ refugio }) {
+  const [estado, setEstado] = useState({ fase: 'cargando' });
+
+  useEffect(() => {
+    let vigente = true;
+
+    async function cargar() {
+      try {
+        const respuesta = await fetch(`${refugio}.json`);
+        if (!respuesta.ok) throw new Error(`Respondió ${respuesta.status}`);
+        const datos = await respuesta.json();
+        if (vigente) setEstado({ fase: 'listo', datos });
+      } catch {
+        if (vigente) setEstado({ fase: 'error' });
+      }
+    }
+
+    setEstado({ fase: 'cargando' });
+    cargar();
+    return () => { vigente = false; };
+  }, [refugio]);
+
+  if (estado.fase === 'cargando') return <p>Mirando el cielo…</p>;
+  if (estado.fase === 'error') return <p>Sin datos</p>;
+  return <p>{estado.datos.cielo}, {estado.datos.grados} °C</p>;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Muestra el clima del que se elija"
+archivos = { "alto.json" = '{ "cielo": "Niebla", "grados": 4 }', "pena.json" = '{ "cielo": "Sol", "grados": 11 }', "lento.json" = '{ "cielo": "Nieve", "grados": -2 }' }
+pasos = '''
+p dice "Mirando el cielo…"
+pasa 1 segundo
+p dice "Niebla, 4 °C"
+elige "La Peña" en select
+p dice "Mirando el cielo…"
+pasa 1 segundo
+p dice "Sol, 11 °C"
+elige "El Lejano" en select
+pasa 1 segundo
+p dice "Mirando el cielo…"
+pasa 2 segundos
+p dice "Nieve, -2 °C"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Una respuesta vieja no pisa a la nueva"
+archivos = { "alto.json" = '{ "cielo": "Niebla", "grados": 4 }', "pena.json" = '{ "cielo": "Sol", "grados": 11 }', "lento.json" = '{ "cielo": "Nieve", "grados": -2 }' }
+pasos = '''
+elige "El Lejano" en select
+elige "La Peña" en select
+pasa 1 segundo
+p dice "Sol, 11 °C"
+pasa 3 segundos
+p dice "Sol, 11 °C"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Si falla lo dice, y después se recupera"
+archivos = { "alto.json" = '{ "cielo": "Niebla", "grados": 4 }' }
+pasos = '''
+elige "Sin estación" en select
+pasa 1 segundo
+p dice "Sin datos"
+elige "El Alto" en select
+pasa 1 segundo
+p dice "Niebla, 4 °C"
+'''
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "react-sin-efecto"
+titulo = "Quizá no haga falta"
+teoria = '''
+Cuando se aprende `useEffect` dan ganas de usarlo para todo. Pero un efecto de más hace el código lento y difícil de seguir. Tres casos en los que **sobra**.
+
+### 1. Para calcular
+
+Sobra:
+
+```jsx
+const [total, setTotal] = useState(0);
+useEffect(() => {
+  setTotal(precio * noches);
+}, [precio, noches]);
+```
+
+Basta:
+
+```jsx
+const total = precio * noches;
+```
+
+Con el efecto, la página se dibuja con el total viejo, y luego otra vez con el nuevo. Sin él, se dibuja una vez y bien.
+
+### 2. Para responder a un clic
+
+Sobra:
+
+```jsx
+useEffect(() => {
+  if (enviado) guardar(datos);
+}, [enviado, datos]);
+```
+
+Basta:
+
+```jsx
+function enviar() {
+  guardar(datos);
+}
+```
+
+Si pasa **porque alguien hizo algo**, va en el evento. Ahí se sabe exactamente qué fue.
+
+### 3. Para reiniciar cuando cambia una prop
+
+Sobra:
+
+```jsx
+useEffect(() => {
+  setNota('');
+}, [persona]);
+```
+
+Basta con esto, en el padre:
+
+```jsx
+<Nota key={persona} persona={persona} />
+```
+
+### La pregunta que ayuda
+
+*¿Con qué, que no sea React, estoy poniéndome de acuerdo?* Si la respuesta es un reloj, la red, la pestaña, el guardado del navegador o un mapa de otra biblioteca, es un efecto. Si la respuesta es «con otro estado mío», no lo es.
+
+### Los que sí
+
+Con qué hablas, y qué limpias:
+
+- La pestaña (`document.title`): nada.
+- Un reloj (`setInterval`): `clearInterval`.
+- El teclado o el tamaño de la ventana: `removeEventListener`.
+- La red (`fetch`): ignorar la respuesta vieja.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Al pulsar «Comprar» hay que enviar el pedido. ¿Dónde va el `fetch`?"
+opciones = ["En la función del clic", "En un efecto que depende de `comprado`", "En un efecto con la lista vacía", "Antes del `return` del componente"]
+correcta = 0
+explica = "Pasa porque alguien pulsó. En un efecto podría repetirse sin que nadie comprara de nuevo."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Se abre la página y se pulsa el botón una vez. ¿Qué queda en la consola?"
+codigo = '''
+import { useEffect, useState } from 'react';
+
+export default function App() {
+  const [n, setN] = useState(1);
+  const [doble, setDoble] = useState(2);
+
+  useEffect(() => {
+    setDoble(n * 2);
+  }, [n]);
+
+  console.log(n, doble);
+  return <button onClick={() => setN(n + 1)}>{doble}</button>;
+}
+'''
+pasos = '''
+pulsa button
+'''
+respuesta = """
+1 2
+2 2
+2 4
+"""
+explica = "Después del clic se dibuja con el doble viejo, y el efecto obliga a dibujar otra vez. Con `const doble = n * 2;` serían dos líneas, las dos correctas."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál de estos sí es trabajo para un efecto?"
+opciones = ["Escuchar cuando cambia el tamaño de la ventana", "Filtrar una lista con lo que se escribe", "Vaciar un campo después de enviar", "Sumar los precios de un carrito"]
+correcta = 0
+explica = "La ventana está afuera de React. Lo demás se calcula al dibujar, o se hace en el evento."
+
+[lecciones.reto]
+titulo = "Tres efectos de más"
+enunciado = '''
+Esta página funciona a medias y tiene cuatro efectos. Solo uno hace falta. Quita los otros **tres**, y que todo siga igual o mejor:
+
+- `cuantas` y `hayCupo` se calculan.
+- Lo que se escribe en la consola al inscribir (`Se inscribió Ana`) sale de la función `inscribir`, una vez por persona. Hoy también se escribe al abrir la página.
+- El título de la pestaña sigue diciendo cuántas personas van: `Van 2`.
+'''
+pistas = [
+  "¿Cuál habla con algo de afuera? Solo el del título.",
+  "`const cuantas = personas.length;` y `const hayCupo = cuantas < CUPO;`, sin `useState`.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { useEffect, useState } from 'react';
+
+const CUPO = 4;
+
+export default function App() {
+  const [personas, setPersonas] = useState(['Teo', 'Luz']);
+  const [nombre, setNombre] = useState('');
+  const [cuantas, setCuantas] = useState(2);
+  const [hayCupo, setHayCupo] = useState(true);
+
+  useEffect(() => {
+    setCuantas(personas.length);
+  }, [personas]);
+
+  useEffect(() => {
+    setHayCupo(cuantas < CUPO);
+  }, [cuantas]);
+
+  useEffect(() => {
+    console.log(`Se inscribió ${personas.at(-1)}`);
+  }, [personas]);
+
+  useEffect(() => {
+    document.title = `Van ${cuantas}`;
+  }, [cuantas]);
+
+  function inscribir(evento) {
+    evento.preventDefault();
+    setPersonas([...personas, nombre]);
+    setNombre('');
+  }
+
+  return (
+    <form onSubmit={inscribir}>
+      <p>{cuantas} de {CUPO}</p>
+      <input aria-label="Nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} />
+      <button disabled={!hayCupo}>Inscribir</button>
+    </form>
+  );
+}
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import { useEffect, useState } from 'react';
+
+const CUPO = 4;
+
+export default function App() {
+  const [personas, setPersonas] = useState(['Teo', 'Luz']);
+  const [nombre, setNombre] = useState('');
+  const cuantas = personas.length;
+  const hayCupo = cuantas < CUPO;
+
+  useEffect(() => {
+    document.title = `Van ${cuantas}`;
+  }, [cuantas]);
+
+  function inscribir(evento) {
+    evento.preventDefault();
+    setPersonas([...personas, nombre]);
+    console.log(`Se inscribió ${nombre}`);
+    setNombre('');
+  }
+
+  return (
+    <form onSubmit={inscribir}>
+      <p>{cuantas} de {CUPO}</p>
+      <input aria-label="Nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} />
+      <button disabled={!hayCupo}>Inscribir</button>
+    </form>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Al abrir no se inscribe nadie"
+pasos = '''
+la consola dice ""
+p dice "2 de 4"
+la pestaña dice "Van 2"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Inscribe, avisa y se llena"
+pasos = '''
+escribe "Ana" en input
+pulsa button
+la consola dice "Se inscribió Ana"
+la pestaña dice "Van 3"
+escribe "Omar" en input
+pulsa button
+p dice "4 de 4"
+button está desactivado
+la consola dice "Se inscribió Ana Se inscribió Omar"
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Queda un solo efecto y dos estados"
+codigo = "llamadas('useEffect') === 1 && llamadas('useState') === 2"
+
+[lecciones.extra]
+titulo = "Un buscador con calma"
+enunciado = '''
+`Buscador` pide resultados mientras se escribe, pero pedir con cada letra es demasiado. Haz que espere:
+
+- Cuando pasan **400 milisegundos** sin escribir, pide `buscar?q=` y el texto (con `encodeURIComponent`).
+- Si se sigue escribiendo antes, la espera empieza otra vez.
+- Mientras espera o pide, dice `Buscando…` en un `<p>`.
+- Al llegar, muestra una lista con los resultados, o `Nada con «xyz»`.
+- Con el campo vacío no pide nada, y dice `Escribe para buscar`.
+- Una respuesta vieja nunca reemplaza a una nueva.
+'''
+pistas = [
+  "Todo cabe en un efecto que depende de `texto`: prende un `setTimeout`, y la limpieza lo apaga y marca la respuesta como vieja.",
+  "Guarda en el estado a qué texto pertenece el resultado: `{ de: 'cob', lista: [...] }`. Si `de` no es el texto actual, todavía se está buscando.",
+]
+
+[lecciones.extra.inicial]
+"App.jsx" = '''
+import { useEffect, useState } from 'react';
+
+export default function App() {
+  const [texto, setTexto] = useState('');
+
+  return (
+    <main>
+      <input aria-label="Buscar" value={texto} onChange={(e) => setTexto(e.target.value)} />
+      <p>Escribe para buscar</p>
+    </main>
+  );
+}
+'''
+
+[lecciones.extra.solucion]
+"App.jsx" = '''
+import { useEffect, useState } from 'react';
+
+const ESPERA = 400;
+
+export default function App() {
+  const [texto, setTexto] = useState('');
+  const [hallado, setHallado] = useState({ de: '', lista: [] });
+
+  useEffect(() => {
+    if (!texto) return;
+    let vigente = true;
+
+    const id = setTimeout(async () => {
+      const respuesta = await fetch(`buscar?q=${encodeURIComponent(texto)}`);
+      const lista = await respuesta.json();
+      if (vigente) setHallado({ de: texto, lista });
+    }, ESPERA);
+
+    return () => {
+      vigente = false;
+      clearTimeout(id);
+    };
+  }, [texto]);
+
+  let resultado = <ul>{hallado.lista.map((nombre) => <li key={nombre}>{nombre}</li>)}</ul>;
+  if (!texto) resultado = <p>Escribe para buscar</p>;
+  else if (hallado.de !== texto) resultado = <p>Buscando…</p>;
+  else if (hallado.lista.length === 0) resultado = <p>Nada con «{texto}»</p>;
+
+  return (
+    <main>
+      <input aria-label="Buscar" value={texto} onChange={(e) => setTexto(e.target.value)} />
+      {resultado}
+    </main>
+  );
+}
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Pide después de la pausa"
+archivos = { "buscar?q=lag" = '["Laguna Verde", "Laguna Negra"]' }
+pasos = '''
+p dice "Escribe para buscar"
+escribe "lag" en input
+p dice "Buscando…"
+pasa 0.3 segundos
+se pidió "buscar?q=lag" 0 veces
+pasa 0.2 segundos
+p dice "Buscando…"
+pasa 0.5 segundos
+li dicen "Laguna Verde", "Laguna Negra"
+se pidió "buscar?q=lag" 1 vez
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Si se sigue escribiendo, no pide lo de antes"
+archivos = { "buscar?q=l" = '["Mal"]', "buscar?q=la" = '["Mal"]', "buscar?q=lag" = '["Laguna"]' }
+pasos = '''
+escribe "l" en input
+pasa 0.2 segundos
+escribe "la" en input
+pasa 0.2 segundos
+escribe "lag" en input
+pasa 1 segundo
+se pidió "buscar?q=l" 0 veces
+se pidió "buscar?q=la" 0 veces
+li dicen "Laguna"
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Vacío, sin resultados y con tildes"
+archivos = { "buscar?q=caf%C3%A9" = '[]' }
+pasos = '''
+escribe "café" en input
+pasa 1 segundo
+p dice "Nada con «café»"
+escribe "" en input
+p dice "Escribe para buscar"
+hay 0 li
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Una respuesta vieja no gana"
+archivos = { "buscar?q=lento" = '["Viejo"]', "buscar?q=sol" = '["Nuevo"]' }
+pasos = '''
+escribe "lento" en input
+pasa 0.5 segundos
+escribe "sol" en input
+pasa 0.9 segundos
+li dicen "Nuevo"
+pasa 3 segundos
+li dicen "Nuevo"
+'''

@@ -105,7 +105,8 @@ function deNombre(detalle, nodos, linea, conocidos) {
   return `JavaScript no conoce el nombre \`${nombre}\`. Si es un texto, le faltan las comillas. Si es una variable, créala antes.`;
 }
 
-function nombresCreados(nodos) {
+/** Los nombres de variables, funciones y parámetros que crea un programa, o una parte de él. */
+export function nombresCreados(nodos) {
   const nombres = new Set();
   const anotar = (p) => {
     if (!p) return;
@@ -183,8 +184,8 @@ export function describirSintaxis(e, codigo) {
   return { tipo: 'SyntaxError', linea: Math.min(linea ?? 1, codigo.trimEnd().split('\n').length), detalle, explicacion: explicarSintaxis(e, codigo) };
 }
 
-/** `e` dice qué pasó y dónde: { message, pos, loc: { line } }. */
-export function explicarSintaxis(e, codigo) {
+/** `e` dice qué pasó y dónde: { message, pos, loc: { line } }. `piezas` separa el programa en palabras y signos. */
+export function explicarSintaxis(e, codigo, piezas = tokenizer) {
   const mensaje = String(e.message);
   const donde = e.pos ?? codigo.length;
   const renglon = codigo.split('\n')[(e.loc?.line ?? 1) - 1] ?? '';
@@ -223,7 +224,7 @@ export function explicarSintaxis(e, codigo) {
   const palabra = renglon.match(/[\w)\]"'`]\s+(and|or|not)\s/)?.[1] ?? renglon.match(/\(\s*(not)\s/)?.[1];
   if (palabra) return `En vez de \`${palabra}\`, JavaScript usa \`${{ and: '&&', or: '||', not: '!' }[palabra]}\`.`;
 
-  const abiertos = sinCerrar(codigo, donde);
+  const abiertos = sinCerrar(codigo, donde, piezas);
   const resto = codigo.slice(donde);
   if (!resto.trim() && abiertos.length) {
     const { signo, linea } = abiertos.at(-1);
@@ -252,10 +253,10 @@ const PAREJAS = { '(': ')', '[': ']', '{': '}', '${': '}' };
 const NOMBRES = { '(': 'el paréntesis', '[': 'el corchete', '{': 'la llave', '${': 'la llave', ')': 'un paréntesis', ']': 'un corchete', '}': 'una llave' };
 
 /** Paréntesis, corchetes y llaves que siguen abiertos al llegar a una posición. */
-function sinCerrar(codigo, hasta) {
+function sinCerrar(codigo, hasta, piezas) {
   const pila = [];
   try {
-    for (const t of tokenizer(codigo, { ecmaVersion: 'latest', locations: true })) {
+    for (const t of piezas(codigo, { ecmaVersion: 'latest', locations: true })) {
       if (t.start >= hasta) break;
       const signo = t.type.label;
       if (Object.hasOwn(PAREJAS, signo)) pila.push({ signo, linea: t.loc.start.line });

@@ -12,7 +12,7 @@ const CLASES = { TypeError, RangeError, ReferenceError, SyntaxError };
 const CONOCIDOS = ['document', 'window', 'localStorage', 'fetch', 'location'];
 
 /** Los errores llegan del marco como datos; aquí vuelven a ser errores. */
-function revivir({ sinFin, nombre, mensaje, pila, linea, valor }) {
+export function revivir({ sinFin, nombre, mensaje, pila, linea, valor }) {
   if (valor !== undefined) return valor;
   if (sinFin) return new BucleSinFin(linea);
   const e = new (CLASES[nombre] ?? Error)(mensaje);
@@ -126,7 +126,7 @@ function deEventos({ nodos }) {
 }
 
 /** fetch(...) y .json() entregan una promesa: sin await, los datos todavía no están. */
-function deEspera({ nodos }) {
+export function deEspera({ nodos }) {
   const atendidas = new Set();
   for (const n of nodos) {
     if (n.type === 'AwaitExpression' || n.type === 'ReturnStatement') atendidas.add(n.argument);

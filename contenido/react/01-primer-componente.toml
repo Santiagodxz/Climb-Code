@@ -1,0 +1,1028 @@
+id = "react-primeros-pasos"
+titulo = "Tu primer componente"
+resumen = "Funciones que devuelven lo que se ve, con datos y estilos adentro."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "react-componente"
+titulo = "Un componente"
+teoria = '''
+Con JavaScript a secas, tú buscas los elementos de la página y los cambias uno por uno: este texto, esa lista, aquel botón. Con **React** dices cómo debe verse la página, y él hace los cambios.
+
+La pieza con la que se trabaja es el **componente**: una función que devuelve lo que se ve.
+
+```jsx
+export default function App() {
+  return <h1>Laguna Verde</h1>;
+}
+```
+```pagina
+h1 dice "Laguna Verde"
+```
+
+Debajo del código está la página funcionando. Pulsa **Probar**, cambia el texto y mira cómo se actualiza mientras escribes.
+
+### Qué dice cada parte
+
+- `function App()` es una función como cualquier otra. Su nombre empieza con **mayúscula**: así sabe React que es un componente.
+- Lo que devuelve parece HTML, pero está dentro de JavaScript. Se llama **JSX**.
+- `export default` entrega el componente. React toma el que entrega `App.jsx` y lo pone en la página.
+
+### Cuando ocupa varias líneas
+
+Lo que devuelves va entre paréntesis, y el paréntesis se abre junto a `return`:
+
+```jsx
+export default function App() {
+  return (
+    <main>
+      <h1>Laguna Verde</h1>
+      <p>Se llega en <strong>dos horas</strong>.</p>
+    </main>
+  );
+}
+```
+```pagina
+main h1 dice "Laguna Verde"
+strong dice "dos horas"
+```
+
+Sin el paréntesis, JavaScript cree que la instrucción termina en `return` y el componente no devuelve nada.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué es un componente de React?"
+opciones = ["Una función que devuelve lo que se ve", "Un archivo HTML que se guarda con otro nombre", "Una etiqueta nueva que trae el navegador", "Una hoja de estilos para una parte de la página"]
+correcta = 0
+explica = "Es una función de JavaScript. Su nombre empieza con mayúscula y lo que devuelve es JSX."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué va donde dice `___` para que se vea el párrafo?"
+codigo = '''
+export default function App() {
+  ___
+}
+'''
+opciones = ["return <p>Hoy no hay paso.</p>;", "<p>Hoy no hay paso.</p>;", "return '<p>Hoy no hay paso.</p>';", "return\n    <p>Hoy no hay paso.</p>;"]
+correcta = 0
+pasos = '''
+p dice "Hoy no hay paso."
+'''
+explica = "Hay que devolver el JSX, sin comillas y en el mismo renglón del `return`. Entre comillas sería un texto, y se verían las etiquetas escritas."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena las líneas: el título va primero y el párrafo después."
+codigo = '''
+export default function App() {
+  ___
+}
+'''
+lineas = ["return (", "  <main>", "    <h1>Mirador</h1>", "    <p>Abre a las 6.</p>", "  </main>", ");"]
+pasos = '''
+main h1 dice "Mirador"
+h1 + p dice "Abre a las 6."
+'''
+explica = "El paréntesis se abre junto a `return` y se cierra después de la última etiqueta."
+
+[lecciones.reto]
+titulo = "El letrero de la laguna"
+enunciado = '''
+A la entrada del sendero quieren una página que diga lo mismo que el letrero. Haz que `App` devuelva un `<main>` con:
+
+- Un título `h1` que diga `Laguna Verde`.
+- Un párrafo que diga `El agua está a 4 grados.`, con `4 grados` dentro de un `<strong>`.
+- Otro párrafo que diga `Prohibido nadar.`
+'''
+pistas = [
+  "Son varias líneas: abre un paréntesis junto a `return` y ciérralo al final, antes del punto y coma.",
+  "Todo va dentro de `<main>`: `return (<main> ... </main>);`.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+export default function App() {
+  return <h1>Laguna</h1>;
+}
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+export default function App() {
+  return (
+    <main>
+      <h1>Laguna Verde</h1>
+      <p>El agua está a <strong>4 grados</strong>.</p>
+      <p>Prohibido nadar.</p>
+    </main>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El título está dentro de `<main>`"
+pasos = '''
+hay 1 h1
+main h1 dice "Laguna Verde"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Hay dos párrafos, en orden"
+pasos = '''
+main p dicen "El agua está a 4 grados.", "Prohibido nadar."
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Solo la temperatura está resaltada"
+pasos = '''
+hay 1 strong
+p strong dice "4 grados"
+'''
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "react-jsx-datos"
+titulo = "Datos en el JSX"
+teoria = '''
+El JSX está dentro de JavaScript, así que puede usar sus datos. Para eso son las **llaves**: lo que va entre `{` y `}` es JavaScript.
+
+```jsx
+export default function App() {
+  const lugar = 'Laguna Verde';
+  const horas = 2;
+
+  return (
+    <main>
+      <h1>{lugar}</h1>
+      <p>Son {horas * 60} minutos de camino.</p>
+    </main>
+  );
+}
+```
+```pagina
+h1 dice "Laguna Verde"
+p dice "Son 120 minutos de camino."
+```
+
+Adentro cabe cualquier cosa que dé un valor: una variable, una cuenta, un método como `lugar.toUpperCase()` o una función tuya.
+
+### También en los atributos
+
+```jsx
+export default function App() {
+  const foto = { archivo: 'imagenes/laguna.svg', texto: 'Una laguna entre montañas' };
+
+  return <img src={foto.archivo} alt={foto.texto} width="200" />;
+}
+```
+```pagina
+img tiene alt "Una laguna entre montañas"
+```
+
+Con llaves **no van comillas**: `src="{foto.archivo}"` buscaría una foto que se llama así, con llaves y todo.
+
+### Qué se ve y qué no
+
+- Los textos y los números se ven.
+- `true`, `false`, `null` y `undefined` no muestran nada.
+- Un objeto entero da error. Hay que escoger cuál de sus datos mostrar:
+
+```jsx error
+export default function App() {
+  const lugar = { nombre: 'Laguna Verde', altura: 3700 };
+  return <p>{lugar}</p>;
+}
+```
+```error
+Error: Objects are not valid as a React child
+```
+
+React lo dice en inglés: los objetos no se pueden mostrar. Aquí falta decir cuál dato: `{lugar.nombre}`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué dice el párrafo?"
+codigo = '''
+export default function App() {
+  const cupos = 12;
+  const inscritos = 9;
+  return <p>Quedan {cupos - inscritos}</p>;
+}
+'''
+en = "p"
+respuesta = "Quedan 3"
+explica = "Entre las llaves va una cuenta de JavaScript, y se muestra su resultado."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué va donde dice `___` para que el enlace abra el mapa?"
+codigo = '''
+export default function App() {
+  const mapa = 'https://ejemplo.com/mapa';
+  return <a href=___>Mapa</a>;
+}
+'''
+opciones = ["{mapa}", '"mapa"', '"{mapa}"', "{'mapa'}"]
+correcta = 0
+pasos = '''
+a tiene href "https://ejemplo.com/mapa"
+'''
+explica = "Las llaves van solas, sin comillas. Con comillas es un texto fijo: la palabra `mapa`, no la variable."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué dice el párrafo?"
+codigo = '''
+export default function App() {
+  const guia = { nombre: 'Ana', activa: true };
+  return <p>Guía: {guia.nombre}{guia.activa}</p>;
+}
+'''
+en = "p"
+respuesta = "Guía: Ana"
+explica = "`true` no muestra nada. Tampoco `false`, `null` ni `undefined`."
+
+[lecciones.reto]
+titulo = "La ficha del sendero"
+enunciado = '''
+Los datos del sendero ya están en un objeto. Muéstralos, sin escribir a mano ninguno de ellos:
+
+- El título `h1` dice el nombre.
+- Un párrafo de clase `ida` dice `Ida: 6 km`.
+- Un párrafo de clase `total` dice `Ida y vuelta: 12 km`. Calcúlalo.
+- La foto usa `foto` en `src` y el nombre en `alt`.
+
+Los párrafos ya tienen su clase, que en JSX se escribe `className`.
+'''
+pistas = [
+  "Cada dato del objeto se pide con un punto: `{sendero.nombre}`.",
+  "La cuenta va dentro de las llaves: `{sendero.km * 2}`.",
+  "En los atributos, las llaves reemplazan a las comillas: `src={sendero.foto}`.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+const sendero = { nombre: 'Paso del Cóndor', km: 6, foto: 'imagenes/nevado.svg' };
+
+export default function App() {
+  return (
+    <main>
+      <h1>Sendero</h1>
+      <p className="ida">Ida: ? km</p>
+      <p className="total">Ida y vuelta: ? km</p>
+      <img src="" alt="" width="200" />
+    </main>
+  );
+}
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+const sendero = { nombre: 'Paso del Cóndor', km: 6, foto: 'imagenes/nevado.svg' };
+
+export default function App() {
+  return (
+    <main>
+      <h1>{sendero.nombre}</h1>
+      <p className="ida">Ida: {sendero.km} km</p>
+      <p className="total">Ida y vuelta: {sendero.km * 2} km</p>
+      <img src={sendero.foto} alt={sendero.nombre} width="200" />
+    </main>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El nombre y las distancias salen del objeto"
+pasos = '''
+h1 dice "Paso del Cóndor"
+.ida dice "Ida: 6 km"
+.total dice "Ida y vuelta: 12 km"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La foto es la del sendero"
+pasos = '''
+img tiene src "imagenes/nevado.svg"
+img tiene alt "Paso del Cóndor"
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "El nombre y los kilómetros están escritos una sola vez, en el objeto"
+codigo = "!/<h1>\\s*Paso|6 km|12 km|alt=\"Paso/.test(archivo('App.jsx')) && archivo('App.jsx').includes('km: 6')"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "react-jsx-reglas"
+titulo = "Las reglas del JSX"
+teoria = '''
+El JSX se parece mucho al HTML, pero es más estricto. Son cuatro diferencias.
+
+### Un solo elemento
+
+Un componente devuelve **un** elemento. Dos seguidos no se pueden:
+
+```jsx error
+export default function App() {
+  return (
+    <h1>Refugio</h1>
+    <p>Hay sopa.</p>
+  );
+}
+```
+```error
+SyntaxError, línea 4: Adjacent JSX elements must be wrapped in an enclosing tag
+```
+
+El mensaje dice qué hacer: envolverlos en otra etiqueta. Si no quieres agregar ninguna a la página, usa un **fragmento**, `<>` y `</>`, que no deja rastro:
+
+```jsx
+export default function App() {
+  return (
+    <>
+      <h1>Refugio</h1>
+      <p>Hay sopa.</p>
+    </>
+  );
+}
+```
+```pagina
+h1 + p dice "Hay sopa."
+```
+
+### Todo se cierra
+
+En HTML, `<img>`, `<br>` e `<input>` van sin cierre. En JSX llevan una barra al final: `<img />`, `<br />`, `<input />`.
+
+### Algunos atributos cambian de nombre
+
+`class` y `for` ya son palabras de JavaScript, y los nombres de varias palabras se juntan con mayúscula:
+
+- `class` es `className`
+- `for` es `htmlFor`
+- `tabindex` es `tabIndex`
+- `maxlength` es `maxLength`
+
+Los que empiezan con `aria-` y `data-` quedan igual, con su guion.
+
+### Los comentarios van entre llaves
+
+```jsx
+export default function App() {
+  return (
+    <form>
+      {/* El celular muestra un teclado de números. */}
+      <label htmlFor="altura">Altura</label>
+      <input id="altura" inputMode="numeric" maxLength="4" />
+    </form>
+  );
+}
+```
+```pagina
+label tiene for "altura"
+input tiene maxlength "4"
+form dice "Altura"
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál se puede devolver?"
+codigo = '''
+export default function App() {
+  return (
+    ___
+  );
+}
+'''
+opciones = ["<>\n  <img src=\"imagenes/puente.svg\" alt=\"\" />\n  <p>Puente</p>\n</>", "<img src=\"imagenes/puente.svg\" alt=\"\" />\n<p>Puente</p>", "<>\n  <img src=\"imagenes/puente.svg\" alt=\"\">\n  <p>Puente</p>\n</>", "<p>Puente<img src=\"imagenes/puente.svg\" alt=\"\"></p>"]
+correcta = 0
+pasos = '''
+hay 1 img
+p dice "Puente"
+'''
+explica = "Hace falta un solo elemento por fuera, y `<img />` lleva su barra."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué palabra va donde dice `___`, para que el párrafo tenga la clase `nota`?"
+codigo = '''
+export default function App() {
+  return <p ___="nota">Lleva agua.</p>;
+}
+'''
+mide = "completa"
+respuesta = "className"
+pasos = '''
+p.nota dice "Lleva agua."
+'''
+explica = "`class` ya es una palabra de JavaScript, así que en JSX se escribe `className`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Para qué sirve un fragmento, `<>...</>`?"
+opciones = ["Para juntar varios elementos sin agregar ninguno a la página", "Para escribir un comentario que no se ve", "Para partir un texto largo en varios renglones", "Para que el navegador no muestre lo que tiene adentro"]
+correcta = 0
+explica = "El componente devuelve una sola cosa, y en la página quedan solo los elementos de adentro."
+
+[lecciones.reto]
+titulo = "Traduce el formulario"
+enunciado = '''
+Alguien pegó HTML dentro de un componente y no funciona. Conviértelo en JSX:
+
+- El título y el formulario siguen siendo hermanos: júntalos con un **fragmento**, sin agregar otra etiqueta.
+- Cierra las etiquetas que en HTML van solas.
+- Cambia el comentario y los atributos que se llaman distinto.
+
+No cambies los textos.
+'''
+pistas = [
+  "Envuelve todo entre `<>` y `</>`.",
+  "`<input>` y `<br>` necesitan la barra: `<input ... />`.",
+  "`class` es `className`, `for` es `htmlFor` y `maxlength` es `maxLength`. El comentario va así: `{/* ... */}`.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+export default function App() {
+  return (
+    <h1 class="titulo">Reserva</h1>
+    <!-- Solo se pide el nombre -->
+    <form>
+      <label for="nombre">Nombre</label><br>
+      <input id="nombre" maxlength="30">
+      <button>Reservar</button>
+    </form>
+  );
+}
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+export default function App() {
+  return (
+    <>
+      <h1 className="titulo">Reserva</h1>
+      {/* Solo se pide el nombre */}
+      <form>
+        <label htmlFor="nombre">Nombre</label><br />
+        <input id="nombre" maxLength="30" />
+        <button>Reservar</button>
+      </form>
+    </>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El título y el formulario son hermanos, sin nada que los envuelva"
+pasos = '''
+h1.titulo + form contiene "Nombre"
+hay 1 #root > h1
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El campo conserva su etiqueta y su límite"
+pasos = '''
+label tiene for "nombre"
+#nombre tiene maxlength "30"
+hay 1 form br
+button dice "Reservar"
+React no avisa nada
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "El comentario sigue ahí"
+codigo = "/\\{\\s*\\/\\*[\\s\\S]*Solo se pide el nombre/.test(archivo('App.jsx'))"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "react-estilos"
+titulo = "Dar estilo"
+teoria = '''
+El CSS de siempre funciona igual. La diferencia es que las clases se ponen con `className`.
+
+```jsx
+export default function App() {
+  return (
+    <article className="aviso">
+      <h2>Río crecido</h2>
+      <p>Hoy no se cruza.</p>
+    </article>
+  );
+}
+```
+```css
+.aviso {
+  padding: 12px 16px;
+  border-left: 4px solid #b3541e;
+  background: #fbeee6;
+}
+
+.aviso h2 {
+  margin: 0;
+}
+```
+```pagina
+.aviso tiene el estilo border-left-width "4px"
+```
+
+### Una clase que depende de un dato
+
+`className` recibe un texto, y con JavaScript se puede armar. Las comillas invertidas sirven para juntar una parte fija con una que cambia:
+
+```jsx
+export default function App() {
+  const nivel = 'alto';
+
+  return <p className={`nivel ${nivel}`}>Riesgo {nivel}</p>;
+}
+```
+```css
+.nivel { padding: 4px 12px; border-radius: 999px; width: fit-content; }
+.bajo { background: #dcefdc; }
+.alto { background: #f6d5cc; }
+```
+```pagina
+p tiene class "nivel alto"
+p tiene el estilo background-color "#f6d5cc"
+```
+
+Cambia `'alto'` por `'bajo'` y verás el otro color.
+
+### Un estilo calculado
+
+Si el valor sale de una cuenta, como el ancho de una barra, se usa `style`. En HTML es un texto; en JSX es un **objeto**, y por eso se ven dos pares de llaves: uno para entrar a JavaScript y otro del objeto.
+
+```jsx
+export default function App() {
+  const avance = 70;
+
+  return (
+    <div style={{ background: '#e3e6e3' }}>
+      <div style={{ width: `${avance}%`, backgroundColor: '#2f6b4f', color: 'white' }}>
+        {avance} %
+      </div>
+    </div>
+  );
+}
+```
+```pagina
+div div dice "70 %"
+```
+
+Los nombres con guion se escriben juntos: `background-color` es `backgroundColor`. Un número solo, como `padding: 8`, son píxeles.
+
+Usa clases para casi todo y `style` para lo que se calcula.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué va donde dice `___` para que el texto quede verde?"
+codigo = '''
+export default function App() {
+  return <p style=___>Camino abierto</p>;
+}
+'''
+opciones = ["{{ color: 'green' }}", "\"color: green\"", "{ color: 'green' }", "{'color: green'}"]
+correcta = 0
+pasos = '''
+p tiene el estilo color "green"
+'''
+explica = "`style` recibe un objeto. Un par de llaves entra a JavaScript y el otro es del objeto."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Cómo se llama `font-size` dentro de `style`?"
+codigo = '''
+export default function App() {
+  return <p style={{ ___: 24 }}>3700 m</p>;
+}
+'''
+mide = "completa"
+respuesta = "fontSize"
+pasos = '''
+p tiene el estilo font-size "24px"
+'''
+explica = "Se quita el guion y la palabra que sigue empieza con mayúscula. El 24 solo son 24 píxeles."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué clases tiene el párrafo?"
+codigo = '''
+export default function App() {
+  const estado = 'cerrado';
+  return <p className={`paso ${estado}`}>Paso Alto</p>;
+}
+'''
+opciones = ["`paso` y `cerrado`", "`paso` y `estado`", "Solo `paso cerrado`, que es una clase", "Ninguna, porque falta escribir `class`"]
+correcta = 0
+pasos = '''
+p tiene class "paso cerrado"
+'''
+explica = "Entre `${` y `}` va lo que vale la variable. El espacio separa las dos clases."
+
+[lecciones.reto]
+titulo = "La barra de ascenso"
+enunciado = '''
+La página muestra cuánto se ha subido. Los estilos ya están escritos en `estilos.css`: solo hay que usarlos.
+
+- El `<div>` de afuera tiene la clase `barra`.
+- El de adentro tiene la clase `lleno` y de ancho, el porcentaje de `subido` sobre `total`.
+- El párrafo tiene la clase `estado` y además la que dice la variable `estado`.
+'''
+pistas = [
+  "El porcentaje es `subido / total * 100`. Puedes guardarlo en una variable antes del `return`.",
+  "El ancho es un texto que termina en `%`. Con comillas invertidas queda: `style={{ width: `${avance}%` }}`.",
+  "Las dos clases del párrafo van en un solo texto, separadas por un espacio.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+export default function App() {
+  const subido = 900;
+  const total = 1200;
+  const estado = 'cerca';
+
+  return (
+    <main>
+      <div>
+        <div></div>
+      </div>
+      <p>Van {subido} de {total} m</p>
+    </main>
+  );
+}
+'''
+"estilos.css" = '''
+.barra {
+  width: 400px;
+  max-width: 100%;
+  background: #e3e6e3;
+}
+
+.lleno {
+  height: 16px;
+  background: #2f6b4f;
+}
+
+.estado {
+  font-weight: 600;
+}
+
+.cerca {
+  color: #2f6b4f;
+}
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+export default function App() {
+  const subido = 900;
+  const total = 1200;
+  const estado = 'cerca';
+  const avance = (subido / total) * 100;
+
+  return (
+    <main>
+      <div className="barra">
+        <div className="lleno" style={{ width: `${avance}%` }}></div>
+      </div>
+      <p className={`estado ${estado}`}>Van {subido} de {total} m</p>
+    </main>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La barra se llena hasta tres cuartos"
+pasos = '''
+.barra mide 400 px de ancho
+.barra .lleno mide 300 px de ancho
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El párrafo tiene las dos clases"
+pasos = '''
+p dice "Van 900 de 1200 m"
+p tiene la clase estado
+p tiene la clase cerca
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "El porcentaje se calcula, no se escribe"
+codigo = "!archivo('App.jsx').includes('75') && !archivo('App.jsx').includes('300')"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "react-componer"
+titulo = "Componentes dentro de otros"
+teoria = '''
+Un componente puede usar a otros. Se escriben como etiquetas, y así se arma la página: con piezas chicas dentro de piezas más grandes.
+
+```jsx
+function Encabezado() {
+  return (
+    <header>
+      <h1>Refugio El Alto</h1>
+      <p>A 3900 metros</p>
+    </header>
+  );
+}
+
+function Regla() {
+  return <p>Apaga la luz al salir.</p>;
+}
+
+export default function App() {
+  return (
+    <>
+      <Encabezado />
+      <Regla />
+      <Regla />
+    </>
+  );
+}
+```
+```pagina
+header h1 dice "Refugio El Alto"
+hay 2 header ~ p
+```
+
+`<Encabezado />` quiere decir: aquí va lo que devuelve la función `Encabezado`. Y se puede repetir las veces que haga falta, como `<Regla />`.
+
+### La mayúscula sí importa
+
+React decide por la primera letra:
+
+- `<header>`, con minúscula, es una etiqueta de HTML.
+- `<Encabezado>`, con mayúscula, es un componente tuyo.
+
+Si creas `function encabezado()` y escribes `<encabezado />`, React buscará una etiqueta de HTML con ese nombre, que no existe, y no se verá nada.
+
+### Uno al lado del otro
+
+Los componentes se crean **afuera**, uno debajo del otro. Dentro de una función solo se usan. Crear uno dentro de otro parece funcionar, pero React lo toma por un componente nuevo cada vez que dibuja, y pierde lo que tenía.
+
+### Cuándo separar
+
+No hay que separarlo todo. Vale la pena cuando un trozo se repite, cuando tiene un nombre claro (`Menu`, `Ficha`, `Pie`) o cuando `App` ya no se lee de un vistazo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué va donde dice `___` para que se vea el aviso?"
+codigo = '''
+function Aviso() {
+  return <p>Lleva abrigo.</p>;
+}
+
+export default function App() {
+  return <main>___</main>;
+}
+'''
+opciones = ["<Aviso />", "<aviso />", "{Aviso}", "Aviso()"]
+correcta = 0
+pasos = '''
+main p dice "Lleva abrigo."
+'''
+explica = "Un componente se usa como una etiqueta, con el mismo nombre y la misma mayúscula."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Cuántos párrafos hay en la página?"
+codigo = '''
+function Parada() {
+  return (
+    <>
+      <p>Agua</p>
+      <p>Sombra</p>
+    </>
+  );
+}
+
+export default function App() {
+  return (
+    <main>
+      <Parada />
+      <p>Cima</p>
+      <Parada />
+    </main>
+  );
+}
+'''
+en = "p"
+mide = "cuantos"
+respuesta = "5"
+explica = "Cada `<Parada />` pone dos párrafos, y hay dos. Más el de la cima, son cinco."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Dónde se crea un componente que solo usa `App`?"
+opciones = ["Fuera de `App`, al lado", "Dentro de `App`, antes del `return`", "Dentro del JSX, entre llaves", "En el archivo de estilos, con su clase"]
+correcta = 0
+explica = "Dentro de `App` sería una función nueva en cada dibujo, y React perdería lo que ese componente guardaba."
+
+[lecciones.reto]
+titulo = "Parte la página"
+enunciado = '''
+`App` ya es larga y el botón de reserva está repetido. Sepárala en componentes, **sin que cambie nada de lo que se ve**:
+
+- `Encabezado`, con el `<header>` completo.
+- `Reserva`, con el párrafo y el botón. Se usa dos veces.
+- `Pie`, con el `<footer>`.
+
+`App` queda con el `<main>` y el uso de esos componentes.
+'''
+pistas = [
+  "Cada componente es una función aparte que devuelve su trozo: `function Pie() { return <footer>...</footer>; }`.",
+  "En `App`, donde estaba el trozo, va la etiqueta: `<Pie />`.",
+  "`Reserva` ya devuelve un solo elemento, la `<section>`: no necesita fragmento.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+export default function App() {
+  return (
+    <>
+      <header>
+        <h1>Refugio El Alto</h1>
+        <p>Sopa, cama y chimenea.</p>
+      </header>
+      <main>
+        <section>
+          <p>Quedan camas para hoy.</p>
+          <button>Reservar</button>
+        </section>
+        <h2>Cómo llegar</h2>
+        <p>Desde el puente, dos horas por el sendero azul.</p>
+        <section>
+          <p>Quedan camas para hoy.</p>
+          <button>Reservar</button>
+        </section>
+      </main>
+      <footer>Abierto todo el año</footer>
+    </>
+  );
+}
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+function Encabezado() {
+  return (
+    <header>
+      <h1>Refugio El Alto</h1>
+      <p>Sopa, cama y chimenea.</p>
+    </header>
+  );
+}
+
+function Reserva() {
+  return (
+    <section>
+      <p>Quedan camas para hoy.</p>
+      <button>Reservar</button>
+    </section>
+  );
+}
+
+function Pie() {
+  return <footer>Abierto todo el año</footer>;
+}
+
+export default function App() {
+  return (
+    <>
+      <Encabezado />
+      <main>
+        <Reserva />
+        <h2>Cómo llegar</h2>
+        <p>Desde el puente, dos horas por el sendero azul.</p>
+        <Reserva />
+      </main>
+      <Pie />
+    </>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La página se ve igual que antes"
+pasos = '''
+header h1 dice "Refugio El Alto"
+header p dice "Sopa, cama y chimenea."
+main > section:first-child button dice "Reservar"
+main > section:last-child p dice "Quedan camas para hoy."
+hay 2 main section
+main > h2 dice "Cómo llegar"
+main + footer dice "Abierto todo el año"
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Existen `Encabezado`, `Reserva` y `Pie`"
+codigo = "crea('Encabezado') && crea('Reserva') && crea('Pie')"
+
+[[lecciones.reto.revisiones]]
+texto = "`App` usa `<Reserva />` dos veces, y los otros dos una vez"
+codigo = "etiquetas('Reserva') === 2 && etiquetas('Encabezado') === 1 && etiquetas('Pie') === 1"
+
+[[lecciones.reto.revisiones]]
+texto = "Cada trozo está escrito una sola vez"
+codigo = "etiquetas('section') === 1 && etiquetas('header') === 1 && etiquetas('footer') === 1"
+
+[lecciones.extra]
+titulo = "El mapa de piezas"
+enunciado = '''
+Arma esta página desde cero, con componentes:
+
+- `Nieve` devuelve un `<span>` con la clase `nieve` y el texto `*`.
+- `Pico` devuelve un `<div>` con la clase `pico`: adentro, **tres** `Nieve` y un `<strong>` con el texto `Cerro`.
+- `Cordillera` devuelve una `<section>` con un `h2` que dice `La cordillera` y **tres** `Pico`.
+- `App` devuelve un `<main>` con **dos** `Cordillera`.
+
+En total quedan 18 copos, y el asterisco está escrito una sola vez.
+'''
+pistas = [
+  "Empieza por la pieza más chica, `Nieve`, y pruébala dentro de `App`.",
+  "Un componente usa a otro igual que lo hace `App`: dentro de `Pico` va `<Nieve />` tres veces.",
+]
+
+[lecciones.extra.inicial]
+"App.jsx" = '''
+export default function App() {
+  return (
+    <main>
+    </main>
+  );
+}
+'''
+"estilos.css" = '''
+section { display: flex; flex-wrap: wrap; gap: 12px; }
+h2 { width: 100%; margin: 12px 0 0; }
+.pico { padding: 12px 20px; background: #dfe7ec; text-align: center; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.pico strong { display: block; }
+.nieve { color: #4a7a99; }
+'''
+
+[lecciones.extra.solucion]
+"App.jsx" = '''
+function Nieve() {
+  return <span className="nieve">*</span>;
+}
+
+function Pico() {
+  return (
+    <div className="pico">
+      <Nieve />
+      <Nieve />
+      <Nieve />
+      <strong>Cerro</strong>
+    </div>
+  );
+}
+
+function Cordillera() {
+  return (
+    <section>
+      <h2>La cordillera</h2>
+      <Pico />
+      <Pico />
+      <Pico />
+    </section>
+  );
+}
+
+export default function App() {
+  return (
+    <main>
+      <Cordillera />
+      <Cordillera />
+    </main>
+  );
+}
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Hay dos cordilleras de tres picos"
+pasos = '''
+hay 2 main > section
+hay 3 main > section:first-child > .pico
+hay 6 .pico
+main > section:last-child h2 dice "La cordillera"
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Cada pico tiene tres copos y su nombre"
+pasos = '''
+hay 18 .pico > span.nieve
+section:first-child .pico:last-child contiene "Cerro"
+hay 6 .pico strong
+'''
+
+[[lecciones.extra.revisiones]]
+texto = "Cada pieza está escrita una sola vez"
+codigo = "crea('Nieve') && crea('Pico') && crea('Cordillera') && etiquetas('span') === 1 && etiquetas('Nieve') === 3 && etiquetas('Pico') === 3 && etiquetas('Cordillera') === 2"

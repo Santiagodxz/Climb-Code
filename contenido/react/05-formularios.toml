@@ -1,0 +1,1516 @@
+id = "react-formularios"
+titulo = "Formularios"
+resumen = "Campos que el estado conoce letra por letra: escribir, elegir, revisar y enviar."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "react-campo"
+titulo = "Un campo y su estado"
+teoria = '''
+Un campo de texto ya recuerda lo que se escribe en él, pero React no lo sabe. Para usarlo en la página, se lleva al estado:
+
+```jsx
+import { useState } from 'react';
+
+export default function App() {
+  const [nombre, setNombre] = useState('');
+
+  return (
+    <main>
+      <label>
+        Tu nombre <input value={nombre} onChange={(evento) => setNombre(evento.target.value)} />
+      </label>
+      <p>Hola, {nombre || 'caminante'}</p>
+    </main>
+  );
+}
+```
+```pagina
+p dice "Hola, caminante"
+escribe "Rosa" en input
+p dice "Hola, Rosa"
+input dice "Rosa"
+```
+
+Son dos mitades:
+
+- `value={nombre}`: el campo muestra lo que diga el estado.
+- `onChange`: con cada letra se guarda lo nuevo, que está en `evento.target.value`.
+
+Así el estado es quien manda, y a esto se le llama un campo **controlado**. En React, `onChange` avisa con cada letra, no solo al salir del campo.
+
+### Si falta una mitad
+
+Con `value` y sin `onChange`, el campo queda congelado: escribes y no pasa nada, porque el estado nunca cambia. React lo avisa.
+
+Y el valor inicial de un texto es `''`, no `null` ni nada. Si empieza en `undefined`, React cree que no lo controlas y se queja cuando aparece el primer valor.
+
+### Lo bueno de tenerlo en el estado
+
+Se puede usar en cualquier parte, y también cambiar desde afuera o corregir antes de guardar:
+
+```jsx
+import { useState } from 'react';
+
+const MAXIMO = 20;
+
+export default function App() {
+  const [lema, setLema] = useState('');
+
+  return (
+    <main>
+      <input aria-label="Lema" value={lema} onChange={(e) => setLema(e.target.value.toUpperCase())} />
+      <button onClick={() => setLema('')}>Borrar</button>
+      <p>{MAXIMO - lema.length} letras más</p>
+    </main>
+  );
+}
+```
+```pagina
+escribe "arriba" en input
+input dice "ARRIBA"
+p dice "14 letras más"
+pulsa button
+input dice ""
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué falta para que se pueda escribir en el campo?"
+codigo = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [ciudad, setCiudad] = useState('');
+  return <><input value={ciudad} ___ /><p>{ciudad}</p></>;
+}
+'''
+opciones = ["onChange={(e) => setCiudad(e.target.value)}", "onChange={setCiudad(ciudad)}", "onChange={(e) => setCiudad(e.value)}", "onChange={(e) => { ciudad = e.target.value; }}"]
+correcta = 0
+pasos = '''
+escribe "Cocuy" en input
+p dice "Cocuy"
+input dice "Cocuy"
+'''
+explica = "Lo escrito está en `e.target.value`: `target` es el campo. Y el estado solo cambia con su función."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Alguien escribe `ana` en el campo. ¿Qué dice el párrafo?"
+codigo = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [texto, setTexto] = useState('');
+  return (
+    <>
+      <input value={texto} onChange={(e) => setTexto(e.target.value)} />
+      <p>{texto.length} {texto.toUpperCase()}</p>
+    </>
+  );
+}
+'''
+en = "p"
+pasos = '''
+escribe "ana" en input
+'''
+respuesta = "3 ANA"
+explica = "El estado guarda `ana`. El largo y las mayúsculas se calculan de ahí en cada dibujo."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Con qué valor empieza el estado de un campo de texto vacío?"
+opciones = ["`''`", "`null`", "`undefined`", "`false`"]
+correcta = 0
+explica = "Un texto vacío ya es un valor, y el campo queda controlado desde el comienzo."
+
+[lecciones.reto]
+titulo = "Buscar en el mapa"
+enunciado = '''
+Haz que el buscador filtre la lista mientras se escribe:
+
+- El campo está controlado por un estado.
+- La lista muestra los lugares que **contienen** lo escrito, sin importar las mayúsculas. Con el campo vacío salen todos.
+- El `<p>` dice cuántos hay, así: `3 lugares`.
+- Si no hay ninguno, el `<p>` dice `Nada con «xyz»`, con lo que se buscó.
+- El botón `Limpiar` borra el campo, y está desactivado si ya está vacío.
+'''
+pistas = [
+  "El único estado es el texto. La lista filtrada se calcula: `LUGARES.filter((lugar) => ...)`.",
+  "Compara todo en minúsculas: `lugar.toLowerCase().includes(texto.toLowerCase())`.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+const LUGARES = ['Laguna Verde', 'Laguna Negra', 'Cerro Negro', 'Valle Escondido'];
+
+export default function App() {
+  return (
+    <main>
+      <label>Buscar <input /></label>
+      <button>Limpiar</button>
+      <p>{LUGARES.length} lugares</p>
+      <ul>
+        {LUGARES.map((lugar) => <li key={lugar}>{lugar}</li>)}
+      </ul>
+    </main>
+  );
+}
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import { useState } from 'react';
+
+const LUGARES = ['Laguna Verde', 'Laguna Negra', 'Cerro Negro', 'Valle Escondido'];
+
+export default function App() {
+  const [texto, setTexto] = useState('');
+  const hallados = LUGARES.filter((lugar) => lugar.toLowerCase().includes(texto.toLowerCase()));
+
+  return (
+    <main>
+      <label>Buscar <input value={texto} onChange={(e) => setTexto(e.target.value)} /></label>
+      <button disabled={texto === ''} onClick={() => setTexto('')}>Limpiar</button>
+      <p>{hallados.length > 0 ? `${hallados.length} lugares` : `Nada con «${texto}»`}</p>
+      <ul>
+        {hallados.map((lugar) => <li key={lugar}>{lugar}</li>)}
+      </ul>
+    </main>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Al comienzo salen todos y no hay nada que limpiar"
+pasos = '''
+hay 4 li
+p dice "4 lugares"
+button está desactivado
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Filtra mientras se escribe, sin importar las mayúsculas"
+pasos = '''
+escribe "negr" en input
+li dicen "Laguna Negra", "Cerro Negro"
+p dice "2 lugares"
+escribe "LAGUNA" en input
+li dicen "Laguna Verde", "Laguna Negra"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Avisa si no hay nada, y se puede limpiar"
+pasos = '''
+escribe "playa" en input
+hay 0 li
+p dice "Nada con «playa»"
+pulsa button
+input dice ""
+hay 4 li
+button está desactivado
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "La lista filtrada no se guarda en el estado"
+codigo = "llamadas('useState') === 1"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "react-campos"
+titulo = "Varios campos"
+teoria = '''
+Con cinco campos se pueden hacer cinco estados, pero si siempre van juntos es más cómodo un solo **objeto**:
+
+```jsx
+import { useState } from 'react';
+
+export default function App() {
+  const [reserva, setReserva] = useState({ nombre: '', noches: '1' });
+
+  return (
+    <form>
+      <input
+        aria-label="Nombre"
+        value={reserva.nombre}
+        onChange={(e) => setReserva({ ...reserva, nombre: e.target.value })}
+      />
+      <input
+        aria-label="Noches"
+        type="number"
+        value={reserva.noches}
+        onChange={(e) => setReserva({ ...reserva, noches: e.target.value })}
+      />
+      <p>{reserva.nombre}: {reserva.noches}</p>
+    </form>
+  );
+}
+```
+```pagina
+escribe "Teo" en input:first-child
+escribe "3" en input[type=number]
+p dice "Teo: 3"
+```
+
+### Los tres puntos no sobran
+
+`setReserva` **reemplaza** el objeto completo. No lo mezcla con el anterior. `{ ...reserva, nombre: 'Teo' }` se lee: una copia de todo lo que había, pero con este nombre.
+
+Sin la copia, `setReserva({ nombre: 'Teo' })` borraría las noches.
+
+### Una función para todos
+
+Los dos `onChange` son casi iguales. Si cada campo tiene un `name` igual al dato que guarda, una sola función alcanza:
+
+```jsx
+import { useState } from 'react';
+
+export default function App() {
+  const [reserva, setReserva] = useState({ nombre: '', correo: '', noches: '1' });
+
+  function cambiar(evento) {
+    const { name, value } = evento.target;
+    setReserva({ ...reserva, [name]: value });
+  }
+
+  return (
+    <form>
+      <input name="nombre" aria-label="Nombre" value={reserva.nombre} onChange={cambiar} />
+      <input name="correo" aria-label="Correo" value={reserva.correo} onChange={cambiar} />
+      <input name="noches" aria-label="Noches" type="number" value={reserva.noches} onChange={cambiar} />
+      <p>{reserva.nombre} ({reserva.correo}): {reserva.noches}</p>
+    </form>
+  );
+}
+```
+```pagina
+escribe "Ana" en [name=nombre]
+escribe "ana@ejemplo.com" en [name=correo]
+escribe "2" en [name=noches]
+p dice "Ana (ana@ejemplo.com): 2"
+```
+
+Los corchetes de `[name]: value` usan **lo que vale** `name` como nombre del dato. Si cambió el campo `correo`, es como escribir `correo: value`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "El estado es `{ a: 1, b: 2 }`. Después de `setX({ b: 5 })`, ¿qué dice el párrafo?"
+codigo = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [x, setX] = useState({ a: 1, b: 2 });
+  return <><button onClick={() => setX({ b: 5 })}>Cambiar</button><p>a={x.a} b={x.b}</p></>;
+}
+'''
+en = "p"
+pasos = '''
+pulsa button
+'''
+respuesta = "a= b=5"
+explica = "El objeto nuevo reemplaza al anterior, así que `a` se perdió y vale `undefined`, que no se ve. Faltó `{ ...x, b: 5 }`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué va en el objeto para que `cambiar` sirva con los dos campos?"
+codigo = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [guia, setGuia] = useState({ nombre: 'Luz', zona: 'Sur' });
+
+  function cambiar(e) {
+    const { name, value } = e.target;
+    setGuia({ ...guia, ___ });
+  }
+
+  return (
+    <>
+      <input name="nombre" value={guia.nombre} onChange={cambiar} />
+      <input name="zona" value={guia.zona} onChange={cambiar} />
+      <p>{guia.nombre}, {guia.zona}</p>
+    </>
+  );
+}
+'''
+opciones = ["[name]: value", "name: value", "'name': value", "{name}: value"]
+correcta = 0
+pasos = '''
+escribe "Norte" en [name=zona]
+p dice "Luz, Norte"
+escribe "Inés" en [name=nombre]
+p dice "Inés, Norte"
+'''
+explica = "Con corchetes se usa el valor de la variable. Sin ellos se crearía un dato llamado, tal cual, `name`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Para qué sirve `...reserva` al comienzo del objeto nuevo?"
+opciones = ["Copia los datos que no están cambiando", "Le avisa a React que el objeto cambió", "Junta los campos que se llaman igual", "Convierte los textos del formulario en números"]
+correcta = 0
+explica = "Lo que va después de los tres puntos pisa lo copiado, así que solo cambia ese dato."
+
+[lecciones.reto]
+titulo = "La ficha de emergencia"
+enunciado = '''
+Conecta los cuatro campos a **un solo estado**, con una sola función:
+
+- El estado es un objeto con `nombre`, `sangre`, `contacto` y `alergias`. Empiezan vacíos.
+- Cada campo ya tiene su `name`.
+- La tarjeta de abajo muestra los datos mientras se escriben. Donde no hay nada, muestra `—`.
+'''
+pistas = [
+  "Copia la función `cambiar` de la lección y ponla en el `onChange` de los cuatro.",
+  "Para la raya: `{ficha.nombre || '—'}`.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { useState } from 'react';
+
+export default function App() {
+  return (
+    <main>
+      <form>
+        <label>Nombre <input name="nombre" /></label>
+        <label>Sangre <input name="sangre" /></label>
+        <label>Contacto <input name="contacto" /></label>
+        <label>Alergias <input name="alergias" /></label>
+      </form>
+      <dl>
+        <dt>Nombre</dt>
+        <dd id="nombre">—</dd>
+        <dt>Sangre</dt>
+        <dd id="sangre">—</dd>
+        <dt>Contacto</dt>
+        <dd id="contacto">—</dd>
+        <dt>Alergias</dt>
+        <dd id="alergias">—</dd>
+      </dl>
+    </main>
+  );
+}
+'''
+"estilos.css" = '''
+label { display: grid; grid-template-columns: 90px 1fr; max-width: 320px; margin-bottom: 6px; }
+dl { display: grid; grid-template-columns: 90px 1fr; max-width: 296px; padding: 12px; border: 2px solid #b3541e; border-radius: 8px; }
+dt { font-weight: 600; }
+dd { margin: 0; }
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [ficha, setFicha] = useState({ nombre: '', sangre: '', contacto: '', alergias: '' });
+
+  function cambiar(evento) {
+    const { name, value } = evento.target;
+    setFicha({ ...ficha, [name]: value });
+  }
+
+  return (
+    <main>
+      <form>
+        <label>Nombre <input name="nombre" value={ficha.nombre} onChange={cambiar} /></label>
+        <label>Sangre <input name="sangre" value={ficha.sangre} onChange={cambiar} /></label>
+        <label>Contacto <input name="contacto" value={ficha.contacto} onChange={cambiar} /></label>
+        <label>Alergias <input name="alergias" value={ficha.alergias} onChange={cambiar} /></label>
+      </form>
+      <dl>
+        <dt>Nombre</dt>
+        <dd id="nombre">{ficha.nombre || '—'}</dd>
+        <dt>Sangre</dt>
+        <dd id="sangre">{ficha.sangre || '—'}</dd>
+        <dt>Contacto</dt>
+        <dd id="contacto">{ficha.contacto || '—'}</dd>
+        <dt>Alergias</dt>
+        <dd id="alergias">{ficha.alergias || '—'}</dd>
+      </dl>
+    </main>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Lo escrito aparece en la tarjeta, y nada se borra al cambiar de campo"
+pasos = '''
+escribe "Rosa Peña" en [name=nombre]
+escribe "O+" en [name=sangre]
+escribe "Iván, 300 000 0000" en [name=contacto]
+#nombre dice "Rosa Peña"
+#sangre dice "O+"
+#contacto dice "Iván, 300 000 0000"
+#alergias dice "—"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Si se borra un campo, vuelve la raya"
+pasos = '''
+escribe "Maní" en [name=alergias]
+#alergias dice "Maní"
+escribe "" en [name=alergias]
+#alergias dice "—"
+React no avisa nada
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Hay un solo estado para toda la ficha"
+codigo = "llamadas('useState') === 1"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "react-otros-campos"
+titulo = "Listas, casillas y números"
+teoria = '''
+Los demás campos funcionan igual, con pequeñas diferencias.
+
+### Textos largos y listas
+
+En HTML, el texto de un `<textarea>` va adentro, y la opción elegida lleva `selected`. En React, los dos usan `value`, como un `<input>`:
+
+```jsx
+import { useState } from 'react';
+
+export default function App() {
+  const [ruta, setRuta] = useState('azul');
+  const [nota, setNota] = useState('');
+
+  return (
+    <main>
+      <select aria-label="Ruta" value={ruta} onChange={(e) => setRuta(e.target.value)}>
+        <option value="azul">Azul, 6 km</option>
+        <option value="roja">Roja, 11 km</option>
+      </select>
+      <textarea aria-label="Nota" value={nota} onChange={(e) => setNota(e.target.value)} />
+      <p>{ruta}: {nota.length} letras</p>
+    </main>
+  );
+}
+```
+```pagina
+elige "Roja, 11 km" en select
+escribe "Salir temprano" en textarea
+p dice "roja: 14 letras"
+```
+
+### Casillas
+
+Una casilla no tiene texto: está marcada o no. Se usa `checked`, y el dato está en `evento.target.checked`:
+
+```jsx
+import { useState } from 'react';
+
+export default function App() {
+  const [acepta, setAcepta] = useState(false);
+
+  return (
+    <main>
+      <label>
+        <input type="checkbox" checked={acepta} onChange={(e) => setAcepta(e.target.checked)} />
+        Leí las reglas
+      </label>
+      <button disabled={!acepta}>Entrar</button>
+    </main>
+  );
+}
+```
+```pagina
+button está desactivado
+pulsa input
+button está activo
+```
+
+### Una entre varias
+
+Los botones de opción comparten `name`. Está marcado el que coincide con el estado:
+
+```jsx
+import { useState } from 'react';
+
+const RITMOS = ['Lento', 'Normal', 'Rápido'];
+
+export default function App() {
+  const [ritmo, setRitmo] = useState('Normal');
+
+  return RITMOS.map((opcion) => (
+    <label key={opcion}>
+      <input type="radio" name="ritmo" value={opcion} checked={ritmo === opcion} onChange={() => setRitmo(opcion)} />
+      {opcion}
+    </label>
+  ));
+}
+```
+```pagina
+[value=Normal] está marcado
+pulsa [value=Lento]
+[value=Lento] está marcado
+[value=Normal] está sin marcar
+```
+
+### Los números llegan como texto
+
+`evento.target.value` es **siempre** un texto, también con `type="number"`. Para hacer cuentas, conviértelo con `Number(...)` al usarlo.
+
+Guarda en el estado el texto tal como está, y conviértelo al calcular. Si guardas ya el número, al borrar el campo quedaría un 0 que no se deja quitar.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué se guarda al pulsar la casilla?"
+codigo = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [carpa, setCarpa] = useState(false);
+  return (
+    <>
+      <input type="checkbox" checked={carpa} onChange={(e) => setCarpa(___)} />
+      <p>{carpa === true ? 'Con carpa' : 'Sin carpa'}</p>
+    </>
+  );
+}
+'''
+opciones = ["e.target.checked", "e.target.value", "e.checked", "carpa"]
+correcta = 0
+pasos = '''
+p dice "Sin carpa"
+pulsa input
+p dice "Con carpa"
+pulsa input
+p dice "Sin carpa"
+'''
+explica = "`checked` es verdadero o falso. En una casilla, `value` es un texto fijo que no dice si está marcada."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Alguien escribe `4` en el campo. ¿Qué dice el párrafo?"
+codigo = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [dias, setDias] = useState('1');
+  return (
+    <>
+      <input type="number" value={dias} onChange={(e) => setDias(e.target.value)} />
+      <p>{dias + 1}</p>
+    </>
+  );
+}
+'''
+en = "p"
+pasos = '''
+escribe "4" en input
+'''
+respuesta = "41"
+explica = "Lo que viene del campo es un texto, y sumarle 1 lo pega. Hacía falta `Number(dias) + 1`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo se deja elegida desde el comienzo la opción «Sur» de un `<select>`?"
+opciones = ["Con un estado que empieza en `'sur'` y `value` en el `<select>`", "Con `selected` en la `<option>`, como en HTML", "Con `checked` en la `<option>`", "Poniendo «Sur» de primera en la lista"]
+correcta = 0
+explica = "En React manda el estado: el `<select>` muestra la opción cuyo `value` coincida."
+
+[lecciones.reto]
+titulo = "Cotiza la travesía"
+enunciado = '''
+Conecta el formulario y calcula el precio mientras se cambia:
+
+- **Ruta**: la lista empieza en `azul`. La azul cuesta 50000 por persona y la roja 80000.
+- **Personas**: el campo de número empieza en `1`.
+- **Almuerzo**: la casilla empieza sin marcar, y suma 20000 por persona.
+- **Pago**: `Efectivo` (elegido al comienzo) o `Tarjeta`. Con tarjeta se suma un 5 % al total.
+
+El `<output>` dice `$ 50000`, con el total. Si el campo de personas está vacío o es menor que 1, dice `¿Cuántas personas van?`.
+'''
+pistas = [
+  "Son cuatro estados. El total no se guarda: se calcula.",
+  "`const cuantas = Number(personas);`. Un texto vacío se convierte en 0, así que basta con preguntar si es menor que 1.",
+  "En los botones de opción: `checked={pago === 'Tarjeta'}` y `onChange={() => setPago('Tarjeta')}`.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { useState } from 'react';
+
+const PRECIOS = { azul: 50000, roja: 80000 };
+const ALMUERZO = 20000;
+
+export default function App() {
+  return (
+    <form>
+      <label>
+        Ruta{' '}
+        <select>
+          <option value="azul">Azul</option>
+          <option value="roja">Roja</option>
+        </select>
+      </label>
+      <label>Personas <input type="number" min="1" /></label>
+      <label><input type="checkbox" /> Con almuerzo</label>
+      <label><input type="radio" name="pago" value="Efectivo" /> Efectivo</label>
+      <label><input type="radio" name="pago" value="Tarjeta" /> Tarjeta</label>
+      <output>$ 0</output>
+    </form>
+  );
+}
+'''
+"estilos.css" = '''
+label { display: block; margin-bottom: 8px; }
+output { font-size: 1.4rem; font-weight: 600; }
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import { useState } from 'react';
+
+const PRECIOS = { azul: 50000, roja: 80000 };
+const ALMUERZO = 20000;
+
+export default function App() {
+  const [ruta, setRuta] = useState('azul');
+  const [personas, setPersonas] = useState('1');
+  const [almuerzo, setAlmuerzo] = useState(false);
+  const [pago, setPago] = useState('Efectivo');
+
+  const cuantas = Number(personas);
+  const porPersona = PRECIOS[ruta] + (almuerzo ? ALMUERZO : 0);
+  const total = porPersona * cuantas;
+
+  return (
+    <form>
+      <label>
+        Ruta{' '}
+        <select value={ruta} onChange={(e) => setRuta(e.target.value)}>
+          <option value="azul">Azul</option>
+          <option value="roja">Roja</option>
+        </select>
+      </label>
+      <label>Personas <input type="number" min="1" value={personas} onChange={(e) => setPersonas(e.target.value)} /></label>
+      <label><input type="checkbox" checked={almuerzo} onChange={(e) => setAlmuerzo(e.target.checked)} /> Con almuerzo</label>
+      <label><input type="radio" name="pago" value="Efectivo" checked={pago === 'Efectivo'} onChange={() => setPago('Efectivo')} /> Efectivo</label>
+      <label><input type="radio" name="pago" value="Tarjeta" checked={pago === 'Tarjeta'} onChange={() => setPago('Tarjeta')} /> Tarjeta</label>
+      <output>{cuantas < 1 ? '¿Cuántas personas van?' : `$ ${Math.round(pago === 'Tarjeta' ? total * 1.05 : total)}`}</output>
+    </form>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Empieza con la azul, una persona, en efectivo"
+pasos = '''
+output dice "$ 50000"
+select dice "azul"
+[type=number] dice "1"
+[type=checkbox] está sin marcar
+[value=Efectivo] está marcado
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El precio sigue cada cambio"
+pasos = '''
+elige "Roja" en select
+output dice "$ 80000"
+escribe "3" en [type=number]
+output dice "$ 240000"
+pulsa [type=checkbox]
+output dice "$ 300000"
+pulsa [value=Tarjeta]
+output dice "$ 315000"
+[value=Efectivo] está sin marcar
+pulsa [type=checkbox]
+output dice "$ 252000"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Sin personas, pregunta"
+pasos = '''
+escribe "" en [type=number]
+output dice "¿Cuántas personas van?"
+[type=number] dice ""
+escribe "0" en [type=number]
+output dice "¿Cuántas personas van?"
+React no avisa nada
+'''
+
+[lecciones.extra]
+titulo = "Una encuesta que sale de los datos"
+enunciado = '''
+`preguntas.js` trae las preguntas de una encuesta, de tres tipos: `texto`, `una` (se elige una opción) y `varias` (se marcan las que sean). Dibuja la encuesta a partir de esa lista, sin escribir ninguna pregunta a mano:
+
+- Cada pregunta es un `<fieldset>` con el `id` de la pregunta y su texto en un `<legend>`.
+- `texto` usa un `<input>`; `una`, botones de opción con el mismo `name`; `varias`, casillas. El `value` de cada opción es su texto, y va dentro de una `<label>`.
+- Todas las respuestas van en **un solo estado**.
+- Un `<p className="van">` dice `Respondidas: 1 de 3`. Un texto con solo espacios o una lista vacía no cuentan.
+- En las de tipo `varias`, si la pregunta trae `maximo`, al llegar a él se desactivan las que no están marcadas.
+
+Si mañana se agrega una pregunta a la lista, la página no cambia.
+'''
+pistas = [
+  "El estado puede ser un objeto con el `id` de cada pregunta: `{ apodo: '', clima: '', llevas: [] }`. Con `{}` también sirve, si al leer usas `?? ''` o `?? []`.",
+  "Haz un componente `Pregunta` que reciba `pregunta`, `valor` y `alCambiar`, y decida qué dibujar según el tipo.",
+  "Para una casilla: si ya está en la lista, quítala con `filter`; si no, agrégala.",
+]
+
+[lecciones.extra.inicial]
+"App.jsx" = '''
+import { useState } from 'react';
+import { PREGUNTAS } from './preguntas.js';
+
+export default function App() {
+  return (
+    <form>
+      <p className="van">Respondidas: 0 de {PREGUNTAS.length}</p>
+    </form>
+  );
+}
+'''
+"preguntas.js" = '''
+export const PREGUNTAS = [
+  { id: 'apodo', tipo: 'texto', texto: '¿Cómo te dicen?' },
+  { id: 'clima', tipo: 'una', texto: '¿Qué clima prefieres?', opciones: ['Sol', 'Niebla', 'Lluvia'] },
+  { id: 'llevas', tipo: 'varias', texto: '¿Qué llevas siempre?', opciones: ['Agua', 'Mapa', 'Panela', 'Radio'], maximo: 2 },
+];
+'''
+"estilos.css" = '''
+fieldset { margin-bottom: 12px; border: 1px solid #ccd3cf; border-radius: 8px; }
+fieldset label { display: block; }
+'''
+
+[lecciones.extra.solucion]
+"App.jsx" = '''
+import { useState } from 'react';
+import { PREGUNTAS } from './preguntas.js';
+
+const estaRespondida = (valor) => (Array.isArray(valor) ? valor.length > 0 : Boolean(valor?.trim()));
+
+function Pregunta({ pregunta, valor, alCambiar }) {
+  const { id, tipo, texto, opciones = [], maximo = opciones.length } = pregunta;
+
+  function alternar(opcion) {
+    alCambiar(valor.includes(opcion) ? valor.filter((o) => o !== opcion) : [...valor, opcion]);
+  }
+
+  return (
+    <fieldset id={id}>
+      <legend>{texto}</legend>
+      {tipo === 'texto' && <input aria-label={texto} value={valor} onChange={(e) => alCambiar(e.target.value)} />}
+      {tipo === 'una' && opciones.map((opcion) => (
+        <label key={opcion}>
+          <input type="radio" name={id} value={opcion} checked={valor === opcion} onChange={() => alCambiar(opcion)} /> {opcion}
+        </label>
+      ))}
+      {tipo === 'varias' && opciones.map((opcion) => (
+        <label key={opcion}>
+          <input
+            type="checkbox"
+            value={opcion}
+            checked={valor.includes(opcion)}
+            disabled={valor.length >= maximo && !valor.includes(opcion)}
+            onChange={() => alternar(opcion)}
+          /> {opcion}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+export default function App() {
+  const [respuestas, setRespuestas] = useState({});
+  const van = PREGUNTAS.filter((p) => estaRespondida(respuestas[p.id])).length;
+
+  return (
+    <form>
+      {PREGUNTAS.map((p) => (
+        <Pregunta
+          key={p.id}
+          pregunta={p}
+          valor={respuestas[p.id] ?? (p.tipo === 'varias' ? [] : '')}
+          alCambiar={(valor) => setRespuestas({ ...respuestas, [p.id]: valor })}
+        />
+      ))}
+      <p className="van">Respondidas: {van} de {PREGUNTAS.length}</p>
+    </form>
+  );
+}
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Dibuja una pregunta de cada tipo"
+pasos = '''
+legend dicen "¿Cómo te dicen?", "¿Qué clima prefieres?", "¿Qué llevas siempre?"
+hay 3 #clima [type=radio]
+hay 4 #llevas [type=checkbox]
+.van dice "Respondidas: 0 de 3"
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Cuenta las que ya tienen respuesta"
+pasos = '''
+escribe "  " en #apodo input
+.van dice "Respondidas: 0 de 3"
+escribe "Condorito" en #apodo input
+pulsa #clima [value=Niebla]
+#clima [value=Niebla] está marcado
+pulsa #clima [value=Sol]
+#clima [value=Niebla] está sin marcar
+.van dice "Respondidas: 2 de 3"
+pulsa #llevas [value=Mapa]
+.van dice "Respondidas: 3 de 3"
+pulsa #llevas [value=Mapa]
+.van dice "Respondidas: 2 de 3"
+#apodo input dice "Condorito"
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "No deja marcar más de las que se puede"
+pasos = '''
+pulsa #llevas [value=Agua]
+pulsa #llevas [value=Radio]
+#llevas [value=Mapa] está desactivado
+#llevas [value=Agua] está activo
+pulsa #llevas [value=Agua]
+#llevas [value=Mapa] está activo
+React no avisa nada
+'''
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "react-enviar"
+titulo = "Enviar"
+teoria = '''
+Al enviar un formulario, el navegador abre otra página. En React no queremos eso: la página se perdería, con todo su estado. Por eso lo primero es `preventDefault()`.
+
+```jsx
+import { useState } from 'react';
+
+export default function App() {
+  const [nombre, setNombre] = useState('');
+  const [inscrita, setInscrita] = useState(null);
+
+  function enviar(evento) {
+    evento.preventDefault();
+    setInscrita(nombre);
+    setNombre('');
+  }
+
+  return (
+    <form onSubmit={enviar}>
+      <label>Nombre <input value={nombre} onChange={(e) => setNombre(e.target.value)} required /></label>
+      <button>Inscribir</button>
+      {inscrita && <p role="status">Quedó inscrita: {inscrita}</p>}
+    </form>
+  );
+}
+```
+```pagina
+escribe "Luz" en input
+pulsa button
+p dice "Quedó inscrita: Luz"
+input dice ""
+```
+
+Los datos ya están en el estado, así que no hay que ir a buscarlos a los campos. Y para vaciarlos, se vacía el estado.
+
+### En el formulario, no en el botón
+
+`onSubmit` va en el `<form>`. Así funciona con el botón, con la tecla Enter y con el teclado del celular. Con `onClick` en el botón, los que usan Enter se quedarían por fuera.
+
+Dentro de un formulario, cualquier `<button>` envía. Si uno hace otra cosa, como agregar una fila, necesita `type="button"`.
+
+### El HTML sigue ayudando
+
+`required`, `min`, `maxLength` o `type="email"` funcionan igual que siempre: si algo falta, el navegador lo dice y `onSubmit` ni siquiera se llama.
+
+### Sin estado, cuando basta con el final
+
+Si no necesitas lo escrito hasta el envío, deja los campos sin controlar, cada uno con su `name`, y lee todo junto:
+
+```jsx
+export default function App() {
+  function enviar(evento) {
+    evento.preventDefault();
+    const datos = Object.fromEntries(new FormData(evento.target));
+    console.log(`${datos.nombre}, ${datos.zona}`);
+    evento.target.reset();
+  }
+
+  return (
+    <form onSubmit={enviar}>
+      <input name="nombre" aria-label="Nombre" />
+      <input name="zona" aria-label="Zona" defaultValue="Norte" />
+      <button>Guardar</button>
+    </form>
+  );
+}
+```
+```pagina
+escribe "Omar" en [name=nombre]
+pulsa button
+la consola dice "Omar, Norte"
+[name=nombre] dice ""
+```
+
+`defaultValue` da el valor inicial de un campo que no controlas.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Dónde va la función que atiende el envío?"
+opciones = ["En `onSubmit`, en el `<form>`", "En `onClick`, en el botón", "En `onChange`, en el último campo", "En `action`, entre comillas"]
+correcta = 0
+explica = "Así se atiende igual con el botón y con la tecla Enter."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena la función: evita que se abra otra página, no acepta un texto en blanco, y agrega a la persona."
+codigo = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [nombre, setNombre] = useState('');
+  const [quien, setQuien] = useState('nadie');
+
+  ___
+
+  return (
+    <form onSubmit={enviar}>
+      <input value={nombre} onChange={(e) => setNombre(e.target.value)} />
+      <button>Listo</button>
+      <p>{quien}</p>
+    </form>
+  );
+}
+'''
+lineas = ["function enviar(evento) {", "  evento.preventDefault();", "  if (!nombre.trim()) return;", "  setQuien(nombre.trim());", "}"]
+pasos = '''
+escribe "  " en input
+pulsa button
+p dice "nadie"
+escribe " Sara " en input
+pulsa button
+p dice "Sara"
+'''
+explica = "`preventDefault` va primero: si la función terminara antes, el navegador recargaría la página."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un botón dentro del formulario muestra la ayuda, y al pulsarlo se envía todo. ¿Qué le falta?"
+opciones = ["`type=\"button\"`", "`type=\"reset\"`", "`onSubmit={null}`", "`preventDefault` en el formulario"]
+correcta = 0
+explica = "Un `<button>` sin `type` envía el formulario en el que está."
+
+[lecciones.reto]
+titulo = "El libro de visitas"
+enunciado = '''
+Haz que el libro reciba firmas:
+
+- El formulario tiene un campo de nombre y uno de mensaje, controlados.
+- Al enviar, la firma se agrega **al comienzo** de la lista, en un `<li>` que dice `Ana: Qué frío`.
+- Después los dos campos quedan vacíos.
+- Si el nombre o el mensaje están en blanco (también si solo tienen espacios), no se agrega nada.
+- El botón `Borrar lo escrito` vacía los campos **sin enviar**.
+
+La lista empieza con la firma que ya está. Para la `key`, cada firma lleva un `id`: puede ser `firmas.length + 1`.
+'''
+pistas = [
+  "Agregar al comienzo, en una lista nueva: `setFirmas([nueva, ...firmas])`.",
+  "`if (!nombre.trim() || !mensaje.trim()) return;`, después de `preventDefault()`.",
+  "El botón que borra necesita `type=\"button\"`.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [firmas, setFirmas] = useState([{ id: 1, nombre: 'Rubén', mensaje: 'Volveré' }]);
+
+  return (
+    <main>
+      <form>
+        <label>Nombre <input name="nombre" /></label>
+        <label>Mensaje <input name="mensaje" /></label>
+        <button>Firmar</button>
+        <button className="borrar">Borrar lo escrito</button>
+      </form>
+      <ul>
+        {firmas.map((firma) => <li key={firma.id}>{firma.nombre}: {firma.mensaje}</li>)}
+      </ul>
+    </main>
+  );
+}
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [firmas, setFirmas] = useState([{ id: 1, nombre: 'Rubén', mensaje: 'Volveré' }]);
+  const [nombre, setNombre] = useState('');
+  const [mensaje, setMensaje] = useState('');
+
+  function borrar() {
+    setNombre('');
+    setMensaje('');
+  }
+
+  function firmar(evento) {
+    evento.preventDefault();
+    if (!nombre.trim() || !mensaje.trim()) return;
+    setFirmas([{ id: firmas.length + 1, nombre: nombre.trim(), mensaje: mensaje.trim() }, ...firmas]);
+    borrar();
+  }
+
+  return (
+    <main>
+      <form onSubmit={firmar}>
+        <label>Nombre <input name="nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} /></label>
+        <label>Mensaje <input name="mensaje" value={mensaje} onChange={(e) => setMensaje(e.target.value)} /></label>
+        <button>Firmar</button>
+        <button type="button" className="borrar" onClick={borrar}>Borrar lo escrito</button>
+      </form>
+      <ul>
+        {firmas.map((firma) => <li key={firma.id}>{firma.nombre}: {firma.mensaje}</li>)}
+      </ul>
+    </main>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Las firmas nuevas van de primeras y los campos se vacían"
+pasos = '''
+escribe "Ana" en [name=nombre]
+escribe "Qué frío" en [name=mensaje]
+pulsa form button:not(.borrar)
+li dicen "Ana: Qué frío", "Rubén: Volveré"
+[name=nombre] dice ""
+[name=mensaje] dice ""
+escribe "Teo" en [name=nombre]
+escribe "Vi un cóndor" en [name=mensaje]
+tecla Enter en [name=mensaje]
+li dicen "Teo: Vi un cóndor", "Ana: Qué frío", "Rubén: Volveré"
+React no avisa nada
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "En blanco no se firma"
+pasos = '''
+pulsa form button:not(.borrar)
+hay 1 li
+escribe "   " en [name=nombre]
+escribe "Hola" en [name=mensaje]
+pulsa form button:not(.borrar)
+hay 1 li
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Borrar no envía"
+pasos = '''
+escribe "Ana" en [name=nombre]
+escribe "Hola" en [name=mensaje]
+pulsa .borrar
+hay 1 li
+[name=nombre] dice ""
+[name=mensaje] dice ""
+'''
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "react-validar"
+titulo = "Revisar lo escrito"
+teoria = '''
+El navegador revisa lo básico. Para reglas propias, los errores **se calculan** a partir de lo escrito, como cualquier otro dato derivado:
+
+```jsx
+import { useState } from 'react';
+
+export default function App() {
+  const [clave, setClave] = useState('');
+
+  let error = null;
+  if (clave.length < 6) error = 'Al menos 6 letras.';
+  else if (!/\d/.test(clave)) error = 'Falta un número.';
+
+  return (
+    <form>
+      <label>Clave del casillero <input value={clave} onChange={(e) => setClave(e.target.value)} /></label>
+      {error && <p className="error">{error}</p>}
+      <button disabled={Boolean(error)}>Guardar</button>
+    </form>
+  );
+}
+```
+```css
+.error { color: #a3401b; }
+```
+```pagina
+.error dice "Al menos 6 letras."
+escribe "montaña" en input
+.error dice "Falta un número."
+escribe "montaña7" en input
+hay 0 .error
+button está activo
+```
+
+### No regañar antes de tiempo
+
+Ese formulario se abre ya con un error, antes de que alguien escriba. Es mejor esperar a que la persona pase por el campo. Para saberlo se guarda qué campos **ya se tocaron**, con `onBlur`, que avisa al salir:
+
+```jsx
+import { useState } from 'react';
+
+export default function App() {
+  const [correo, setCorreo] = useState('');
+  const [tocado, setTocado] = useState(false);
+
+  const error = correo.includes('@') ? null : 'Falta la arroba.';
+  const seVe = tocado && error;
+
+  return (
+    <label>
+      Correo{' '}
+      <input
+        value={correo}
+        onChange={(e) => setCorreo(e.target.value)}
+        onBlur={() => setTocado(true)}
+        aria-invalid={Boolean(seVe)}
+        aria-describedby="error-correo"
+      />
+      <span id="error-correo" className="error">{seVe}</span>
+    </label>
+  );
+}
+```
+```pagina
+escribe "ana" en input
+.error dice ""
+sale de input
+.error dice "Falta la arroba."
+escribe "ana@ejemplo.com" en input
+.error dice ""
+```
+
+El error existe desde el principio. Lo que cambia es **cuándo se muestra**. Y desaparece apenas se corrige, porque se calcula de nuevo con cada letra.
+
+`aria-invalid` y `aria-describedby` le cuentan lo mismo a quien usa un lector de pantalla.
+
+### Al enviar
+
+Desactivar el botón deja a la gente sin saber qué falta. Otra forma: dejarlo siempre activo y, si algo está mal al enviar, mostrar **todos** los errores. Para eso basta un estado `intento`, que se vuelve verdadero en `onSubmit`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Dónde va el mensaje de error de un campo?"
+opciones = ["En una variable que se calcula con lo escrito", "En un estado que se cambia en cada `onChange`", "En una constante fuera del componente", "En una prop que el campo se envía a sí mismo"]
+correcta = 0
+explica = "Sale del valor del campo. Guardado aparte, habría que acordarse de borrarlo cada vez que se corrige."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Se escribe `3` y luego se sale del campo. ¿Qué dice el párrafo?"
+codigo = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [edad, setEdad] = useState('');
+  const [tocado, setTocado] = useState(false);
+  const error = Number(edad) < 12 ? 'Desde los 12' : 'Bien';
+  return (
+    <>
+      <input value={edad} onChange={(e) => setEdad(e.target.value)} onBlur={() => setTocado(true)} />
+      <p>{tocado ? error : 'Escribe'}</p>
+    </>
+  );
+}
+'''
+en = "p"
+pasos = '''
+escribe "3" en input
+sale de input
+'''
+respuesta = "Desde los 12"
+explica = "Al salir, `onBlur` marca el campo como tocado, y entonces se muestra el error que ya existía."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué evento avisa que la persona salió de un campo?"
+opciones = ["`onBlur`", "`onFocus`", "`onSubmit`", "`onExit`"]
+correcta = 0
+explica = "`onFocus` es lo contrario: avisa al entrar."
+
+[lecciones.reto]
+titulo = "La inscripción a la travesía"
+enunciado = '''
+Revisa el formulario con estas reglas. Los mensajes van en el `<small>` de cada campo:
+
+- **nombre**: si está en blanco, `Escribe tu nombre.`
+- **edad**: si es menor que 14 o está vacía, `Desde los 14 años.`
+- **correo**: si no tiene `@`, `Falta la arroba.`
+
+Cuándo se ven:
+
+- Cada mensaje aparece al **salir** de su campo, no antes.
+- Al enviar con algo mal, aparecen **todos** los que falten, y no se inscribe.
+- Al corregir, el mensaje se va enseguida.
+
+Si todo está bien al enviar, el formulario se reemplaza por `<p role="status">Nos vemos en el puente, Rosa.</p>`, con el nombre.
+'''
+pistas = [
+  "Calcula un objeto con los errores: `const errores = { nombre: datos.nombre.trim() ? null : 'Escribe tu nombre.', ... }`.",
+  "Guarda los campos tocados en otro objeto: `onBlur={(e) => setTocados({ ...tocados, [e.target.name]: true })}`. Al enviar, márcalos todos.",
+  "¿Hay algún error? `Object.values(errores).some(Boolean)`.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [datos, setDatos] = useState({ nombre: '', edad: '', correo: '' });
+
+  function cambiar(evento) {
+    setDatos({ ...datos, [evento.target.name]: evento.target.value });
+  }
+
+  return (
+    <form>
+      <label>
+        Nombre <input name="nombre" value={datos.nombre} onChange={cambiar} />
+        <small id="de-nombre"></small>
+      </label>
+      <label>
+        Edad <input name="edad" type="number" value={datos.edad} onChange={cambiar} />
+        <small id="de-edad"></small>
+      </label>
+      <label>
+        Correo <input name="correo" value={datos.correo} onChange={cambiar} />
+        <small id="de-correo"></small>
+      </label>
+      <button>Inscribirme</button>
+    </form>
+  );
+}
+'''
+"estilos.css" = '''
+label { display: block; min-height: 58px; }
+small { display: block; color: #a3401b; }
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [datos, setDatos] = useState({ nombre: '', edad: '', correo: '' });
+  const [tocados, setTocados] = useState({});
+  const [listo, setListo] = useState(false);
+
+  const errores = {
+    nombre: datos.nombre.trim() ? null : 'Escribe tu nombre.',
+    edad: Number(datos.edad) >= 14 ? null : 'Desde los 14 años.',
+    correo: datos.correo.includes('@') ? null : 'Falta la arroba.',
+  };
+
+  function cambiar(evento) {
+    setDatos({ ...datos, [evento.target.name]: evento.target.value });
+  }
+
+  function salir(evento) {
+    setTocados({ ...tocados, [evento.target.name]: true });
+  }
+
+  function enviar(evento) {
+    evento.preventDefault();
+    if (Object.values(errores).some(Boolean)) {
+      setTocados({ nombre: true, edad: true, correo: true });
+      return;
+    }
+    setListo(true);
+  }
+
+  if (listo) return <p role="status">Nos vemos en el puente, {datos.nombre}.</p>;
+
+  return (
+    <form onSubmit={enviar}>
+      <label>
+        Nombre <input name="nombre" value={datos.nombre} onChange={cambiar} onBlur={salir} />
+        <small id="de-nombre">{tocados.nombre && errores.nombre}</small>
+      </label>
+      <label>
+        Edad <input name="edad" type="number" value={datos.edad} onChange={cambiar} onBlur={salir} />
+        <small id="de-edad">{tocados.edad && errores.edad}</small>
+      </label>
+      <label>
+        Correo <input name="correo" value={datos.correo} onChange={cambiar} onBlur={salir} />
+        <small id="de-correo">{tocados.correo && errores.correo}</small>
+      </label>
+      <button>Inscribirme</button>
+    </form>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Cada error aparece al salir del campo, y se va al corregir"
+pasos = '''
+small dicen "", "", ""
+escribe "9" en [name=edad]
+small dicen "", "", ""
+sale de [name=edad]
+small dicen "", "Desde los 14 años.", ""
+escribe "19" en [name=edad]
+small dicen "", "", ""
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Al enviar vacío salen los tres"
+pasos = '''
+pulsa button
+small dicen "Escribe tu nombre.", "Desde los 14 años.", "Falta la arroba."
+hay 1 form
+escribe "Rosa" en [name=nombre]
+small dicen "", "Desde los 14 años.", "Falta la arroba."
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Con todo bien, se inscribe"
+pasos = '''
+escribe "Rosa" en [name=nombre]
+escribe "14" en [name=edad]
+escribe "rosa@ejemplo.com" en [name=correo]
+pulsa button
+hay 0 form
+p dice "Nos vemos en el puente, Rosa."
+React no avisa nada
+'''
+
+[lecciones.extra]
+titulo = "Un formulario por pasos"
+enunciado = '''
+Convierte la reserva en un formulario de **tres pasos**, uno a la vez:
+
+1. `Fecha`: un campo `type="date"` con `name="fecha"`.
+2. `Personas`: un campo `type="number"` con `name="personas"`.
+3. `Resumen`: un `<p>` que dice `4 personas, el 2027-01-15`.
+
+- El `<h2>` dice en qué paso va: `Paso 1 de 3: Fecha`.
+- `Siguiente` está desactivado mientras falte el dato: una fecha, o al menos una persona.
+- `Atrás` no sale en el primer paso. Al devolverse, lo escrito sigue ahí.
+- En el resumen, en lugar de `Siguiente`, está `Confirmar`. Al pulsarlo, todo se reemplaza por `<p role="status">Reserva confirmada</p>`.
+- La tecla Enter avanza igual que el botón, solo si se puede.
+'''
+pistas = [
+  "Tres estados: el paso, los datos y si ya se confirmó. Los datos viven en `App`, así no se pierden al cambiar de paso.",
+  "Un solo `<form>`: el botón de avanzar es el que envía, y `onSubmit` suma un paso o confirma.",
+  "Un botón desactivado también impide enviar con Enter.",
+]
+
+[lecciones.extra.inicial]
+"App.jsx" = '''
+import { useState } from 'react';
+
+const PASOS = ['Fecha', 'Personas', 'Resumen'];
+
+export default function App() {
+  return (
+    <form>
+      <h2>Paso 1 de 3: Fecha</h2>
+      <label>¿Cuándo? <input type="date" name="fecha" /></label>
+      <button>Siguiente</button>
+    </form>
+  );
+}
+'''
+
+[lecciones.extra.solucion]
+"App.jsx" = '''
+import { useState } from 'react';
+
+const PASOS = ['Fecha', 'Personas', 'Resumen'];
+
+export default function App() {
+  const [paso, setPaso] = useState(0);
+  const [datos, setDatos] = useState({ fecha: '', personas: '' });
+  const [confirmada, setConfirmada] = useState(false);
+
+  const esUltimo = paso === PASOS.length - 1;
+  const sePuede = [datos.fecha !== '', Number(datos.personas) >= 1, true][paso];
+
+  function cambiar(evento) {
+    setDatos({ ...datos, [evento.target.name]: evento.target.value });
+  }
+
+  function avanzar(evento) {
+    evento.preventDefault();
+    if (!sePuede) return;
+    if (esUltimo) setConfirmada(true);
+    else setPaso(paso + 1);
+  }
+
+  if (confirmada) return <p role="status">Reserva confirmada</p>;
+
+  return (
+    <form onSubmit={avanzar}>
+      <h2>Paso {paso + 1} de {PASOS.length}: {PASOS[paso]}</h2>
+      {paso === 0 && <label>¿Cuándo? <input type="date" name="fecha" value={datos.fecha} onChange={cambiar} /></label>}
+      {paso === 1 && <label>¿Cuántos van? <input type="number" name="personas" value={datos.personas} onChange={cambiar} /></label>}
+      {esUltimo && <p>{datos.personas} personas, el {datos.fecha}</p>}
+      {paso > 0 && <button type="button" className="atras" onClick={() => setPaso(paso - 1)}>Atrás</button>}
+      <button className="seguir" disabled={!sePuede}>{esUltimo ? 'Confirmar' : 'Siguiente'}</button>
+    </form>
+  );
+}
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Solo se avanza con el dato"
+pasos = '''
+h2 dice "Paso 1 de 3: Fecha"
+hay 1 button
+button está desactivado
+escribe "2027-01-15" en [name=fecha]
+button está activo
+pulsa button
+h2 dice "Paso 2 de 3: Personas"
+hay 0 [name=fecha]
+button:last-of-type está desactivado
+escribe "0" en [name=personas]
+button:last-of-type está desactivado
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Atrás no pierde nada"
+pasos = '''
+escribe "2027-01-15" en [name=fecha]
+pulsa button
+escribe "4" en [name=personas]
+button:first-of-type dice "Atrás"
+pulsa button:first-of-type
+[name=fecha] dice "2027-01-15"
+hay 1 button
+tecla Enter en [name=fecha]
+[name=personas] dice "4"
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "El resumen confirma"
+pasos = '''
+escribe "2027-01-15" en [name=fecha]
+pulsa button
+escribe "4" en [name=personas]
+pulsa button:last-of-type
+h2 dice "Paso 3 de 3: Resumen"
+p dice "4 personas, el 2027-01-15"
+button:last-of-type dice "Confirmar"
+pulsa button:last-of-type
+hay 0 form
+p dice "Reserva confirmada"
+'''

@@ -1,0 +1,1371 @@
+id = "react-cambiar-datos"
+titulo = "Objetos y listas que cambian"
+resumen = "Agregar, quitar y cambiar datos sin tocar los que React ya tiene."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "react-objeto-estado"
+titulo = "Cambiar un objeto"
+teoria = '''
+Este botón no hace nada:
+
+```jsx
+import { useState } from 'react';
+
+export default function App() {
+  const [refugio, setRefugio] = useState({ nombre: 'El Alto', camas: 8 });
+
+  function reservar() {
+    refugio.camas = refugio.camas - 1;
+    setRefugio(refugio);
+  }
+
+  return <button onClick={reservar}>{refugio.nombre}: {refugio.camas}</button>;
+}
+```
+```pagina aviso
+pulsa button
+button dice "El Alto: 8"
+```
+
+Se cambió el dato y se llamó a `setRefugio`. ¿Qué falló? React compara lo que tenía con lo que le dan. Es **el mismo objeto**, solo que con otra cosa adentro, así que concluye que nada cambió y no dibuja.
+
+### Un objeto nuevo
+
+La regla: lo que está en el estado no se toca. Se crea uno nuevo, con el cambio:
+
+```jsx
+import { useState } from 'react';
+
+export default function App() {
+  const [refugio, setRefugio] = useState({ nombre: 'El Alto', camas: 8 });
+
+  function reservar() {
+    setRefugio({ ...refugio, camas: refugio.camas - 1 });
+  }
+
+  return <button onClick={reservar}>{refugio.nombre}: {refugio.camas}</button>;
+}
+```
+```pagina
+pulsa button
+button dice "El Alto: 7"
+```
+
+Trata los objetos del estado como si fueran números: a un 8 no se le cambia nada por dentro, se reemplaza por un 7.
+
+### Un objeto dentro de otro
+
+Los tres puntos copian **un solo nivel**. Si el cambio va más adentro, se copia cada nivel del camino:
+
+```jsx
+import { useState } from 'react';
+
+export default function App() {
+  const [guia, setGuia] = useState({
+    nombre: 'Yolanda',
+    zona: { nombre: 'Norte', radio: 3 },
+  });
+
+  function cambiarRadio() {
+    setGuia({ ...guia, zona: { ...guia.zona, radio: 8 } });
+  }
+
+  return <button onClick={cambiarRadio}>{guia.nombre}, {guia.zona.nombre}, canal {guia.zona.radio}</button>;
+}
+```
+```pagina
+pulsa button
+button dice "Yolanda, Norte, canal 8"
+```
+
+Se lee de afuera hacia adentro: el mismo guía, pero con otra zona; la misma zona, pero con otro radio. Si te hacen falta tres niveles, quizá el estado está demasiado anidado y conviene partirlo.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál le suma un año al árbol?"
+codigo = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [arbol, setArbol] = useState({ tipo: 'Encenillo', edad: 40 });
+  return <button onClick={() => ___}>{arbol.tipo}, {arbol.edad}</button>;
+}
+'''
+opciones = ["setArbol({ ...arbol, edad: arbol.edad + 1 })", "setArbol({ edad: arbol.edad + 1 })", "setArbol(arbol.edad + 1)", "{ arbol.edad++; setArbol(arbol); }"]
+correcta = 0
+pasos = '''
+pulsa button
+button dice "Encenillo, 41"
+'''
+explica = "Hace falta un objeto nuevo con todo lo demás copiado. El último cambia el mismo objeto, y React no se entera."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué React no dibuja si cambias el objeto por dentro?"
+opciones = ["Porque sigue siendo el mismo objeto, y cree que nada cambió", "Porque los objetos no se pueden guardar en el estado", "Porque solo dibuja cuando cambia un texto o un número", "Porque hay que esperar un segundo antes de cambiarlo"]
+correcta = 0
+explica = "React compara si es otro objeto, sin mirar adentro. Por eso se le da uno nuevo."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué dice el botón después de un clic?"
+codigo = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [carpa, setCarpa] = useState({ color: 'roja', medidas: { largo: 2, ancho: 1 } });
+
+  function crecer() {
+    setCarpa({ ...carpa, medidas: { largo: 3 } });
+  }
+
+  return <button onClick={crecer}>{carpa.color} {carpa.medidas.largo}x{carpa.medidas.ancho}</button>;
+}
+'''
+en = "button"
+pasos = '''
+pulsa button
+'''
+respuesta = "roja 3x"
+explica = "El color se copió, pero `medidas` se reemplazó entero y se perdió el ancho. Faltó `{ ...carpa.medidas, largo: 3 }`."
+
+[lecciones.reto]
+titulo = "La brújula"
+enunciado = '''
+Los botones cambian el objeto por dentro, y por eso no se ve nada. Corrige las tres funciones para que creen objetos nuevos:
+
+- `girar` suma 90 al rumbo. De 270 vuelve a 0.
+- `subir` suma 100 a la altura, que está dentro de `lugar`.
+- `cambiarUnidad` pasa `unidad` de `m` a `pies` y al revés. También está dentro de `lugar`.
+'''
+pistas = [
+  "`setBrujula({ ...brujula, rumbo: (brujula.rumbo + 90) % 360 })`.",
+  "Para `lugar` hay que copiar dos niveles: `{ ...brujula, lugar: { ...brujula.lugar, altura: ... } }`.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [brujula, setBrujula] = useState({
+    rumbo: 0,
+    lugar: { nombre: 'Paso Alto', altura: 3900, unidad: 'm' },
+  });
+
+  function girar() {
+    brujula.rumbo = brujula.rumbo + 90;
+  }
+
+  function subir() {
+    brujula.lugar.altura = brujula.lugar.altura + 100;
+  }
+
+  function cambiarUnidad() {
+    brujula.lugar.unidad = brujula.lugar.unidad === 'm' ? 'pies' : 'm';
+  }
+
+  const { nombre, altura, unidad } = brujula.lugar;
+  return (
+    <main>
+      <p id="rumbo">Rumbo {brujula.rumbo}°</p>
+      <p id="lugar">{nombre}, {unidad === 'm' ? altura : Math.round(altura * 3.281)} {unidad}</p>
+      <button id="girar" onClick={girar}>Girar</button>
+      <button id="subir" onClick={subir}>Subir</button>
+      <button id="unidad" onClick={cambiarUnidad}>Cambiar unidad</button>
+    </main>
+  );
+}
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [brujula, setBrujula] = useState({
+    rumbo: 0,
+    lugar: { nombre: 'Paso Alto', altura: 3900, unidad: 'm' },
+  });
+
+  function girar() {
+    setBrujula({ ...brujula, rumbo: (brujula.rumbo + 90) % 360 });
+  }
+
+  function subir() {
+    setBrujula({ ...brujula, lugar: { ...brujula.lugar, altura: brujula.lugar.altura + 100 } });
+  }
+
+  function cambiarUnidad() {
+    setBrujula({ ...brujula, lugar: { ...brujula.lugar, unidad: brujula.lugar.unidad === 'm' ? 'pies' : 'm' } });
+  }
+
+  const { nombre, altura, unidad } = brujula.lugar;
+  return (
+    <main>
+      <p id="rumbo">Rumbo {brujula.rumbo}°</p>
+      <p id="lugar">{nombre}, {unidad === 'm' ? altura : Math.round(altura * 3.281)} {unidad}</p>
+      <button id="girar" onClick={girar}>Girar</button>
+      <button id="subir" onClick={subir}>Subir</button>
+      <button id="unidad" onClick={cambiarUnidad}>Cambiar unidad</button>
+    </main>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Girar da la vuelta completa"
+pasos = '''
+pulsa #girar
+#rumbo dice "Rumbo 90°"
+pulsa #girar
+pulsa #girar
+#rumbo dice "Rumbo 270°"
+pulsa #girar
+#rumbo dice "Rumbo 0°"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Subir y cambiar la unidad no pierden nada"
+pasos = '''
+pulsa #subir
+#lugar dice "Paso Alto, 4000 m"
+pulsa #unidad
+#lugar dice "Paso Alto, 13124 pies"
+pulsa #girar
+#lugar dice "Paso Alto, 13124 pies"
+pulsa #unidad
+#lugar dice "Paso Alto, 4000 m"
+#rumbo dice "Rumbo 90°"
+'''
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "react-agregar"
+titulo = "Agregar a una lista"
+teoria = '''
+Con las listas pasa lo mismo que con los objetos: `push` cambia la que ya está, y React no se entera. Se crea una nueva con los de antes y el que llega:
+
+```jsx
+import { useState } from 'react';
+
+export default function App() {
+  const [paradas, setParadas] = useState(['Puente']);
+  const [nueva, setNueva] = useState('');
+
+  function agregar(evento) {
+    evento.preventDefault();
+    setParadas([...paradas, nueva]);
+    setNueva('');
+  }
+
+  return (
+    <form onSubmit={agregar}>
+      <input aria-label="Parada" value={nueva} onChange={(e) => setNueva(e.target.value)} />
+      <button>Agregar</button>
+      <ol>
+        {paradas.map((parada) => <li key={parada}>{parada}</li>)}
+      </ol>
+    </form>
+  );
+}
+```
+```pagina
+escribe "Refugio" en input
+pulsa button
+li dicen "Puente", "Refugio"
+input dice ""
+```
+
+- Al final: `[...paradas, nueva]`
+- Al comienzo: `[nueva, ...paradas]`
+
+### Un nombre para cada uno
+
+Ahí el texto sirve de `key`, hasta que alguien agregue dos paradas iguales. Lo que se crea en la página necesita su propio `id`. El navegador sabe inventar uno que no se repite:
+
+```jsx
+const parada = { id: crypto.randomUUID(), nombre: nueva };
+setParadas([...paradas, parada]);
+```
+
+Eso va **en el evento**, cuando se crea el dato, y queda guardado con él. Nunca en el JSX, porque cambiaría en cada dibujo.
+
+En páginas sin conexión segura `crypto.randomUUID` no está. Otra opción es llevar la cuenta en un estado: `siguiente`, que sube con cada uno.
+
+### Sin repetidos
+
+A veces antes de agregar hay que revisar si ya está: `if (paradas.includes(nueva)) return;`, o `paradas.some((p) => p.nombre === nueva)` si son objetos.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál agrega un pico al final?"
+codigo = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [picos, setPicos] = useState(['Ritacuba']);
+  return (
+    <>
+      <button onClick={() => ___}>Agregar</button>
+      <p>{picos.join(', ')}</p>
+    </>
+  );
+}
+'''
+opciones = ["setPicos([...picos, 'Pan de Azúcar'])", "setPicos(picos.push('Pan de Azúcar'))", "setPicos([picos, 'Pan de Azúcar'])", "picos.push('Pan de Azúcar')"]
+correcta = 0
+pasos = '''
+pulsa button
+p dice "Ritacuba, Pan de Azúcar"
+pulsa button
+p dice "Ritacuba, Pan de Azúcar, Pan de Azúcar"
+'''
+explica = "`push` cambia la lista original y devuelve cuántos hay, no la lista. Sin los tres puntos, quedaría una lista dentro de otra."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué dice el párrafo después de dos clics?"
+codigo = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [n, setN] = useState([1]);
+  return <><button onClick={() => setN([n.length + 1, ...n])}>+</button><p>{n.join('-')}</p></>;
+}
+'''
+en = "p"
+pasos = '''
+pulsa button
+pulsa button
+'''
+respuesta = "3-2-1"
+explica = "El nuevo va antes de los tres puntos, así que queda de primero cada vez."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuándo se crea el `id` de un dato nuevo?"
+opciones = ["En el evento que lo agrega, y se guarda con él", "En el JSX, dentro de `key`", "En cada dibujo, antes del `return`", "Cuando se borra otro, para usar el suyo"]
+correcta = 0
+explica = "Así el mismo dato tiene siempre el mismo nombre. Creado en el dibujo, cambiaría cada vez."
+
+[lecciones.reto]
+titulo = "La lista de la compra"
+enunciado = '''
+Completa la lista para el refugio. Cada cosa es un objeto con `id`, `nombre` y `cantidad`:
+
+- Al enviar, se agrega **al final** con cantidad 1, y el campo queda vacío.
+- Si ya hay una con el mismo nombre (sin importar mayúsculas ni espacios a los lados), no se agrega otra: aparece `<p role="alert">Ya está en la lista</p>`. El aviso se va al volver a escribir.
+- En blanco no se agrega nada.
+- El `<h1>` dice cuántas cosas distintas hay: `Faltan 2 cosas`.
+'''
+pistas = [
+  "Compara así: `cosas.some((c) => c.nombre.toLowerCase() === limpio.toLowerCase())`.",
+  "El aviso puede ser un estado `repetida`, que `onChange` devuelve a `false`.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [cosas, setCosas] = useState([
+    { id: 'c1', nombre: 'Panela', cantidad: 1 },
+    { id: 'c2', nombre: 'Arroz', cantidad: 1 },
+  ]);
+
+  return (
+    <main>
+      <h1>Faltan {cosas.length} cosas</h1>
+      <form>
+        <input aria-label="Qué falta" />
+        <button>Agregar</button>
+      </form>
+      <ul>
+        {cosas.map((cosa) => <li key={cosa.id}>{cosa.nombre} x{cosa.cantidad}</li>)}
+      </ul>
+    </main>
+  );
+}
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [cosas, setCosas] = useState([
+    { id: 'c1', nombre: 'Panela', cantidad: 1 },
+    { id: 'c2', nombre: 'Arroz', cantidad: 1 },
+  ]);
+  const [nueva, setNueva] = useState('');
+  const [repetida, setRepetida] = useState(false);
+
+  function escribir(evento) {
+    setNueva(evento.target.value);
+    setRepetida(false);
+  }
+
+  function agregar(evento) {
+    evento.preventDefault();
+    const nombre = nueva.trim();
+    if (!nombre) return;
+    if (cosas.some((c) => c.nombre.toLowerCase() === nombre.toLowerCase())) {
+      setRepetida(true);
+      return;
+    }
+    setCosas([...cosas, { id: crypto.randomUUID(), nombre, cantidad: 1 }]);
+    setNueva('');
+  }
+
+  return (
+    <main>
+      <h1>Faltan {cosas.length} cosas</h1>
+      <form onSubmit={agregar}>
+        <input aria-label="Qué falta" value={nueva} onChange={escribir} />
+        <button>Agregar</button>
+        {repetida && <p role="alert">Ya está en la lista</p>}
+      </form>
+      <ul>
+        {cosas.map((cosa) => <li key={cosa.id}>{cosa.nombre} x{cosa.cantidad}</li>)}
+      </ul>
+    </main>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Agrega al final y vacía el campo"
+pasos = '''
+escribe "Fósforos" en input
+pulsa button
+li dicen "Panela x1", "Arroz x1", "Fósforos x1"
+h1 dice "Faltan 3 cosas"
+input dice ""
+escribe "Sal" en input
+tecla Enter en input
+h1 dice "Faltan 4 cosas"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "No repite, y lo dice"
+pasos = '''
+escribe " panela " en input
+pulsa button
+hay 2 li
+[role=alert] dice "Ya está en la lista"
+escribe "Panela rallada" en input
+hay 0 [role=alert]
+pulsa button
+li dicen "Panela x1", "Arroz x1", "Panela rallada x1"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "En blanco no agrega nada"
+pasos = '''
+pulsa button
+escribe "   " en input
+pulsa button
+hay 2 li
+React no avisa nada
+'''
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "react-quitar"
+titulo = "Quitar de una lista"
+teoria = '''
+Quitar uno es quedarse con **los demás**. Eso lo hace `filter`, que ya devuelve una lista nueva:
+
+```jsx
+import { useState } from 'react';
+
+const INICIALES = [
+  { id: 1, nombre: 'Puente' },
+  { id: 2, nombre: 'Refugio' },
+  { id: 3, nombre: 'Laguna' },
+];
+
+export default function App() {
+  const [paradas, setParadas] = useState(INICIALES);
+
+  function quitar(id) {
+    setParadas(paradas.filter((parada) => parada.id !== id));
+  }
+
+  return (
+    <ul>
+      {paradas.map((parada) => (
+        <li key={parada.id}>
+          {parada.nombre} <button onClick={() => quitar(parada.id)}>Quitar</button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+```
+```pagina
+pulsa li:nth-child(2) button
+li dicen "Puente Quitar", "Laguna Quitar"
+```
+
+Fíjate en el `!==`: pasan los que **no** son ese. Con `===` quedaría solo el que querías quitar.
+
+Se busca por `id`, y no por posición, porque la posición cambia cuando se quita otro.
+
+### Vaciar y contar
+
+- Vaciar: `setParadas([])`.
+- Quitar los marcados: `setParadas(paradas.filter((p) => !p.hecha))`.
+
+### Botones que se entienden solos
+
+Tres botones que dicen «Quitar» suenan igual en un lector de pantalla. Un `aria-label` los distingue sin cambiar lo que se ve: `aria-label={`Quitar ${parada.nombre}`}`.
+
+### Poder arrepentirse
+
+Si guardas lo que quitaste, deshacer es volver a ponerlo. Como nunca cambias la lista por dentro, la de antes sigue intacta: basta con guardarla entera.
+
+```jsx
+const [anterior, setAnterior] = useState(null);
+
+function quitar(id) {
+  setAnterior(paradas);
+  setParadas(paradas.filter((parada) => parada.id !== id));
+}
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué va en `filter` para quitar la bota que se pulsa?"
+codigo = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [botas, setBotas] = useState([{ id: 'a', talla: 38 }, { id: 'b', talla: 41 }]);
+  const quitar = (id) => setBotas(botas.filter(___));
+  return botas.map((b) => <button key={b.id} onClick={() => quitar(b.id)}>{b.talla}</button>);
+}
+'''
+opciones = ["(b) => b.id !== id", "(b) => b.id === id", "(b) => b !== id", "(id) => botas.id !== id"]
+correcta = 0
+pasos = '''
+pulsa button:last-child
+button dicen "38"
+'''
+explica = "Se quedan las que cumplen: todas las que tienen otro `id`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué dice el párrafo después de un clic?"
+codigo = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [km, setKm] = useState([12, 4, 9, 4]);
+  return <><button onClick={() => setKm(km.filter((k) => k !== 4))}>Quitar</button><p>{km.join(' ')}</p></>;
+}
+'''
+en = "p"
+pasos = '''
+pulsa button
+'''
+respuesta = "12 9"
+explica = "`filter` quita todos los que no cumplen, y había dos cuatros. Con un `id` propio se quitaría solo uno."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué no usar `splice` para quitar?"
+opciones = ["Porque cambia la misma lista que React ya tiene", "Porque solo sirve con textos", "Porque es más lento que `filter`", "Porque no existe en las listas de React"]
+correcta = 0
+explica = "Igual que `push` y `sort`. Con `filter` se obtiene una lista nueva y la de antes queda intacta."
+
+[lecciones.reto]
+titulo = "La lista de espera"
+enunciado = '''
+Completa la lista de espera del refugio:
+
+- Cada persona tiene un botón que dice `Quitar`, con `aria-label` igual a `Quitar a Ana`, con su nombre.
+- El botón `Llamar` saca al **primero** de la lista y lo muestra en `<p className="turno">Sigue: Ana</p>`. Está desactivado si no hay nadie.
+- Al quitar a alguien aparece el botón `Deshacer`, que lo devuelve a su lugar. Después de deshacer, o de llamar a alguien, el botón desaparece.
+- Con la lista vacía aparece `<p className="vacia">No hay nadie esperando</p>`.
+'''
+pistas = [
+  "Para sacar al primero: `const [primero, ...resto] = espera;`.",
+  "Guarda en un estado la lista completa de antes de quitar. Si es `null`, no hay nada que deshacer.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { useState } from 'react';
+
+const INICIAL = [
+  { id: 1, nombre: 'Ana' },
+  { id: 2, nombre: 'Omar' },
+  { id: 3, nombre: 'Luz' },
+];
+
+export default function App() {
+  const [espera, setEspera] = useState(INICIAL);
+
+  return (
+    <main>
+      <button id="llamar">Llamar</button>
+      <ol>
+        {espera.map((persona) => (
+          <li key={persona.id}>
+            {persona.nombre} <button>Quitar</button>
+          </li>
+        ))}
+      </ol>
+    </main>
+  );
+}
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import { useState } from 'react';
+
+const INICIAL = [
+  { id: 1, nombre: 'Ana' },
+  { id: 2, nombre: 'Omar' },
+  { id: 3, nombre: 'Luz' },
+];
+
+export default function App() {
+  const [espera, setEspera] = useState(INICIAL);
+  const [turno, setTurno] = useState(null);
+  const [anterior, setAnterior] = useState(null);
+
+  function llamar() {
+    const [primero, ...resto] = espera;
+    setTurno(primero.nombre);
+    setEspera(resto);
+    setAnterior(null);
+  }
+
+  function quitar(id) {
+    setAnterior(espera);
+    setEspera(espera.filter((persona) => persona.id !== id));
+  }
+
+  function deshacer() {
+    setEspera(anterior);
+    setAnterior(null);
+  }
+
+  return (
+    <main>
+      <button id="llamar" disabled={espera.length === 0} onClick={llamar}>Llamar</button>
+      {anterior && <button id="deshacer" onClick={deshacer}>Deshacer</button>}
+      {turno && <p className="turno">Sigue: {turno}</p>}
+      {espera.length === 0 && <p className="vacia">No hay nadie esperando</p>}
+      <ol>
+        {espera.map((persona) => (
+          <li key={persona.id}>
+            {persona.nombre}{' '}
+            <button aria-label={`Quitar a ${persona.nombre}`} onClick={() => quitar(persona.id)}>Quitar</button>
+          </li>
+        ))}
+      </ol>
+    </main>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Llamar saca al primero, hasta que no queda nadie"
+pasos = '''
+pulsa #llamar
+.turno dice "Sigue: Ana"
+li dicen "Omar Quitar", "Luz Quitar"
+pulsa #llamar
+pulsa #llamar
+.turno dice "Sigue: Luz"
+.vacia dice "No hay nadie esperando"
+#llamar está desactivado
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Quitar y deshacer dejan todo como estaba"
+pasos = '''
+hay 0 main > button:nth-of-type(2)
+pulsa [aria-label="Quitar a Omar"]
+li dicen "Ana Quitar", "Luz Quitar"
+main > button:nth-of-type(2) dice "Deshacer"
+pulsa main > button:nth-of-type(2)
+li dicen "Ana Quitar", "Omar Quitar", "Luz Quitar"
+hay 0 main > button:nth-of-type(2)
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Después de llamar ya no se puede deshacer"
+pasos = '''
+pulsa [aria-label="Quitar a Ana"]
+pulsa #llamar
+.turno dice "Sigue: Omar"
+hay 0 main > button:nth-of-type(2)
+li dicen "Luz Quitar"
+'''
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "react-cambiar"
+titulo = "Cambiar uno de la lista"
+teoria = '''
+Para cambiar un solo dato se recorre la lista con `map`: el que coincide se reemplaza por una copia con el cambio, y los demás pasan tal cual.
+
+```jsx
+import { useState } from 'react';
+
+const INICIALES = [
+  { id: 1, nombre: 'Carpa', listo: false },
+  { id: 2, nombre: 'Estufa', listo: true },
+];
+
+export default function App() {
+  const [cosas, setCosas] = useState(INICIALES);
+
+  function alternar(id) {
+    setCosas(cosas.map((cosa) => (
+      cosa.id === id ? { ...cosa, listo: !cosa.listo } : cosa
+    )));
+  }
+
+  return cosas.map((cosa) => (
+    <label key={cosa.id}>
+      <input type="checkbox" checked={cosa.listo} onChange={() => alternar(cosa.id)} />
+      {cosa.nombre}
+    </label>
+  ));
+}
+```
+```css
+label { display: block; }
+label:has(:checked) { color: #7b858c; text-decoration: line-through; }
+```
+```pagina
+pulsa label:first-child input
+label:first-child input está marcado
+label:last-child input está marcado
+pulsa label:last-child input
+label:last-child input está sin marcar
+```
+
+Es la misma receta para cualquier cambio: sumar una cantidad, editar un nombre, marcar un favorito. Solo cambia lo que va después de `...cosa`.
+
+### Las tres recetas
+
+- Agregar: `[...lista, nuevo]`
+- Quitar: `lista.filter((x) => x.id !== id)`
+- Cambiar uno: `lista.map((x) => (x.id === id ? { ...x, dato: nuevo } : x))`
+
+Con esas tres se hace casi cualquier página con listas.
+
+### Editar en el sitio
+
+Un texto también se edita así, con un campo por fila. La función recibe quién y qué:
+
+```jsx
+function renombrar(id, nombre) {
+  setCosas(cosas.map((cosa) => (cosa.id === id ? { ...cosa, nombre } : cosa)));
+}
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué va donde dice `___` para sumar un voto al que se pulsa?"
+codigo = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [rutas, setRutas] = useState([{ id: 1, n: 'Azul', v: 0 }, { id: 2, n: 'Roja', v: 4 }]);
+
+  function votar(id) {
+    setRutas(rutas.map((r) => ___));
+  }
+
+  return rutas.map((r) => <button key={r.id} onClick={() => votar(r.id)}>{r.n} {r.v}</button>);
+}
+'''
+opciones = ["(r.id === id ? { ...r, v: r.v + 1 } : r)", "(r.id === id ? r.v + 1 : r)", "(r.id === id ? { ...r, v: r.v + 1 } : null)", "({ ...r, v: r.v + 1 })"]
+correcta = 0
+pasos = '''
+pulsa button:last-child
+button dicen "Azul 0", "Roja 5"
+'''
+explica = "El que coincide se reemplaza por una copia con un voto más. Los demás se devuelven sin cambios, para que sigan en la lista."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Se pulsa el segundo botón. ¿Qué dice el párrafo?"
+codigo = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [n, setN] = useState([5, 5, 5]);
+  const doblar = (i) => setN(n.map((x, j) => (j === i ? x * 2 : x)));
+  return (
+    <>
+      {n.map((x, i) => <button key={i} onClick={() => doblar(i)}>Doblar</button>)}
+      <p>{n.join(' ')}</p>
+    </>
+  );
+}
+'''
+en = "p"
+pasos = '''
+pulsa button:nth-of-type(2)
+'''
+respuesta = "5 10 5"
+explica = "Solo cambia el que está en la posición 1, que es el segundo. Aquí la posición sirve de `key`, porque la lista nunca crece ni se ordena."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué método usarías para marcar como pagada una sola cuota?"
+opciones = ["`map`", "`filter`", "`find`", "`push`"]
+correcta = 0
+explica = "`map` devuelve una lista del mismo tamaño, con esa cambiada. `find` entrega el dato, pero cambiarlo ahí mismo no avisa a React."
+
+[lecciones.reto]
+titulo = "El carrito del refugio"
+enunciado = '''
+Completa las funciones del carrito:
+
+- `cambiar(id, cuanto)` suma `cuanto` a la `cantidad` de ese producto. El botón `+` suma 1 y el `−` resta 1.
+- Si la cantidad llega a 0, el producto **sale** de la lista.
+- El botón del regalo marca o desmarca `regalo` en ese producto. Si lo es, su precio no se suma, y el `<li>` tiene la clase `regalo`.
+- El `<strong>` dice el total: `Total: $ 26000`.
+'''
+pistas = [
+  "`cambiar` son dos recetas seguidas: `map` para la cantidad y `filter` para dejar los que tienen más de 0.",
+  "El total se calcula con `reduce`, y no va en el estado.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { useState } from 'react';
+
+const INICIAL = [
+  { id: 'cafe', nombre: 'Café', precio: 4000, cantidad: 2, regalo: false },
+  { id: 'arepa', nombre: 'Arepa', precio: 6000, cantidad: 3, regalo: false },
+];
+
+export default function App() {
+  const [carrito, setCarrito] = useState(INICIAL);
+
+  function cambiar(id, cuanto) {
+  }
+
+  function regalar(id) {
+  }
+
+  return (
+    <main>
+      <ul>
+        {carrito.map((producto) => (
+          <li key={producto.id} id={producto.id}>
+            <span>{producto.nombre} x{producto.cantidad}</span>
+            <button className="menos">−</button>
+            <button className="mas">+</button>
+            <button className="de-regalo">De regalo</button>
+          </li>
+        ))}
+      </ul>
+      <strong>Total: $ 0</strong>
+    </main>
+  );
+}
+'''
+"estilos.css" = '''
+ul { padding: 0; list-style: none; }
+li { display: flex; gap: 6px; align-items: center; max-width: 340px; margin-bottom: 6px; }
+li span { flex: 1; }
+.regalo { background: #f8f1dc; }
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import { useState } from 'react';
+
+const INICIAL = [
+  { id: 'cafe', nombre: 'Café', precio: 4000, cantidad: 2, regalo: false },
+  { id: 'arepa', nombre: 'Arepa', precio: 6000, cantidad: 3, regalo: false },
+];
+
+export default function App() {
+  const [carrito, setCarrito] = useState(INICIAL);
+  const total = carrito.reduce((suma, p) => suma + (p.regalo ? 0 : p.precio * p.cantidad), 0);
+
+  function cambiar(id, cuanto) {
+    setCarrito(carrito
+      .map((p) => (p.id === id ? { ...p, cantidad: p.cantidad + cuanto } : p))
+      .filter((p) => p.cantidad > 0));
+  }
+
+  function regalar(id) {
+    setCarrito(carrito.map((p) => (p.id === id ? { ...p, regalo: !p.regalo } : p)));
+  }
+
+  return (
+    <main>
+      <ul>
+        {carrito.map((producto) => (
+          <li key={producto.id} id={producto.id} className={producto.regalo ? 'regalo' : undefined}>
+            <span>{producto.nombre} x{producto.cantidad}</span>
+            <button className="menos" onClick={() => cambiar(producto.id, -1)}>−</button>
+            <button className="mas" onClick={() => cambiar(producto.id, 1)}>+</button>
+            <button className="de-regalo" onClick={() => regalar(producto.id)}>De regalo</button>
+          </li>
+        ))}
+      </ul>
+      <strong>Total: $ {total}</strong>
+    </main>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Las cantidades cambian solo donde se pulsa"
+pasos = '''
+strong dice "Total: $ 26000"
+pulsa #cafe .mas
+li span dicen "Café x3", "Arepa x3"
+strong dice "Total: $ 30000"
+pulsa #arepa .menos
+li span dicen "Café x3", "Arepa x2"
+strong dice "Total: $ 24000"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "En cero, sale del carrito"
+pasos = '''
+pulsa #cafe .menos
+pulsa #cafe .menos
+li span dicen "Arepa x3"
+strong dice "Total: $ 18000"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Lo regalado no se cobra"
+pasos = '''
+pulsa #arepa .de-regalo
+#arepa tiene la clase regalo
+#cafe no tiene la clase regalo
+strong dice "Total: $ 8000"
+pulsa #arepa .mas
+strong dice "Total: $ 8000"
+pulsa #arepa .de-regalo
+strong dice "Total: $ 32000"
+'''
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "react-ordenar-estado"
+titulo = "Mover y ordenar"
+teoria = '''
+Ordenar para **mostrar** no necesita estado: se calcula, como ya sabes. Lo que se guarda es *cómo* se quiere ver:
+
+```jsx
+import { useState } from 'react';
+
+const PICOS = [
+  { nombre: 'Tolima', altura: 5215 },
+  { nombre: 'Ritacuba', altura: 5410 },
+  { nombre: 'Huila', altura: 5364 },
+];
+
+export default function App() {
+  const [orden, setOrden] = useState('nombre');
+
+  const enOrden = PICOS.toSorted((a, b) => (
+    orden === 'altura' ? b.altura - a.altura : a.nombre.localeCompare(b.nombre)
+  ));
+
+  return (
+    <main>
+      <button onClick={() => setOrden('nombre')}>Por nombre</button>
+      <button onClick={() => setOrden('altura')}>Por altura</button>
+      <ol>
+        {enOrden.map((pico) => <li key={pico.nombre}>{pico.nombre}, {pico.altura}</li>)}
+      </ol>
+    </main>
+  );
+}
+```
+```pagina
+li dicen "Huila, 5364", "Ritacuba, 5410", "Tolima, 5215"
+pulsa button:nth-of-type(2)
+li dicen "Ritacuba, 5410", "Huila, 5364", "Tolima, 5215"
+```
+
+`localeCompare` ordena textos como en un diccionario, con tildes y eñes en su sitio.
+
+### Cuando la persona decide el orden
+
+Si quien usa la página mueve las filas, el orden **sí** es un dato, y es el de la lista guardada. Para mover una, se copia la lista, se hace el cambio en la copia y se guarda:
+
+```jsx
+import { useState } from 'react';
+
+export default function App() {
+  const [turnos, setTurnos] = useState(['Ana', 'Teo', 'Luz']);
+
+  function subir(i) {
+    const nueva = [...turnos];
+    [nueva[i - 1], nueva[i]] = [nueva[i], nueva[i - 1]];
+    setTurnos(nueva);
+  }
+
+  return (
+    <ol>
+      {turnos.map((turno, i) => (
+        <li key={turno}>
+          {turno} <button disabled={i === 0} onClick={() => subir(i)}>Subir</button>
+        </li>
+      ))}
+    </ol>
+  );
+}
+```
+```pagina
+pulsa li:last-child button
+li dicen "Ana Subir", "Luz Subir", "Teo Subir"
+li:first-child button está desactivado
+```
+
+`nueva` acaba de nacer y nadie más la conoce, así que a ella sí se le puede hacer de todo: `push`, `sort`, intercambiar. La regla es no tocar la que está **en el estado**.
+
+La copia también es de un solo nivel. La lista es nueva, pero los objetos de adentro son los mismos de antes: para cambiar uno, sigue haciendo falta `{ ...objeto }`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una tabla se puede ver por fecha o por precio. ¿Qué va en el estado?"
+opciones = ["Cuál de los dos órdenes se eligió", "La lista ya ordenada", "Dos listas, una por cada orden", "Una lista y su copia al revés"]
+correcta = 0
+explica = "La lista ordenada se calcula con los datos y con esa elección. Guardarla aparte la dejaría desactualizada."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál le da la vuelta a la lista y se ve en la página?"
+codigo = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [n, setN] = useState([1, 2, 3]);
+  return <><button onClick={() => ___}>Girar</button><p>{n.join(' ')}</p></>;
+}
+'''
+opciones = ["setN([...n].reverse())", "setN(n.reverse())", "n.reverse()", "setN(reverse(n))"]
+correcta = 0
+pasos = '''
+pulsa button
+p dice "3 2 1"
+'''
+explica = "Se copia y se le da la vuelta a la copia. `n.reverse()` cambia la misma lista, y React cree que nada pasó. También existe `n.toReversed()`."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena la función que manda al final al primero de la fila."
+codigo = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [fila, setFila] = useState(['Ana', 'Teo', 'Luz']);
+
+  function rotar() {
+    ___
+  }
+
+  return <><button onClick={rotar}>Rotar</button><p>{fila.join(' ')}</p></>;
+}
+'''
+lineas = ["setFila((antes) => {", "  const nueva = [...antes];", "  const primero = nueva.shift();", "  return [...nueva, primero];", "});"]
+pasos = '''
+pulsa button
+p dice "Teo Luz Ana"
+pulsa button
+p dice "Luz Ana Teo"
+'''
+explica = "Se copia la lista más reciente, a la copia se le saca el primero, y se devuelve otra con él de último. También se puede sin sacar nada: `const [primero, ...resto] = antes;`."
+
+[lecciones.reto]
+titulo = "La ruta del día"
+enunciado = '''
+Las paradas se visitan en el orden en que aparecen. Completa la página:
+
+- Los botones `Subir` y `Bajar` de cada parada la cambian de lugar con su vecina. `Subir` está desactivado en la primera y `Bajar` en la última.
+- El botón `Al revés` le da la vuelta a toda la ruta.
+- El botón `Alargar` de cada parada le suma 10 a sus `minutos`.
+- El `<p>` dice cuánto dura todo: `En total, 90 minutos`.
+'''
+pistas = [
+  "Una sola función sirve para subir y bajar: `mover(i, paso)`, con `-1` o `1`. Intercambia `nueva[i]` con `nueva[i + paso]`.",
+  "`Alargar` es la receta de `map`: la copia de la lista no copia los objetos.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { useState } from 'react';
+
+const INICIAL = [
+  { id: 'pue', nombre: 'Puente', minutos: 20 },
+  { id: 'ref', nombre: 'Refugio', minutos: 40 },
+  { id: 'lag', nombre: 'Laguna', minutos: 30 },
+];
+
+export default function App() {
+  const [ruta, setRuta] = useState(INICIAL);
+
+  return (
+    <main>
+      <button id="reves">Al revés</button>
+      <ol>
+        {ruta.map((parada, i) => (
+          <li key={parada.id} id={parada.id}>
+            <span>{parada.nombre}, {parada.minutos} min</span>{' '}
+            <button className="subir">Subir</button>
+            <button className="bajar">Bajar</button>
+            <button className="alargar">Alargar</button>
+          </li>
+        ))}
+      </ol>
+      <p>En total, 0 minutos</p>
+    </main>
+  );
+}
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import { useState } from 'react';
+
+const INICIAL = [
+  { id: 'pue', nombre: 'Puente', minutos: 20 },
+  { id: 'ref', nombre: 'Refugio', minutos: 40 },
+  { id: 'lag', nombre: 'Laguna', minutos: 30 },
+];
+
+export default function App() {
+  const [ruta, setRuta] = useState(INICIAL);
+  const total = ruta.reduce((suma, parada) => suma + parada.minutos, 0);
+
+  function mover(i, paso) {
+    const nueva = [...ruta];
+    [nueva[i], nueva[i + paso]] = [nueva[i + paso], nueva[i]];
+    setRuta(nueva);
+  }
+
+  function alargar(id) {
+    setRuta(ruta.map((p) => (p.id === id ? { ...p, minutos: p.minutos + 10 } : p)));
+  }
+
+  return (
+    <main>
+      <button id="reves" onClick={() => setRuta(ruta.toReversed())}>Al revés</button>
+      <ol>
+        {ruta.map((parada, i) => (
+          <li key={parada.id} id={parada.id}>
+            <span>{parada.nombre}, {parada.minutos} min</span>{' '}
+            <button className="subir" disabled={i === 0} onClick={() => mover(i, -1)}>Subir</button>
+            <button className="bajar" disabled={i === ruta.length - 1} onClick={() => mover(i, 1)}>Bajar</button>
+            <button className="alargar" onClick={() => alargar(parada.id)}>Alargar</button>
+          </li>
+        ))}
+      </ol>
+      <p>En total, {total} minutos</p>
+    </main>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Las paradas suben y bajan"
+pasos = '''
+pulsa #lag .subir
+li span dicen "Puente, 20 min", "Laguna, 30 min", "Refugio, 40 min"
+pulsa #pue .bajar
+li span dicen "Laguna, 30 min", "Puente, 20 min", "Refugio, 40 min"
+li:first-child .subir está desactivado
+li:last-child .bajar está desactivado
+#pue .subir está activo
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Se puede hacer al revés"
+pasos = '''
+pulsa #reves
+li span dicen "Laguna, 30 min", "Refugio, 40 min", "Puente, 20 min"
+#lag .subir está desactivado
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Alargar una cambia el total"
+pasos = '''
+p dice "En total, 90 minutos"
+pulsa #ref .alargar
+pulsa #ref .alargar
+li span dicen "Puente, 20 min", "Refugio, 60 min", "Laguna, 30 min"
+p dice "En total, 110 minutos"
+'''
+
+[lecciones.extra]
+titulo = "Tareas con subtareas"
+enunciado = '''
+El tablero tiene tareas, y cada tarea tiene sus pasos: una lista **dentro** de otra. Complétalo:
+
+- La casilla de cada paso lo marca o lo desmarca.
+- El `<h2>` de cada tarea dice cuántos van: `Carpa (1 de 2)`.
+- Cuando todos los pasos de una tarea están hechos, su `<section>` tiene la clase `hecha`.
+- El formulario de cada tarea agrega un paso al final de **esa** tarea y vacía su campo.
+- `Quitar hechas` borra las tareas completas.
+
+`App` guarda las tareas. `Tarea` guarda solo lo que se está escribiendo en su campo.
+'''
+pistas = [
+  "Una función útil: `cambiarPasos(id, nuevos)`, que hace `map` sobre las tareas y a la que coincide le pone `{ ...tarea, pasos: nuevos }`.",
+  "Marcar un paso es un `map` dentro de esa tarea: `tarea.pasos.map((p) => (p.id === idPaso ? { ...p, hecho: !p.hecho } : p))`.",
+  "Una tarea sin pasos: `every` da verdadero con una lista vacía. Aquí no pasa, pero tenlo presente.",
+]
+
+[lecciones.extra.inicial]
+"App.jsx" = '''
+import { useState } from 'react';
+
+const INICIAL = [
+  { id: 1, nombre: 'Carpa', pasos: [{ id: 11, texto: 'Revisar varillas', hecho: true }, { id: 12, texto: 'Secarla', hecho: false }] },
+  { id: 2, nombre: 'Comida', pasos: [{ id: 21, texto: 'Comprar arroz', hecho: false }] },
+];
+
+function Tarea({ tarea }) {
+  return (
+    <section>
+      <h2>{tarea.nombre}</h2>
+      {tarea.pasos.map((paso) => (
+        <label key={paso.id}>
+          <input type="checkbox" /> {paso.texto}
+        </label>
+      ))}
+      <form>
+        <input className="nuevo" aria-label={`Paso para ${tarea.nombre}`} />
+        <button>Agregar</button>
+      </form>
+    </section>
+  );
+}
+
+export default function App() {
+  const [tareas, setTareas] = useState(INICIAL);
+
+  return (
+    <main>
+      <button id="limpiar">Quitar hechas</button>
+      {tareas.map((tarea) => <Tarea key={tarea.id} tarea={tarea} />)}
+    </main>
+  );
+}
+'''
+"estilos.css" = '''
+section { margin-top: 12px; padding: 4px 16px 16px; border: 1px solid #d5dad7; border-radius: 10px; }
+section label { display: block; }
+.hecha { background: #e3f0e6; }
+'''
+
+[lecciones.extra.solucion]
+"App.jsx" = '''
+import { useState } from 'react';
+
+const INICIAL = [
+  { id: 1, nombre: 'Carpa', pasos: [{ id: 11, texto: 'Revisar varillas', hecho: true }, { id: 12, texto: 'Secarla', hecho: false }] },
+  { id: 2, nombre: 'Comida', pasos: [{ id: 21, texto: 'Comprar arroz', hecho: false }] },
+];
+
+const estaHecha = (tarea) => tarea.pasos.every((paso) => paso.hecho);
+
+function Tarea({ tarea, alCambiar }) {
+  const [nuevo, setNuevo] = useState('');
+  const hechos = tarea.pasos.filter((paso) => paso.hecho).length;
+
+  function marcar(id) {
+    alCambiar(tarea.pasos.map((p) => (p.id === id ? { ...p, hecho: !p.hecho } : p)));
+  }
+
+  function agregar(evento) {
+    evento.preventDefault();
+    if (!nuevo.trim()) return;
+    alCambiar([...tarea.pasos, { id: crypto.randomUUID(), texto: nuevo.trim(), hecho: false }]);
+    setNuevo('');
+  }
+
+  return (
+    <section className={estaHecha(tarea) ? 'hecha' : undefined}>
+      <h2>{tarea.nombre} ({hechos} de {tarea.pasos.length})</h2>
+      {tarea.pasos.map((paso) => (
+        <label key={paso.id}>
+          <input type="checkbox" checked={paso.hecho} onChange={() => marcar(paso.id)} /> {paso.texto}
+        </label>
+      ))}
+      <form onSubmit={agregar}>
+        <input className="nuevo" aria-label={`Paso para ${tarea.nombre}`} value={nuevo} onChange={(e) => setNuevo(e.target.value)} />
+        <button>Agregar</button>
+      </form>
+    </section>
+  );
+}
+
+export default function App() {
+  const [tareas, setTareas] = useState(INICIAL);
+
+  function cambiarPasos(id, pasos) {
+    setTareas(tareas.map((tarea) => (tarea.id === id ? { ...tarea, pasos } : tarea)));
+  }
+
+  return (
+    <main>
+      <button id="limpiar" onClick={() => setTareas(tareas.filter((tarea) => !estaHecha(tarea)))}>Quitar hechas</button>
+      {tareas.map((tarea) => (
+        <Tarea key={tarea.id} tarea={tarea} alCambiar={(pasos) => cambiarPasos(tarea.id, pasos)} />
+      ))}
+    </main>
+  );
+}
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Marcar un paso actualiza su tarea"
+pasos = '''
+h2 dicen "Carpa (1 de 2)", "Comida (0 de 1)"
+section:first-of-type label:first-of-type input está marcado
+pulsa section:first-of-type label:last-of-type input
+h2 dicen "Carpa (2 de 2)", "Comida (0 de 1)"
+section:first-of-type tiene la clase hecha
+section:last-of-type no tiene la clase hecha
+pulsa section:first-of-type label:first-of-type input
+section:first-of-type no tiene la clase hecha
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Cada formulario agrega a su tarea"
+pasos = '''
+escribe "Llenar el gas" en section:last-of-type .nuevo
+pulsa section:last-of-type form button
+section:last-of-type label dicen "Comprar arroz", "Llenar el gas"
+section:last-of-type .nuevo dice ""
+h2 dicen "Carpa (1 de 2)", "Comida (0 de 2)"
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Se quitan solo las completas"
+pasos = '''
+pulsa section:last-of-type label input
+pulsa #limpiar
+h2 dicen "Carpa (1 de 2)"
+React no avisa nada
+'''

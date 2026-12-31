@@ -1,0 +1,1093 @@
+id = "react-pasar-datos"
+titulo = "Props"
+resumen = "El mismo componente con datos distintos, contenido adentro y cada pieza en su archivo."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "react-props"
+titulo = "Pasar datos"
+teoria = '''
+Un componente que siempre muestra lo mismo sirve poco. Para que cambie, se le pasan datos. Se escriben como atributos y se llaman **props**.
+
+```jsx
+function Parada(props) {
+  return <li>{props.nombre}, a {props.altura} m</li>;
+}
+
+export default function App() {
+  return (
+    <ul>
+      <Parada nombre="Puente" altura={2900} />
+      <Parada nombre="Refugio" altura={3700} />
+    </ul>
+  );
+}
+```
+```pagina
+li dicen "Puente, a 2900 m", "Refugio, a 3700 m"
+```
+
+React junta los atributos en un objeto y se lo da a la función: `props` vale `{ nombre: 'Puente', altura: 2900 }` la primera vez y `{ nombre: 'Refugio', altura: 3700 }` la segunda.
+
+### La forma corta
+
+Casi siempre se desarma el objeto en el mismo paréntesis, y así no hay que repetir `props`:
+
+```jsx
+function Parada({ nombre, altura }) {
+  return <li>{nombre}, a {altura} m</li>;
+}
+
+export default function App() {
+  return (
+    <ul>
+      <Parada nombre="Puente" altura={2900} />
+      <Parada nombre="Refugio" altura={3700} />
+    </ul>
+  );
+}
+```
+```pagina
+li dicen "Puente, a 2900 m", "Refugio, a 3700 m"
+```
+
+Las llaves del paréntesis son necesarias: sacan del objeto los datos que se llaman así.
+
+### Solo se leen
+
+Las props son de quien usa el componente. Adentro se leen, y no se cambian:
+
+```jsx error
+function Parada(props) {
+  props.altura = 0;
+  return <li>{props.altura} m</li>;
+}
+
+export default function App() {
+  return <Parada altura={2900} />;
+}
+```
+```error
+TypeError, línea 2: Cannot assign to read only property 'altura'
+```
+
+Si necesitas otro valor, calcúlalo en una variable nueva: `const pies = altura * 3.28;`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué dice el párrafo?"
+codigo = '''
+function Clima({ grados, lugar }) {
+  return <p>{lugar}: {grados + 2}</p>;
+}
+
+export default function App() {
+  return <Clima lugar="Cima" grados={-4} />;
+}
+'''
+en = "p"
+respuesta = "Cima: -2"
+explica = "El orden de las props no importa: cada una llega con su nombre. `-4 + 2` es `-2`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué va entre los paréntesis?"
+codigo = '''
+function Saludo(___) {
+  return <p>Hola, {nombre}</p>;
+}
+
+export default function App() {
+  return <Saludo nombre="Ana" />;
+}
+'''
+opciones = ["{ nombre }", "nombre", "[nombre]", "props.nombre"]
+correcta = 0
+pasos = '''
+p dice "Hola, Ana"
+'''
+explica = "La función recibe un solo objeto con todas las props. Las llaves sacan de ahí la que se llama `nombre`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Dentro de `Parada` necesitas la altura en pies. ¿Qué haces?"
+opciones = ["Crear una variable: `const pies = altura * 3.28;`", "Cambiar la prop: `altura = altura * 3.28;`", "Cambiar el objeto: `props.altura *= 3.28;`", "Pedirle a `App` que quite la prop `altura`"]
+correcta = 0
+explica = "Las props son de solo lectura. Lo que salga de ellas va en una variable nueva."
+
+[lecciones.reto]
+titulo = "Las aves del páramo"
+enunciado = '''
+Crea un componente `Ave` que reciba `nombre`, `cientifico` y `cm`, y devuelva un `<article>` con:
+
+- Un `h2` con el nombre.
+- Un `<em>` con el nombre científico.
+- Un párrafo que diga `Mide 60 cm`, con el número que reciba.
+
+`App` ya tiene el título. Agrégale estas dos aves, en este orden:
+
+- `Águila real de páramo`, `Geranoaetus melanoleucus`, 70 cm
+- `Colibrí barbudito`, `Oxypogon guerinii`, 12 cm
+'''
+pistas = [
+  "Empieza por la función: `function Ave({ nombre, cientifico, cm }) { ... }`, fuera de `App`.",
+  "Los textos van entre comillas y el número entre llaves: `cm={70}`.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+export default function App() {
+  return (
+    <main>
+      <h1>Aves del páramo</h1>
+    </main>
+  );
+}
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+function Ave({ nombre, cientifico, cm }) {
+  return (
+    <article>
+      <h2>{nombre}</h2>
+      <em>{cientifico}</em>
+      <p>Mide {cm} cm</p>
+    </article>
+  );
+}
+
+export default function App() {
+  return (
+    <main>
+      <h1>Aves del páramo</h1>
+      <Ave nombre="Águila real de páramo" cientifico="Geranoaetus melanoleucus" cm={70} />
+      <Ave nombre="Colibrí barbudito" cientifico="Oxypogon guerinii" cm={12} />
+    </main>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Están las dos aves, en orden"
+pasos = '''
+main > h1 + article h2 dice "Águila real de páramo"
+hay 2 article
+article h2 dicen "Águila real de páramo", "Colibrí barbudito"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Cada una tiene su nombre científico y su tamaño"
+pasos = '''
+article em dicen "Geranoaetus melanoleucus", "Oxypogon guerinii"
+article p dicen "Mide 70 cm", "Mide 12 cm"
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "`<article>` está escrito una sola vez, dentro de `Ave`"
+codigo = "crea('Ave') && etiquetas('article') === 1 && etiquetas('Ave') === 2"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "react-props-tipos"
+titulo = "Más que textos"
+teoria = '''
+Una prop puede ser cualquier cosa de JavaScript: un número, una lista, un objeto o una función. Solo los textos van entre comillas; lo demás va entre llaves.
+
+```jsx
+function Ruta({ nombre, km, abierta }) {
+  return (
+    <p>
+      {nombre}: {km * 2} km, {abierta ? 'abierta' : 'cerrada'}
+    </p>
+  );
+}
+
+export default function App() {
+  return (
+    <>
+      <Ruta nombre="Azul" km={6} abierta={true} />
+      <Ruta nombre="Roja" km={11} abierta={false} />
+    </>
+  );
+}
+```
+```pagina
+p dicen "Azul: 12 km, abierta", "Roja: 22 km, cerrada"
+```
+
+### Verdadero, en corto
+
+Una prop escrita sola vale `true`, y una que no se escribe vale `undefined`, que cuenta como falso. Por eso estas dos líneas dicen lo mismo:
+
+```jsx
+<Ruta nombre="Azul" km={6} abierta={true} />
+<Ruta nombre="Azul" km={6} abierta />
+```
+
+### Cuidado con los números entre comillas
+
+`km="6"` es un texto. Al multiplicar, JavaScript lo convierte y no se nota; al sumar, los pega: `"6" + 1` es `"61"`.
+
+### Un objeto entero
+
+Si los datos ya están en un objeto, hay dos caminos. Pasarlo completo:
+
+```jsx
+function Ficha({ ruta }) {
+  return <p>{ruta.nombre}, {ruta.km} km</p>;
+}
+
+export default function App() {
+  const azul = { nombre: 'Azul', km: 6 };
+
+  return <Ficha ruta={azul} />;
+}
+```
+```pagina
+p dice "Azul, 6 km"
+```
+
+O repartirlo con tres puntos, y entonces cada dato llega como una prop:
+
+```jsx
+function Ficha({ nombre, km }) {
+  return <p>{nombre}, {km} km</p>;
+}
+
+export default function App() {
+  const azul = { nombre: 'Azul', km: 6 };
+
+  return <Ficha {...azul} />;
+}
+```
+```pagina
+p dice "Azul, 6 km"
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué dice el párrafo?"
+codigo = '''
+function Dias({ total }) {
+  return <p>{total + 1}</p>;
+}
+
+export default function App() {
+  return <Dias total="3" />;
+}
+'''
+en = "p"
+respuesta = "31"
+explica = "Entre comillas es un texto, y sumarle un número lo pega. Para sumar de verdad: `total={3}`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál muestra «Lleno»?"
+codigo = '''
+function Refugio({ lleno }) {
+  return <p>{lleno ? 'Lleno' : 'Hay camas'}</p>;
+}
+
+export default function App() {
+  return ___;
+}
+'''
+opciones = ["<Refugio lleno />", "<Refugio />", "<Refugio lleno={false} />", "<Refugio lleno=\"\" />"]
+correcta = 0
+pasos = '''
+p dice "Lleno"
+'''
+explica = "Una prop sola vale `true`. Un texto vacío cuenta como falso."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo se le pasa a `Ficha` cada dato de `guia` como una prop aparte?"
+codigo = '''
+function Ficha({ nombre, idioma }) {
+  return <p>{nombre} habla {idioma}</p>;
+}
+
+export default function App() {
+  const guia = { nombre: 'Yolanda', idioma: 'nasa yuwe' };
+  return <Ficha ___ />;
+}
+'''
+opciones = ["{...guia}", "guia={guia}", "{guia}", "nombre={guia} idioma={guia}"]
+correcta = 0
+pasos = '''
+p dice "Yolanda habla nasa yuwe"
+'''
+explica = "Los tres puntos reparten el objeto. Con `guia={guia}` llegaría una sola prop, llamada `guia`."
+
+[lecciones.reto]
+titulo = "El equipaje"
+enunciado = '''
+`Morral` muestra cuánto pesa lo que se lleva, pero recibe todo mal y las cuentas salen mal. Corrige **solo lo que se le pasa** en `App`:
+
+- `dueno` es el texto `Teo`.
+- `pesos` es la lista `[3, 5, 2]`, en kilos.
+- `limite` es el número `12`.
+- `impermeable` es verdadero.
+
+No cambies `Morral`.
+'''
+pistas = [
+  "Solo los textos van entre comillas. La lista queda así: `pesos={[3, 5, 2]}`, con llaves y corchetes.",
+  "Para que `impermeable` sea verdadero basta con escribir su nombre.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+function Morral({ dueno, pesos, limite, impermeable }) {
+  let total = 0;
+  for (const peso of pesos) total += peso;
+
+  return (
+    <article>
+      <h2>Morral de {dueno}</h2>
+      <p className="peso">Pesa {total} kg</p>
+      <p className="queda">Aguanta {limite - total} kg más</p>
+      <p className="lluvia">{impermeable === true ? 'Resiste la lluvia' : 'Se moja'}</p>
+    </article>
+  );
+}
+
+export default function App() {
+  return <Morral dueno="Teo" pesos="352" limite="12" impermeable="si" />;
+}
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+function Morral({ dueno, pesos, limite, impermeable }) {
+  let total = 0;
+  for (const peso of pesos) total += peso;
+
+  return (
+    <article>
+      <h2>Morral de {dueno}</h2>
+      <p className="peso">Pesa {total} kg</p>
+      <p className="queda">Aguanta {limite - total} kg más</p>
+      <p className="lluvia">{impermeable === true ? 'Resiste la lluvia' : 'Se moja'}</p>
+    </article>
+  );
+}
+
+export default function App() {
+  return <Morral dueno="Teo" pesos={[3, 5, 2]} limite={12} impermeable />;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Las cuentas salen bien"
+pasos = '''
+h2 dice "Morral de Teo"
+.peso dice "Pesa 10 kg"
+.queda dice "Aguanta 2 kg más"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Resiste la lluvia"
+pasos = '''
+.lluvia dice "Resiste la lluvia"
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Ni la lista ni el límite van entre comillas"
+codigo = "!/(pesos|limite)=[\"']/.test(archivo('App.jsx'))"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "react-props-defecto"
+titulo = "Valores por defecto"
+teoria = '''
+No todas las props son obligatorias. Con un `=` se dice cuánto vale una prop cuando nadie la pasa:
+
+```jsx
+function Etiqueta({ texto, tono = 'gris' }) {
+  return <span className={`etiqueta ${tono}`}>{texto}</span>;
+}
+
+export default function App() {
+  return (
+    <p>
+      <Etiqueta texto="Sendero" /> <Etiqueta texto="Nuevo" tono="verde" />
+    </p>
+  );
+}
+```
+```css
+.etiqueta { padding: 2px 10px; border-radius: 999px; }
+.gris { background: #e6e8ea; }
+.verde { background: #d3ead9; }
+```
+```pagina
+.etiqueta.gris dice "Sendero"
+.etiqueta.verde dice "Nuevo"
+```
+
+El valor por defecto entra cuando la prop falta o vale `undefined`. Con `null` no entra: `null` quiere decir «a propósito, nada».
+
+### Lo que sobra
+
+A veces un componente solo le agrega algo a una etiqueta, y lo demás debe pasar derecho. Con `...resto` se junta todo lo que no se nombró:
+
+```jsx
+function Boton({ tipo = 'normal', ...resto }) {
+  return <button className={`boton ${tipo}`} {...resto} />;
+}
+
+export default function App() {
+  return (
+    <>
+      <Boton>Ver mapa</Boton>{' '}
+      <Boton tipo="fuerte" disabled title="No quedan cupos">Reservar</Boton>
+    </>
+  );
+}
+```
+```css
+.boton { padding: 8px 16px; border: 1px solid #2f6b4f; border-radius: 8px; background: none; }
+.fuerte { background: #2f6b4f; color: white; }
+```
+```pagina
+button:first-child dice "Ver mapa"
+button:last-child está desactivado
+button:last-child tiene title "No quedan cupos"
+```
+
+`Boton` no sabe nada de `disabled` ni de `title`, pero tampoco los pierde. Así sirve para lo mismo que un `<button>` común.
+
+Ese `{' '}` es un espacio. JSX ignora los saltos de línea entre etiquetas, y sin él los botones quedarían pegados.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué dicen los dos párrafos, seguidos? Escríbelo todo pegado, como `AB`."
+codigo = '''
+function Nota({ letra = 'X' }) {
+  return <>{letra}</>;
+}
+
+export default function App() {
+  return <p><Nota letra="A" /><Nota /></p>;
+}
+'''
+en = "p"
+respuesta = "AX"
+explica = "La primera recibe `A`. La segunda no recibe nada y usa el valor por defecto."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuándo se usa el valor por defecto de una prop?"
+opciones = ["Cuando no se pasa o vale `undefined`", "Cuando vale `null`, `0` o un texto vacío", "Solo la primera vez que se dibuja", "Cuando el componente se usa más de una vez"]
+correcta = 0
+explica = "`null`, `0` y `''` son valores: se respetan. El de reserva entra solo cuando no llegó nada."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué va donde dice `___` para que el campo reciba todo lo demás?"
+codigo = '''
+function Campo({ rotulo, ___ }) {
+  return <label>{rotulo} <input {...resto} /></label>;
+}
+
+export default function App() {
+  return <Campo rotulo="Altura" type="number" min="0" />;
+}
+'''
+opciones = ["...resto", "resto", "resto = {}", "[resto]"]
+correcta = 0
+pasos = '''
+label contiene "Altura"
+input tiene type "number"
+input tiene min "0"
+'''
+explica = "Los tres puntos juntan en un objeto lo que no se nombró antes: aquí, `type` y `min`."
+
+[lecciones.reto]
+titulo = "Un aviso con tono"
+enunciado = '''
+Completa el componente `Aviso`:
+
+- Recibe `titulo`, `tono` y lo que haga falta.
+- Si no le dan `tono`, usa `info`.
+- El `<div>` tiene las clases `aviso` y la del tono.
+- Todo lo demás que reciba pasa al `<div>`: así llegan `role` e `id`.
+
+`App` ya lo usa tres veces y no hay que cambiarlo.
+'''
+pistas = [
+  "Los tres pedazos caben en el paréntesis: `{ titulo, tono = 'info', ...resto }`.",
+  "Lo demás se reparte en la etiqueta: `<div className={...} {...resto}>`.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+function Aviso({ titulo }) {
+  return <div className="aviso">{titulo}</div>;
+}
+
+export default function App() {
+  return (
+    <main>
+      <Aviso titulo="El refugio abre a las 6" />
+      <Aviso titulo="Lluvia en la tarde" tono="cuidado" />
+      <Aviso titulo="Paso cerrado por derrumbe" tono="peligro" role="alert" id="cierre" />
+    </main>
+  );
+}
+'''
+"estilos.css" = '''
+.aviso { margin: 8px 0; padding: 10px 14px; border-left: 4px solid; }
+.info { border-color: #4a7a99; background: #e8f0f5; }
+.cuidado { border-color: #b58a1b; background: #f8f1dc; }
+.peligro { border-color: #b3541e; background: #fbeee6; }
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+function Aviso({ titulo, tono = 'info', ...resto }) {
+  return <div className={`aviso ${tono}`} {...resto}>{titulo}</div>;
+}
+
+export default function App() {
+  return (
+    <main>
+      <Aviso titulo="El refugio abre a las 6" />
+      <Aviso titulo="Lluvia en la tarde" tono="cuidado" />
+      <Aviso titulo="Paso cerrado por derrumbe" tono="peligro" role="alert" id="cierre" />
+    </main>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Cada aviso tiene su tono"
+pasos = '''
+.aviso dicen "El refugio abre a las 6", "Lluvia en la tarde", "Paso cerrado por derrumbe"
+.aviso:first-child tiene la clase info
+.aviso:nth-child(2) tiene la clase cuidado
+.aviso:last-child tiene la clase peligro
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Lo demás llega al `<div>`"
+pasos = '''
+.peligro tiene role "alert"
+.peligro tiene id "cierre"
+.info no tiene role
+React no avisa nada
+'''
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "react-children"
+titulo = "Lo que va adentro"
+teoria = '''
+Las etiquetas de HTML llevan cosas adentro. Los componentes también, y les llega en una prop con nombre fijo: **`children`**.
+
+```jsx
+function Tarjeta({ titulo, children }) {
+  return (
+    <section className="tarjeta">
+      <h2>{titulo}</h2>
+      {children}
+    </section>
+  );
+}
+
+export default function App() {
+  return (
+    <>
+      <Tarjeta titulo="Horario">
+        <p>De 6 a. m. a 5 p. m.</p>
+      </Tarjeta>
+      <Tarjeta titulo="Equipo">
+        <ul>
+          <li>Botas</li>
+          <li>Impermeable</li>
+        </ul>
+      </Tarjeta>
+    </>
+  );
+}
+```
+```css
+.tarjeta { margin-bottom: 12px; padding: 4px 16px; border: 1px solid #d5dad7; border-radius: 10px; }
+```
+```pagina
+.tarjeta:first-child p dice "De 6 a. m. a 5 p. m."
+.tarjeta:last-child li dicen "Botas", "Impermeable"
+```
+
+`Tarjeta` pone el marco y el título, y no sabe qué va adentro: solo dice **dónde** va. Por eso sirve para cualquier contenido.
+
+### Piezas que envuelven
+
+Con `children` se hacen marcos, columnas, ventanas y páginas enteras. Un componente que solo ordena lo que recibe es de los más útiles:
+
+```jsx
+function Fila({ children }) {
+  return <div style={{ display: 'flex', gap: 12 }}>{children}</div>;
+}
+
+export default function App() {
+  return (
+    <Fila>
+      <strong>Laguna</strong>
+      <span>3 km</span>
+    </Fila>
+  );
+}
+```
+```pagina
+div > strong + span dice "3 km"
+```
+
+### Más de un hueco
+
+Si hacen falta dos lugares, el JSX también se puede pasar en una prop cualquiera, entre llaves: `<Tarjeta pie={<small>Actualizado hoy</small>}>`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué va donde dice `___`?"
+codigo = '''
+function Cita({ autor, children }) {
+  return (
+    <figure>
+      <blockquote>___</blockquote>
+      <figcaption>{autor}</figcaption>
+    </figure>
+  );
+}
+
+export default function App() {
+  return <Cita autor="Un arriero">Despacio, que vamos lejos.</Cita>;
+}
+'''
+opciones = ["{children}", "<children />", "{autor.children}", "children"]
+correcta = 0
+pasos = '''
+blockquote dice "Despacio, que vamos lejos."
+'''
+explica = "`children` es una prop más: se muestra entre llaves, como cualquier dato."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué dice el `<div>`?"
+codigo = '''
+function Marco({ children }) {
+  return <div>[{children}]</div>;
+}
+
+export default function App() {
+  const km = 4;
+  return <Marco>{km * 2}</Marco>;
+}
+'''
+en = "div div"
+respuesta = "[8]"
+explica = "Lo que va entre las etiquetas se calcula primero, y llega listo en `children`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuándo conviene usar `children`?"
+opciones = ["Cuando el componente envuelve algo que cambia en cada uso", "Cuando el dato es un número que se va a sumar", "Cuando el componente no recibe ninguna otra prop", "Cuando se repite el mismo texto en todas partes"]
+correcta = 0
+explica = "El componente pone lo que siempre es igual, y quien lo usa decide qué va adentro."
+
+[lecciones.reto]
+titulo = "El panel que se repite"
+enunciado = '''
+En la página hay tres paneles con la misma forma: una `<section className="panel">` con un `<header>` y, debajo, su contenido. Crea el componente `Panel`, con la prop `titulo` y su contenido en `children`, y úsalo en los tres.
+
+La página debe verse igual.
+'''
+pistas = [
+  "`Panel` devuelve la `<section>` completa: `<header>{titulo}</header>` y, debajo, `{children}`.",
+  "Lo que hoy va después de cada `<header>` queda entre `<Panel titulo=\"...\">` y `</Panel>`.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+export default function App() {
+  return (
+    <main>
+      <section className="panel">
+        <header>Clima</header>
+        <p>Niebla hasta las 9.</p>
+      </section>
+      <section className="panel">
+        <header>Cupos</header>
+        <strong>14</strong> de 40
+      </section>
+      <section className="panel">
+        <header>Lleva</header>
+        <ul>
+          <li>Agua</li>
+          <li>Linterna</li>
+        </ul>
+      </section>
+    </main>
+  );
+}
+'''
+"estilos.css" = '''
+main { display: flex; flex-wrap: wrap; gap: 12px; }
+.panel { flex: 1 1 140px; padding: 12px; border-radius: 10px; background: #eef2ef; }
+.panel header { font-weight: 600; }
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+function Panel({ titulo, children }) {
+  return (
+    <section className="panel">
+      <header>{titulo}</header>
+      {children}
+    </section>
+  );
+}
+
+export default function App() {
+  return (
+    <main>
+      <Panel titulo="Clima">
+        <p>Niebla hasta las 9.</p>
+      </Panel>
+      <Panel titulo="Cupos">
+        <strong>14</strong> de 40
+      </Panel>
+      <Panel titulo="Lleva">
+        <ul>
+          <li>Agua</li>
+          <li>Linterna</li>
+        </ul>
+      </Panel>
+    </main>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Los tres paneles se ven igual"
+pasos = '''
+main > .panel > header dicen "Clima", "Cupos", "Lleva"
+.panel:first-child > header + p dice "Niebla hasta las 9."
+.panel:nth-child(2) > strong dice "14"
+.panel:nth-child(2) contiene "de 40"
+.panel:last-child > ul li dicen "Agua", "Linterna"
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "`Panel` se usa tres veces, y su `<section>` está escrita una sola vez"
+codigo = "crea('Panel') && etiquetas('Panel') === 3 && etiquetas('section') === 1 && etiquetas('header') === 1"
+
+[lecciones.extra]
+titulo = "Una ventana con tres huecos"
+enunciado = '''
+Crea el componente `Ventana`. Recibe tres cosas: `titulo` (un texto), `acciones` (JSX) y lo que va adentro. Devuelve:
+
+- Un `<div className="ventana">` con todo.
+- Un `<h2>` con el título.
+- Un `<div className="cuerpo">` con lo que va adentro.
+- Un `<footer>` con las acciones. Si no le pasan acciones, muestra un `<button>` que diga `Cerrar`.
+
+En `App`, úsala dos veces:
+
+- `Borrar ruta`, con un párrafo que diga `No se puede deshacer.` y dos botones como acciones: `Cancelar` y `Borrar`.
+- `Ruta guardada`, con un párrafo que diga `Ya la puedes ver sin internet.`, sin acciones.
+'''
+pistas = [
+  "El valor por defecto de una prop también puede ser JSX: `acciones = <button>Cerrar</button>`.",
+  "Dos botones en una sola prop van dentro de un fragmento: `acciones={<><button>...</button><button>...</button></>}`.",
+]
+
+[lecciones.extra.inicial]
+"App.jsx" = '''
+export default function App() {
+  return (
+    <main>
+    </main>
+  );
+}
+'''
+"estilos.css" = '''
+.ventana { max-width: 320px; margin: 0 auto 16px; padding: 16px; border-radius: 12px; box-shadow: 0 4px 24px #0002; }
+.ventana h2 { margin: 0; font-size: 1.1rem; }
+.ventana footer { display: flex; justify-content: end; gap: 8px; }
+.cuerpo { color: #4c5560; }
+'''
+
+[lecciones.extra.solucion]
+"App.jsx" = '''
+function Ventana({ titulo, acciones = <button>Cerrar</button>, children }) {
+  return (
+    <div className="ventana">
+      <h2>{titulo}</h2>
+      <div className="cuerpo">{children}</div>
+      <footer>{acciones}</footer>
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <main>
+      <Ventana
+        titulo="Borrar ruta"
+        acciones={
+          <>
+            <button>Cancelar</button>
+            <button>Borrar</button>
+          </>
+        }
+      >
+        <p>No se puede deshacer.</p>
+      </Ventana>
+      <Ventana titulo="Ruta guardada">
+        <p>Ya la puedes ver sin internet.</p>
+      </Ventana>
+    </main>
+  );
+}
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "La primera ventana trae sus dos acciones"
+pasos = '''
+.ventana:first-child h2 dice "Borrar ruta"
+.ventana:first-child .cuerpo p dice "No se puede deshacer."
+.ventana:first-child footer button dicen "Cancelar", "Borrar"
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "La segunda tiene solo «Cerrar»"
+pasos = '''
+.ventana:last-child h2 dice "Ruta guardada"
+.ventana:last-child .cuerpo p dice "Ya la puedes ver sin internet."
+.ventana:last-child footer button dicen "Cerrar"
+'''
+
+[[lecciones.extra.revisiones]]
+texto = "`Ventana` está escrita una sola vez y se usa dos"
+codigo = "crea('Ventana') && etiquetas('Ventana') === 2 && etiquetas('footer') === 1"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "react-archivos"
+titulo = "Un archivo por componente"
+teoria = '''
+Cuando `App.jsx` crece, cada componente se va a su propio archivo. Uno lo entrega con `export` y otro lo trae con `import`.
+
+```jsx Parada.jsx
+export default function Parada({ nombre, km }) {
+  return <li>{nombre}, km {km}</li>;
+}
+```
+```jsx
+import Parada from './Parada.jsx';
+
+export default function App() {
+  return (
+    <ol>
+      <Parada nombre="Puente" km={2} />
+      <Parada nombre="Refugio" km={7} />
+    </ol>
+  );
+}
+```
+```pagina
+li dicen "Puente, km 2", "Refugio, km 7"
+```
+
+- El archivo lleva el nombre del componente, con mayúscula y terminado en `.jsx`.
+- La ruta empieza con `./`, que quiere decir «en esta misma carpeta». Sin eso, se busca un paquete instalado, como `'react'`.
+
+### Dos formas de entregar
+
+- `export default`: lo principal del archivo, y solo puede haber uno. Se trae **sin** llaves, y quien lo trae escoge el nombre.
+- `export` a secas: puede haber muchos. Se traen **con** llaves y con el mismo nombre.
+
+```jsx datos.js
+export const TOTAL = 9;
+
+export function enMinutos(km) {
+  return km * 18;
+}
+```
+```jsx
+import Parada from './Parada.jsx';
+import { TOTAL, enMinutos } from './datos.js';
+
+export default function App() {
+  return (
+    <>
+      <Parada nombre="Cima" km={TOTAL} />
+      <p>Son {enMinutos(TOTAL)} minutos.</p>
+    </>
+  );
+}
+```
+```pagina
+li dice "Cima, km 9"
+p dice "Son 162 minutos."
+```
+
+Un archivo sin JSX, como el de los datos, puede terminar en `.js`.
+
+### Los estilos también
+
+En un proyecto de verdad, el CSS también se trae: `import './estilos.css';`. Aquí `estilos.css` ya está puesto, así que esa línea es opcional.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo se trae el componente?"
+codigo = '''
+___
+
+export default function App() {
+  return <Mapa />;
+}
+'''
+opciones = ["import Mapa from './Mapa.jsx';", "import { Mapa } from './Mapa.jsx';", "import Mapa from 'Mapa.jsx';", "import './Mapa.jsx';"]
+correcta = 0
+pasos = '''
+p dice "Aquí va el mapa"
+'''
+explica = "Lo entregado con `export default` se trae sin llaves, y un archivo tuyo empieza con `./`."
+[lecciones.preguntas.modulos]
+"Mapa.jsx" = '''
+export default function Mapa() {
+  return <p>Aquí va el mapa</p>;
+}
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué falta en `clima.js` para que `App` lo pueda traer? Es una palabra."
+codigo = '''
+import { grados } from './clima.js';
+
+export default function App() {
+  return <p>Hay {grados} grados</p>;
+}
+'''
+mide = "completa"
+respuesta = "export"
+pasos = '''
+p dice "Hay 4 grados"
+'''
+explica = "Lo que no se entrega con `export` solo existe dentro de su archivo."
+[lecciones.preguntas.modulos]
+"clima.js" = '''
+___ const grados = 4;
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuántos `export default` puede tener un archivo?"
+opciones = ["Uno solo", "Uno por componente", "Los que hagan falta", "Ninguno, si termina en `.jsx`"]
+correcta = 0
+explica = "Es lo principal del archivo. Lo demás se entrega con `export` a secas."
+
+[lecciones.reto]
+titulo = "Ordena la casa"
+enunciado = '''
+Todo está en `App.jsx`. Repártelo, sin que la página cambie:
+
+- `Guia.jsx` entrega el componente `Guia` con `export default`.
+- `datos.js` entrega `REFUGIO` y `enDolares`, con `export` a secas.
+- `App.jsx` los trae y se queda solo con `App`.
+
+Los dos archivos ya existen y están vacíos: son las otras pestañas del editor.
+'''
+pistas = [
+  "Pasa la función `Guia` completa a su archivo y escríbele `export default` adelante.",
+  "En `App.jsx`: `import Guia from './Guia.jsx';` y `import { REFUGIO, enDolares } from './datos.js';`.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+const REFUGIO = 'El Alto';
+
+function enDolares(pesos) {
+  return Math.round(pesos / 4000);
+}
+
+function Guia({ nombre, tarifa }) {
+  return (
+    <article>
+      <h2>{nombre}</h2>
+      <p>{tarifa} dólares el día</p>
+    </article>
+  );
+}
+
+export default function App() {
+  return (
+    <main>
+      <h1>Guías de {REFUGIO}</h1>
+      <Guia nombre="Yolanda" tarifa={enDolares(120000)} />
+      <Guia nombre="Rubén" tarifa={enDolares(96000)} />
+    </main>
+  );
+}
+'''
+"Guia.jsx" = ""
+"datos.js" = ""
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import Guia from './Guia.jsx';
+import { REFUGIO, enDolares } from './datos.js';
+
+export default function App() {
+  return (
+    <main>
+      <h1>Guías de {REFUGIO}</h1>
+      <Guia nombre="Yolanda" tarifa={enDolares(120000)} />
+      <Guia nombre="Rubén" tarifa={enDolares(96000)} />
+    </main>
+  );
+}
+'''
+"Guia.jsx" = '''
+export default function Guia({ nombre, tarifa }) {
+  return (
+    <article>
+      <h2>{nombre}</h2>
+      <p>{tarifa} dólares el día</p>
+    </article>
+  );
+}
+'''
+"datos.js" = '''
+export const REFUGIO = 'El Alto';
+
+export function enDolares(pesos) {
+  return Math.round(pesos / 4000);
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La página se ve igual"
+pasos = '''
+h1 dice "Guías de El Alto"
+article h2 dicen "Yolanda", "Rubén"
+article p dicen "30 dólares el día", "24 dólares el día"
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "`Guia` se crea en `Guia.jsx`, y ya no está en `App.jsx`"
+codigo = "crea('Guia', 'Guia.jsx') && !crea('Guia', 'App.jsx') && /export\\s+default/.test(archivo('Guia.jsx'))"
+
+[[lecciones.reto.revisiones]]
+texto = "`REFUGIO` y `enDolares` se crean en `datos.js`, y ya no están en `App.jsx`"
+codigo = "crea('REFUGIO', 'datos.js') && crea('enDolares', 'datos.js') && !crea('REFUGIO', 'App.jsx') && !crea('enDolares', 'App.jsx')"

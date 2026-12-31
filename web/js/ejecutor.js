@@ -89,13 +89,13 @@ MOTORES.git = {
 export const motorDe = (lenguaje) => MOTORES[lenguaje];
 
 /** Las páginas necesitan la pantalla, así que su motor no va en un hilo aparte. Se carga al usarlo. */
-export async function motorDePaginas() {
+export async function motorDePaginas({ conReact = false } = {}) {
   try {
     const motor = await import('../motor/paginas/paginas.js');
-    await motor.preparar();
+    await motor.preparar({ conReact });
     return motor;
   } catch (error) {
-    throw Object.assign(new SinMotor(error.message), { nombre: 'la vista previa' });
+    throw Object.assign(new SinMotor(error.message), { nombre: conReact ? 'React' : 'la vista previa' });
   }
 }
 

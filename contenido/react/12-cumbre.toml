@@ -1,0 +1,1258 @@
+id = "react-la-cumbre"
+titulo = "La cumbre"
+resumen = "Varias páginas, un proyecto en tu computador y dos aplicaciones completas."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "react-paginas"
+titulo = "Varias páginas"
+teoria = '''
+Una aplicación tiene portada, listas, detalles y ajustes. En React no son archivos HTML distintos: es una sola página que muestra un componente u otro. Lo más simple es un estado que diga **dónde** estás:
+
+```jsx
+import { useState } from 'react';
+
+const RUTAS = [{ id: 1, nombre: 'Azul', km: 6 }, { id: 2, nombre: 'Roja', km: 11 }];
+
+function Lista({ ir }) {
+  return RUTAS.map((r) => (
+    <button key={r.id} onClick={() => ir({ pagina: 'detalle', id: r.id })}>{r.nombre}</button>
+  ));
+}
+
+function Detalle({ id, ir }) {
+  const ruta = RUTAS.find((r) => r.id === id);
+  if (!ruta) return <p>Esa ruta no existe</p>;
+  return (
+    <article>
+      <h1>Ruta {ruta.nombre}</h1>
+      <p>{ruta.km} km</p>
+      <button onClick={() => ir({ pagina: 'lista' })}>Volver</button>
+    </article>
+  );
+}
+
+export default function App() {
+  const [lugar, setLugar] = useState({ pagina: 'lista' });
+
+  if (lugar.pagina === 'detalle') return <Detalle id={lugar.id} ir={setLugar} />;
+  return <Lista ir={setLugar} />;
+}
+```
+```pagina
+pulsa button:last-child
+h1 dice "Ruta Roja"
+pulsa article button
+hay 2 button
+```
+
+Fíjate en que se guarda el `id`, y no la ruta completa. Así el detalle siempre busca los datos al día. Y siempre puede pasar que no exista.
+
+### Lo que le falta
+
+Con esto, la dirección del navegador no cambia. No se puede compartir un detalle, ni usar el botón de atrás, ni recargar sin perder el lugar. Todo eso lo hace un **enrutador**. El más usado es React Router, y se ve así:
+
+```jsx
+<Routes>
+  <Route path="/" element={<Lista />} />
+  <Route path="/rutas/:id" element={<Detalle />} />
+  <Route path="*" element={<NoExiste />} />
+</Routes>
+```
+
+- Cada dirección tiene su componente. `:id` es una parte que cambia, y se lee con `useParams()`.
+- En vez de botones se usan enlaces: `<Link to="/rutas/2">Roja</Link>`.
+- `*` atrapa lo que no coincide con nada.
+
+La idea es la misma del ejemplo. Solo cambia dónde vive el dato: en la dirección, y no en un `useState`.
+
+### Lo que se conserva
+
+Al cambiar de página, el componente anterior se quita y su estado se pierde. Lo que deba sobrevivir, como un carrito o quién entró, vive más arriba.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Escribes en un buscador dentro de `Lista`, abres un detalle y vuelves. ¿Qué pasó con el texto?"
+opciones = ["Se perdió, porque `Lista` se quitó de la página", "Sigue ahí, porque el estado nunca se pierde", "Sigue ahí, pero solo si la lista tiene `key`", "Pasó al detalle, como una prop"]
+correcta = 0
+explica = "Al volver nace una `Lista` nueva. Si quieres conservarlo, sube ese estado a `App`."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Para qué sirve `:id` en `/rutas/:id`?"
+opciones = ["Marca la parte de la dirección que cambia", "Es el `id` del elemento que se muestra", "Obliga a que la ruta sea un número", "Es un comentario para quien lee el código"]
+correcta = 0
+explica = "Con `/rutas/2`, `useParams()` entrega `{ id: '2' }`. Es un texto, como todo lo que viene de una dirección."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué dice el `<p>` después de un clic?"
+codigo = '''
+import { useState } from 'react';
+
+const PAGINAS = {
+  inicio: () => <p>Portada</p>,
+  mapa: () => <p>El mapa</p>,
+};
+
+export default function App() {
+  const [lugar, setLugar] = useState('inicio');
+  const Pagina = PAGINAS[lugar] ?? (() => <p>No existe</p>);
+  return <><button onClick={() => setLugar('fotos')}>Ir</button><Pagina /></>;
+}
+'''
+en = "p"
+pasos = '''
+pulsa button
+'''
+respuesta = "No existe"
+explica = "`fotos` no está en `PAGINAS`, así que se usa lo que va después de `??`. Todo enrutador necesita esa salida."
+
+[lecciones.reto]
+titulo = "El sitio del parque"
+enunciado = '''
+Une las páginas del parque. Todo el estado que haga falta va en `App`:
+
+- El menú tiene los botones `Inicio` y `Senderos`. El de la página donde estás lleva `aria-current="page"`. En un detalle, el marcado es `Senderos`.
+- `Inicio` muestra `<h1>Parque Los Frailejones</h1>`.
+- `Senderos` muestra un botón por sendero dentro de una `<ul>`, y un campo que filtra por nombre. Al volver de un detalle, **el filtro sigue puesto**.
+- El detalle muestra `<h1>` con el nombre, sus kilómetros en un `<p>`, y los botones `Anterior` y `Siguiente`, desactivados en los extremos de la lista completa.
+- El botón `Perdido` lleva a un sendero que no existe: ahí se ve `<h1>Ese sendero no existe</h1>`.
+'''
+pistas = [
+  "Dos estados en `App`: el lugar y el filtro. El menú, `Senderos` y `Detalle` reciben una función `ir`.",
+  "Para `Anterior` y `Siguiente`, busca la posición con `findIndex` y lee el `id` del vecino.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { useState } from 'react';
+import Detalle from './Detalle.jsx';
+import Senderos from './Senderos.jsx';
+
+export default function App() {
+  const [lugar, setLugar] = useState({ pagina: 'inicio' });
+
+  return (
+    <>
+      <nav>
+        <button id="inicio">Inicio</button>
+        <button id="senderos">Senderos</button>
+        <button id="perdido">Perdido</button>
+      </nav>
+      <main>
+        <h1>Parque Los Frailejones</h1>
+      </main>
+    </>
+  );
+}
+'''
+"Senderos.jsx" = '''
+import { SENDEROS } from './datos.js';
+
+export default function Senderos() {
+  return (
+    <>
+      <input aria-label="Filtrar" />
+      <ul></ul>
+    </>
+  );
+}
+'''
+"Detalle.jsx" = '''
+import { SENDEROS } from './datos.js';
+
+export default function Detalle({ id }) {
+  return <h1>Ese sendero no existe</h1>;
+}
+'''
+"datos.js" = '''
+export const SENDEROS = [
+  { id: 'mirador', nombre: 'El Mirador', km: 3 },
+  { id: 'cascada', nombre: 'La Cascada', km: 7 },
+  { id: 'cueva', nombre: 'La Cueva', km: 5 },
+];
+'''
+"estilos.css" = '''
+nav { display: flex; gap: 8px; margin-bottom: 16px; }
+nav [aria-current] { background: #2f6b4f; color: white; }
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import { useState } from 'react';
+import Detalle from './Detalle.jsx';
+import Senderos from './Senderos.jsx';
+
+export default function App() {
+  const [lugar, setLugar] = useState({ pagina: 'inicio' });
+  const [filtro, setFiltro] = useState('');
+  const abrir = (id) => setLugar({ pagina: 'detalle', id });
+  const enInicio = lugar.pagina === 'inicio';
+
+  return (
+    <>
+      <nav>
+        <button id="inicio" aria-current={enInicio ? 'page' : undefined} onClick={() => setLugar({ pagina: 'inicio' })}>Inicio</button>
+        <button id="senderos" aria-current={enInicio ? undefined : 'page'} onClick={() => setLugar({ pagina: 'senderos' })}>Senderos</button>
+        <button id="perdido" onClick={() => abrir('laberinto')}>Perdido</button>
+      </nav>
+      <main>
+        {enInicio && <h1>Parque Los Frailejones</h1>}
+        {lugar.pagina === 'senderos' && <Senderos filtro={filtro} alFiltrar={setFiltro} abrir={abrir} />}
+        {lugar.pagina === 'detalle' && <Detalle id={lugar.id} abrir={abrir} />}
+      </main>
+    </>
+  );
+}
+'''
+"Senderos.jsx" = '''
+import { SENDEROS } from './datos.js';
+
+export default function Senderos({ filtro, alFiltrar, abrir }) {
+  const visibles = SENDEROS.filter((s) => s.nombre.toLowerCase().includes(filtro.toLowerCase()));
+
+  return (
+    <>
+      <input aria-label="Filtrar" value={filtro} onChange={(e) => alFiltrar(e.target.value)} />
+      <ul>
+        {visibles.map((s) => <li key={s.id}><button onClick={() => abrir(s.id)}>{s.nombre}</button></li>)}
+      </ul>
+    </>
+  );
+}
+'''
+"Detalle.jsx" = '''
+import { SENDEROS } from './datos.js';
+
+export default function Detalle({ id, abrir }) {
+  const i = SENDEROS.findIndex((s) => s.id === id);
+  if (i < 0) return <h1>Ese sendero no existe</h1>;
+
+  const anterior = SENDEROS[i - 1];
+  const siguiente = SENDEROS[i + 1];
+  return (
+    <article>
+      <h1>{SENDEROS[i].nombre}</h1>
+      <p>{SENDEROS[i].km} km</p>
+      <button disabled={!anterior} onClick={() => abrir(anterior.id)}>Anterior</button>
+      <button disabled={!siguiente} onClick={() => abrir(siguiente.id)}>Siguiente</button>
+    </article>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El menú lleva a cada página y marca dónde estás"
+pasos = '''
+h1 dice "Parque Los Frailejones"
+#inicio tiene aria-current "page"
+pulsa #senderos
+hay 0 h1
+main li dicen "El Mirador", "La Cascada", "La Cueva"
+#senderos tiene aria-current "page"
+#inicio no tiene aria-current
+pulsa li:nth-child(2) button
+h1 dice "La Cascada"
+#senderos tiene aria-current "page"
+pulsa #inicio
+h1 dice "Parque Los Frailejones"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Se pasa de un sendero a otro"
+pasos = '''
+pulsa #senderos
+pulsa li:nth-child(1) button
+main p dice "3 km"
+main button:nth-of-type(1) está desactivado
+pulsa main button:nth-of-type(2)
+pulsa main button:nth-of-type(2)
+h1 dice "La Cueva"
+main button:nth-of-type(2) está desactivado
+pulsa main button:nth-of-type(1)
+h1 dice "La Cascada"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El filtro sigue al volver"
+pasos = '''
+pulsa #senderos
+escribe "la c" en input
+main li dicen "La Cascada", "La Cueva"
+pulsa li:last-child button
+h1 dice "La Cueva"
+pulsa #senderos
+input dice "la c"
+main li dicen "La Cascada", "La Cueva"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Un sendero que no existe lo dice"
+pasos = '''
+pulsa #perdido
+h1 dice "Ese sendero no existe"
+pulsa #senderos
+hay 3 li
+'''
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "react-tu-equipo"
+titulo = "React en tu computador"
+teoria = '''
+Aquí todo ya estaba preparado. Para hacerlo en tu computador necesitas **Node.js**, versión 20.19 o una más nueva, y un programa que convierta el JSX en algo que el navegador entienda. El más usado es **Vite**.
+
+En la terminal, en la carpeta donde guardas tus proyectos:
+
+1. `npm create vite@latest mi-refugio -- --template react` crea la carpeta con todo. Si te pregunta qué usar, elige React y JavaScript.
+2. `cd mi-refugio` y `npm install` bajan lo que hace falta.
+3. `npm run dev` la pone a andar. La abres en `http://localhost:5173`, y al guardar un archivo se actualiza sola.
+
+### Qué hay adentro
+
+- `index.html`: la única página. Casi vacía, con un `<div id="root">`.
+- `src/main.jsx`: el que pone tu `App` dentro de ese `<div>`. En ClimbCode no lo veías, y es así:
+
+```jsx
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import App from './App.jsx';
+import './index.css';
+
+createRoot(document.getElementById('root')).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);
+```
+
+- `src/App.jsx`: el de siempre. Lo que escribiste en este curso funciona igual ahí.
+- `package.json`: el nombre del proyecto, sus dependencias y sus comandos.
+
+`StrictMode` te ayuda a encontrar errores mientras desarrollas: dibuja cada componente dos veces, y prende, apaga y prende cada efecto. Por eso verás tus `console.log` repetidos. En la página publicada no pasa.
+
+### Publicarla
+
+`npm run build` deja en la carpeta `dist` los archivos listos, pequeños y sin JSX. Esa carpeta se sube a cualquier servidor de páginas. `npm run preview` la abre antes, para revisarla.
+
+### Guárdalo con Git
+
+El proyecto ya trae un `.gitignore` que deja por fuera `node_modules` y `dist`: los dos se vuelven a crear con un comando. `git init`, tu primer commit, y a GitHub.
+
+### ¿Y Next.js?
+
+La documentación de React recomienda empezar los proyectos nuevos con un **marco**, como Next.js o React Router, que ya resuelve las páginas, los datos y la publicación. Por dentro usan lo que aprendiste. Con Vite empiezas con menos piezas, y es ideal para practicar.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En tu computador, cada `console.log` de un componente sale dos veces. ¿Por qué?"
+opciones = ["`StrictMode` lo dibuja dos veces mientras desarrollas", "El componente está puesto dos veces por error", "Vite abre la página en dos pestañas", "El navegador repite los mensajes iguales"]
+correcta = 0
+explica = "Ayuda a encontrar componentes que cambian cosas al dibujarse. No pasa en la página publicada."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué carpeta subes para publicar la página?"
+opciones = ["`dist`, después de `npm run build`", "`src`, con los componentes", "`node_modules`, con las bibliotecas", "Todo el proyecto, tal como está"]
+correcta = 0
+explica = "El navegador no entiende JSX. En `dist` ya está convertido, junto con todo lo demás."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué hace `main.jsx`?"
+opciones = ["Pone `App` dentro del `<div id=\"root\">`", "Guarda el estado de toda la aplicación", "Contiene todos los componentes", "Convierte el JSX en HTML"]
+correcta = 0
+explica = "Es el punto de partida. Casi nunca lo vuelves a tocar."
+
+[lecciones.reto]
+titulo = "El proyecto que no arranca"
+enunciado = '''
+Te pasaron un proyecto que daña cuatro cosas entre archivos. La página debería mostrar el nombre del refugio, sus dos camas y el total. Encuentra y corrige los errores:
+
+- Dos están en los `import` o los `export`.
+- Uno es un componente que espera una prop con otro nombre.
+- Uno es una función que se importa y se usa mal.
+
+Ve de a uno: arregla el primero que aparezca y vuelve a mirar. No cambies `datos.js`.
+'''
+pistas = [
+  "Si un archivo usa `export default`, se importa sin llaves. Si usa `export function`, con llaves y el mismo nombre.",
+  "Compara lo que `Lista` le pasa a `Cama` con lo que `Cama` recibe.",
+  "`contarLibres` recibe la lista completa y devuelve un número.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { Lista } from './Lista.jsx';
+import { REFUGIO } from './datos.js';
+import { contarLibres } from './cuentas.js';
+
+export default function App() {
+  return (
+    <main>
+      <h1>{REFUGIO.nombre}</h1>
+      <Lista camas={REFUGIO.camas} />
+      <p>Libres: {contarLibres}</p>
+    </main>
+  );
+}
+'''
+"Lista.jsx" = '''
+import { Cama } from './Cama';
+
+export default function Lista({ camas }) {
+  return <ul>{camas.map((cama) => <Cama key={cama.id} cama={cama} />)}</ul>;
+}
+'''
+"Cama.jsx" = '''
+export function Cama({ datos }) {
+  return <li>{datos.nombre}: {datos.libre ? 'libre' : 'ocupada'}</li>;
+}
+'''
+"cuentas.js" = '''
+function contarLibres(camas) {
+  return camas.filter((cama) => cama.libre).length;
+}
+'''
+"datos.js" = '''
+export const REFUGIO = {
+  nombre: 'El Alto',
+  camas: [{ id: 1, nombre: 'Ventana', libre: true }, { id: 2, nombre: 'Rincón', libre: false }],
+};
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import Lista from './Lista.jsx';
+import { REFUGIO } from './datos.js';
+import { contarLibres } from './cuentas.js';
+
+export default function App() {
+  return (
+    <main>
+      <h1>{REFUGIO.nombre}</h1>
+      <Lista camas={REFUGIO.camas} />
+      <p>Libres: {contarLibres(REFUGIO.camas)}</p>
+    </main>
+  );
+}
+'''
+"Cama.jsx" = '''
+export function Cama({ cama }) {
+  return <li>{cama.nombre}: {cama.libre ? 'libre' : 'ocupada'}</li>;
+}
+'''
+"cuentas.js" = '''
+export function contarLibres(camas) {
+  return camas.filter((cama) => cama.libre).length;
+}
+'''
+"Lista.jsx" = '''
+import { Cama } from './Cama';
+
+export default function Lista({ camas }) {
+  return <ul>{camas.map((cama) => <Cama key={cama.id} cama={cama} />)}</ul>;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La página arranca completa"
+pasos = '''
+h1 dice "El Alto"
+li dicen "Ventana: libre", "Rincón: ocupada"
+p dice "Libres: 1"
+React no avisa nada
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Cada pieza sigue en su archivo"
+codigo = "crea('Lista', 'Lista.jsx') && crea('Cama', 'Cama.jsx') && crea('contarLibres', 'cuentas.js')"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "react-proyecto-diario"
+titulo = "Proyecto: el diario de campo"
+teoria = '''
+Llegó el momento de hacer algo completo, desde una hoja en blanco. Es la forma de comprobar que lo sabes: nadie te dice qué hook usar.
+
+### Antes de escribir
+
+Responde estas preguntas en papel. Cinco minutos aquí ahorran una hora después:
+
+1. ¿Qué se ve? Dibuja las cajas y ponles nombre.
+2. ¿Qué datos hay? ¿Qué forma tiene cada uno?
+3. ¿Qué cambia? ¿Qué se puede calcular?
+4. ¿Qué puede salir mal, o estar vacío?
+
+### Mientras escribes
+
+- Hazlo quieto primero, con datos de ejemplo.
+- Conecta **una** acción, pruébala, y sigue con la próxima.
+- Si un componente pasa de unas ochenta líneas, mira si tiene dos tareas.
+
+### Editar algo que ya existe
+
+Es lo único nuevo de este proyecto. El mismo formulario sirve para crear y para editar, si recibe con qué empezar. Y una `key` distinta lo reinicia:
+
+```jsx
+import { useState } from 'react';
+
+function Formulario({ inicial, alGuardar }) {
+  const [texto, setTexto] = useState(inicial);
+
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); alGuardar(texto); }}>
+      <input aria-label="Nota" value={texto} onChange={(e) => setTexto(e.target.value)} />
+      <button>Guardar</button>
+    </form>
+  );
+}
+
+export default function App() {
+  const [notas, setNotas] = useState(['Vi un cóndor', 'Llovió']);
+  const [cual, setCual] = useState(0);
+
+  return (
+    <main>
+      {notas.map((nota, i) => <p key={i}>{nota} <button onClick={() => setCual(i)}>Editar</button></p>)}
+      <Formulario
+        key={cual}
+        inicial={notas[cual]}
+        alGuardar={(texto) => setNotas(notas.map((n, i) => (i === cual ? texto : n)))}
+      />
+    </main>
+  );
+}
+```
+```pagina
+input dice "Vi un cóndor"
+pulsa p:nth-of-type(2) button
+input dice "Llovió"
+escribe "Llovió todo el día" en input
+pulsa form button
+p:nth-of-type(2) dice "Llovió todo el día Editar"
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "En el ejemplo, ¿qué pasaría si `Formulario` no llevara `key={cual}`?"
+opciones = ["Al editar otra nota, el campo seguiría con el texto anterior", "Se crearían dos formularios", "React avisaría que falta la `key`", "Al guardar se cambiarían todas las notas"]
+correcta = 0
+explica = "`useState(inicial)` solo mira `inicial` la primera vez. La `key` hace que haya una primera vez para cada nota."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Vas a empezar un proyecto. ¿Qué haces primero?"
+opciones = ["Dibujar las partes y anotar qué datos cambian", "Crear un contexto por si hace falta", "Instalar una biblioteca de estado", "Escribir todos los estilos"]
+correcta = 0
+explica = "Con las cajas y los datos claros, lo demás casi se escribe solo. Las herramientas se agregan cuando aparece el problema que resuelven."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una lista guardada puede estar vacía la primera vez. ¿Qué debe mostrar la página?"
+opciones = ["Un mensaje que diga qué hacer para empezar", "Una lista sin elementos", "Un error que diga que no hay datos", "Datos inventados para que se vea llena"]
+correcta = 0
+explica = "Es lo primero que verá cada persona nueva. Una página en blanco parece dañada."
+
+[lecciones.reto]
+titulo = "El diario de campo"
+enunciado = '''
+Haz un diario para anotar lo que se ve en el camino. Cada registro tiene `id`, `que`, `tipo` (`ave`, `planta` u `otro`) y `cuantos`.
+
+**Crear.** Un `<form>` con `name="que"` (texto), `name="tipo"` (un `<select>`) y `name="cuantos"` (número, empieza en 1). Al enviar se agrega **de primero** y el formulario vuelve a empezar. Con `que` en blanco no se agrega.
+
+**Ver.** Cada registro es un `<li>` con un `<span>` que dice `Colibrí (ave) x3`. Si no hay ninguno, `<p className="vacio">Todavía no has anotado nada</p>`.
+
+**Editar y borrar.** Cada `<li>` tiene los botones `Editar` y `Borrar`, con las clases `editar` y `borrar`. `Editar` llena el formulario con ese registro, y su botón pasa de decir `Anotar` a `Guardar cambios`. Al guardar, cambia en su mismo lugar.
+
+**Filtrar.** Un `<select name="filtro">`, fuera del formulario, con `todos` y los tres tipos. El `<h2>` suma cuántos hay entre los que se ven: `Total: 4`.
+
+**Guardar.** Todo sobrevive a una recarga, con la clave `diario`.
+'''
+pistas = [
+  "Cajas: `App`, `Formulario` y quizá `Registro`. Estado en `App`: la lista (con `useGuardado`), el `id` que se edita y el filtro.",
+  "`Formulario` recibe `inicial` y `alGuardar`, y guarda por dentro lo que se escribe. Su `key` puede ser el `id` que se edita, o un número que suba cada vez que se anota algo.",
+  "Si se borra el registro que se está editando, deja de editar.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { useState } from 'react';
+
+const TIPOS = ['ave', 'planta', 'otro'];
+
+export default function App() {
+  return (
+    <main>
+      <h1>Diario de campo</h1>
+    </main>
+  );
+}
+'''
+"Formulario.jsx" = ""
+"useGuardado.js" = '''
+import { useEffect, useState } from 'react';
+
+export default function useGuardado(clave, inicial) {
+  const [valor, setValor] = useState(() => {
+    const guardado = localStorage.getItem(clave);
+    return guardado === null ? inicial : JSON.parse(guardado);
+  });
+
+  useEffect(() => {
+    localStorage.setItem(clave, JSON.stringify(valor));
+  }, [clave, valor]);
+
+  return [valor, setValor];
+}
+'''
+"estilos.css" = '''
+form { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; border-radius: 10px; background: #e8efe9; }
+ul { padding: 0; list-style: none; }
+li { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid #dfe5e1; }
+li span { flex: 1; }
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import { useState } from 'react';
+import Formulario from './Formulario.jsx';
+import useGuardado from './useGuardado.js';
+
+const TIPOS = ['ave', 'planta', 'otro'];
+const NUEVO = { que: '', tipo: 'ave', cuantos: '1' };
+
+export default function App() {
+  const [registros, setRegistros] = useGuardado('diario', []);
+  const [idEditado, setIdEditado] = useState(null);
+  const [filtro, setFiltro] = useState('todos');
+  const [version, setVersion] = useState(0);
+
+  const editado = registros.find((r) => r.id === idEditado);
+  const visibles = registros.filter((r) => filtro === 'todos' || r.tipo === filtro);
+  const total = visibles.reduce((suma, r) => suma + r.cuantos, 0);
+
+  function guardar(datos) {
+    if (editado) setRegistros(registros.map((r) => (r.id === editado.id ? { ...r, ...datos } : r)));
+    else setRegistros([{ id: crypto.randomUUID(), ...datos }, ...registros]);
+    setIdEditado(null);
+    setVersion(version + 1);
+  }
+
+  function borrar(id) {
+    setRegistros(registros.filter((r) => r.id !== id));
+    if (id === idEditado) setIdEditado(null);
+  }
+
+  return (
+    <main>
+      <h1>Diario de campo</h1>
+      <Formulario
+        key={editado?.id ?? version}
+        inicial={editado ?? NUEVO}
+        tipos={TIPOS}
+        boton={editado ? 'Guardar cambios' : 'Anotar'}
+        alGuardar={guardar}
+      />
+      <label>
+        Ver{' '}
+        <select name="filtro" value={filtro} onChange={(e) => setFiltro(e.target.value)}>
+          <option value="todos">todos</option>
+          {TIPOS.map((tipo) => <option key={tipo} value={tipo}>{tipo}</option>)}
+        </select>
+      </label>
+      <h2>Total: {total}</h2>
+      {registros.length === 0 && <p className="vacio">Todavía no has anotado nada</p>}
+      <ul>
+        {visibles.map((r) => (
+          <li key={r.id}>
+            <span>{r.que} ({r.tipo}) x{r.cuantos}</span>
+            <button className="editar" onClick={() => setIdEditado(r.id)}>Editar</button>
+            <button className="borrar" onClick={() => borrar(r.id)}>Borrar</button>
+          </li>
+        ))}
+      </ul>
+    </main>
+  );
+}
+'''
+"Formulario.jsx" = '''
+import { useState } from 'react';
+
+export default function Formulario({ inicial, tipos, boton, alGuardar }) {
+  const [datos, setDatos] = useState(inicial);
+
+  function cambiar(evento) {
+    setDatos({ ...datos, [evento.target.name]: evento.target.value });
+  }
+
+  function enviar(evento) {
+    evento.preventDefault();
+    if (!datos.que.trim()) return;
+    alGuardar({ que: datos.que.trim(), tipo: datos.tipo, cuantos: Number(datos.cuantos) });
+  }
+
+  return (
+    <form onSubmit={enviar}>
+      <input name="que" aria-label="Qué viste" value={datos.que} onChange={cambiar} />
+      <select name="tipo" aria-label="Tipo" value={datos.tipo} onChange={cambiar}>
+        {tipos.map((tipo) => <option key={tipo} value={tipo}>{tipo}</option>)}
+      </select>
+      <input name="cuantos" aria-label="Cuántos" type="number" min="1" value={datos.cuantos} onChange={cambiar} />
+      <button>{boton}</button>
+    </form>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Se anota, y el formulario vuelve a empezar"
+pasos = '''
+.vacio dice "Todavía no has anotado nada"
+form button dice "Anotar"
+escribe "Colibrí" en [name=que]
+escribe "3" en [name=cuantos]
+pulsa form button
+li span dicen "Colibrí (ave) x3"
+hay 0 .vacio
+[name=que] dice ""
+[name=cuantos] dice "1"
+escribe "Frailejón" en [name=que]
+elige "planta" en [name=tipo]
+pulsa form button
+li span dicen "Frailejón (planta) x1", "Colibrí (ave) x3"
+pulsa form button
+hay 2 li
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Se edita en su lugar"
+guardado = { "diario" = '[{ "id": "a", "que": "Cóndor", "tipo": "ave", "cuantos": 1 }, { "id": "b", "que": "Musgo", "tipo": "planta", "cuantos": 2 }, { "id": "c", "que": "Huella", "tipo": "otro", "cuantos": 5 }]' }
+pasos = '''
+pulsa li:nth-child(2) .editar
+[name=que] dice "Musgo"
+[name=tipo] dice "planta"
+form button dice "Guardar cambios"
+escribe "Líquen" en [name=que]
+escribe "4" en [name=cuantos]
+pulsa form button
+li span dicen "Cóndor (ave) x1", "Líquen (planta) x4", "Huella (otro) x5"
+form button dice "Anotar"
+[name=que] dice ""
+pulsa li:nth-child(1) .editar
+pulsa li:nth-child(3) .editar
+[name=que] dice "Huella"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Se filtra, se suma y se borra"
+guardado = { "diario" = '[{ "id": "a", "que": "Cóndor", "tipo": "ave", "cuantos": 1 }, { "id": "b", "que": "Musgo", "tipo": "planta", "cuantos": 2 }, { "id": "c", "que": "Tingua", "tipo": "ave", "cuantos": 6 }]' }
+pasos = '''
+h2 dice "Total: 9"
+elige "ave" en [name=filtro]
+li span dicen "Cóndor (ave) x1", "Tingua (ave) x6"
+h2 dice "Total: 7"
+pulsa li:nth-child(2) .borrar
+h2 dice "Total: 1"
+elige "todos" en [name=filtro]
+li span dicen "Cóndor (ave) x1", "Musgo (planta) x2"
+pulsa li:nth-child(1) .editar
+pulsa li:nth-child(1) .borrar
+form button dice "Anotar"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Sobrevive a una recarga"
+pasos = '''
+escribe "Venado" en [name=que]
+elige "otro" en [name=tipo]
+pulsa form button
+recarga
+li span dicen "Venado (otro) x1"
+React no avisa nada
+'''
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "react-llegada"
+titulo = "Llegada"
+teoria = '''
+Miraste una función que devolvía un saludo, y ahora sabes hacer aplicaciones enteras. Antes del último reto, lo que cambió en tu forma de pensar:
+
+- Ya no buscas elementos para cambiarlos. Describes cómo se ve la página **para cada estado**, y React hace el resto.
+- Antes de crear un estado, preguntas si se puede calcular.
+- Cuando dos partes no se ponen de acuerdo, buscas dónde está repetido el dato.
+
+### Por dónde seguir
+
+No hace falta todo. Elige según lo que quieras construir:
+
+- **Algo tuyo, ya**: Vite, publicado en internet. Un proyecto pequeño y terminado enseña más que tres cursos.
+- **TypeScript con React**: las props con tipos avisan los errores antes de abrir la página. Si hiciste ese curso, es escribir `function Tarjeta({ nombre }: { nombre: string })` en un archivo `.tsx`.
+- **Un marco**: Next.js o React Router, para sitios con muchas páginas y datos.
+- **Datos del servidor**: TanStack Query, cuando los efectos para pedir datos empiecen a repetirse.
+- **Pruebas**: Vitest y Testing Library, que hacen lo mismo que las pruebas de estos ejercicios: pulsan, escriben y miran qué se ve.
+- **Aplicaciones de celular**: React Native. Los mismos componentes, estado y hooks, con otras etiquetas.
+
+La documentación oficial, en `react.dev`, es de las mejores que hay, y buena parte está en español.
+
+### El último tramo
+
+El reto que sigue junta todo: datos que llegan, un reducer, formularios, errores y varias páginas. Vuelve a las lecciones cuando quieras. Así se trabaja de verdad.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué quiere decir que en React se *describe* la página?"
+opciones = ["Se dice cómo se ve con cada estado, y React hace los cambios", "Se escribe un comentario encima de cada componente", "Se le ordena al navegador paso a paso qué cambiar", "Se escribe primero en HTML y luego se convierte"]
+correcta = 0
+explica = "Es la diferencia con `querySelector` y `textContent`, donde cada cambio se ordena a mano."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "La cantidad del encabezado y la del carrito no coinciden. ¿Cuál es la causa más probable?"
+opciones = ["El mismo dato está guardado en dos lugares", "Falta un `useMemo` en el encabezado", "El carrito no tiene `key`", "React dibujó los componentes en desorden"]
+correcta = 0
+explica = "Con un solo dato, los dos lo leen o lo calculan de ahí, y no pueden contradecirse."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Un último repaso. ¿Qué dice el botón después de dos clics?"
+codigo = '''
+import { useEffect, useState } from 'react';
+
+export default function App() {
+  const [altura, setAltura] = useState(5000);
+  const enCumbre = altura >= 5300;
+
+  useEffect(() => {
+    document.title = enCumbre ? 'Cumbre' : 'Subiendo';
+  }, [enCumbre]);
+
+  return <button onClick={() => setAltura((a) => a + 200)}>{enCumbre ? 'Llegaste' : altura}</button>;
+}
+'''
+en = "button"
+pasos = '''
+pulsa button
+pulsa button
+'''
+respuesta = "Llegaste"
+explica = "Dos clics llevan a 5400, que pasa de 5300. `enCumbre` se calcula, y el botón y la pestaña salen de él."
+
+[lecciones.reto]
+titulo = "Reservas de El Alto"
+enunciado = '''
+Haz la página de reservas del refugio. Trabaja en los archivos que quieras de los que hay.
+
+**Cargar.** Pide `camas.json`. Mientras llega: `<p>Cargando camas…</p>`. Si falla: `<p role="alert">No pudimos cargar las camas</p>` y un botón `Reintentar`. Cada cama tiene `id`, `lugar`, `precio` y `ocupada`.
+
+**Elegir.** Un `<button className="cama">` por cama, con su lugar y su precio: `Ventana, $ 40000`. Las ocupadas están desactivadas. Al pulsar una libre se elige, y al pulsarla otra vez se suelta: `aria-pressed` dice si está elegida.
+
+**Noches.** Un campo `name="noches"`, que empieza en 1. El `<h2>` dice `Camas: 2. Total: $ 140000`, por todas las noches. Desde 3 noches hay un 10 % de descuento.
+
+**Reservar.** Un campo `name="nombre"` y un botón de enviar que dice `Reservar`. Está desactivado si no hay camas, falta el nombre, las noches son menos de 1 o se está enviando. Al enviar pide `reservar`, y mientras tanto dice `Reservando…`.
+
+- Si sale bien, todo se reemplaza por `<h1>Te esperamos, Rosa</h1>` y un `<p>` con los lugares: `Ventana, Rincón`.
+- Si falla, `<p role="alert">No se pudo reservar</p>`, y no se pierde nada de lo elegido.
+'''
+pistas = [
+  "El reducer puede llevar lo que se elige: camas, noches, nombre y la fase (`eligiendo`, `enviando`, `fallo`, `lista`). La carga puede ir en un hook, `useCamas`.",
+  "Guarda los `id` de las camas elegidas, y busca lo demás en la lista.",
+  "El envío va en `onSubmit`, no en un efecto: pasa porque alguien pulsó.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+export default function App() {
+  return <h1>Reservas de El Alto</h1>;
+}
+'''
+"reserva.js" = ""
+"useCamas.js" = ""
+"estilos.css" = '''
+.camas { display: flex; flex-wrap: wrap; gap: 8px; }
+.cama { padding: 12px 16px; border: 2px solid #2f6b4f; border-radius: 10px; background: white; }
+.cama[aria-pressed="true"] { background: #2f6b4f; color: white; }
+.cama:disabled { border-color: #ccd3cf; color: #8a938e; }
+form { display: grid; gap: 8px; max-width: 280px; }
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import { useReducer } from 'react';
+import { INICIAL, reserva } from './reserva.js';
+import useCamas from './useCamas.js';
+
+function Cama({ cama, elegida, alPulsar }) {
+  return (
+    <button type="button" className="cama" disabled={cama.ocupada} aria-pressed={elegida} onClick={alPulsar}>
+      {cama.lugar}, $ {cama.precio}
+    </button>
+  );
+}
+
+function Reserva({ camas }) {
+  const [estado, enviar] = useReducer(reserva, INICIAL);
+  const elegidas = camas.filter((c) => estado.ids.includes(c.id));
+  const noches = Number(estado.noches);
+  const descuento = noches >= 3 ? 0.9 : 1;
+  const total = Math.round(elegidas.reduce((suma, c) => suma + c.precio, 0) * noches * descuento);
+  const enviando = estado.fase === 'enviando';
+  const sePuede = elegidas.length > 0 && estado.nombre.trim() && noches >= 1 && !enviando;
+
+  async function reservar(evento) {
+    evento.preventDefault();
+    enviar({ tipo: 'enviada' });
+    try {
+      const datos = { nombre: estado.nombre, camas: estado.ids, noches };
+      const respuesta = await fetch('reservar', { method: 'POST', body: JSON.stringify(datos) });
+      enviar({ tipo: respuesta.ok ? 'confirmada' : 'rechazada' });
+    } catch {
+      enviar({ tipo: 'rechazada' });
+    }
+  }
+
+  if (estado.fase === 'lista') {
+    return (
+      <>
+        <h1>Te esperamos, {estado.nombre.trim()}</h1>
+        <p>{elegidas.map((c) => c.lugar).join(', ')}</p>
+      </>
+    );
+  }
+
+  return (
+    <form onSubmit={reservar}>
+      <div className="camas">
+        {camas.map((cama) => (
+          <Cama
+            key={cama.id}
+            cama={cama}
+            elegida={estado.ids.includes(cama.id)}
+            alPulsar={() => enviar({ tipo: 'pulsada', id: cama.id })}
+          />
+        ))}
+      </div>
+      <h2>Camas: {elegidas.length}. Total: $ {total}</h2>
+      <label>Noches <input name="noches" type="number" min="1" value={estado.noches} onChange={(e) => enviar({ tipo: 'escrita', campo: 'noches', valor: e.target.value })} /></label>
+      <label>Nombre <input name="nombre" value={estado.nombre} onChange={(e) => enviar({ tipo: 'escrita', campo: 'nombre', valor: e.target.value })} /></label>
+      <button className="reservar" disabled={!sePuede}>{enviando ? 'Reservando…' : 'Reservar'}</button>
+      {estado.fase === 'fallo' && <p role="alert">No se pudo reservar</p>}
+    </form>
+  );
+}
+
+export default function App() {
+  const { camas, fallo, reintentar } = useCamas();
+
+  if (fallo) {
+    return (
+      <>
+        <p role="alert">No pudimos cargar las camas</p>
+        <button onClick={reintentar}>Reintentar</button>
+      </>
+    );
+  }
+  if (!camas) return <p>Cargando camas…</p>;
+  return <Reserva camas={camas} />;
+}
+'''
+"reserva.js" = '''
+export const INICIAL = { ids: [], noches: '1', nombre: '', fase: 'eligiendo' };
+
+export function reserva(estado, accion) {
+  switch (accion.tipo) {
+    case 'pulsada': {
+      const ids = estado.ids.includes(accion.id)
+        ? estado.ids.filter((id) => id !== accion.id)
+        : [...estado.ids, accion.id];
+      return { ...estado, ids };
+    }
+    case 'escrita':
+      return { ...estado, [accion.campo]: accion.valor };
+    case 'enviada':
+      return { ...estado, fase: 'enviando' };
+    case 'confirmada':
+      return { ...estado, fase: 'lista' };
+    case 'rechazada':
+      return { ...estado, fase: 'fallo' };
+    default:
+      throw new Error(`No conozco la acción ${accion.tipo}`);
+  }
+}
+'''
+"useCamas.js" = '''
+import { useEffect, useState } from 'react';
+
+export default function useCamas() {
+  const [camas, setCamas] = useState(null);
+  const [fallo, setFallo] = useState(false);
+  const [veces, setVeces] = useState(0);
+
+  useEffect(() => {
+    let vigente = true;
+
+    async function cargar() {
+      try {
+        const respuesta = await fetch('camas.json');
+        if (!respuesta.ok) throw new Error(`Respondió ${respuesta.status}`);
+        const datos = await respuesta.json();
+        if (vigente) setCamas(datos);
+      } catch {
+        if (vigente) setFallo(true);
+      }
+    }
+
+    setFallo(false);
+    cargar();
+    return () => { vigente = false; };
+  }, [veces]);
+
+  return { camas, fallo, reintentar: () => setVeces(veces + 1) };
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Carga las camas y muestra cuáles están libres"
+archivos = { "camas.json" = '[{ "id": 1, "lugar": "Ventana", "precio": 40000, "ocupada": false }, { "id": 2, "lugar": "Rincón", "precio": 30000, "ocupada": false }, { "id": 3, "lugar": "Altillo", "precio": 25000, "ocupada": true }]' }
+pasos = '''
+p dice "Cargando camas…"
+pasa 1 segundo
+.cama dicen "Ventana, $ 40000", "Rincón, $ 30000", "Altillo, $ 25000"
+.cama:nth-child(3) está desactivado
+.cama:nth-child(1) tiene aria-pressed "false"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Elegir camas y noches cambia el total"
+archivos = { "camas.json" = '[{ "id": 1, "lugar": "Ventana", "precio": 40000, "ocupada": false }, { "id": 2, "lugar": "Rincón", "precio": 30000, "ocupada": false }]' }
+pasos = '''
+pasa 1 segundo
+h2 dice "Camas: 0. Total: $ 0"
+pulsa .cama:nth-child(1)
+.cama:nth-child(1) tiene aria-pressed "true"
+pulsa .cama:nth-child(2)
+h2 dice "Camas: 2. Total: $ 70000"
+escribe "3" en [name=noches]
+h2 dice "Camas: 2. Total: $ 189000"
+pulsa .cama:nth-child(2)
+h2 dice "Camas: 1. Total: $ 108000"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Reserva cuando no falta nada"
+archivos = { "camas.json" = '[{ "id": 1, "lugar": "Ventana", "precio": 40000, "ocupada": false }, { "id": 2, "lugar": "Rincón", "precio": 30000, "ocupada": false }]', "reservar" = 'ok' }
+pasos = '''
+pasa 1 segundo
+form button:not(.cama) está desactivado
+escribe "Rosa" en [name=nombre]
+form button:not(.cama) está desactivado
+pulsa .cama:nth-child(2)
+pulsa .cama:nth-child(1)
+form button:not(.cama) está activo
+escribe "0" en [name=noches]
+form button:not(.cama) está desactivado
+escribe "2" en [name=noches]
+pulsa form button:not(.cama)
+form button:not(.cama) dice "Reservando…"
+form button:not(.cama) está desactivado
+pasa 1 segundo
+h1 dice "Te esperamos, Rosa"
+p dice "Ventana, Rincón"
+hay 0 form
+se pidió "reservar" 1 vez
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Si no se puede reservar, no se pierde nada"
+archivos = { "camas.json" = '[{ "id": 1, "lugar": "Ventana", "precio": 40000, "ocupada": false }]' }
+pasos = '''
+pasa 1 segundo
+pulsa .cama
+escribe "Teo" en [name=nombre]
+pulsa form button:not(.cama)
+pasa 1 segundo
+[role=alert] dice "No se pudo reservar"
+[name=nombre] dice "Teo"
+.cama tiene aria-pressed "true"
+form button:not(.cama) está activo
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Si no cargan, deja reintentar"
+pasos = '''
+pasa 1 segundo
+[role=alert] dice "No pudimos cargar las camas"
+button dice "Reintentar"
+pulsa button
+p dice "Cargando camas…"
+pasa 1 segundo
+[role=alert] dice "No pudimos cargar las camas"
+se pidió "camas.json" 2 veces
+'''
+
+[lecciones.extra]
+titulo = "El juego de la memoria"
+enunciado = '''
+Para celebrar, un juego completo. `cartas.js` trae ocho cartas: cuatro parejas ya revueltas.
+
+- Cada carta es un `<button className="carta">`. Boca abajo dice `?`, y boca arriba, su dibujo.
+- Se voltean de a dos. Si son pareja, se quedan arriba y ganan la clase `pareja`.
+- Si no, se ven **un segundo** y se vuelven a tapar solas. Mientras tanto, pulsar otras no hace nada.
+- Pulsar una carta que ya está arriba no hace nada.
+- Un `<p className="intentos">` cuenta los pares de cartas que se han volteado: `Intentos: 3`.
+- Al encontrar todas: `<h2>¡Cumbre en 6 intentos!</h2>` y un botón `Otra vez`, que empieza de nuevo.
+
+Piensa bien qué es lo **mínimo** que hay que guardar.
+'''
+pistas = [
+  "Estado mínimo: las posiciones volteadas ahora (`[]`, `[3]` o `[3, 5]`), los dibujos ya encontrados y los intentos.",
+  "Taparlas es un efecto: cuando hay dos volteadas y no son pareja, prende un `setTimeout`, y la limpieza lo apaga.",
+  "Las parejas no necesitan esperar: se resuelven en el mismo clic que voltea la segunda.",
+]
+
+[lecciones.extra.inicial]
+"App.jsx" = '''
+import { useState } from 'react';
+import { CARTAS } from './cartas.js';
+
+export default function App() {
+  return (
+    <main>
+      <p className="intentos">Intentos: 0</p>
+      <div className="mesa"></div>
+    </main>
+  );
+}
+'''
+"cartas.js" = '''
+export const CARTAS = ['sol', 'luna', 'rana', 'sol', 'nube', 'rana', 'luna', 'nube'];
+'''
+"estilos.css" = '''
+.mesa { display: grid; grid-template-columns: repeat(4, 64px); gap: 8px; }
+.carta { height: 80px; border: 0; border-radius: 10px; background: #2f6b4f; color: white; }
+.pareja { background: #ffd98a; color: #33383d; }
+'''
+
+[lecciones.extra.solucion]
+"App.jsx" = '''
+import { useEffect, useState } from 'react';
+import { CARTAS } from './cartas.js';
+
+const ESPERA = 1000;
+
+export default function App() {
+  const [volteadas, setVolteadas] = useState([]);
+  const [halladas, setHalladas] = useState([]);
+  const [intentos, setIntentos] = useState(0);
+  const termino = halladas.length === CARTAS.length / 2;
+
+  useEffect(() => {
+    if (volteadas.length < 2) return;
+    const id = setTimeout(() => setVolteadas([]), ESPERA);
+    return () => clearTimeout(id);
+  }, [volteadas]);
+
+  function voltear(i) {
+    if (volteadas.length === 2 || volteadas.includes(i) || halladas.includes(CARTAS[i])) return;
+    if (volteadas.length === 0) {
+      setVolteadas([i]);
+      return;
+    }
+    setIntentos(intentos + 1);
+    if (CARTAS[volteadas[0]] === CARTAS[i]) {
+      setHalladas([...halladas, CARTAS[i]]);
+      setVolteadas([]);
+    } else {
+      setVolteadas([...volteadas, i]);
+    }
+  }
+
+  function empezar() {
+    setVolteadas([]);
+    setHalladas([]);
+    setIntentos(0);
+  }
+
+  return (
+    <main>
+      <p className="intentos">Intentos: {intentos}</p>
+      <div className="mesa">
+        {CARTAS.map((dibujo, i) => {
+          const esPareja = halladas.includes(dibujo);
+          const arriba = esPareja || volteadas.includes(i);
+          return (
+            <button key={i} className={esPareja ? 'carta pareja' : 'carta'} onClick={() => voltear(i)}>
+              {arriba ? dibujo : '?'}
+            </button>
+          );
+        })}
+      </div>
+      {termino && (
+        <>
+          <h2>¡Cumbre en {intentos} intentos!</h2>
+          <button className="otra" onClick={empezar}>Otra vez</button>
+        </>
+      )}
+    </main>
+  );
+}
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Las que no son pareja se tapan solas"
+pasos = '''
+.carta dicen "?", "?", "?", "?", "?", "?", "?", "?"
+pulsa .carta:nth-child(1)
+.carta:nth-child(1) dice "sol"
+pulsa .carta:nth-child(1)
+.intentos dice "Intentos: 0"
+pulsa .carta:nth-child(2)
+.carta:nth-child(2) dice "luna"
+.intentos dice "Intentos: 1"
+pulsa .carta:nth-child(3)
+.carta:nth-child(3) dice "?"
+pasa 1.1 segundos
+.carta:nth-child(1) dice "?"
+.carta:nth-child(2) dice "?"
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Las parejas se quedan"
+pasos = '''
+pulsa .carta:nth-child(1)
+pulsa .carta:nth-child(4)
+hay 2 .pareja
+pulsa .carta:nth-child(4)
+pulsa .carta:nth-child(3)
+.carta:nth-child(3) dice "rana"
+pulsa .carta:nth-child(5)
+pasa 2 segundos
+.carta:nth-child(3) dice "?"
+.carta:nth-child(1) dice "sol"
+.intentos dice "Intentos: 2"
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Al terminar celebra y deja volver a jugar"
+pasos = '''
+pulsa .carta:nth-child(1)
+pulsa .carta:nth-child(4)
+pulsa .carta:nth-child(2)
+pulsa .carta:nth-child(7)
+pulsa .carta:nth-child(3)
+pulsa .carta:nth-child(6)
+hay 0 h2
+pulsa .carta:nth-child(5)
+pulsa .carta:nth-child(8)
+h2 dice "¡Cumbre en 4 intentos!"
+pulsa main > button
+hay 0 .pareja
+.intentos dice "Intentos: 0"
+.carta:nth-child(1) dice "?"
+'''

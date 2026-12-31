@@ -1,0 +1,37 @@
+titulo = "React"
+
+# El curso tiene partes, y cada parte, capítulos.
+# Cada nombre corresponde a un archivo .toml de esta carpeta, en orden.
+
+[[partes]]
+id = "react-componentes"
+titulo = "Componentes"
+resumen = "Arma la página con piezas: les pasas datos, muestras unas u otras y las repites."
+capitulos = [
+  "01-primer-componente",
+  "02-props",
+  "03-condiciones-listas",
+]
+
+[[partes]]
+id = "react-estado-parte"
+titulo = "Estado"
+resumen = "Páginas que recuerdan y responden: clics, formularios y listas que cambian."
+capitulos = [
+  "04-eventos-estado",
+  "05-formularios",
+  "06-cambiar-datos",
+  "07-pensar-componentes",
+]
+
+[[partes]]
+id = "react-datos"
+titulo = "Datos y oficio"
+resumen = "Datos que llegan de afuera, hooks propios y lo que se usa en proyectos de verdad."
+capitulos = [
+  "08-efectos",
+  "09-refs-hooks",
+  "10-estado-que-crece",
+  "11-rapido-seguro",
+  "12-cumbre",
+]

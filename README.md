@@ -1,12 +1,12 @@
 # ClimbCode
 
-Plataforma para aprender Python, HTML y CSS, JavaScript, TypeScript, SQL, y Git y GitHub paso a paso. Funciona en tu equipo, sin cuentas ni instalaciones: solo necesita Python 3.11 o superior y conexión a internet.
+Plataforma para aprender Python, HTML y CSS, JavaScript, TypeScript, React, SQL, y Git y GitHub paso a paso. Funciona en tu equipo, sin cuentas ni instalaciones: solo necesita Python 3.11 o superior y conexión a internet.
 
 ## Abrirla
 
 Haz doble clic en `iniciar.bat`. Se abre en http://127.0.0.1:8420 y funciona mientras la ventana negra siga abierta.
 
-La conexión hace falta porque el navegador descarga de internet el motor de Python, el lector de JavaScript, el compilador de TypeScript, la base de datos SQLite, el editor y la letra. Tu código no sale de tu equipo.
+La conexión hace falta porque el navegador descarga de internet el motor de Python, el lector de JavaScript, el compilador de TypeScript, React, la base de datos SQLite, el editor y la letra. Tu código no sale de tu equipo.
 
 ## Los cursos
 
@@ -14,6 +14,7 @@ La conexión hace falta porque el navegador descarga de internet el motor de Pyt
 - **HTML y CSS**: 64 lecciones en tres partes. **Escribir páginas** enseña a decir qué es cada cosa: textos, imágenes, tablas y formularios. **Dar estilo** sigue con colores, letras, cajas y estados, y **Ordenar y mover** con filas, rejillas, todos los tamaños de pantalla y movimiento. Termina con la página completa de un festival. Cada página se ve mientras la escribes, y varias se pueden mirar en celular, tableta, computador y modo oscuro.
 - **JavaScript**: 81 lecciones en dos partes. **Fundamentos** va desde la primera línea hasta listas, objetos y funciones que se llaman más tarde. **Páginas web** sigue con clics, formularios y datos que llegan de afuera, y cada página se ve funcionando mientras la escribes.
 - **TypeScript**: 52 lecciones en tres partes. **Primeros tipos** enseña a decir qué es cada dato, **Dar forma a los datos** sigue con uniones, genéricos y clases, y **Tipos en la vida real** revisa lo que llega de afuera y termina con el diario de una expedición. Los errores se subrayan mientras escribes y se explican en español. Conviene hacer antes los Fundamentos de JavaScript.
+- **React**: 61 lecciones en tres partes. **Componentes** enseña a armar una página con piezas, **Estado** sigue con clics, formularios y listas que cambian, y **Datos y oficio** con datos que llegan de afuera, hooks propios, reducers y lo que hace falta para un proyecto en tu computador. Termina con las reservas de un refugio. Cada página se ve funcionando mientras la escribes, y se avisa de los descuidos que React deja pasar. Conviene hacer antes el curso de JavaScript.
 - **SQL**: 61 lecciones en tres partes. **Consultar** enseña a pedirle a una tabla lo que necesitas, **Resumir y unir** calcula y junta varias tablas, y **Construir** guarda datos, crea tablas y termina con la base de datos de una cooperativa.
 - **Git y GitHub**: 61 lecciones en tres partes. **Guardar tu trabajo** enseña a hacer commits, comparar versiones y deshacer errores, **Trabajar con ramas** sigue con uniones, conflictos y cómo ordenar la historia, y **GitHub y el equipo** con pull requests, revisiones, issues y proyectos de otras personas. Se practica en una terminal y una copia sencilla de GitHub que están dentro de la página: no hace falta instalar Git ni tener una cuenta, y nada de lo que hagas toca tus archivos.
 
@@ -27,7 +28,7 @@ Si ya sabes parte de los temas, activa **Abrir todas las lecciones** en esa mism
 
 ## Cambiar o agregar lecciones
 
-Cada capítulo es un archivo de `contenido/python/`, `contenido/html/`, `contenido/javascript/`, `contenido/typescript/`, `contenido/sql/` o `contenido/git/`. Edítalo, guarda y recarga la página.
+Cada capítulo es un archivo de `contenido/python/`, `contenido/html/`, `contenido/javascript/`, `contenido/typescript/`, `contenido/react/`, `contenido/sql/` o `contenido/git/`. Edítalo, guarda y recarga la página.
 
 Para agregar un capítulo, crea otro archivo con la misma forma y escribe su nombre en la parte que quieras del `curso.toml` de esa carpeta.
 
@@ -37,7 +38,7 @@ Después de cualquier cambio, comprueba que todo siga bien:
 python verificar.py
 ```
 
-Ejecuta cada ejemplo, pregunta y solución, y avisa si algo no coincide. Tarda alrededor de un minuto. Para todo lo que no es Python usa Chrome o Edge, sin abrir ninguna ventana. Si tienes Git instalado, también repite en él todo lo que las lecciones de Git escriben en la terminal, en carpetas temporales y sin tocar tu configuración, y avisa si no da lo mismo.
+Ejecuta cada ejemplo, pregunta y solución, y avisa si algo no coincide. Tarda uno o dos minutos. Para todo lo que no es Python usa Chrome o Edge, sin abrir ninguna ventana. Si tienes Git instalado, también repite en él todo lo que las lecciones de Git escriben en la terminal, en carpetas temporales y sin tocar tu configuración, y avisa si no da lo mismo.
 
 ### Partes de una lección
 
@@ -105,6 +106,25 @@ En el curso de HTML y CSS, las preguntas pueden usar además:
 - `propiedad = "color"` y `en = "p"`, en `opcion`: solo la correcta es lo que vale esa propiedad en ese elemento.
 - `mide = "ancho"`, en `escribe`: se pregunta cuántos píxeles mide `en`. También `"alto"`, y `"cuantos"`, que cuenta los elementos.
 - `lenguaje` y `pasos`, en `ordena`: de qué son las líneas, `html` o `css`, y qué debe cumplir la página con el orden correcto.
+
+### Lecciones con React
+
+Son páginas web hechas con archivos: `App.jsx`, que es la principal, los demás `.jsx` y `.js` que hagan falta y `estilos.css`. Sirven los mismos pasos.
+
+- En la teoría, los bloques `jsx` (es `App.jsx`), `jsx Tarjeta.jsx`, `jsx datos.js` y `css` van seguidos de uno `pagina`. Los archivos del ejemplo anterior que se importen no hay que repetirlos. Un bloque `jsx` sin `pagina` solo se lee, y uno `jsx error` va seguido de su mensaje en un bloque `error`.
+- Las páginas de la teoría y las soluciones no pueden tener descuidos, como una lista sin `key` o un efecto sin sus dependencias. Si el ejemplo muestra uno a propósito, se escribe `pagina aviso`.
+- En una pregunta, `codigo` es `App.jsx`, y `[lecciones.preguntas.modulos]` tiene los otros archivos. En una de `opcion`, `___` marca el hueco: solo la correcta puede cumplir `pasos`. En una de `escribe` con `mide = "completa"`, vale todo lo que los cumpla.
+- En un reto, `[lecciones.reto.inicial]` y `[lecciones.reto.solucion]` tienen un archivo en cada línea: `"App.jsx" = '''…'''`. Los que no estén en la solución solo se pueden leer.
+- En una prueba, `guardado = { "notas" = '["Agua"]' }` es lo que ya hay en `localStorage` al empezar.
+
+Además de los pasos de las páginas, se puede usar:
+
+| Paso | |
+| --- | --- |
+| `sale de #correo` | Pasa a otro lugar del formulario |
+| `se pidió "camas.json" 2 veces` | Cuántas veces se pidió con `fetch` |
+| `React no avisa nada`, `React avisa "key"` | Lo que React dice en la consola |
+| `la pestaña dice "Cumbre"` | El título de la página |
 
 ### Lecciones con tipos
 
@@ -208,6 +228,14 @@ En **HTML y CSS**, escritas en JavaScript:
 - `dentroDe('@media') >= 1`: cuántas reglas van dentro de una condición.
 - `reglas`: todas las reglas, con su `selector` y su `estilo`. `html` y `css` son los textos tal como se escribieron.
 
+En **React** sirven las de JavaScript, y además:
+
+- `usa('useState')`, `llamadas('useState') === 1`: también con los demás hooks.
+- `crea('Tarjeta')`, `crea('Tarjeta', 'Tarjeta.jsx')`: hay un componente o una función con ese nombre, y en ese archivo.
+- `etiquetas('Tarjeta') >= 1`: cuántas veces aparece `<Tarjeta>`.
+- `pasa('Tarjeta', 'nombre')`: esa etiqueta lleva esa prop.
+- `archivo('datos.js')`: el texto de ese archivo.
+
 En **TypeScript** sirven las de JavaScript, y además:
 
 - `usa('any')`, `usa('interface')`: también `type`, `enum`, `unknown`, `never`, `void`, `class`, `extends`, `implements`, `private`, `protected`, `abstract`, `static`, `readonly`, `keyof`, `is`, `as`, `as const`, `satisfies`, `async`, `instanceof` e `in`. Con signos: `!`, `|`, `&`, `?` y `?.`. `<T>` es algo genérico, `[]=` una lista con lugares fijos y `typeof tipo`, un `typeof` en el lugar de un tipo.
@@ -230,6 +258,7 @@ No cambies el `id` de una lección que ya hayas hecho: tu progreso está guardad
 - `web/motor/python/`, `web/motor/javascript/`, `web/motor/typescript/` y `web/motor/sql/`: ejecutan y califican el código.
 - `web/motor/git/`: la terminal, el Git y el GitHub de práctica.
 - `web/motor/paginas/`: abre, prueba y califica las páginas web de los ejercicios.
+- `web/motor/react/`: convierte los archivos de React en páginas y encuentra sus descuidos.
 - `web/js/`, `web/css/` y `web/imagenes/`: la plataforma y sus dibujos.
 
 ## Autor

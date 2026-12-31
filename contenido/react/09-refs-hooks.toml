@@ -1,0 +1,1210 @@
+id = "react-refs-hooks"
+titulo = "Refs y hooks propios"
+resumen = "Tocar un elemento de la página, recordar sin dibujar y guardar tus ideas para usarlas otra vez."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "react-ref-elemento"
+titulo = "Tocar un elemento"
+teoria = '''
+Casi nunca hace falta buscar un elemento de la página: cambias el estado y React se encarga. Pero hay cosas que solo se le piden **al elemento**: poner el cursor en un campo, bajar hasta un sitio, darle play a un video.
+
+Para eso se le pone una `ref`:
+
+```jsx
+import { useRef } from 'react';
+
+export default function App() {
+  const campo = useRef(null);
+
+  return (
+    <main>
+      <input ref={campo} aria-label="Buscar" />
+      <button onClick={() => campo.current.focus()}>Buscar</button>
+    </main>
+  );
+}
+```
+```pagina
+pulsa button
+input está enfocado
+```
+
+- `useRef(null)` crea un objeto con un solo dato, `current`.
+- `ref={campo}` le pide a React que ponga ahí el elemento.
+- `campo.current` es el `<input>` de verdad, con todos sus métodos.
+
+### Cuándo se puede usar
+
+Mientras el componente se dibuja, el elemento todavía no existe: `current` es `null`. Úsala en un **evento** o en un **efecto**.
+
+```jsx
+import { useEffect, useRef } from 'react';
+
+export default function App() {
+  const campo = useRef(null);
+
+  useEffect(() => {
+    campo.current.focus();
+  }, []);
+
+  return <input ref={campo} aria-label="Nombre" />;
+}
+```
+```pagina
+input está enfocado
+```
+
+### En tus componentes
+
+`ref` llega como una prop más. El componente decide a qué elemento ponérsela:
+
+```jsx
+import { useRef } from 'react';
+
+function Campo({ texto, ref }) {
+  return <label>{texto} <input ref={ref} /></label>;
+}
+
+export default function App() {
+  const correo = useRef(null);
+
+  return (
+    <main>
+      <Campo texto="Correo" ref={correo} />
+      <button onClick={() => correo.current.focus()}>Ir al correo</button>
+    </main>
+  );
+}
+```
+```pagina
+pulsa button
+input está enfocado
+```
+
+En código de antes de React 19 verás `forwardRef` para lo mismo.
+
+### Lo que no se hace
+
+No uses la ref para cambiar lo que React dibuja, como el texto o las clases. En el próximo dibujo, uno de los dos perderá.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué va en `onClick` para poner el cursor en el campo?"
+codigo = '''
+import { useRef } from 'react';
+
+export default function App() {
+  const nota = useRef(null);
+  return <><textarea ref={nota} /><button onClick={() => ___}>Escribir</button></>;
+}
+'''
+opciones = ["nota.current.focus()", "nota.focus()", "nota.current.focus", "focus(nota)"]
+correcta = 0
+pasos = '''
+pulsa button
+textarea está enfocado
+'''
+explica = "`nota` es la caja, y el elemento está en `nota.current`. Sin paréntesis, `focus` se nombra pero no se llama."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Para cuál de estas cosas hace falta una ref?"
+opciones = ["Bajar hasta el último mensaje de un chat", "Mostrar u ocultar un menú", "Cambiar el color de un botón activo", "Leer lo escrito en un campo controlado"]
+correcta = 0
+explica = "Desplazarse es una orden al elemento: `scrollIntoView()`. Lo demás se dice con estado."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Completa para que el componente le ponga la ref al campo."
+codigo = '''
+import { useRef } from 'react';
+
+function Clave({ ref }) {
+  return <input type="password" ___ />;
+}
+
+export default function App() {
+  const clave = useRef(null);
+  return <><Clave ref={clave} /><button onClick={() => clave.current.focus()}>Ir</button></>;
+}
+'''
+mide = "completa"
+respuesta = "ref={ref}"
+pasos = '''
+pulsa button
+input está enfocado
+'''
+explica = "Llega como cualquier otra prop, y se le pasa al elemento."
+
+[lecciones.reto]
+titulo = "Un formulario que ayuda"
+enunciado = '''
+Haz que el cursor vaya siempre a donde hace falta:
+
+- Al abrir la página, el cursor está en el campo del nombre.
+- Al agregar a alguien, el campo se vacía y el cursor **vuelve** a él, listo para el siguiente.
+- El nombre en blanco no se agrega, y el cursor también vuelve al campo.
+- El botón `Borrar todo` quita a todos y pone el cursor en el campo.
+'''
+pistas = [
+  "Una sola ref, en el `<input>`. Un efecto con `[]` para el comienzo, y en los eventos, `campo.current.focus()`.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [nombre, setNombre] = useState('');
+  const [grupo, setGrupo] = useState(['Teo']);
+
+  function agregar(evento) {
+    evento.preventDefault();
+    if (nombre.trim()) setGrupo([...grupo, nombre.trim()]);
+    setNombre('');
+  }
+
+  return (
+    <form onSubmit={agregar}>
+      <input aria-label="Nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} />
+      <button id="agregar">Agregar</button>
+      <button id="borrar" type="button" onClick={() => setGrupo([])}>Borrar todo</button>
+      <p>{grupo.join(', ') || 'Nadie todavía'}</p>
+    </form>
+  );
+}
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import { useEffect, useRef, useState } from 'react';
+
+export default function App() {
+  const [nombre, setNombre] = useState('');
+  const [grupo, setGrupo] = useState(['Teo']);
+  const campo = useRef(null);
+
+  useEffect(() => {
+    campo.current.focus();
+  }, []);
+
+  function agregar(evento) {
+    evento.preventDefault();
+    if (nombre.trim()) setGrupo([...grupo, nombre.trim()]);
+    setNombre('');
+    campo.current.focus();
+  }
+
+  function borrar() {
+    setGrupo([]);
+    campo.current.focus();
+  }
+
+  return (
+    <form onSubmit={agregar}>
+      <input ref={campo} aria-label="Nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} />
+      <button id="agregar">Agregar</button>
+      <button id="borrar" type="button" onClick={borrar}>Borrar todo</button>
+      <p>{grupo.join(', ') || 'Nadie todavía'}</p>
+    </form>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Al abrir, el cursor está en el campo"
+pasos = '''
+input está enfocado
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Vuelve después de agregar"
+pasos = '''
+escribe "Ana" en input
+enfoca #agregar
+pulsa #agregar
+p dice "Teo, Ana"
+input dice ""
+input está enfocado
+enfoca #agregar
+pulsa #agregar
+p dice "Teo, Ana"
+input está enfocado
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Y después de borrar"
+pasos = '''
+enfoca #borrar
+pulsa #borrar
+p dice "Nadie todavía"
+input está enfocado
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Usa una ref"
+codigo = "llamadas('useRef') === 1 && !metodo('querySelector')"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "react-ref-valor"
+titulo = "Recordar sin dibujar"
+teoria = '''
+Una ref no es solo para elementos. Es una caja que se conserva entre un dibujo y otro, donde puedes guardar **cualquier cosa**. Y se diferencia del estado en algo clave: al cambiarla, React **no** dibuja.
+
+```jsx
+import { useRef, useState } from 'react';
+
+export default function App() {
+  const [segundos, setSegundos] = useState(0);
+  const reloj = useRef(null);
+
+  function empezar() {
+    if (reloj.current) return;
+    reloj.current = setInterval(() => setSegundos((s) => s + 1), 1000);
+  }
+
+  function parar() {
+    clearInterval(reloj.current);
+    reloj.current = null;
+  }
+
+  return (
+    <main>
+      <p>{segundos} s</p>
+      <button onClick={empezar}>Empezar</button>
+      <button onClick={parar}>Parar</button>
+    </main>
+  );
+}
+```
+```pagina
+pulsa button:nth-of-type(1)
+pulsa button:nth-of-type(1)
+pasa 3 segundos
+pulsa button:nth-of-type(2)
+pasa 5 segundos
+p dice "3 s"
+```
+
+El número del `setInterval` hay que recordarlo para poder apagarlo, pero no se muestra en ninguna parte. Una variable común se perdería en el próximo dibujo. En el estado funcionaría, pero dibujaría sin necesidad.
+
+### ¿Estado o ref?
+
+- ¿Se ve en la página, o cambia algo que se ve? **Estado**.
+- ¿Solo lo usan tus funciones? **Ref**.
+
+### Dos reglas
+
+- La ref se cambia directamente, con `=`. No hay `set`.
+- No la leas ni la cambies **mientras se dibuja**. Como no avisa cuando cambia, la página podría mostrar algo viejo:
+
+```jsx
+import { useRef } from 'react';
+
+export default function App() {
+  const clics = useRef(0);
+
+  return <button onClick={() => { clics.current++; }}>Van {clics.current}</button>;
+}
+```
+```pagina
+pulsa button
+pulsa button
+button dice "Van 0"
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Se pulsa «Caja» tres veces y luego «Ver» una. ¿Qué dice el párrafo?"
+codigo = '''
+import { useRef, useState } from 'react';
+
+export default function App() {
+  const caja = useRef(0);
+  const [visto, setVisto] = useState('nada');
+  return (
+    <>
+      <button className="caja" onClick={() => { caja.current += 2; }}>Caja</button>
+      <button className="ver" onClick={() => setVisto(caja.current)}>Ver</button>
+      <p>{visto}</p>
+    </>
+  );
+}
+'''
+en = "p"
+pasos = '''
+pulsa .caja
+pulsa .caja
+pulsa .caja
+p dice "nada"
+pulsa .ver
+'''
+respuesta = "6"
+explica = "La caja cambió desde el primer clic, sin que la página se enterara. «Ver» la lee en un evento y la pasa al estado."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué pasa al hacer `caja.current = 5`?"
+opciones = ["El valor cambia enseguida, y React no dibuja", "El valor cambia en el próximo dibujo", "React dibuja otra vez con el 5", "Da error, porque falta usar `setCaja`"]
+correcta = 0
+explica = "Es un objeto común de JavaScript. Eso la hace útil para guardar cosas, e inútil para mostrarlas."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál de estos datos guardarías en una ref?"
+opciones = ["El número de un `setTimeout`, para cancelarlo", "El texto que se está buscando", "Si el menú está abierto", "El puntaje que se muestra arriba"]
+correcta = 0
+explica = "Es el único que nadie ve. Los otros cambian lo que hay en la página, así que son estado."
+
+[lecciones.reto]
+titulo = "El cronómetro de la carrera"
+enunciado = '''
+Completa el cronómetro. Marca **décimas**: cada 100 milisegundos suma una.
+
+- `Empezar` lo pone a andar. Pulsarlo dos veces no lo acelera.
+- `Parar` lo detiene donde va, y `Empezar` lo continúa.
+- `Vuelta` agrega a la lista cuánto pasó **desde la vuelta anterior**, sin detenerlo: `1.5 s`.
+- `Reiniciar` lo detiene, lo deja en cero y borra las vueltas.
+- El `<h1>` dice el tiempo con un decimal: `2.3 s`.
+'''
+pistas = [
+  "Van en el estado las décimas y las vueltas, porque se ven. En refs, el número del reloj y las décimas de la última vuelta.",
+  "Para mostrar: `(decimas / 10).toFixed(1)`.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { useRef, useState } from 'react';
+
+const enSegundos = (decimas) => `${(decimas / 10).toFixed(1)} s`;
+
+export default function App() {
+  const [decimas, setDecimas] = useState(0);
+
+  return (
+    <main>
+      <h1>{enSegundos(decimas)}</h1>
+      <button id="empezar">Empezar</button>
+      <button id="parar">Parar</button>
+      <button id="vuelta">Vuelta</button>
+      <button id="reiniciar">Reiniciar</button>
+      <ol></ol>
+    </main>
+  );
+}
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import { useRef, useState } from 'react';
+
+const enSegundos = (decimas) => `${(decimas / 10).toFixed(1)} s`;
+
+export default function App() {
+  const [decimas, setDecimas] = useState(0);
+  const [vueltas, setVueltas] = useState([]);
+  const reloj = useRef(null);
+  const ultima = useRef(0);
+
+  function empezar() {
+    if (reloj.current) return;
+    reloj.current = setInterval(() => setDecimas((d) => d + 1), 100);
+  }
+
+  function parar() {
+    clearInterval(reloj.current);
+    reloj.current = null;
+  }
+
+  function marcar() {
+    setVueltas([...vueltas, decimas - ultima.current]);
+    ultima.current = decimas;
+  }
+
+  function reiniciar() {
+    parar();
+    setDecimas(0);
+    setVueltas([]);
+    ultima.current = 0;
+  }
+
+  return (
+    <main>
+      <h1>{enSegundos(decimas)}</h1>
+      <button id="empezar" onClick={empezar}>Empezar</button>
+      <button id="parar" onClick={parar}>Parar</button>
+      <button id="vuelta" onClick={marcar}>Vuelta</button>
+      <button id="reiniciar" onClick={reiniciar}>Reiniciar</button>
+      <ol>{vueltas.map((vuelta, i) => <li key={i}>{enSegundos(vuelta)}</li>)}</ol>
+    </main>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Anda, se detiene y continúa"
+pasos = '''
+h1 dice "0.0 s"
+pulsa #empezar
+pulsa #empezar
+pasa 2.3 segundos
+h1 dice "2.3 s"
+pulsa #parar
+pasa 4 segundos
+h1 dice "2.3 s"
+pulsa #empezar
+pasa 1 segundo
+h1 dice "3.3 s"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Cada vuelta cuenta desde la anterior"
+pasos = '''
+pulsa #empezar
+pasa 1.5 segundos
+pulsa #vuelta
+pasa 2 segundos
+pulsa #vuelta
+li dicen "1.5 s", "2.0 s"
+h1 dice "3.5 s"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Reiniciar deja todo como nuevo"
+pasos = '''
+pulsa #empezar
+pasa 1 segundo
+pulsa #vuelta
+pulsa #reiniciar
+h1 dice "0.0 s"
+hay 0 li
+pasa 2 segundos
+h1 dice "0.0 s"
+pulsa #empezar
+pasa 0.7 segundos
+pulsa #vuelta
+li dicen "0.7 s"
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "El número del reloj va en una ref"
+codigo = "llamadas('useRef') >= 1 && llamadas('useState') <= 3"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "react-hook-propio"
+titulo = "Tu primer hook"
+teoria = '''
+Los componentes sirven para repetir **lo que se ve**. ¿Y si quieres repetir **lo que hace**: un estado con su efecto y sus funciones? Para eso se escribe un hook propio. Es una función que usa otros hooks, y nada más:
+
+```jsx
+import { useState } from 'react';
+
+function useInterruptor(inicial = false) {
+  const [encendido, setEncendido] = useState(inicial);
+  const alternar = () => setEncendido(!encendido);
+  return [encendido, alternar];
+}
+
+export default function App() {
+  const [luz, alternarLuz] = useInterruptor();
+  const [radio, alternarRadio] = useInterruptor(true);
+
+  return (
+    <main>
+      <button onClick={alternarLuz}>Luz: {luz ? 'sí' : 'no'}</button>
+      <button onClick={alternarRadio}>Radio: {radio ? 'sí' : 'no'}</button>
+    </main>
+  );
+}
+```
+```pagina
+pulsa button:first-child
+pulsa button:last-child
+button dicen "Luz: sí", "Radio: no"
+```
+
+- El nombre empieza con `use`. No es adorno: así React y tu editor saben que adentro hay hooks y revisan sus reglas.
+- Devuelve lo que quieras: un valor, una lista como `useState`, o un objeto si son varias cosas.
+- Cada uso tiene **su propio** estado. La luz y la radio no se mezclan.
+
+### Esconder un efecto
+
+Donde más sirven es con los efectos. Quien usa este hook no tiene que saber nada de avisos ni de limpieza:
+
+```jsx useConexion.js
+import { useEffect, useState } from 'react';
+
+export default function useConexion() {
+  const [hay, setHay] = useState(navigator.onLine);
+
+  useEffect(() => {
+    const mirar = () => setHay(navigator.onLine);
+    window.addEventListener('online', mirar);
+    window.addEventListener('offline', mirar);
+    return () => {
+      window.removeEventListener('online', mirar);
+      window.removeEventListener('offline', mirar);
+    };
+  }, []);
+
+  return hay;
+}
+```
+```jsx
+import useConexion from './useConexion.js';
+
+export default function App() {
+  const hayConexion = useConexion();
+
+  return <p>{hayConexion ? 'Con señal' : 'Sin señal: guardamos aquí'}</p>;
+}
+```
+```pagina
+p dice "Con señal"
+```
+
+`App` se lee como una frase. Así se nota que un hook está bien hecho.
+
+### Cuándo escribir uno
+
+Cuando el mismo estado con sus funciones aparece dos veces, o cuando un componente tiene tanta lógica que ya no se ve qué muestra. No hace falta uno para cada `useState`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál es un buen nombre para un hook que cuenta clics?"
+opciones = ["`useClics`", "`Clics`", "`contarClics`", "`hookClics`"]
+correcta = 0
+explica = "Empieza con `use`. Con mayúscula parecería un componente."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Se pulsa el primer botón dos veces. ¿Qué dice el segundo?"
+codigo = '''
+import { useState } from 'react';
+
+function useCuenta(paso) {
+  const [n, setN] = useState(0);
+  return { n, sumar: () => setN(n + paso) };
+}
+
+export default function App() {
+  const uno = useCuenta(1);
+  const cinco = useCuenta(5);
+  return <><button onClick={uno.sumar}>{uno.n}</button><button onClick={cinco.sumar}>{cinco.n}</button></>;
+}
+'''
+en = "button:last-child"
+pasos = '''
+pulsa button:first-child
+pulsa button:first-child
+'''
+respuesta = "0"
+explica = "Cada uso del hook tiene su propio estado. Se comparte lo que hace, no lo que guarda."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué devuelve este hook para que `App` funcione?"
+codigo = '''
+import { useState } from 'react';
+
+function useCampo(inicial) {
+  const [value, setValue] = useState(inicial);
+  const onChange = (e) => setValue(e.target.value);
+  return ___;
+}
+
+export default function App() {
+  const nombre = useCampo('Ana');
+  return <><input {...nombre} /><p>{nombre.value}</p></>;
+}
+'''
+opciones = ["{ value, onChange }", "[value, onChange]", "value", "{ nombre: value }"]
+correcta = 0
+pasos = '''
+p dice "Ana"
+escribe "Rosa" en input
+p dice "Rosa"
+'''
+explica = "Un objeto con los mismos nombres de las props del campo, y así se las pone todas con `{...nombre}`."
+
+[lecciones.reto]
+titulo = "La lógica, aparte"
+enunciado = '''
+`Pausa` y `Marcha` repiten la misma lógica: una cuenta que baja cada segundo. Sácala a un hook en `useCuentaAtras.js`:
+
+- `useCuentaAtras(desde)` devuelve un objeto con `quedan`, `empezar` y `terminada`.
+- Al llamar a `empezar`, baja un segundo cada vez, hasta 0. Ahí `terminada` es verdadero y el reloj se apaga.
+- Llamar a `empezar` de nuevo vuelve a contar desde el principio.
+- `Pausa` y `Marcha` usan el hook, y ya no tienen `useState` ni `useEffect`.
+
+Lo que se ve no cambia.
+'''
+pistas = [
+  "Copia el estado, el efecto y la función `empezar` de `Pausa` dentro del hook, y cambia el número fijo por `desde`.",
+  "`return { quedan, empezar, terminada: quedan === 0 };`",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { useEffect, useState } from 'react';
+
+function Pausa() {
+  const [quedan, setQuedan] = useState(5);
+  const [andando, setAndando] = useState(false);
+
+  useEffect(() => {
+    if (!andando) return;
+    const id = setInterval(() => setQuedan((q) => Math.max(q - 1, 0)), 1000);
+    return () => clearInterval(id);
+  }, [andando]);
+
+  function empezar() {
+    setQuedan(5);
+    setAndando(true);
+  }
+
+  return (
+    <section id="pausa">
+      <p>{quedan === 0 ? 'Se acabó el descanso' : `Descanso: ${quedan}`}</p>
+      <button onClick={empezar}>Descansar</button>
+    </section>
+  );
+}
+
+function Marcha() {
+  const [quedan, setQuedan] = useState(8);
+  const [andando, setAndando] = useState(false);
+
+  useEffect(() => {
+    if (!andando) return;
+    const id = setInterval(() => setQuedan((q) => Math.max(q - 1, 0)), 1000);
+    return () => clearInterval(id);
+  }, [andando]);
+
+  function empezar() {
+    setQuedan(8);
+    setAndando(true);
+  }
+
+  return (
+    <section id="marcha">
+      <p>{quedan === 0 ? '¡Llegamos!' : `Marcha: ${quedan}`}</p>
+      <button onClick={empezar}>Marchar</button>
+    </section>
+  );
+}
+
+export default function App() {
+  return <><Pausa /><Marcha /></>;
+}
+'''
+"useCuentaAtras.js" = ""
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import useCuentaAtras from './useCuentaAtras.js';
+
+function Pausa() {
+  const { quedan, empezar, terminada } = useCuentaAtras(5);
+
+  return (
+    <section id="pausa">
+      <p>{terminada ? 'Se acabó el descanso' : `Descanso: ${quedan}`}</p>
+      <button onClick={empezar}>Descansar</button>
+    </section>
+  );
+}
+
+function Marcha() {
+  const { quedan, empezar, terminada } = useCuentaAtras(8);
+
+  return (
+    <section id="marcha">
+      <p>{terminada ? '¡Llegamos!' : `Marcha: ${quedan}`}</p>
+      <button onClick={empezar}>Marchar</button>
+    </section>
+  );
+}
+
+export default function App() {
+  return <><Pausa /><Marcha /></>;
+}
+'''
+"useCuentaAtras.js" = '''
+import { useEffect, useState } from 'react';
+
+export default function useCuentaAtras(desde) {
+  const [quedan, setQuedan] = useState(desde);
+  const [andando, setAndando] = useState(false);
+  const terminada = quedan === 0;
+
+  useEffect(() => {
+    if (!andando || terminada) return;
+    const id = setInterval(() => setQuedan((q) => q - 1), 1000);
+    return () => clearInterval(id);
+  }, [andando, terminada]);
+
+  function empezar() {
+    setQuedan(desde);
+    setAndando(true);
+  }
+
+  return { quedan, empezar, terminada };
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Las dos cuentas funcionan por separado"
+pasos = '''
+p dicen "Descanso: 5", "Marcha: 8"
+pasa 2 segundos
+p dicen "Descanso: 5", "Marcha: 8"
+pulsa #pausa button
+pasa 2 segundos
+pulsa #marcha button
+pasa 3 segundos
+p dicen "Se acabó el descanso", "Marcha: 5"
+pasa 5 segundos
+p dicen "Se acabó el descanso", "¡Llegamos!"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Se puede volver a empezar"
+pasos = '''
+pulsa #pausa button
+pasa 6 segundos
+#pausa p dice "Se acabó el descanso"
+pulsa #pausa button
+#pausa p dice "Descanso: 5"
+pasa 1 segundo
+#pausa p dice "Descanso: 4"
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "La lógica está en el hook, y se usa dos veces"
+codigo = "llamadas('useCuentaAtras') === 2 && !/useState|useEffect/.test(archivo('App.jsx'))"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "react-hook-guardado"
+titulo = "Un estado que se guarda"
+teoria = '''
+Al recargar la página, el estado se pierde. Si vale la pena conservarlo, se guarda en `localStorage`. Con lo que ya sabes son dos piezas: leer al comienzo y guardar cuando cambie.
+
+```jsx
+import { useEffect, useState } from 'react';
+
+export default function App() {
+  const [km, setKm] = useState(() => Number(localStorage.getItem('km') ?? 0));
+
+  useEffect(() => {
+    localStorage.setItem('km', km);
+  }, [km]);
+
+  return <button onClick={() => setKm(km + 1)}>{km} km</button>;
+}
+```
+```pagina
+pulsa button
+pulsa button
+recarga
+button dice "2 km"
+```
+
+A `useState` se le da una **función** para que solo lea el guardado la primera vez, y no en cada dibujo.
+
+### Como hook
+
+Ese par sirve para cualquier dato, así que se vuelve un hook con la misma forma que `useState`. Quien lo use solo cambia una palabra:
+
+```jsx useGuardado.js
+import { useEffect, useState } from 'react';
+
+export default function useGuardado(clave, inicial) {
+  const [valor, setValor] = useState(() => {
+    const guardado = localStorage.getItem(clave);
+    return guardado === null ? inicial : JSON.parse(guardado);
+  });
+
+  useEffect(() => {
+    localStorage.setItem(clave, JSON.stringify(valor));
+  }, [clave, valor]);
+
+  return [valor, setValor];
+}
+```
+```jsx
+import useGuardado from './useGuardado.js';
+
+export default function App() {
+  const [paradas, setParadas] = useGuardado('paradas', []);
+
+  return (
+    <main>
+      <button onClick={() => setParadas([...paradas, `Parada ${paradas.length + 1}`])}>Agregar</button>
+      <ul>{paradas.map((p) => <li key={p}>{p}</li>)}</ul>
+    </main>
+  );
+}
+```
+```pagina
+pulsa button
+pulsa button
+recarga
+li dicen "Parada 1", "Parada 2"
+```
+
+`JSON` hace falta porque `localStorage` solo guarda texto. Así sirve para números, listas y objetos.
+
+### Las reglas, otra vez
+
+Un hook propio cumple las mismas que los demás, porque adentro los tiene:
+
+- Se llama al comienzo de un componente o de otro hook.
+- Nunca en un `if`, en un bucle, en un evento ni después de un `return`.
+
+Si lo necesitas «solo a veces», llámalo siempre y decide **adentro** qué hacer.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué `useState(() => leer())` y no `useState(leer())`?"
+opciones = ["Para que lea una sola vez, y no en cada dibujo", "Porque `localStorage` solo funciona dentro de una función", "Para que React avise si no hay nada guardado", "Porque así el valor se guarda solo"]
+correcta = 0
+explica = "Las dos dan el mismo valor inicial. La segunda lee el guardado en todos los dibujos, y lo bota en todos menos en el primero."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Se pulsa el botón tres veces y se recarga la página. ¿Qué dice?"
+codigo = '''
+import { useEffect, useState } from 'react';
+
+export default function App() {
+  const [n, setN] = useState(1);
+  useEffect(() => { localStorage.setItem('n', n); }, [n]);
+  return <button onClick={() => setN(n * 2)}>{n}</button>;
+}
+'''
+en = "button"
+pasos = '''
+pulsa button
+pulsa button
+pulsa button
+recarga
+'''
+respuesta = "1"
+explica = "Guarda, pero nunca lee lo guardado: `useState(1)` siempre empieza en 1. Y al recargar, el efecto guarda ese 1 encima del 8."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál de estas formas de llamar a un hook está bien?"
+opciones = ["Al comienzo del componente, antes de cualquier `return`", "Dentro del `onClick` que lo necesita", "Dentro de un `if`, para no gastar de más", "Dentro de un `map`, una vez por fila"]
+correcta = 0
+explica = "React reconoce los hooks por su orden, así que deben ser los mismos en todos los dibujos."
+
+[lecciones.reto]
+titulo = "La bitácora que no se borra"
+enunciado = '''
+Escribe `useGuardado(clave, inicial)` en su archivo y úsalo para que la bitácora sobreviva a una recarga:
+
+- Funciona como `useState`: devuelve el valor y su función.
+- La lista de `notas` se guarda con la clave `notas`, y el tema `oscuro`, con la clave `oscuro`.
+- Si lo guardado está dañado y `JSON.parse` falla, usa el valor inicial en lugar de romper la página.
+- Lo que se está escribiendo en el campo **no** se guarda.
+'''
+pistas = [
+  "Copia el hook de la lección, y dentro de la función inicial usa `try` y `catch`.",
+  "En `App`, cambia dos de los tres `useState`.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [notas, setNotas] = useState([]);
+  const [oscuro, setOscuro] = useState(false);
+  const [texto, setTexto] = useState('');
+
+  function agregar(evento) {
+    evento.preventDefault();
+    if (!texto.trim()) return;
+    setNotas([texto.trim(), ...notas]);
+    setTexto('');
+  }
+
+  return (
+    <main className={oscuro ? 'oscuro' : undefined}>
+      <button id="tema" onClick={() => setOscuro(!oscuro)}>{oscuro ? 'Claro' : 'Oscuro'}</button>
+      <form onSubmit={agregar}>
+        <input aria-label="Nota" value={texto} onChange={(e) => setTexto(e.target.value)} />
+        <button>Anotar</button>
+      </form>
+      <ul>{notas.map((nota, i) => <li key={notas.length - i}>{nota}</li>)}</ul>
+    </main>
+  );
+}
+'''
+"useGuardado.js" = ""
+"estilos.css" = '''
+main { min-height: 100vh; }
+.oscuro { background: #1c2320; color: #e8efe9; }
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import { useState } from 'react';
+import useGuardado from './useGuardado.js';
+
+export default function App() {
+  const [notas, setNotas] = useGuardado('notas', []);
+  const [oscuro, setOscuro] = useGuardado('oscuro', false);
+  const [texto, setTexto] = useState('');
+
+  function agregar(evento) {
+    evento.preventDefault();
+    if (!texto.trim()) return;
+    setNotas([texto.trim(), ...notas]);
+    setTexto('');
+  }
+
+  return (
+    <main className={oscuro ? 'oscuro' : undefined}>
+      <button id="tema" onClick={() => setOscuro(!oscuro)}>{oscuro ? 'Claro' : 'Oscuro'}</button>
+      <form onSubmit={agregar}>
+        <input aria-label="Nota" value={texto} onChange={(e) => setTexto(e.target.value)} />
+        <button>Anotar</button>
+      </form>
+      <ul>{notas.map((nota, i) => <li key={notas.length - i}>{nota}</li>)}</ul>
+    </main>
+  );
+}
+'''
+"useGuardado.js" = '''
+import { useEffect, useState } from 'react';
+
+function leer(clave, inicial) {
+  try {
+    const guardado = localStorage.getItem(clave);
+    return guardado === null ? inicial : JSON.parse(guardado);
+  } catch {
+    return inicial;
+  }
+}
+
+export default function useGuardado(clave, inicial) {
+  const [valor, setValor] = useState(() => leer(clave, inicial));
+
+  useEffect(() => {
+    localStorage.setItem(clave, JSON.stringify(valor));
+  }, [clave, valor]);
+
+  return [valor, setValor];
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Las notas y el tema siguen después de recargar"
+pasos = '''
+hay 0 li
+escribe "Vi un venado" en input
+pulsa form button
+escribe "Llovió" en input
+pulsa form button
+pulsa #tema
+escribe "a medias" en input
+recarga
+li dicen "Llovió", "Vi un venado"
+main tiene la clase oscuro
+input dice ""
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Se guarda con sus claves"
+guardado = { "notas" = '["De ayer"]', "oscuro" = 'true' }
+pasos = '''
+li dicen "De ayer"
+main tiene la clase oscuro
+pulsa #tema
+main no tiene la clase oscuro
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Un guardado dañado no rompe la página"
+guardado = { "notas" = '["cortado' }
+pasos = '''
+hay 0 li
+escribe "De nuevo" en input
+pulsa form button
+li dicen "De nuevo"
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "El hook está en su archivo y se usa dos veces"
+codigo = "llamadas('useGuardado') === 2 && crea('useGuardado', 'useGuardado.js')"
+
+[lecciones.extra]
+titulo = "Un hook para pedir datos"
+enunciado = '''
+Las dos fichas repiten el mismo efecto para pedir datos. Escribe `usePedido(ruta)` en `usePedido.js`, y úsalo en las dos:
+
+- Devuelve `{ datos, error, cargando, repetir }`.
+- Pide `ruta` al aparecer, y otra vez cada vez que cambie. Mientras tanto, `cargando` es verdadero, y no se muestran los datos de la ruta anterior.
+- `error` es `null`, o el mensaje: `Respondió 404` si la respuesta no es buena.
+- `repetir()` vuelve a pedir la misma ruta.
+- Una respuesta vieja se ignora.
+
+`Refugio` y `Guia` muestran `Cargando…`, `Error: Respondió 404` con un botón `Repetir`, o el dato.
+'''
+pistas = [
+  "Un solo estado, `{ datos, error, cargando }`, y otro con un número que `repetir` aumente.",
+  "El efecto depende de la ruta y de ese número: `[ruta, veces]`.",
+]
+
+[lecciones.extra.inicial]
+"App.jsx" = '''
+import { useState } from 'react';
+
+function Refugio({ id }) {
+  return <p id="refugio">Cargando…</p>;
+}
+
+function Guia({ id }) {
+  return <p id="guia">Cargando…</p>;
+}
+
+export default function App() {
+  const [id, setId] = useState(1);
+
+  return (
+    <main>
+      <button id="uno" onClick={() => setId(1)}>1</button>
+      <button id="dos" onClick={() => setId(2)}>2</button>
+      <button id="tres" onClick={() => setId(3)}>3</button>
+      <Refugio id={id} />
+      <Guia id={id} />
+    </main>
+  );
+}
+'''
+"usePedido.js" = ""
+
+[lecciones.extra.solucion]
+"App.jsx" = '''
+import { useState } from 'react';
+import usePedido from './usePedido.js';
+
+function Ficha({ id, ruta, mostrar }) {
+  const { datos, error, cargando, repetir } = usePedido(ruta);
+
+  if (cargando) return <p id={id}>Cargando…</p>;
+  if (error) return <p id={id}>Error: {error} <button onClick={repetir}>Repetir</button></p>;
+  return <p id={id}>{mostrar(datos)}</p>;
+}
+
+function Refugio({ id }) {
+  return <Ficha id="refugio" ruta={`refugio-${id}.json`} mostrar={(datos) => `${datos.nombre}, ${datos.camas} camas`} />;
+}
+
+function Guia({ id }) {
+  return <Ficha id="guia" ruta={`guia-${id}.json`} mostrar={(datos) => `Guía: ${datos.nombre}`} />;
+}
+
+export default function App() {
+  const [id, setId] = useState(1);
+
+  return (
+    <main>
+      <button id="uno" onClick={() => setId(1)}>1</button>
+      <button id="dos" onClick={() => setId(2)}>2</button>
+      <button id="tres" onClick={() => setId(3)}>3</button>
+      <Refugio id={id} />
+      <Guia id={id} />
+    </main>
+  );
+}
+'''
+"usePedido.js" = '''
+import { useEffect, useState } from 'react';
+
+const NADA = { datos: null, error: null, cargando: true };
+
+export default function usePedido(ruta) {
+  const [pedido, setPedido] = useState(NADA);
+  const [veces, setVeces] = useState(0);
+
+  useEffect(() => {
+    let vigente = true;
+
+    async function pedir() {
+      try {
+        const respuesta = await fetch(ruta);
+        if (!respuesta.ok) throw new Error(`Respondió ${respuesta.status}`);
+        const datos = await respuesta.json();
+        if (vigente) setPedido({ datos, error: null, cargando: false });
+      } catch (error) {
+        if (vigente) setPedido({ datos: null, error: error.message, cargando: false });
+      }
+    }
+
+    setPedido(NADA);
+    pedir();
+    return () => { vigente = false; };
+  }, [ruta, veces]);
+
+  return { ...pedido, repetir: () => setVeces((v) => v + 1) };
+}
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Las dos fichas piden lo suyo"
+archivos = { "refugio-1.json" = '{ "nombre": "El Alto", "camas": 8 }', "guia-1.json" = '{ "nombre": "Mara" }', "refugio-2.json" = '{ "nombre": "La Peña", "camas": 5 }', "guia-2.json" = '{ "nombre": "Joel" }' }
+pasos = '''
+p dicen "Cargando…", "Cargando…"
+pasa 1 segundo
+#refugio contiene "El Alto"
+#guia contiene "Mara"
+pulsa #dos
+p dicen "Cargando…", "Cargando…"
+pasa 1 segundo
+#refugio contiene "La Peña"
+#guia contiene "Joel"
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Si una falla, la otra sigue, y se puede repetir"
+archivos = { "guia-1.json" = '{ "nombre": "Mara" }' }
+pasos = '''
+pasa 1 segundo
+#refugio contiene "Error: Respondió 404"
+#guia contiene "Mara"
+pulsa #refugio button
+#refugio dice "Cargando…"
+pasa 1 segundo
+#refugio contiene "Respondió 404"
+se pidió "refugio-1.json" 2 veces
+se pidió "guia-1.json" 1 vez
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Al cambiar rápido solo vale lo último"
+archivos = { "refugio-1.json" = '{ "nombre": "El Alto", "camas": 8 }', "guia-1.json" = '{ "nombre": "Mara" }', "refugio-3.json" = '{ "nombre": "El Lejano", "camas": 2 }', "guia-3.json" = '{ "nombre": "Iris" }' }
+pasos = '''
+pasa 0.3 segundos
+pulsa #tres
+pasa 0.2 segundos
+p dicen "Cargando…", "Cargando…"
+pasa 1 segundo
+#refugio contiene "El Lejano"
+#guia contiene "Iris"
+'''
+
+[[lecciones.extra.revisiones]]
+texto = "El pedido se escribe una sola vez, en el hook"
+codigo = "crea('usePedido', 'usePedido.js') && !/fetch/.test(archivo('App.jsx'))"

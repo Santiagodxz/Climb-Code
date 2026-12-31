@@ -1,7 +1,6 @@
 // Revisa las lecciones de HTML y CSS. Todas son páginas, así que trabaja en el documento.
-import { leerBloques } from '/js/bloques.js';
-import { cargarCurso, exigir, informe, ordenes, revisarOpciones } from './comun.js';
-import { descuido, leido, revisarDibujos, revisarPaginaDeTeoria, revisarRetoDePagina } from './paginas.js';
+import { exigir, informe, ordenes, revisarOpciones } from './comun.js';
+import { descuido, leido, revisarCursoDePaginas, revisarDibujos, revisarPaginaDeTeoria } from './paginas.js';
 
 const { cuenta } = informe;
 
@@ -60,31 +59,8 @@ async function revisarPregunta(donde, p) {
   } else exigir(false, donde, `tipo de pregunta desconocido: ${p.tipo}`);
 }
 
-async function revisarReto(donde, reto) {
-  cuenta.pruebas += reto.pruebas.length;
-  exigir(reto.pruebas.length && reto.pistas.length, donde, 'faltan pruebas o pistas');
-  await revisarRetoDePagina(donde, reto);
-}
-
-function* tareas(capitulo, leccion) {
-  const donde = `${capitulo.id}/${leccion.id}`;
-  cuenta.lecciones++;
-  for (const b of leerBloques(leccion.teoria)) {
-    exigir(['texto', 'pagina', 'codigo'].includes(b.tipo), donde, `bloque desconocido «${b.tipo}»`);
-    if (b.tipo === 'pagina') yield () => revisarPaginaDeTeoria(donde, b, { envios: true });
-  }
-  for (const [i, p] of leccion.preguntas.entries()) yield () => revisarPregunta(`${donde} pregunta ${i + 1}`, p);
-  cuenta.retos++;
-  yield () => revisarReto(`${donde} reto`, leccion.reto);
-  if (!leccion.extra) return;
-  cuenta.extras++;
-  yield () => revisarReto(`${donde} extra`, leccion.extra);
-}
-
-/** Las páginas no se estorban, así que se revisan varias a la vez. `cuales` elige los capítulos. */
-export async function revisarHtml(cuales = () => true) {
-  const { capitulos } = await cargarCurso('html');
-  const cola = capitulos.filter(cuales).flatMap((c) => c.lecciones.flatMap((l) => [...tareas(c, l)]));
-  const trabajar = async () => { for (let t; (t = cola.shift());) await t(); };
-  await Promise.all(Array.from({ length: 12 }, trabajar));
-}
+/** `cuales` elige los capítulos. */
+export const revisarHtml = (cuales) => revisarCursoDePaginas('html', cuales, {
+  revisarPregunta,
+  revisarBloque: (donde, b) => (b.tipo === 'pagina' ? revisarPaginaDeTeoria(donde, b, { envios: true }) : null),
+});

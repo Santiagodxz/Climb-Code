@@ -1,0 +1,1399 @@
+id = "react-condiciones-listas"
+titulo = "Condiciones y listas"
+resumen = "Mostrar una cosa u otra, y convertir una lista de datos en una lista de elementos."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "react-si"
+titulo = "Mostrar una cosa u otra"
+teoria = '''
+React no trae una forma especial de poner condiciones: se usa el `if` de siempre. Un componente puede tener varios `return`, y se cumple el primero al que llegue.
+
+```jsx
+function Paso({ nombre, abierto }) {
+  if (!abierto) {
+    return <p className="cerrado">{nombre}: cerrado</p>;
+  }
+
+  return <p>{nombre}: abierto de 6 a 5</p>;
+}
+
+export default function App() {
+  return (
+    <>
+      <Paso nombre="Paso Alto" abierto />
+      <Paso nombre="Paso del Río" abierto={false} />
+    </>
+  );
+}
+```
+```css
+.cerrado { color: #a3401b; }
+```
+```pagina
+p dicen "Paso Alto: abierto de 6 a 5", "Paso del Río: cerrado"
+.cerrado dice "Paso del Río: cerrado"
+```
+
+### No mostrar nada
+
+Un componente que devuelve `null` no pone nada en la página:
+
+```jsx
+function Aviso({ texto }) {
+  if (!texto) return null;
+
+  return <p role="status">{texto}</p>;
+}
+
+export default function App() {
+  return (
+    <main>
+      <h1>Sendero azul</h1>
+      <Aviso texto="" />
+      <Aviso texto="Hoy hay niebla" />
+    </main>
+  );
+}
+```
+```pagina
+hay 1 p
+p dice "Hoy hay niebla"
+```
+
+### Guardar el JSX en una variable
+
+El JSX es un valor: se puede guardar y poner después donde haga falta. Así el `if` escoge un trozo y no la página entera:
+
+```jsx
+export default function App() {
+  const grados = -3;
+
+  let consejo = <span>Con un saco basta.</span>;
+  if (grados < 0) {
+    consejo = <strong>Lleva guantes y gorro.</strong>;
+  }
+
+  return <p>Hay {grados} grados. {consejo}</p>;
+}
+```
+```pagina
+p strong dice "Lleva guantes y gorro."
+```
+
+Lo que no se puede es escribir el `if` **dentro** del JSX. Entre llaves va un valor, y `if` es una instrucción.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué dice el párrafo?"
+codigo = '''
+function Dificultad({ km }) {
+  if (km > 15) return <p>Alta</p>;
+  if (km > 8) return <p>Media</p>;
+  return <p>Baja</p>;
+}
+
+export default function App() {
+  return <Dificultad km={15} />;
+}
+'''
+en = "p"
+respuesta = "Media"
+explica = "15 no es mayor que 15, así que sigue. Sí es mayor que 8, y ahí termina."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué devuelve un componente que no quiere mostrar nada?"
+opciones = ["`null`", "`<></>` con un comentario", "Un `return` dentro de un `if`", "`'null'`, entre comillas"]
+correcta = 0
+explica = "`null` no pone nada en la página. Entre comillas sería un texto, y se vería."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena el componente: sin cupos avisa, y si hay, dice cuántos."
+codigo = '''
+function Cupos({ libres }) {
+  ___
+}
+
+export default function App() {
+  return <><Cupos libres={0} /><Cupos libres={4} /></>;
+}
+'''
+lineas = ["if (libres === 0) {", "  return <p>No hay cupos</p>;", "}", "return <p>Quedan {libres}</p>;"]
+pasos = '''
+p dicen "No hay cupos", "Quedan 4"
+'''
+explica = "Primero el caso especial, que termina ahí mismo. Lo que sigue es para todos los demás."
+
+[lecciones.reto]
+titulo = "¿Se puede cruzar?"
+enunciado = '''
+Completa `Rio`, que recibe `nombre` y `nivel`, en centímetros:
+
+- Si `nivel` es `null`, porque nadie lo ha medido, no muestra nada.
+- Si pasa de 60, muestra `<p className="peligro">` con el texto `Río Frío: no cruces`.
+- Si no, muestra `<p>` con el texto `Río Frío: 35 cm`.
+
+El nombre y el nivel son los que reciba.
+'''
+pistas = [
+  "Son dos `if` seguidos, cada uno con su `return`, y un `return` al final.",
+  "Empieza por `if (nivel === null) return null;`. Con `if (!nivel)` también desaparecería un río con 0 cm.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+function Rio({ nombre, nivel }) {
+  return <p>{nombre}: {nivel} cm</p>;
+}
+
+export default function App() {
+  return (
+    <main>
+      <Rio nombre="Río Frío" nivel={35} />
+      <Rio nombre="Quebrada Honda" nivel={82} />
+      <Rio nombre="Río Seco" nivel={0} />
+      <Rio nombre="Río Nuevo" nivel={null} />
+      <Rio nombre="Las Lajas" nivel={60} />
+    </main>
+  );
+}
+'''
+"estilos.css" = '''
+.peligro { color: #a3401b; font-weight: 600; }
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+function Rio({ nombre, nivel }) {
+  if (nivel === null) return null;
+  if (nivel > 60) return <p className="peligro">{nombre}: no cruces</p>;
+  return <p>{nombre}: {nivel} cm</p>;
+}
+
+export default function App() {
+  return (
+    <main>
+      <Rio nombre="Río Frío" nivel={35} />
+      <Rio nombre="Quebrada Honda" nivel={82} />
+      <Rio nombre="Río Seco" nivel={0} />
+      <Rio nombre="Río Nuevo" nivel={null} />
+      <Rio nombre="Las Lajas" nivel={60} />
+    </main>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Cada río dice lo suyo, y el que nadie ha medido no aparece"
+pasos = '''
+p dicen "Río Frío: 35 cm", "Quebrada Honda: no cruces", "Río Seco: 0 cm", "Las Lajas: 60 cm"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Solo el peligroso va resaltado"
+pasos = '''
+hay 1 .peligro
+.peligro contiene "Quebrada Honda"
+'''
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "react-ternario"
+titulo = "Condiciones dentro del JSX"
+teoria = '''
+Para escoger ahí mismo, en medio del JSX, hay dos formas cortas que sí dan un valor.
+
+### Esto o aquello
+
+`condición ? si : no` da el primero cuando la condición se cumple y el segundo cuando no:
+
+```jsx
+export default function App() {
+  const cupos = 3;
+
+  return (
+    <main>
+      <h1>Refugio</h1>
+      {cupos > 0 ? <button>Reservar</button> : <p>No hay cupos.</p>}
+    </main>
+  );
+}
+```
+```pagina
+button dice "Reservar"
+hay 0 p
+```
+
+También sirve dentro de un atributo o de un texto: `className={cupos > 0 ? 'libre' : 'lleno'}`.
+
+### Esto o nada
+
+`condición && algo` muestra `algo` solo si la condición se cumple:
+
+```jsx
+export default function App() {
+  const lluvia = true;
+  const nieve = false;
+
+  return (
+    <ul>
+      <li>Botas</li>
+      {lluvia && <li>Impermeable</li>}
+      {nieve && <li>Crampones</li>}
+    </ul>
+  );
+}
+```
+```pagina
+li dicen "Botas", "Impermeable"
+```
+
+Funciona porque `false && algo` da `false`, y React no muestra los `false`.
+
+### La trampa del cero
+
+Con un número a la izquierda pasa algo raro. `0 && algo` da `0`, y el 0 **sí** se muestra:
+
+```jsx
+export default function App() {
+  const mensajes = 0;
+
+  return <div>{mensajes && <p>Tienes mensajes</p>}</div>;
+}
+```
+```pagina
+div div dice "0"
+```
+
+Por eso a la izquierda va siempre una comparación: `mensajes > 0 && ...`.
+
+### ¿Cuál uso?
+
+- `if`, cuando cambia casi todo el componente.
+- `? :`, cuando es una cosa o la otra.
+- `&&`, cuando algo está o no está.
+
+Si hay que poner un `? :` dentro de otro, mejor sepáralo en un componente con sus `if`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué va donde dice `___` para que, sin fotos, no se vea nada?"
+codigo = '''
+export default function App() {
+  const fotos = [];
+  return <main><h1>Álbum</h1>{___ <p>Hay fotos</p>}</main>;
+}
+'''
+opciones = ["fotos.length > 0 &&", "fotos.length &&", "fotos &&", "fotos.length === 0 &&"]
+correcta = 0
+pasos = '''
+main dice "Álbum"
+'''
+explica = "`fotos.length` vale 0, y React muestra los ceros. La lista vacía sola cuenta como verdadera. La comparación da `false`, que no se ve."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué dice el párrafo?"
+codigo = '''
+export default function App() {
+  const altura = 4200;
+  return <p>{altura > 4000 ? 'Nieve' : 'Pasto'}{altura > 5000 && ' eterna'}</p>;
+}
+'''
+en = "p"
+respuesta = "Nieve"
+explica = "La primera condición se cumple. La segunda da `false`, que no se muestra."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un botón dice «Seguir» o «Dejar de seguir». ¿Qué conviene usar?"
+opciones = ["`siguiendo ? 'Dejar de seguir' : 'Seguir'`", "`siguiendo && 'Dejar de seguir'`", "Dos componentes con el mismo botón", "Un `if` dentro de las llaves del botón"]
+correcta = 0
+explica = "Siempre hay un texto, y son dos posibles. Con `&&`, uno de los dos casos quedaría vacío."
+
+[lecciones.reto]
+titulo = "La tarjeta del refugio"
+enunciado = '''
+Completa la tarjeta de cada refugio, con sus datos:
+
+- El `<article>` tiene la clase `lleno` si no hay camas (`camas` es 0). Si hay, tiene la clase `libre`.
+- El párrafo dice `Quedan 4 camas`. Si queda una sola, dice `Queda 1 cama`. Si no hay, dice `Sin camas`.
+- Si tiene `sopa`, aparece `<small>Hay sopa</small>`.
+- El botón está desactivado cuando no hay camas.
+'''
+pistas = [
+  "La clase: `className={camas > 0 ? 'libre' : 'lleno'}`.",
+  "El texto tiene tres casos. Puedes escogerlo con `if` antes del `return` y guardarlo en una variable.",
+  "`disabled` recibe una condición: `disabled={camas === 0}`.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+function Refugio({ nombre, camas, sopa }) {
+  return (
+    <article>
+      <h2>{nombre}</h2>
+      <p>Quedan {camas} camas</p>
+      <button>Reservar</button>
+    </article>
+  );
+}
+
+export default function App() {
+  return (
+    <main>
+      <Refugio nombre="El Alto" camas={4} sopa />
+      <Refugio nombre="La Peña" camas={1} />
+      <Refugio nombre="Tres Cruces" camas={0} sopa />
+    </main>
+  );
+}
+'''
+"estilos.css" = '''
+article { margin-bottom: 12px; padding: 4px 16px 16px; border-left: 4px solid; }
+.libre { border-color: #2f6b4f; }
+.lleno { border-color: #b9bec4; color: #6b7178; }
+small { display: block; margin-bottom: 8px; }
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+function Refugio({ nombre, camas, sopa }) {
+  let quedan = `Quedan ${camas} camas`;
+  if (camas === 1) quedan = 'Queda 1 cama';
+  if (camas === 0) quedan = 'Sin camas';
+
+  return (
+    <article className={camas > 0 ? 'libre' : 'lleno'}>
+      <h2>{nombre}</h2>
+      <p>{quedan}</p>
+      {sopa && <small>Hay sopa</small>}
+      <button disabled={camas === 0}>Reservar</button>
+    </article>
+  );
+}
+
+export default function App() {
+  return (
+    <main>
+      <Refugio nombre="El Alto" camas={4} sopa />
+      <Refugio nombre="La Peña" camas={1} />
+      <Refugio nombre="Tres Cruces" camas={0} sopa />
+    </main>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El texto cambia según las camas"
+pasos = '''
+article p dicen "Quedan 4 camas", "Queda 1 cama", "Sin camas"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La clase y el botón también"
+pasos = '''
+hay 2 article.libre
+article:last-child tiene la clase lleno
+article:first-child button está activo
+article:nth-child(2) button está activo
+article:last-child button está desactivado
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La sopa solo aparece donde hay"
+pasos = '''
+hay 2 small
+no hay article:nth-child(2) small
+'''
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "react-listas"
+titulo = "De una lista a la página"
+teoria = '''
+Los datos casi siempre llegan en una lista. Para mostrarla se convierte cada dato en un elemento, con `map`:
+
+```jsx
+const PARADAS = ['Puente', 'Refugio', 'Laguna'];
+
+export default function App() {
+  return (
+    <ul>
+      {PARADAS.map((parada) => (
+        <li key={parada}>{parada}</li>
+      ))}
+    </ul>
+  );
+}
+```
+```pagina
+li dicen "Puente", "Refugio", "Laguna"
+```
+
+`map` recorre la lista y devuelve otra del mismo tamaño, con lo que entregue la función. Aquí sale una lista de `<li>`, y React sabe mostrar una lista de elementos.
+
+El `key` identifica a cada uno. En la próxima lección está el porqué; por ahora, que no falte.
+
+### Con objetos y componentes
+
+```jsx
+const PARADAS = [
+  { id: 'p1', nombre: 'Puente', altura: 2900 },
+  { id: 'p2', nombre: 'Refugio', altura: 3700 },
+  { id: 'p3', nombre: 'Laguna', altura: 3950 },
+];
+
+function Parada({ nombre, altura }) {
+  return <li>{nombre}: {altura} m</li>;
+}
+
+export default function App() {
+  return (
+    <ol>
+      {PARADAS.map((parada) => (
+        <Parada key={parada.id} nombre={parada.nombre} altura={parada.altura} />
+      ))}
+    </ol>
+  );
+}
+```
+```pagina
+li dicen "Puente: 2900 m", "Refugio: 3700 m", "Laguna: 3950 m"
+```
+
+Fíjate en lo que **no** hay: ningún bucle que cree etiquetas, ningún `append`. Si mañana la lista tiene veinte paradas, el componente no cambia.
+
+### Paréntesis o llaves
+
+- `(parada) => (<li>...</li>)`, con paréntesis, devuelve el elemento.
+- `(parada) => { ... }`, con llaves, es una función con instrucciones y necesita su `return`.
+
+Si la lista sale vacía sin ningún error, casi siempre es eso: llaves sin `return`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué va donde dice `___`?"
+codigo = '''
+const AVES = ['Cóndor', 'Colibrí'];
+
+export default function App() {
+  return <ul>{AVES.___}</ul>;
+}
+'''
+opciones = ["map((ave) => <li key={ave}>{ave}</li>)", "map((ave) => { <li key={ave}>{ave}</li>; })", "forEach((ave) => <li key={ave}>{ave}</li>)", "map(<li key={ave}>{ave}</li>)"]
+correcta = 0
+pasos = '''
+li dicen "Cóndor", "Colibrí"
+'''
+explica = "`map` arma una lista con lo que devuelve la función. `forEach` no devuelve nada, y con llaves hace falta `return`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Cuántos `<li>` hay en la página?"
+codigo = '''
+const DIAS = [
+  { dia: 'Sábado', paradas: ['Puente', 'Refugio'] },
+  { dia: 'Domingo', paradas: ['Laguna'] },
+];
+
+export default function App() {
+  return DIAS.map(({ dia, paradas }) => (
+    <section key={dia}>
+      <h2>{dia}</h2>
+      <ul>{paradas.map((p) => <li key={p}>{p}</li>)}</ul>
+    </section>
+  ));
+}
+'''
+en = "li"
+mide = "cuantos"
+respuesta = "3"
+explica = "Hay un `map` dentro de otro: el sábado pone dos y el domingo uno."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "Ordena las líneas para mostrar un `<li>` por cada kilo."
+codigo = '''
+const KILOS = [3, 5];
+
+export default function App() {
+  return (
+    ___
+  );
+}
+'''
+lineas = ["<ul>", "  {KILOS.map((k) => (", "    <li key={k}>{k} kg</li>", "  ))}", "</ul>"]
+pasos = '''
+ul li dicen "3 kg", "5 kg"
+'''
+explica = "Las llaves entran a JavaScript, y ahí adentro el paréntesis encierra el JSX que devuelve cada vuelta."
+
+[lecciones.reto]
+titulo = "El menú del refugio"
+enunciado = '''
+`MENU` tiene los platos. Muéstralos en la `<ul>`, uno por `<li>`:
+
+- El nombre va en un `<strong>`.
+- El precio va en un `<span>` y dice `$ 9000`, con su precio.
+- Si es `vegetariano`, el `<li>` tiene la clase `verde`.
+
+Usa el `id` como `key`.
+'''
+pistas = [
+  "Dentro de la `<ul>` van llaves, y adentro `MENU.map((plato) => (...))`.",
+  "Para la clase: `className={plato.vegetariano ? 'verde' : undefined}`. Con `undefined` no se pone ninguna.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+const MENU = [
+  { id: 1, nombre: 'Changua', precio: 9000, vegetariano: true },
+  { id: 2, nombre: 'Ajiaco', precio: 18000, vegetariano: false },
+  { id: 3, nombre: 'Aguapanela con queso', precio: 6000, vegetariano: true },
+  { id: 4, nombre: 'Trucha', precio: 24000, vegetariano: false },
+];
+
+export default function App() {
+  return (
+    <main>
+      <h1>Hoy hay</h1>
+      <ul>
+      </ul>
+    </main>
+  );
+}
+'''
+"estilos.css" = '''
+ul { padding: 0; list-style: none; }
+li { display: flex; justify-content: space-between; max-width: 300px; padding: 6px 10px; }
+.verde { background: #e3f0e6; }
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+const MENU = [
+  { id: 1, nombre: 'Changua', precio: 9000, vegetariano: true },
+  { id: 2, nombre: 'Ajiaco', precio: 18000, vegetariano: false },
+  { id: 3, nombre: 'Aguapanela con queso', precio: 6000, vegetariano: true },
+  { id: 4, nombre: 'Trucha', precio: 24000, vegetariano: false },
+];
+
+export default function App() {
+  return (
+    <main>
+      <h1>Hoy hay</h1>
+      <ul>
+        {MENU.map((plato) => (
+          <li key={plato.id} className={plato.vegetariano ? 'verde' : undefined}>
+            <strong>{plato.nombre}</strong>
+            <span>$ {plato.precio}</span>
+          </li>
+        ))}
+      </ul>
+    </main>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Están los cuatro platos con su precio"
+pasos = '''
+ul li strong dicen "Changua", "Ajiaco", "Aguapanela con queso", "Trucha"
+ul li span dicen "$ 9000", "$ 18000", "$ 6000", "$ 24000"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Los vegetarianos van en verde"
+pasos = '''
+.verde strong dicen "Changua", "Aguapanela con queso"
+React no avisa nada
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "El `<li>` está escrito una sola vez, dentro de un `map`"
+codigo = "metodo('map') > 0 && etiquetas('li') === 1"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "react-key"
+titulo = "Para qué sirve key"
+teoria = '''
+Quita el `key` de una lista y la página se ve igual, pero React se queja:
+
+```jsx
+const PARADAS = ['Puente', 'Refugio'];
+
+export default function App() {
+  return (
+    <ul>
+      {PARADAS.map((parada) => <li>{parada}</li>)}
+    </ul>
+  );
+}
+```
+```pagina
+hay 2 li
+React avisa "unique "key" prop"
+```
+
+### El problema
+
+Cuando la lista cambia, React compara la de antes con la nueva para tocar solo lo necesario. Si llega una parada al comienzo, hay dos explicaciones posibles: que apareció una nueva, o que todas cambiaron de texto y al final sobró una. Sin más datos, supone lo segundo.
+
+Eso da más trabajo y, peor, **confunde** a los elementos: lo que habías escrito en el campo de la primera fila termina en la de otra.
+
+El `key` es el nombre propio de cada elemento. Con él, React sabe quién es quién aunque cambien de lugar.
+
+### Una buena key
+
+- **Es única** entre sus hermanos. En otra lista se puede repetir.
+- **No cambia**: el mismo dato tiene siempre la misma.
+
+Lo mejor es el `id` que ya trae el dato. Un texto sirve si no se repite.
+
+### Dos malas ideas
+
+- `key={Math.random()}`: cambia en cada dibujo, así que React cree que todo es nuevo y lo hace otra vez desde cero.
+- `key={i}`, el número de la posición: el aviso se calla, pero el problema sigue. Si se borra el primero, el segundo pasa a llamarse como él. Solo sirve en listas que nunca cambian de orden ni pierden elementos.
+
+### Dónde va
+
+El `key` va en lo que devuelve `map`, que es donde está la lista. Si ahí hay un componente, va en el componente y no en la etiqueta de adentro.
+
+`key` no llega como prop: es para React. Si adentro necesitas el `id`, pásalo también con otro nombre.
+
+Y si por cada dato hacen falta dos elementos sin nada que los envuelva, el fragmento corto no sirve, porque no acepta `key`. Se usa el largo:
+
+```jsx
+import { Fragment } from 'react';
+
+const FICHA = [
+  { id: 'a', dato: 'Altura', valor: '3950 m' },
+  { id: 'b', dato: 'Clima', valor: 'Frío' },
+];
+
+export default function App() {
+  return (
+    <dl>
+      {FICHA.map(({ id, dato, valor }) => (
+        <Fragment key={id}>
+          <dt>{dato}</dt>
+          <dd>{valor}</dd>
+        </Fragment>
+      ))}
+    </dl>
+  );
+}
+```
+```pagina
+dl > dt dicen "Altura", "Clima"
+dl > dd dicen "3950 m", "Frío"
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál es la mejor `key` para una lista de personas inscritas?"
+opciones = ["El `id` de cada inscripción", "La posición en la lista", "Un número al azar", "El nombre de pila"]
+correcta = 0
+explica = "Es único y no cambia. La posición cambia al borrar a alguien, y dos personas se pueden llamar igual."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿En qué línea falta la `key`?"
+codigo = '''
+const GUIAS = [{ id: 1, nombre: 'Ana' }, { id: 2, nombre: 'Teo' }];
+
+function Guia({ nombre }) {
+  return <li>{nombre}</li>;
+}
+
+export default function App() {
+  return (
+    <ul>
+      {GUIAS.map((g) => (
+        <Guia nombre={g.nombre} />
+      ))}
+    </ul>
+  );
+}
+'''
+mide = "linea"
+respuesta = "11"
+explica = "Va en lo que devuelve `map`: `<Guia key={g.id} nombre={g.nombre} />`. El `<li>` de adentro no la necesita."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué hace React con la `key`?"
+opciones = ["Reconoce cada elemento cuando la lista cambia", "Ordena la lista de menor a mayor", "La pone como `id` en la página", "Evita que se muestren datos repetidos"]
+correcta = 0
+explica = "Es solo para React: no se ve en la página ni llega como prop."
+
+[lecciones.reto]
+titulo = "Una lista sin avisos"
+enunciado = '''
+La agenda se ve bien, pero React avisa por sus dos listas, y al cambiar un dato se mezclarían las filas. Arréglalas:
+
+- Cada `<Dia>` se identifica con el `id` del día.
+- Cada plan se identifica con su `hora`, que no se repite dentro del mismo día.
+- La `<Fila>` necesita dos elementos seguidos, sin nada que los envuelva: cambia el fragmento corto por uno que acepte `key`.
+'''
+pistas = [
+  "La `key` va en lo que devuelve cada `map`: en `<Dia>` y en el fragmento.",
+  "Trae `Fragment` con `import { Fragment } from 'react';` y úsalo así: `<Fragment key={plan.hora}>...</Fragment>`.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+const AGENDA = [
+  { id: 'sab', nombre: 'Sábado', planes: [{ hora: '6:00', que: 'Salida' }, { hora: '12:00', que: 'Almuerzo' }] },
+  { id: 'dom', nombre: 'Domingo', planes: [{ hora: '6:00', que: 'Cima' }, { hora: '15:00', que: 'Regreso' }] },
+];
+
+function Dia({ nombre, planes }) {
+  return (
+    <section>
+      <h2>{nombre}</h2>
+      <dl>
+        {planes.map((plan) => (
+          <>
+            <dt>{plan.hora}</dt>
+            <dd>{plan.que}</dd>
+          </>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+export default function App() {
+  return AGENDA.map((dia) => <Dia nombre={dia.nombre} planes={dia.planes} />);
+}
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import { Fragment } from 'react';
+
+const AGENDA = [
+  { id: 'sab', nombre: 'Sábado', planes: [{ hora: '6:00', que: 'Salida' }, { hora: '12:00', que: 'Almuerzo' }] },
+  { id: 'dom', nombre: 'Domingo', planes: [{ hora: '6:00', que: 'Cima' }, { hora: '15:00', que: 'Regreso' }] },
+];
+
+function Dia({ nombre, planes }) {
+  return (
+    <section>
+      <h2>{nombre}</h2>
+      <dl>
+        {planes.map((plan) => (
+          <Fragment key={plan.hora}>
+            <dt>{plan.hora}</dt>
+            <dd>{plan.que}</dd>
+          </Fragment>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+export default function App() {
+  return AGENDA.map((dia) => <Dia key={dia.id} nombre={dia.nombre} planes={dia.planes} />);
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "La agenda se ve igual"
+pasos = '''
+section h2 dicen "Sábado", "Domingo"
+section:first-child dl > dt dicen "6:00", "12:00"
+section:last-child dl > dd dicen "Cima", "Regreso"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "React ya no avisa nada"
+pasos = '''
+hay 2 section
+React no avisa nada
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Las `key` son el `id` del día y la `hora` del plan, no la posición"
+codigo = "/<Dia[^>]*key=\\{\\w+\\.id\\}/.test(archivo('App.jsx')) && /key=\\{(\\w+\\.)?hora\\}/.test(archivo('App.jsx'))"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "react-filtrar"
+titulo = "Filtrar y ordenar"
+teoria = '''
+Antes de mostrar una lista se puede preparar: quitar los que no van, ordenarla o contar. Todo eso se hace con los métodos de siempre, **antes del `return`**.
+
+```jsx
+const RUTAS = [
+  { id: 1, nombre: 'Azul', km: 12, abierta: true },
+  { id: 2, nombre: 'Roja', km: 5, abierta: false },
+  { id: 3, nombre: 'Verde', km: 8, abierta: true },
+];
+
+export default function App() {
+  const abiertas = RUTAS.filter((ruta) => ruta.abierta);
+  const porDistancia = abiertas.toSorted((a, b) => a.km - b.km);
+
+  return (
+    <main>
+      <h1>{abiertas.length} rutas abiertas</h1>
+      <ul>
+        {porDistancia.map((ruta) => (
+          <li key={ruta.id}>{ruta.nombre}, {ruta.km} km</li>
+        ))}
+      </ul>
+    </main>
+  );
+}
+```
+```pagina
+h1 dice "2 rutas abiertas"
+li dicen "Verde, 8 km", "Azul, 12 km"
+```
+
+- `filter` se queda con los que cumplen y devuelve una lista nueva.
+- `toSorted` ordena en una lista **nueva**. Su hermano `sort` cambia la original, y en React eso trae problemas: mejor no usarlo.
+
+Con nombres claros para cada paso, el JSX queda corto y se lee de corrido.
+
+### Cuando no queda nada
+
+Una lista vacía no da error: simplemente no se ve nada, y quien mira no sabe si falta algo por cargar. Vale la pena decirlo:
+
+```jsx
+const RUTAS = [{ id: 2, nombre: 'Roja', km: 5, abierta: false }];
+
+export default function App() {
+  const abiertas = RUTAS.filter((ruta) => ruta.abierta);
+
+  if (abiertas.length === 0) return <p>Hoy no hay rutas abiertas.</p>;
+
+  return (
+    <ul>
+      {abiertas.map((ruta) => <li key={ruta.id}>{ruta.nombre}</li>)}
+    </ul>
+  );
+}
+```
+```pagina
+p dice "Hoy no hay rutas abiertas."
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué `toSorted` y no `sort`?"
+opciones = ["`sort` cambia la lista original", "`sort` no sabe ordenar números", "`toSorted` es el único que devuelve algo", "`sort` no funciona con objetos"]
+correcta = 0
+explica = "`sort` también devuelve la lista, pero es la misma, ya cambiada. En React los datos que llegan no se modifican."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué dice el primer `<li>`?"
+codigo = '''
+const PICOS = [
+  { n: 'Ritacuba', m: 5410 },
+  { n: 'Puracé', m: 4646 },
+  { n: 'Tolima', m: 5215 },
+];
+
+export default function App() {
+  const altos = PICOS.filter((p) => p.m > 5000).toSorted((a, b) => a.m - b.m);
+  return <ul>{altos.map((p) => <li key={p.n}>{p.n}</li>)}</ul>;
+}
+'''
+en = "li:first-child"
+respuesta = "Tolima"
+explica = "Quedan los dos que pasan de 5000 m, y `a.m - b.m` los ordena de menor a mayor."
+
+[[lecciones.preguntas]]
+tipo = "ordena"
+enunciado = "`Proxima` muestra la primera salida con cupos. Ordena lo que hace."
+codigo = '''
+function Proxima({ salidas }) {
+  ___
+}
+
+export default function App() {
+  return (
+    <>
+      <Proxima salidas={[{ dia: 'Lunes', cupos: 0 }, { dia: 'Martes', cupos: 3 }]} />
+      <Proxima salidas={[{ dia: 'Jueves', cupos: 0 }]} />
+    </>
+  );
+}
+'''
+lineas = ["const libres = salidas.filter((s) => s.cupos > 0);", "if (libres.length === 0) return <p>Lleno</p>;", "const { dia, cupos } = libres[0];", "return <p>{dia}: {cupos}</p>;"]
+pasos = '''
+p dicen "Martes: 3", "Lleno"
+'''
+explica = "Primero se prepara la lista y se revisa si quedó vacía. Pedirle el primero a una lista vacía da error."
+
+[lecciones.reto]
+titulo = "Lo que falta por empacar"
+enunciado = '''
+`EQUIPO` dice qué lleva cada persona. Haz el componente `Pendientes`, que recibe la lista en `cosas` y muestra lo que **falta** por empacar (`listo` es falso):
+
+- Un `<h2>` que diga `Faltan 3`, con la cantidad.
+- Una `<ul>` con un `<li>` por cosa, de la más pesada a la más liviana, así: `Carpa, 2400 g`.
+- Si no falta nada, en lugar de todo eso, un `<p>` que diga `Todo listo.`
+
+`App` lo usa dos veces: con el equipo de Teo y con el de Ana.
+'''
+pistas = [
+  "Primero `const faltan = cosas.filter((cosa) => !cosa.listo);`. Con esa lista sacas la cantidad y revisas si está vacía.",
+  "De mayor a menor: `toSorted((a, b) => b.gramos - a.gramos)`.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+const EQUIPO = {
+  teo: [
+    { id: 't1', nombre: 'Linterna', gramos: 90, listo: false },
+    { id: 't2', nombre: 'Saco de dormir', gramos: 1200, listo: true },
+    { id: 't3', nombre: 'Carpa', gramos: 2400, listo: false },
+    { id: 't4', nombre: 'Estufa', gramos: 350, listo: false },
+  ],
+  ana: [
+    { id: 'a1', nombre: 'Botiquín', gramos: 400, listo: true },
+    { id: 'a2', nombre: 'Mapa', gramos: 60, listo: true },
+  ],
+};
+
+function Pendientes({ cosas }) {
+  return <p>...</p>;
+}
+
+export default function App() {
+  return (
+    <main>
+      <section>
+        <h1>Teo</h1>
+        <Pendientes cosas={EQUIPO.teo} />
+      </section>
+      <section>
+        <h1>Ana</h1>
+        <Pendientes cosas={EQUIPO.ana} />
+      </section>
+    </main>
+  );
+}
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+const EQUIPO = {
+  teo: [
+    { id: 't1', nombre: 'Linterna', gramos: 90, listo: false },
+    { id: 't2', nombre: 'Saco de dormir', gramos: 1200, listo: true },
+    { id: 't3', nombre: 'Carpa', gramos: 2400, listo: false },
+    { id: 't4', nombre: 'Estufa', gramos: 350, listo: false },
+  ],
+  ana: [
+    { id: 'a1', nombre: 'Botiquín', gramos: 400, listo: true },
+    { id: 'a2', nombre: 'Mapa', gramos: 60, listo: true },
+  ],
+};
+
+function Pendientes({ cosas }) {
+  const faltan = cosas.filter((cosa) => !cosa.listo);
+  if (faltan.length === 0) return <p>Todo listo.</p>;
+
+  const porPeso = faltan.toSorted((a, b) => b.gramos - a.gramos);
+  return (
+    <>
+      <h2>Faltan {faltan.length}</h2>
+      <ul>
+        {porPeso.map((cosa) => (
+          <li key={cosa.id}>{cosa.nombre}, {cosa.gramos} g</li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+export default function App() {
+  return (
+    <main>
+      <section>
+        <h1>Teo</h1>
+        <Pendientes cosas={EQUIPO.teo} />
+      </section>
+      <section>
+        <h1>Ana</h1>
+        <Pendientes cosas={EQUIPO.ana} />
+      </section>
+    </main>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "A Teo le faltan tres cosas, de la más pesada a la más liviana"
+pasos = '''
+section:first-child h2 dice "Faltan 3"
+section:first-child li dicen "Carpa, 2400 g", "Estufa, 350 g", "Linterna, 90 g"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Ana tiene todo listo"
+pasos = '''
+section:last-child p dice "Todo listo."
+no hay section:last-child ul
+no hay section:last-child h2
+React no avisa nada
+'''
+
+[lecciones.extra]
+titulo = "Resultados por grupo"
+enunciado = '''
+Muestra las llegadas de la carrera, **separadas por categoría**. `LLEGADAS` viene revuelta.
+
+- Por cada categoría va una `<section>` con un `<h2>`, en orden alfabético.
+- Dentro, una `<ol>` con los nombres, del menor tiempo al mayor: `Rosa, 95 min`.
+- Quien tiene `minutos` en `null` no terminó y no va en la `<ol>`. Si en la categoría hay alguien así, debajo va un `<p>` que diga `Sin terminar: 1`.
+
+Tu código debe servir aunque aparezcan categorías nuevas.
+'''
+pistas = [
+  "Las categorías sin repetir: `[...new Set(LLEGADAS.map((x) => x.categoria))].toSorted()`.",
+  "Haz un componente `Categoria` que reciba el nombre y sus llegadas. Ahí adentro separas las que terminaron de las que no.",
+]
+
+[lecciones.extra.inicial]
+"App.jsx" = '''
+const LLEGADAS = [
+  { id: 1, nombre: 'Rosa', categoria: 'Mayores', minutos: 95 },
+  { id: 2, nombre: 'Iván', categoria: 'Juvenil', minutos: 88 },
+  { id: 3, nombre: 'Luz', categoria: 'Abierta', minutos: 74 },
+  { id: 4, nombre: 'Omar', categoria: 'Mayores', minutos: 91 },
+  { id: 5, nombre: 'Sara', categoria: 'Juvenil', minutos: null },
+  { id: 6, nombre: 'Noel', categoria: 'Abierta', minutos: 102 },
+  { id: 7, nombre: 'Inés', categoria: 'Abierta', minutos: 80 },
+];
+
+export default function App() {
+  return (
+    <main>
+      <h1>Llegadas</h1>
+    </main>
+  );
+}
+'''
+
+[lecciones.extra.solucion]
+"App.jsx" = '''
+const LLEGADAS = [
+  { id: 1, nombre: 'Rosa', categoria: 'Mayores', minutos: 95 },
+  { id: 2, nombre: 'Iván', categoria: 'Juvenil', minutos: 88 },
+  { id: 3, nombre: 'Luz', categoria: 'Abierta', minutos: 74 },
+  { id: 4, nombre: 'Omar', categoria: 'Mayores', minutos: 91 },
+  { id: 5, nombre: 'Sara', categoria: 'Juvenil', minutos: null },
+  { id: 6, nombre: 'Noel', categoria: 'Abierta', minutos: 102 },
+  { id: 7, nombre: 'Inés', categoria: 'Abierta', minutos: 80 },
+];
+
+function Categoria({ nombre, llegadas }) {
+  const terminaron = llegadas.filter((x) => x.minutos !== null).toSorted((a, b) => a.minutos - b.minutos);
+  const faltaron = llegadas.length - terminaron.length;
+
+  return (
+    <section>
+      <h2>{nombre}</h2>
+      <ol>
+        {terminaron.map((x) => <li key={x.id}>{x.nombre}, {x.minutos} min</li>)}
+      </ol>
+      {faltaron > 0 && <p>Sin terminar: {faltaron}</p>}
+    </section>
+  );
+}
+
+export default function App() {
+  const categorias = [...new Set(LLEGADAS.map((x) => x.categoria))].toSorted();
+
+  return (
+    <main>
+      <h1>Llegadas</h1>
+      {categorias.map((categoria) => (
+        <Categoria key={categoria} nombre={categoria} llegadas={LLEGADAS.filter((x) => x.categoria === categoria)} />
+      ))}
+    </main>
+  );
+}
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Las categorías van en orden alfabético"
+pasos = '''
+section h2 dicen "Abierta", "Juvenil", "Mayores"
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Dentro de cada una, gana el menor tiempo"
+pasos = '''
+section:nth-of-type(1) li dicen "Luz, 74 min", "Inés, 80 min", "Noel, 102 min"
+section:nth-of-type(2) li dicen "Iván, 88 min"
+section:nth-of-type(3) li dicen "Omar, 91 min", "Rosa, 95 min"
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Se cuenta a quien no terminó, solo donde lo hay"
+pasos = '''
+hay 1 section p
+section:nth-of-type(2) p dice "Sin terminar: 1"
+React no avisa nada
+'''
+
+[[lecciones.extra.revisiones]]
+texto = "Los nombres de las categorías salen de los datos"
+codigo = "(archivo('App.jsx').match(/Juvenil/g) ?? []).length === 2"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "react-catalogo"
+titulo = "Un catálogo completo"
+teoria = '''
+Con lo que ya sabes se arma una página entera. Antes de escribirla conviene mirarla y preguntarse tres cosas.
+
+### 1. ¿Qué piezas hay?
+
+Dibuja una caja alrededor de cada parte y ponle nombre. En un catálogo de plantas salen tres: la página (`App`), la lista (`Vivero`) y cada planta (`Planta`).
+
+### 2. ¿Qué datos necesita cada una?
+
+Cada pieza recibe solo lo que usa. `Planta` no necesita la lista completa, y `Vivero` no necesita saber cómo se pinta una planta.
+
+### 3. ¿De dónde salen?
+
+De arriba hacia abajo: `App` tiene los datos y los pasa a `Vivero`, que le da a cada `Planta` el suyo. En React los datos siempre bajan, y eso hace fácil encontrar de dónde viene un error.
+
+```jsx Planta.jsx
+export default function Planta({ nombre, altura, enFlor = false }) {
+  return (
+    <li className="planta">
+      <strong>{nombre}</strong>
+      <span>{altura} cm{enFlor && ', en flor'}</span>
+    </li>
+  );
+}
+```
+```jsx Vivero.jsx
+import Planta from './Planta.jsx';
+
+export default function Vivero({ titulo, plantas }) {
+  if (plantas.length === 0) return null;
+
+  return (
+    <section>
+      <h2>{titulo}</h2>
+      <ul>
+        {plantas.map((planta) => <Planta key={planta.id} {...planta} />)}
+      </ul>
+    </section>
+  );
+}
+```
+```jsx
+import Vivero from './Vivero.jsx';
+
+const PLANTAS = [
+  { id: 1, nombre: 'Frailejón', altura: 140, enFlor: true },
+  { id: 2, nombre: 'Musgo', altura: 4 },
+  { id: 3, nombre: 'Chusque', altura: 210 },
+];
+
+export default function App() {
+  const altas = PLANTAS.filter((p) => p.altura >= 100);
+  const bajas = PLANTAS.filter((p) => p.altura < 100);
+
+  return (
+    <main>
+      <Vivero titulo="Altas" plantas={altas} />
+      <Vivero titulo="Bajas" plantas={bajas} />
+    </main>
+  );
+}
+```
+```css
+ul { padding: 0; list-style: none; }
+.planta { display: flex; justify-content: space-between; max-width: 260px; padding: 4px 0; border-bottom: 1px solid #dfe5e1; }
+```
+```pagina
+section:first-child .planta strong dicen "Frailejón", "Chusque"
+section:first-child .planta:first-child span dice "140 cm, en flor"
+section:last-child .planta strong dice "Musgo"
+section:last-child .planta span dice "4 cm"
+```
+
+`{...planta}` reparte cada dato como una prop. El `id` también llega, y a `Planta` no le hace falta: no estorba.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Hacia dónde viajan los datos entre componentes?"
+opciones = ["De quien usa el componente hacia adentro, con props", "Del componente más chico hacia `App`, con `return`", "En los dos sentidos, si se llaman igual", "Entre hermanos, sin pasar por quien los contiene"]
+correcta = 0
+explica = "Siempre bajan. Más adelante verás cómo avisar hacia arriba: pasando una función."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "`Planta` muestra un nombre y una altura. ¿Qué debería recibir?"
+opciones = ["El nombre y la altura de esa planta", "La lista completa y su posición", "El título de la sección y la lista", "Nada: los puede leer de `App`"]
+correcta = 0
+explica = "Solo lo que usa. Así sirve en cualquier otra lista, y se entiende sin mirar el resto."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Cuántas `<section>` hay en la página?"
+codigo = '''
+import Grupo from './Grupo.jsx';
+
+export default function App() {
+  return (
+    <main>
+      <Grupo nombre="Aves" datos={['Cóndor', 'Tingua']} />
+      <Grupo nombre="Peces" datos={[]} />
+      <Grupo nombre="Ranas" datos={['Rana arlequín']} />
+    </main>
+  );
+}
+'''
+en = "section"
+mide = "cuantos"
+respuesta = "2"
+explica = "`Grupo` devuelve `null` cuando la lista está vacía, así que los peces no salen."
+[lecciones.preguntas.modulos]
+"Grupo.jsx" = '''
+export default function Grupo({ nombre, datos }) {
+  if (datos.length === 0) return null;
+  return <section>{nombre}: {datos.join(', ')}</section>;
+}
+'''
+
+[lecciones.reto]
+titulo = "El catálogo de senderos"
+enunciado = '''
+`datos.js` tiene los senderos. Arma la página con dos componentes, cada uno en su archivo:
+
+- `Sendero.jsx` muestra un `<article>` con la foto (con el nombre en `alt`), un `<h3>` con el nombre y un `<p>` como este: `7 km, 640 m de subida`. Si está `cerrado`, el `<article>` tiene la clase `cerrado` y aparece `<strong>Cerrado</strong>`.
+- `Grupo.jsx` recibe `titulo` y `senderos`, y muestra un `<h2>` que dice, por ejemplo, `Fáciles (2)`, y los senderos **del más corto al más largo**. Si no hay ninguno, no muestra nada.
+
+`App` los separa por `nivel` en tres grupos, en este orden: `Fáciles` (nivel 1), `Medios` (nivel 2) y `Difíciles` (nivel 3).
+'''
+pistas = [
+  "Empieza por `Sendero.jsx` y pruébalo en `App` con un solo sendero: `<Sendero {...SENDEROS[0]} />`.",
+  "`Grupo` ordena una copia: `senderos.toSorted((a, b) => a.km - b.km)`.",
+  "En `App`: `<Grupo titulo=\"Fáciles\" senderos={SENDEROS.filter((s) => s.nivel === 1)} />`.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { SENDEROS } from './datos.js';
+
+export default function App() {
+  return (
+    <main>
+      <h1>Senderos</h1>
+    </main>
+  );
+}
+'''
+"Grupo.jsx" = ""
+"Sendero.jsx" = ""
+"datos.js" = '''
+export const SENDEROS = [
+  { id: 'lag', nombre: 'La laguna', km: 7, subida: 640, nivel: 2, foto: 'imagenes/laguna.svg' },
+  { id: 'pue', nombre: 'El puente viejo', km: 3, subida: 80, nivel: 1, foto: 'imagenes/puente.svg' },
+  { id: 'col', nombre: 'Los colibríes', km: 2, subida: 40, nivel: 1, foto: 'imagenes/colibri.svg' },
+  { id: 'fra', nombre: 'El valle de frailejones', km: 5, subida: 310, nivel: 2, foto: 'imagenes/frailejon.svg', cerrado: true },
+];
+'''
+"estilos.css" = '''
+article { display: grid; grid-template-columns: 72px 1fr; column-gap: 12px; align-items: center; margin-bottom: 12px; }
+article img { grid-row: span 2; width: 72px; height: 56px; object-fit: cover; border-radius: 8px; }
+article h3, article p { margin: 0; }
+.cerrado { opacity: .6; }
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import Grupo from './Grupo.jsx';
+import { SENDEROS } from './datos.js';
+
+export default function App() {
+  return (
+    <main>
+      <h1>Senderos</h1>
+      <Grupo titulo="Fáciles" senderos={SENDEROS.filter((s) => s.nivel === 1)} />
+      <Grupo titulo="Medios" senderos={SENDEROS.filter((s) => s.nivel === 2)} />
+      <Grupo titulo="Difíciles" senderos={SENDEROS.filter((s) => s.nivel === 3)} />
+    </main>
+  );
+}
+'''
+"Grupo.jsx" = '''
+import Sendero from './Sendero.jsx';
+
+export default function Grupo({ titulo, senderos }) {
+  if (senderos.length === 0) return null;
+
+  const porDistancia = senderos.toSorted((a, b) => a.km - b.km);
+  return (
+    <section>
+      <h2>{titulo} ({senderos.length})</h2>
+      {porDistancia.map((sendero) => <Sendero key={sendero.id} {...sendero} />)}
+    </section>
+  );
+}
+'''
+"Sendero.jsx" = '''
+export default function Sendero({ nombre, km, subida, foto, cerrado = false }) {
+  return (
+    <article className={cerrado ? 'cerrado' : undefined}>
+      <img src={foto} alt={nombre} />
+      <h3>{nombre}</h3>
+      <p>{km} km, {subida} m de subida</p>
+      {cerrado && <strong>Cerrado</strong>}
+    </article>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Hay dos grupos con su cantidad: el que está vacío no sale"
+pasos = '''
+h2 dicen "Fáciles (2)", "Medios (2)"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Los senderos van del más corto al más largo"
+pasos = '''
+article h3 dicen "Los colibríes", "El puente viejo", "El valle de frailejones", "La laguna"
+article p dicen "2 km, 40 m de subida", "3 km, 80 m de subida", "5 km, 310 m de subida", "7 km, 640 m de subida"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Cada uno tiene su foto, y el cerrado se distingue"
+pasos = '''
+hay 4 article img
+img[alt="La laguna"] tiene src "imagenes/laguna.svg"
+hay 1 article.cerrado
+.cerrado h3 dice "El valle de frailejones"
+.cerrado strong dice "Cerrado"
+hay 1 article strong
+React no avisa nada
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "`Sendero` y `Grupo` están en su archivo"
+codigo = "crea('Sendero', 'Sendero.jsx') && crea('Grupo', 'Grupo.jsx') && etiquetas('article') === 1"

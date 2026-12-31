@@ -1,0 +1,1613 @@
+id = "react-estado-crece"
+titulo = "Cuando el estado crece"
+resumen = "Reglas en un solo lugar con reducers, y datos que llegan lejos con contexto."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "react-reducer"
+titulo = "Las reglas en un lugar"
+teoria = '''
+Cuando varios datos cambian juntos y desde muchos botones, las reglas quedan regadas por todas las funciones. Un **reducer** las junta en una sola:
+
+```jsx
+import { useReducer } from 'react';
+
+function reglas(estado, accion) {
+  switch (accion.tipo) {
+    case 'subir':
+      return { ...estado, altura: estado.altura + 100, pasos: estado.pasos + 1 };
+    case 'descansar':
+      return { ...estado, pasos: 0 };
+    default:
+      throw new Error(`No conozco la acción ${accion.tipo}`);
+  }
+}
+
+export default function App() {
+  const [estado, enviar] = useReducer(reglas, { altura: 2600, pasos: 0 });
+
+  return (
+    <main>
+      <p>{estado.altura} m, {estado.pasos} sin descansar</p>
+      <button onClick={() => enviar({ tipo: 'subir' })}>Subir</button>
+      <button onClick={() => enviar({ tipo: 'descansar' })}>Descansar</button>
+    </main>
+  );
+}
+```
+```pagina
+pulsa button:nth-of-type(1)
+pulsa button:nth-of-type(1)
+p dice "2800 m, 2 sin descansar"
+pulsa button:nth-of-type(2)
+p dice "2800 m, 0 sin descansar"
+```
+
+Son tres piezas:
+
+- La **acción**: un objeto que cuenta qué pasó, `{ tipo: 'subir' }`. Los botones solo dicen eso.
+- El **reducer**: recibe el estado de ahora y la acción, y **devuelve** el estado nuevo.
+- `useReducer(reglas, inicial)`: entrega el estado y la función para enviar acciones. En inglés se llama `dispatch`.
+
+### Cómo es un reducer
+
+Es una función común, fuera del componente, y cumple dos cosas:
+
+- No cambia el estado que recibe. Devuelve otro, como siempre.
+- No hace nada más: ni pide datos, ni escribe en la consola, ni inventa números al azar. Con lo mismo, responde lo mismo.
+
+El `default` con un error ayuda mucho: si escribes mal el nombre de una acción, te enteras enseguida.
+
+### ¿Cuándo?
+
+`useState` sigue siendo lo normal. Un reducer ayuda cuando un clic cambia varias cosas, cuando hay reglas («no se puede si...») o cuando la misma acción sale de varios lugares.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué dice el botón después de dos clics?"
+codigo = '''
+import { useReducer } from 'react';
+
+function reglas(estado, accion) {
+  if (accion.tipo === 'sumar') return estado + accion.cuanto;
+  return estado;
+}
+
+export default function App() {
+  const [n, enviar] = useReducer(reglas, 10);
+  return <button onClick={() => enviar({ tipo: 'sumar', cuanto: 4 })}>{n}</button>;
+}
+'''
+en = "button"
+pasos = '''
+pulsa button
+pulsa button
+'''
+respuesta = "18"
+explica = "Empieza en 10, y cada acción trae cuánto sumar. El estado puede ser un número, un objeto o lo que haga falta."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué debe hacer un reducer?"
+opciones = ["Devolver el estado nuevo, sin tocar el que recibe", "Cambiar el estado que recibe y no devolver nada", "Llamar a `setEstado` con el resultado", "Guardar el estado en `localStorage` y devolverlo"]
+correcta = 0
+explica = "Recibe, calcula y devuelve. Lo demás lo hace React."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué va en `onClick`?"
+codigo = '''
+import { useReducer } from 'react';
+
+const reglas = (abierto, accion) => (accion.tipo === 'alternar' ? !abierto : abierto);
+
+export default function App() {
+  const [abierto, enviar] = useReducer(reglas, false);
+  return <button onClick={() => ___}>{abierto ? 'Abierto' : 'Cerrado'}</button>;
+}
+'''
+opciones = ["enviar({ tipo: 'alternar' })", "enviar('alternar')", "reglas(abierto, { tipo: 'alternar' })", "alternar()"]
+correcta = 0
+pasos = '''
+pulsa button
+button dice "Abierto"
+'''
+explica = "Se envía la acción, y React llama al reducer. Llamarlo por tu cuenta calcula un valor, pero no lo guarda."
+
+[lecciones.reto]
+titulo = "La máquina de café"
+enunciado = '''
+Completa las reglas de la máquina del refugio. Los botones ya envían sus acciones:
+
+- `moneda`: suma 100 a `monedas` y borra el mensaje.
+- `servir`: un café cuesta 300. Si alcanza y quedan vasos, resta 300, resta un vaso y el mensaje dice `Cuidado, está caliente`. Si no quedan vasos, dice `Se acabó el café`. Si falta plata, dice `Faltan $ 200`, con lo que falte.
+- `devolver`: deja las monedas en 0 y dice `Toma $ 400`, con lo que había. Si no había nada, no cambia nada.
+- Cualquier otra acción es un error.
+
+Primero se mira si quedan vasos, y después la plata.
+'''
+pistas = [
+  "Cada `case` devuelve un objeto que empieza con `...estado`.",
+  "En `servir` hay tres salidas: dos `if` con su `return`, y al final el café servido.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { useReducer } from 'react';
+import { INICIAL, reglas } from './maquina.js';
+
+export default function App() {
+  const [estado, enviar] = useReducer(reglas, INICIAL);
+
+  return (
+    <main>
+      <h1>$ {estado.monedas}</h1>
+      <p className="vasos">Vasos: {estado.vasos}</p>
+      <p className="mensaje">{estado.mensaje}</p>
+      <button id="moneda" onClick={() => enviar({ tipo: 'moneda' })}>Meter $ 100</button>
+      <button id="servir" onClick={() => enviar({ tipo: 'servir' })}>Café</button>
+      <button id="devolver" onClick={() => enviar({ tipo: 'devolver' })}>Devolver</button>
+    </main>
+  );
+}
+'''
+"maquina.js" = '''
+export const PRECIO = 300;
+
+export const INICIAL = { monedas: 0, vasos: 2, mensaje: '' };
+
+export function reglas(estado, accion) {
+  switch (accion.tipo) {
+    default:
+      return estado;
+  }
+}
+'''
+
+[lecciones.reto.solucion]
+"maquina.js" = '''
+export const PRECIO = 300;
+
+export const INICIAL = { monedas: 0, vasos: 2, mensaje: '' };
+
+export function reglas(estado, accion) {
+  switch (accion.tipo) {
+    case 'moneda':
+      return { ...estado, monedas: estado.monedas + 100, mensaje: '' };
+    case 'servir':
+      if (estado.vasos === 0) return { ...estado, mensaje: 'Se acabó el café' };
+      if (estado.monedas < PRECIO) return { ...estado, mensaje: `Faltan $ ${PRECIO - estado.monedas}` };
+      return { monedas: estado.monedas - PRECIO, vasos: estado.vasos - 1, mensaje: 'Cuidado, está caliente' };
+    case 'devolver':
+      if (estado.monedas === 0) return estado;
+      return { ...estado, monedas: 0, mensaje: `Toma $ ${estado.monedas}` };
+    default:
+      throw new Error(`No conozco la acción ${accion.tipo}`);
+  }
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Con tres monedas hay café"
+pasos = '''
+pulsa #servir
+.mensaje dice "Faltan $ 300"
+pulsa #moneda
+.mensaje dice ""
+pulsa #servir
+.mensaje dice "Faltan $ 200"
+pulsa #moneda
+pulsa #moneda
+pulsa #moneda
+h1 dice "$ 400"
+pulsa #servir
+h1 dice "$ 100"
+.vasos dice "Vasos: 1"
+.mensaje dice "Cuidado, está caliente"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Devuelve las monedas"
+pasos = '''
+pulsa #devolver
+.mensaje dice ""
+pulsa #moneda
+pulsa #moneda
+pulsa #devolver
+h1 dice "$ 0"
+.mensaje dice "Toma $ 200"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Sin vasos no hay café, ni con plata"
+pasos = '''
+pulsa #moneda
+pulsa #moneda
+pulsa #moneda
+pulsa #servir
+pulsa #moneda
+pulsa #moneda
+pulsa #moneda
+pulsa #servir
+.vasos dice "Vasos: 0"
+pulsa #servir
+.mensaje dice "Se acabó el café"
+h1 dice "$ 0"
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Una acción desconocida es un error"
+codigo = "/throw/.test(archivo('maquina.js'))"
+
+[lecciones.extra]
+titulo = "Una calculadora"
+enunciado = '''
+Una calculadora parece fácil, hasta que se piensan todos los casos. Escribe sus reglas en `calculadora.js`. Los botones ya envían las acciones:
+
+- `cifra`, con `valor` de `0` a `9`: se agrega a la derecha. `007` no existe: el cero del comienzo se reemplaza.
+- `coma`: agrega un punto. Si ya hay uno, no pasa nada. En una pantalla recién empezada queda `0.`.
+- `signo`, con `valor` `+`, `-`, `*` o `/`: guarda el número y espera el siguiente. Si ya había una operación completa, primero la resuelve: `2 + 3 +` muestra `5`.
+- Si se pulsan dos signos seguidos, vale el último.
+- `igual`: resuelve. Después, una cifra empieza un número nuevo, y un signo continúa con el resultado.
+- `borrar`: deja todo como al comienzo.
+- Dividir entre cero muestra `Error`, y la siguiente cifra empieza de nuevo.
+
+La página muestra `estado.pantalla`, que es un texto. Los resultados se redondean para que `0.1 + 0.2` dé `0.3`.
+'''
+pistas = [
+  "Un estado que alcanza: `{ pantalla: '0', anterior: null, signo: null, nueva: true }`. `nueva` dice si la próxima cifra empieza un número.",
+  "Escribe aparte `calcular(a, signo, b)`, y úsala en `signo` y en `igual`.",
+  "Para redondear: `Number(resultado.toFixed(10))` quita los decimales sobrantes.",
+]
+
+[lecciones.extra.inicial]
+"App.jsx" = '''
+import { useReducer } from 'react';
+import { INICIAL, calculadora } from './calculadora.js';
+
+const TECLAS = ['7', '8', '9', '/', '4', '5', '6', '*', '1', '2', '3', '-', '0', '.', '=', '+'];
+
+function accionDe(tecla) {
+  if (tecla === '=') return { tipo: 'igual' };
+  if (tecla === '.') return { tipo: 'coma' };
+  return { tipo: '+-*/'.includes(tecla) ? 'signo' : 'cifra', valor: tecla };
+}
+
+export default function App() {
+  const [estado, enviar] = useReducer(calculadora, INICIAL);
+
+  return (
+    <main>
+      <output>{estado.pantalla}</output>
+      <div className="teclas">
+        {TECLAS.map((t) => <button key={t} data-tecla={t} onClick={() => enviar(accionDe(t))}>{t}</button>)}
+      </div>
+      <button className="borrar" onClick={() => enviar({ tipo: 'borrar' })}>Borrar</button>
+    </main>
+  );
+}
+'''
+"calculadora.js" = '''
+export const INICIAL = { pantalla: '0' };
+
+export function calculadora(estado, accion) {
+  return estado;
+}
+'''
+"estilos.css" = '''
+output { display: block; width: 200px; padding: 8px; border-radius: 8px; background: #e8efe9; font-size: 1.6rem; text-align: right; }
+.teclas { display: grid; grid-template-columns: repeat(4, 48px); gap: 8px; margin: 8px 0; }
+'''
+
+[lecciones.extra.solucion]
+"calculadora.js" = '''
+export const INICIAL = { pantalla: '0', anterior: null, signo: null, nueva: true };
+
+function calcular(a, signo, b) {
+  const cuentas = { '+': a + b, '-': a - b, '*': a * b, '/': a / b };
+  return Number(cuentas[signo].toFixed(10));
+}
+
+function resolver(estado) {
+  if (estado.signo === null) return { ...estado, nueva: true };
+  const resultado = calcular(estado.anterior, estado.signo, Number(estado.pantalla));
+  if (!Number.isFinite(resultado)) return { ...INICIAL, pantalla: 'Error' };
+  return { ...INICIAL, pantalla: String(resultado) };
+}
+
+export function calculadora(estado, accion) {
+  switch (accion.tipo) {
+    case 'cifra': {
+      const empieza = estado.nueva || estado.pantalla === '0';
+      return { ...estado, pantalla: empieza ? accion.valor : estado.pantalla + accion.valor, nueva: false };
+    }
+    case 'coma':
+      if (estado.nueva) return { ...estado, pantalla: '0.', nueva: false };
+      return estado.pantalla.includes('.') ? estado : { ...estado, pantalla: `${estado.pantalla}.` };
+    case 'signo': {
+      if (estado.pantalla === 'Error') return estado;
+      if (estado.signo !== null && estado.nueva) return { ...estado, signo: accion.valor };
+      const listo = resolver(estado);
+      if (listo.pantalla === 'Error') return listo;
+      return { pantalla: listo.pantalla, anterior: Number(listo.pantalla), signo: accion.valor, nueva: true };
+    }
+    case 'igual':
+      return resolver(estado);
+    case 'borrar':
+      return INICIAL;
+    default:
+      throw new Error(`No conozco la acción ${accion.tipo}`);
+  }
+}
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Escribe números"
+pasos = '''
+output dice "0"
+pulsa [data-tecla="0"]
+pulsa [data-tecla="0"]
+pulsa [data-tecla="7"]
+output dice "7"
+pulsa [data-tecla="."]
+pulsa [data-tecla="."]
+pulsa [data-tecla="5"]
+output dice "7.5"
+pulsa .borrar
+output dice "0"
+pulsa [data-tecla="."]
+output dice "0."
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Resuelve, y encadena operaciones"
+pasos = '''
+pulsa [data-tecla="2"]
+pulsa [data-tecla="+"]
+output dice "2"
+pulsa [data-tecla="3"]
+output dice "3"
+pulsa [data-tecla="+"]
+output dice "5"
+pulsa [data-tecla="*"]
+pulsa [data-tecla="4"]
+pulsa [data-tecla="="]
+output dice "20"
+pulsa [data-tecla="-"]
+pulsa [data-tecla="1"]
+pulsa [data-tecla="="]
+output dice "19"
+pulsa [data-tecla="8"]
+output dice "8"
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Los decimales salen redondos"
+pasos = '''
+pulsa [data-tecla="."]
+pulsa [data-tecla="1"]
+pulsa [data-tecla="+"]
+pulsa [data-tecla="."]
+pulsa [data-tecla="2"]
+pulsa [data-tecla="="]
+output dice "0.3"
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Dividir entre cero es un error del que se sale"
+pasos = '''
+pulsa [data-tecla="6"]
+pulsa [data-tecla="/"]
+pulsa [data-tecla="0"]
+pulsa [data-tecla="="]
+output dice "Error"
+pulsa [data-tecla="+"]
+output dice "Error"
+pulsa [data-tecla="4"]
+output dice "4"
+pulsa [data-tecla="+"]
+pulsa [data-tecla="4"]
+pulsa [data-tecla="="]
+output dice "8"
+'''
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "react-reducer-lista"
+titulo = "Acciones con datos"
+teoria = '''
+Las tres recetas de listas caben en un reducer. Cada acción trae lo que hace falta para cumplirla:
+
+```jsx lista.js
+export function lista(cosas, accion) {
+  switch (accion.tipo) {
+    case 'agregada':
+      return [...cosas, { id: accion.id, nombre: accion.nombre, lista: false }];
+    case 'marcada':
+      return cosas.map((c) => (c.id === accion.id ? { ...c, lista: !c.lista } : c));
+    case 'quitada':
+      return cosas.filter((c) => c.id !== accion.id);
+    default:
+      throw new Error(`No conozco la acción ${accion.tipo}`);
+  }
+}
+```
+```jsx
+import { useReducer, useState } from 'react';
+import { lista } from './lista.js';
+
+export default function App() {
+  const [cosas, enviar] = useReducer(lista, [{ id: 'a', nombre: 'Agua', lista: true }]);
+  const [nombre, setNombre] = useState('');
+
+  function agregar(evento) {
+    evento.preventDefault();
+    enviar({ tipo: 'agregada', id: crypto.randomUUID(), nombre });
+    setNombre('');
+  }
+
+  return (
+    <form onSubmit={agregar}>
+      <input aria-label="Cosa" value={nombre} onChange={(e) => setNombre(e.target.value)} />
+      {cosas.map((c) => (
+        <p key={c.id}>
+          {c.nombre} <button type="button" onClick={() => enviar({ tipo: 'quitada', id: c.id })}>Quitar</button>
+        </p>
+      ))}
+    </form>
+  );
+}
+```
+```pagina
+escribe "Pan" en input
+tecla Enter en input
+p dicen "Agua Quitar", "Pan Quitar"
+pulsa p button
+p dicen "Pan Quitar"
+```
+
+El componente ya no sabe **cómo** se quita una cosa. Solo avisa que se quitó.
+
+### El `id` llega en la acción
+
+`crypto.randomUUID()` da algo distinto cada vez, así que no va en el reducer: con lo mismo debe responder lo mismo. Se crea en el evento y viaja en la acción.
+
+### Nombres que cuentan qué pasó
+
+`agregada` o `pedido_enviado` dicen lo que hizo la persona. `poner_lista` dice qué cambiar por dentro, y es menos útil: con los primeros, la lista de acciones se lee como una historia.
+
+### Fácil de probar
+
+Como es una función común en su archivo, se prueba sin abrir ninguna página:
+
+```jsx
+lista([], { tipo: 'agregada', id: 1, nombre: 'Pan' });
+// [{ id: 1, nombre: 'Pan', lista: false }]
+```
+
+En proyectos grandes, casi todas las reglas importantes viven así: en funciones que no saben nada de React.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Dónde se crea el `id` de algo nuevo si usas un reducer?"
+opciones = ["En el evento, y va dentro de la acción", "En el reducer, al agregarlo", "En el JSX, como `key`", "En el estado inicial"]
+correcta = 0
+explica = "El reducer debe dar siempre lo mismo con los mismos datos, y un `id` al azar lo impide."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué devuelve el reducer para vaciar la lista?"
+codigo = '''
+import { useReducer } from 'react';
+
+function reglas(nombres, accion) {
+  if (accion.tipo === 'vaciada') return ___;
+  return nombres;
+}
+
+export default function App() {
+  const [nombres, enviar] = useReducer(reglas, ['Ana', 'Teo']);
+  return <><button onClick={() => enviar({ tipo: 'vaciada' })}>Vaciar</button><p>{nombres.length}</p></>;
+}
+'''
+opciones = ["[]", "null", "nombres.length = 0", "accion"]
+correcta = 0
+pasos = '''
+p dice "2"
+pulsa button
+p dice "0"
+'''
+explica = "Una lista nueva, vacía. Con `null`, el próximo dibujo fallaría al leer `length`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Se pulsa «A» y luego «B». ¿Qué dice el párrafo?"
+codigo = '''
+import { useReducer } from 'react';
+
+function reglas(turnos, accion) {
+  switch (accion.tipo) {
+    case 'llega': return [...turnos, accion.quien];
+    case 'pasa': return turnos.slice(1);
+    default: return turnos;
+  }
+}
+
+export default function App() {
+  const [turnos, enviar] = useReducer(reglas, ['Iris', 'Joel']);
+  return (
+    <>
+      <button className="a" onClick={() => enviar({ tipo: 'llega', quien: 'Mara' })}>A</button>
+      <button className="b" onClick={() => enviar({ tipo: 'pasa' })}>B</button>
+      <p>{turnos.join(' ')}</p>
+    </>
+  );
+}
+'''
+en = "p"
+pasos = '''
+pulsa .a
+pulsa .b
+'''
+respuesta = "Joel Mara"
+explica = "Primero llega Mara al final, y después sale la primera, que es Iris."
+
+[lecciones.reto]
+titulo = "El préstamo de equipo"
+enunciado = '''
+Escribe en `equipo.js` el reducer que lleva el equipo prestado. El estado es `{ cosas, anterior }`, y cada cosa tiene `id`, `nombre` y `quien` (`null` si está libre):
+
+- `prestada`, con `id` y `quien`: anota quién la tiene.
+- `devuelta`, con `id`: la deja libre.
+- `comprada`, con `id` y `nombre`: la agrega al final, libre.
+- `deshecha`: vuelve a como estaba `cosas` antes de la última acción. Si no hay nada que deshacer, no cambia nada. Solo se puede deshacer una vez seguida.
+
+Las otras tres acciones guardan en `anterior` la lista de antes. `App.jsx` ya está listo.
+'''
+pistas = [
+  "Una ayuda dentro del archivo: `const cambiar = (estado, cosas) => ({ cosas, anterior: estado.cosas });`.",
+  "Para deshacer: `{ cosas: estado.anterior, anterior: null }`.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { useReducer, useState } from 'react';
+import { INICIAL, equipo } from './equipo.js';
+
+export default function App() {
+  const [{ cosas, anterior }, enviar] = useReducer(equipo, INICIAL);
+  const [quien, setQuien] = useState('');
+
+  return (
+    <main>
+      <label>Quién lo lleva <input value={quien} onChange={(e) => setQuien(e.target.value)} /></label>
+      <button id="comprar" onClick={() => enviar({ tipo: 'comprada', id: crypto.randomUUID(), nombre: 'Lámpara' })}>
+        Comprar una lámpara
+      </button>
+      <button id="deshacer" disabled={!anterior} onClick={() => enviar({ tipo: 'deshecha' })}>Deshacer</button>
+      <ul>
+        {cosas.map((cosa) => (
+          <li key={cosa.id}>
+            <span>{cosa.nombre}: {cosa.quien ?? 'libre'}</span>{' '}
+            {cosa.quien
+              ? <button onClick={() => enviar({ tipo: 'devuelta', id: cosa.id })}>Devolver</button>
+              : <button disabled={!quien} onClick={() => enviar({ tipo: 'prestada', id: cosa.id, quien })}>Prestar</button>}
+          </li>
+        ))}
+      </ul>
+    </main>
+  );
+}
+'''
+"equipo.js" = '''
+export const INICIAL = {
+  cosas: [{ id: 'cue', nombre: 'Cuerda', quien: null }, { id: 'car', nombre: 'Carpa', quien: 'Omar' }],
+  anterior: null,
+};
+
+export function equipo(estado, accion) {
+  return estado;
+}
+'''
+
+[lecciones.reto.solucion]
+"equipo.js" = '''
+export const INICIAL = {
+  cosas: [{ id: 'cue', nombre: 'Cuerda', quien: null }, { id: 'car', nombre: 'Carpa', quien: 'Omar' }],
+  anterior: null,
+};
+
+const cambiar = (estado, cosas) => ({ cosas, anterior: estado.cosas });
+
+const conDueno = (cosas, id, quien) => cosas.map((c) => (c.id === id ? { ...c, quien } : c));
+
+export function equipo(estado, accion) {
+  switch (accion.tipo) {
+    case 'prestada':
+      return cambiar(estado, conDueno(estado.cosas, accion.id, accion.quien));
+    case 'devuelta':
+      return cambiar(estado, conDueno(estado.cosas, accion.id, null));
+    case 'comprada':
+      return cambiar(estado, [...estado.cosas, { id: accion.id, nombre: accion.nombre, quien: null }]);
+    case 'deshecha':
+      return estado.anterior ? { cosas: estado.anterior, anterior: null } : estado;
+    default:
+      throw new Error(`No conozco la acción ${accion.tipo}`);
+  }
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Se presta y se devuelve"
+pasos = '''
+li span dicen "Cuerda: libre", "Carpa: Omar"
+escribe "Luz" en input
+pulsa li:first-child button
+li span dicen "Cuerda: Luz", "Carpa: Omar"
+pulsa li:last-child button
+li span dicen "Cuerda: Luz", "Carpa: libre"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Se compra equipo"
+pasos = '''
+pulsa #comprar
+li span dicen "Cuerda: libre", "Carpa: Omar", "Lámpara: libre"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Se deshace lo último, una vez"
+pasos = '''
+#deshacer está desactivado
+pulsa li:last-child button
+pulsa #comprar
+hay 3 li
+pulsa #deshacer
+li span dicen "Cuerda: libre", "Carpa: libre"
+#deshacer está desactivado
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "El reducer no usa nada al azar ni cambia lo que recibe"
+codigo = "!/random|Date|\\.push\\(|\\.splice\\(/.test(archivo('equipo.js'))"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "react-contexto"
+titulo = "Sin pasar de mano en mano"
+teoria = '''
+Casi toda la página necesita saber quién entró o en qué idioma está. Pasarlo por props obliga a componentes que no lo usan a recibirlo y volverlo a pasar. Con **contexto**, el de arriba lo deja a la mano y el de abajo lo toma, sin importar cuántos haya en medio:
+
+```jsx
+import { createContext, useContext } from 'react';
+
+const Persona = createContext(null);
+
+function Saludo() {
+  const persona = useContext(Persona);
+  return <p>Hola, {persona.nombre}</p>;
+}
+
+function Encabezado() {
+  return <header><h1>Refugio</h1><Saludo /></header>;
+}
+
+export default function App() {
+  return (
+    <Persona value={{ nombre: 'Rosa' }}>
+      <Encabezado />
+    </Persona>
+  );
+}
+```
+```pagina
+p dice "Hola, Rosa"
+```
+
+Son tres pasos:
+
+1. `createContext(null)` crea el contexto, fuera de los componentes. Lo del paréntesis se usa si nadie lo llenó.
+2. `<Persona value={...}>` envuelve a los que podrán leerlo.
+3. `useContext(Persona)` lo lee, en cualquier nivel.
+
+`Encabezado` no se entera de nada. En código de antes de React 19 verás `<Persona.Provider value={...}>`, que hace lo mismo.
+
+### El más cercano gana
+
+Se puede envolver una parte con otro valor. Cada quien lee el de arriba más próximo:
+
+```jsx
+import { createContext, useContext } from 'react';
+
+const Nivel = createContext(1);
+
+function Titulo({ children }) {
+  const Etiqueta = `h${useContext(Nivel)}`;
+  return <Etiqueta>{children}</Etiqueta>;
+}
+
+export default function App() {
+  return (
+    <main>
+      <Titulo>Rutas</Titulo>
+      <Nivel value={2}>
+        <Titulo>Ruta azul</Titulo>
+      </Nivel>
+    </main>
+  );
+}
+```
+```pagina
+h1 dice "Rutas"
+h2 dice "Ruta azul"
+```
+
+### Antes de usarlo
+
+El contexto tiene un costo: el componente ya no dice en sus props todo lo que necesita. Si el dato solo baja uno o dos niveles, las props son más claras. Y a veces basta con `children`: quien tiene el dato crea el elemento, y los de en medio solo lo colocan.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué dice el párrafo?"
+codigo = '''
+import { createContext, useContext } from 'react';
+
+const Moneda = createContext('$');
+
+function Precio({ valor }) {
+  return <p>{useContext(Moneda)} {valor}</p>;
+}
+
+export default function App() {
+  return <Moneda value="US$"><Moneda value="€"><Precio valor={9} /></Moneda></Moneda>;
+}
+'''
+en = "p"
+respuesta = "€ 9"
+explica = "Se lee el valor del contexto más cercano hacia arriba."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué falta para leer el idioma?"
+codigo = '''
+import { createContext, useContext } from 'react';
+
+const Idioma = createContext('es');
+const TEXTOS = { es: 'Entrar', en: 'Enter' };
+
+function Boton() {
+  const idioma = ___;
+  return <button>{TEXTOS[idioma]}</button>;
+}
+
+export default function App() {
+  return <Idioma value="en"><Boton /></Idioma>;
+}
+'''
+opciones = ["useContext(Idioma)", "Idioma.value", "useContext('Idioma')", "Idioma"]
+correcta = 0
+pasos = '''
+button dice "Enter"
+'''
+explica = "Se le da el contexto que se creó, no su nombre entre comillas. El contexto por sí solo es la caja, no lo que tiene adentro."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál de estos datos tiene más sentido en un contexto?"
+opciones = ["El tema de colores de toda la página", "El texto de un campo de búsqueda", "El título de una sola tarjeta", "Si un menú está abierto"]
+correcta = 0
+explica = "Lo leen componentes de todas partes y a cualquier profundidad. Los otros le importan a uno o a sus vecinos."
+
+[lecciones.reto]
+titulo = "El idioma del letrero"
+enunciado = '''
+El idioma pasa de mano en mano por componentes que no lo usan. Cámbialo por un contexto:
+
+- Crea `Idioma` en `idioma.js`, con `'es'` por defecto, y expórtalo.
+- `App` envuelve la página con el idioma elegido.
+- `Letrero` y `Boton` lo leen del contexto.
+- `Pagina` y `Panel` ya no reciben ni pasan `idioma`.
+
+Lo que se ve no cambia.
+'''
+pistas = [
+  "`idioma.js`: `import { createContext } from 'react';` y `export const Idioma = createContext('es');`.",
+  "En `App`: `<Idioma value={idioma}><Pagina /></Idioma>`.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { useState } from 'react';
+import { TEXTOS } from './textos.js';
+
+function Letrero({ idioma }) {
+  return <h1>{TEXTOS[idioma].titulo}</h1>;
+}
+
+function Boton({ idioma }) {
+  return <button className="entrar">{TEXTOS[idioma].entrar}</button>;
+}
+
+function Panel({ idioma }) {
+  return <section><Letrero idioma={idioma} /><Boton idioma={idioma} /></section>;
+}
+
+function Pagina({ idioma }) {
+  return <main><Panel idioma={idioma} /></main>;
+}
+
+export default function App() {
+  const [idioma, setIdioma] = useState('es');
+
+  return (
+    <>
+      <button className="cambiar" onClick={() => setIdioma(idioma === 'es' ? 'en' : 'es')}>es / en</button>
+      <Pagina idioma={idioma} />
+    </>
+  );
+}
+'''
+"idioma.js" = ""
+"textos.js" = '''
+export const TEXTOS = {
+  es: { titulo: 'Refugio El Alto', entrar: 'Entrar' },
+  en: { titulo: 'El Alto Shelter', entrar: 'Come in' },
+};
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import { useContext, useState } from 'react';
+import { Idioma } from './idioma.js';
+import { TEXTOS } from './textos.js';
+
+function Letrero() {
+  const idioma = useContext(Idioma);
+  return <h1>{TEXTOS[idioma].titulo}</h1>;
+}
+
+function Boton() {
+  const idioma = useContext(Idioma);
+  return <button className="entrar">{TEXTOS[idioma].entrar}</button>;
+}
+
+function Panel() {
+  return <section><Letrero /><Boton /></section>;
+}
+
+function Pagina() {
+  return <main><Panel /></main>;
+}
+
+export default function App() {
+  const [idioma, setIdioma] = useState('es');
+
+  return (
+    <>
+      <button className="cambiar" onClick={() => setIdioma(idioma === 'es' ? 'en' : 'es')}>es / en</button>
+      <Idioma value={idioma}>
+        <Pagina />
+      </Idioma>
+    </>
+  );
+}
+'''
+"idioma.js" = '''
+import { createContext } from 'react';
+
+export const Idioma = createContext('es');
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El idioma cambia en toda la página"
+pasos = '''
+h1 dice "Refugio El Alto"
+.entrar dice "Entrar"
+pulsa .cambiar
+h1 dice "El Alto Shelter"
+.entrar dice "Come in"
+pulsa .cambiar
+h1 dice "Refugio El Alto"
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "El idioma llega por contexto"
+codigo = "llamadas('useContext') === 2 && llamadas('createContext') === 1"
+
+[[lecciones.reto.revisiones]]
+texto = "Nadie recibe `idioma` por props"
+codigo = "['Panel', 'Pagina', 'Letrero', 'Boton'].every((c) => !pasa(c, 'idioma'))"
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "react-contexto-cambia"
+titulo = "Un contexto que cambia"
+teoria = '''
+Para que los de abajo también puedan **cambiar** el dato, en el contexto van las dos cosas: el valor y la función. Y conviene juntarlo todo en un archivo:
+
+```jsx tema.jsx
+import { createContext, useContext, useState } from 'react';
+
+const Tema = createContext(null);
+
+export function ConTema({ children }) {
+  const [oscuro, setOscuro] = useState(false);
+  const alternar = () => setOscuro(!oscuro);
+
+  return <Tema value={{ oscuro, alternar }}>{children}</Tema>;
+}
+
+export function useTema() {
+  const tema = useContext(Tema);
+  if (!tema) throw new Error('useTema va dentro de <ConTema>');
+  return tema;
+}
+```
+```jsx
+import { ConTema, useTema } from './tema.jsx';
+
+function Boton() {
+  const { oscuro, alternar } = useTema();
+  return <button onClick={alternar}>{oscuro ? 'Claro' : 'Oscuro'}</button>;
+}
+
+function Pagina() {
+  const { oscuro } = useTema();
+  return <main className={oscuro ? 'noche' : undefined}><Boton /></main>;
+}
+
+export default function App() {
+  return <ConTema><Pagina /></ConTema>;
+}
+```
+```css
+.noche { min-height: 100vh; background: #1c2320; }
+```
+```pagina
+main no tiene la clase noche
+pulsa button
+main tiene la clase noche
+button dice "Claro"
+```
+
+El archivo entrega dos piezas y esconde lo demás:
+
+- `ConTema`: un componente que guarda el estado y envuelve a los hijos.
+- `useTema`: un hook para leerlo. Si alguien lo usa por fuera, avisa con un mensaje claro en vez de un `null` misterioso.
+
+El resto de la página no sabe que hay un contexto. Si mañana el tema se guarda en otra parte, solo cambia ese archivo.
+
+### Quién se dibuja de nuevo
+
+Cuando cambia el valor, se dibujan **todos** los que lo leen. Por eso no conviene un solo contexto con todo adentro: el que solo quiere el idioma se dibujaría cada vez que cambia el carrito. Uno por tema, y cada uno cerca de donde se usa.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué va en `value` para que `Mas` funcione?"
+codigo = '''
+import { createContext, useContext, useState } from 'react';
+
+const Zoom = createContext(null);
+
+function Mas() {
+  const { zoom, acercar } = useContext(Zoom);
+  return <button onClick={acercar}>{zoom}x</button>;
+}
+
+export default function App() {
+  const [zoom, setZoom] = useState(1);
+  return <Zoom value={___}><Mas /></Zoom>;
+}
+'''
+opciones = ["{ zoom, acercar: () => setZoom(zoom + 1) }", "{ zoom, acercar: setZoom(zoom + 1) }", "zoom", "[zoom, setZoom]"]
+correcta = 0
+pasos = '''
+pulsa button
+pulsa button
+button dice "3x"
+'''
+explica = "`Mas` espera un objeto con el valor y la función. La segunda opción llama a `setZoom` mientras se dibuja."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Para qué sirve revisar `if (!tema) throw ...` en `useTema`?"
+opciones = ["Para que se entienda el error si falta `<ConTema>`", "Para que el tema empiece en claro", "Para que React no dibuje dos veces", "Para poder usar el hook dentro de un `if`"]
+correcta = 0
+explica = "Sin eso, el error sería «no se puede leer `oscuro` de `null`», lejos de la causa."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Se pulsa el botón una vez. ¿Qué dice el párrafo?"
+codigo = '''
+import { createContext, useContext, useState } from 'react';
+
+const Km = createContext(0);
+
+function Marcador() {
+  return <p>{useContext(Km)}</p>;
+}
+
+export default function App() {
+  const [km, setKm] = useState(2);
+  return (
+    <>
+      <button onClick={() => setKm(km * 5)}>Avanzar</button>
+      <Km value={km}><Marcador /></Km>
+    </>
+  );
+}
+'''
+en = "p"
+pasos = '''
+pulsa button
+'''
+respuesta = "10"
+explica = "El valor del contexto es un estado, así que al cambiar se dibujan de nuevo los que lo leen."
+
+[lecciones.reto]
+titulo = "Los avisos de la casa"
+enunciado = '''
+Cualquier parte de la página debe poder mostrar un aviso. Completa `avisos.jsx`:
+
+- `ConAvisos` guarda la lista de avisos, muestra a sus hijos y, debajo, una `<ul>` con un `<li>` por aviso, cada uno con un botón `×` que lo quita.
+- `useAvisar()` devuelve una función: `avisar('Reserva lista')` agrega un aviso.
+- Cada aviso se va solo a los **3 segundos** de aparecer.
+- `useAvisar` fuera de `ConAvisos` da un error con un mensaje claro.
+
+`App.jsx` ya los usa.
+'''
+pistas = [
+  "Cada aviso necesita su `id`. Al agregar: crea el `id`, agrega con `setAvisos((antes) => [...antes, { id, texto }])`, y prende un `setTimeout` que lo quite.",
+  "Usa siempre la forma con función, `(antes) => ...`: el aviso se quita 3 segundos después, cuando la lista ya puede ser otra.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { ConAvisos, useAvisar } from './avisos.jsx';
+
+function Reservar() {
+  const avisar = useAvisar();
+  return <button id="reservar" onClick={() => avisar('Reserva lista')}>Reservar</button>;
+}
+
+function Pie() {
+  const avisar = useAvisar();
+  return <footer><button id="clima" onClick={() => avisar('Va a llover')}>Clima</button></footer>;
+}
+
+export default function App() {
+  return (
+    <ConAvisos>
+      <main><Reservar /></main>
+      <Pie />
+    </ConAvisos>
+  );
+}
+'''
+"avisos.jsx" = '''
+import { createContext, useContext, useState } from 'react';
+
+const Avisos = createContext(null);
+
+export function ConAvisos({ children }) {
+  return children;
+}
+
+export function useAvisar() {
+  return () => {};
+}
+'''
+
+[lecciones.reto.solucion]
+"avisos.jsx" = '''
+import { createContext, useContext, useState } from 'react';
+
+const DURACION = 3000;
+const Avisos = createContext(null);
+
+export function ConAvisos({ children }) {
+  const [avisos, setAvisos] = useState([]);
+
+  function quitar(id) {
+    setAvisos((antes) => antes.filter((aviso) => aviso.id !== id));
+  }
+
+  function avisar(texto) {
+    const id = crypto.randomUUID();
+    setAvisos((antes) => [...antes, { id, texto }]);
+    setTimeout(() => quitar(id), DURACION);
+  }
+
+  return (
+    <Avisos value={avisar}>
+      {children}
+      <ul>
+        {avisos.map((aviso) => (
+          <li key={aviso.id}>
+            {aviso.texto} <button aria-label="Cerrar" onClick={() => quitar(aviso.id)}>×</button>
+          </li>
+        ))}
+      </ul>
+    </Avisos>
+  );
+}
+
+export function useAvisar() {
+  const avisar = useContext(Avisos);
+  if (!avisar) throw new Error('useAvisar va dentro de <ConAvisos>');
+  return avisar;
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Se avisa desde cualquier parte"
+pasos = '''
+hay 0 li
+pulsa #reservar
+pulsa #clima
+li dicen "Reserva lista ×", "Va a llover ×"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Cada aviso se va a los 3 segundos del suyo"
+pasos = '''
+pulsa #reservar
+pasa 2 segundos
+pulsa #clima
+pasa 1.5 segundos
+li dicen "Va a llover ×"
+pasa 2 segundos
+hay 0 li
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Se pueden cerrar antes"
+pasos = '''
+pulsa #reservar
+pulsa #reservar
+hay 2 li
+pulsa li:first-child button
+hay 1 li
+React no avisa nada
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "`useAvisar` avisa si falta `ConAvisos`"
+codigo = "/throw/.test(archivo('avisos.jsx'))"
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "react-tienda"
+titulo = "Contexto y reducer juntos"
+teoria = '''
+Un reducer junta las reglas, y un contexto lleva los datos lejos. Juntos hacen lo que en muchos proyectos se llama la **tienda**: un lugar con el estado y una sola forma de cambiarlo.
+
+```jsx carrito.jsx
+import { createContext, useContext, useReducer } from 'react';
+
+const Carrito = createContext(null);
+const Enviar = createContext(null);
+
+function reglas(cosas, accion) {
+  switch (accion.tipo) {
+    case 'agregada': return [...cosas, accion.nombre];
+    case 'vaciado': return [];
+    default: throw new Error(`No conozco la acción ${accion.tipo}`);
+  }
+}
+
+export function ConCarrito({ children }) {
+  const [cosas, enviar] = useReducer(reglas, []);
+
+  return (
+    <Carrito value={cosas}>
+      <Enviar value={enviar}>{children}</Enviar>
+    </Carrito>
+  );
+}
+
+export const useCarrito = () => useContext(Carrito);
+export const useEnviar = () => useContext(Enviar);
+```
+```jsx
+import { ConCarrito, useCarrito, useEnviar } from './carrito.jsx';
+
+function Producto({ nombre }) {
+  const enviar = useEnviar();
+  return <button onClick={() => enviar({ tipo: 'agregada', nombre })}>{nombre}</button>;
+}
+
+function Resumen() {
+  const cosas = useCarrito();
+  return <p>{cosas.length === 0 ? 'Vacío' : cosas.join(', ')}</p>;
+}
+
+export default function App() {
+  return (
+    <ConCarrito>
+      <Producto nombre="Café" />
+      <Producto nombre="Panela" />
+      <Resumen />
+    </ConCarrito>
+  );
+}
+```
+```pagina
+p dice "Vacío"
+pulsa button:nth-of-type(2)
+pulsa button:nth-of-type(1)
+p dice "Panela, Café"
+```
+
+### ¿Por qué dos contextos?
+
+`Producto` solo envía, y `enviar` nunca cambia. Con los dos juntos en un objeto, cada producto se dibujaría de nuevo cada vez que alguien compra algo. Separados, solo se dibuja `Resumen`.
+
+### ¿Y Redux, Zustand…?
+
+Son bibliotecas para lo mismo, con ayudas para proyectos muy grandes. La idea que hay debajo es esta: acciones que cuentan qué pasó, y un lugar con las reglas. Si entiendes un reducer con contexto, ya entiendes la mitad de ellas.
+
+### El orden para decidir
+
+1. ¿Se puede calcular? No es estado.
+2. ¿Lo usa un componente? `useState` ahí mismo.
+3. ¿Lo usan varios vecinos? Súbelo al padre.
+4. ¿Tiene reglas o muchos cambios? Un reducer.
+5. ¿Lo usan componentes lejanos? Contexto.
+
+Empieza siempre por arriba.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué `enviar` va en un contexto aparte?"
+opciones = ["Para que quien solo envía no se dibuje con cada cambio", "Porque un contexto solo puede guardar una cosa", "Porque las funciones no se pueden guardar en un objeto", "Para que el reducer se ejecute más rápido"]
+correcta = 0
+explica = "`enviar` es siempre la misma función, así que ese contexto nunca cambia."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un campo de búsqueda filtra una lista que está justo a su lado. ¿Qué usas para el texto?"
+opciones = ["`useState` en el padre de los dos", "Un contexto para toda la página", "Un reducer con su contexto", "Una ref en el campo"]
+correcta = 0
+explica = "Son vecinos y es un solo dato. Lo más simple que funcione es lo mejor."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Completa para que el botón envíe la acción por el contexto."
+codigo = '''
+import { createContext, useContext, useReducer } from 'react';
+
+const Enviar = createContext(null);
+const reglas = (n, accion) => (accion.tipo === 'llegada' ? n + 1 : n);
+
+function Llegar() {
+  const enviar = useContext(Enviar);
+  return <button onClick={() => enviar(___)}>Llegó alguien</button>;
+}
+
+export default function App() {
+  const [n, enviar] = useReducer(reglas, 0);
+  return <Enviar value={enviar}><p>{n}</p><Llegar /></Enviar>;
+}
+'''
+mide = "completa"
+respuesta = "{ tipo: 'llegada' }"
+pasos = '''
+pulsa button
+pulsa button
+p dice "2"
+'''
+explica = "La acción es un objeto con su `tipo`, que el reducer busca."
+
+[lecciones.reto]
+titulo = "La tienda del refugio"
+enunciado = '''
+Completa `pedido.jsx`, la tienda de esta página. El estado es un objeto con las cantidades de cada producto: `{ cafe: 2 }`.
+
+- Acciones: `sumado` y `restado`, con `id`, y `vaciado`. Al llegar a 0, el producto **sale** del objeto.
+- `ConPedido` guarda el estado y lo deja a la mano, con dos contextos: uno para el pedido y otro para `enviar`.
+- `usePedido()` devuelve `{ cantidades, total, cuantas }`: el total en pesos y cuántas cosas hay, calculados con `PRODUCTOS`.
+- `useEnviar()` devuelve la función para enviar acciones.
+
+`App.jsx` ya está listo.
+'''
+pistas = [
+  "Para quitar un dato de una copia: `const { [accion.id]: _, ...resto } = estado; return resto;`.",
+  "`cuantas` es la suma de `Object.values(cantidades)`. Para el total, recorre `PRODUCTOS`: `(cantidades[p.id] ?? 0) * p.precio`.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { ConPedido, PRODUCTOS, useEnviar, usePedido } from './pedido.jsx';
+
+function Producto({ producto }) {
+  const enviar = useEnviar();
+
+  return (
+    <li id={producto.id}>
+      {producto.nombre}{' '}
+      <button className="menos" onClick={() => enviar({ tipo: 'restado', id: producto.id })}>−</button>
+      <button className="mas" onClick={() => enviar({ tipo: 'sumado', id: producto.id })}>+</button>
+    </li>
+  );
+}
+
+function Resumen() {
+  const { cantidades, total, cuantas } = usePedido();
+  const enviar = useEnviar();
+  const pedidos = PRODUCTOS.filter((p) => cantidades[p.id]);
+
+  return (
+    <aside>
+      <h2>{cuantas} cosas, $ {total}</h2>
+      {pedidos.map((p) => <p key={p.id}>{p.nombre} x{cantidades[p.id]}</p>)}
+      <button id="vaciar" onClick={() => enviar({ tipo: 'vaciado' })}>Vaciar</button>
+    </aside>
+  );
+}
+
+export default function App() {
+  return (
+    <ConPedido>
+      <ul>{PRODUCTOS.map((p) => <Producto key={p.id} producto={p} />)}</ul>
+      <Resumen />
+    </ConPedido>
+  );
+}
+'''
+"pedido.jsx" = '''
+import { createContext, useContext, useReducer } from 'react';
+
+export const PRODUCTOS = [
+  { id: 'cafe', nombre: 'Café', precio: 4000 },
+  { id: 'arepa', nombre: 'Arepa', precio: 6000 },
+];
+
+export function ConPedido({ children }) {
+  return children;
+}
+
+export function usePedido() {
+  return { cantidades: {}, total: 0, cuantas: 0 };
+}
+
+export function useEnviar() {
+  return () => {};
+}
+'''
+
+[lecciones.reto.solucion]
+"pedido.jsx" = '''
+import { createContext, useContext, useReducer } from 'react';
+
+export const PRODUCTOS = [
+  { id: 'cafe', nombre: 'Café', precio: 4000 },
+  { id: 'arepa', nombre: 'Arepa', precio: 6000 },
+];
+
+const Pedido = createContext(null);
+const Enviar = createContext(null);
+
+function reglas(estado, accion) {
+  const hay = estado[accion.id] ?? 0;
+  switch (accion.tipo) {
+    case 'sumado':
+      return { ...estado, [accion.id]: hay + 1 };
+    case 'restado': {
+      if (hay > 1) return { ...estado, [accion.id]: hay - 1 };
+      const { [accion.id]: _, ...resto } = estado;
+      return resto;
+    }
+    case 'vaciado':
+      return {};
+    default:
+      throw new Error(`No conozco la acción ${accion.tipo}`);
+  }
+}
+
+export function ConPedido({ children }) {
+  const [cantidades, enviar] = useReducer(reglas, {});
+
+  return (
+    <Pedido value={cantidades}>
+      <Enviar value={enviar}>{children}</Enviar>
+    </Pedido>
+  );
+}
+
+export function usePedido() {
+  const cantidades = useContext(Pedido);
+  const total = PRODUCTOS.reduce((suma, p) => suma + (cantidades[p.id] ?? 0) * p.precio, 0);
+  const cuantas = Object.values(cantidades).reduce((suma, n) => suma + n, 0);
+  return { cantidades, total, cuantas };
+}
+
+export function useEnviar() {
+  return useContext(Enviar);
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Suma y resta productos"
+pasos = '''
+h2 dice "0 cosas, $ 0"
+pulsa #cafe .mas
+pulsa #cafe .mas
+pulsa #arepa .mas
+h2 dice "3 cosas, $ 14000"
+aside p dicen "Café x2", "Arepa x1"
+pulsa #cafe .menos
+h2 dice "2 cosas, $ 10000"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "En cero sale, y no baja de ahí"
+pasos = '''
+pulsa #arepa .mas
+pulsa #arepa .menos
+hay 0 aside p
+pulsa #arepa .menos
+h2 dice "0 cosas, $ 0"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Se puede vaciar"
+pasos = '''
+pulsa #cafe .mas
+pulsa #arepa .mas
+pulsa #vaciar
+h2 dice "0 cosas, $ 0"
+hay 0 aside p
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Hay dos contextos y un reducer"
+codigo = "llamadas('createContext') === 2 && llamadas('useReducer') === 1"
+
+[lecciones.extra]
+titulo = "Deshacer y rehacer"
+enunciado = '''
+Un tablero de notas adhesivas necesita `Deshacer` y `Rehacer`, con todos los pasos que hagan falta. Completa `historia.js`:
+
+- `conHistoria(reglas)` recibe un reducer cualquiera y **devuelve otro** que además recuerda el pasado.
+- El estado nuevo tiene la forma `{ pasado: [], presente, futuro: [] }`.
+- La acción `{ tipo: 'deshacer' }` vuelve un paso, y `{ tipo: 'rehacer' }` avanza uno. Si no hay a dónde ir, no cambia nada.
+- Cualquier otra acción pasa por `reglas`. Lo que había se guarda en el pasado, y el futuro **se borra**.
+- Si `reglas` devuelve el mismo estado, no se anota ningún paso.
+
+`App.jsx` y `notas.js` ya lo usan.
+'''
+pistas = [
+  "`return function (estado, accion) { ... }`: la función de adentro recuerda `reglas`.",
+  "Deshacer: el presente pasa al comienzo del futuro, y el último del pasado (`pasado.at(-1)`) es el nuevo presente. El pasado queda con `pasado.slice(0, -1)`.",
+]
+
+[lecciones.extra.inicial]
+"App.jsx" = '''
+import { useReducer, useState } from 'react';
+import { conHistoria } from './historia.js';
+import { notas } from './notas.js';
+
+const reglas = conHistoria(notas);
+
+export default function App() {
+  const [{ pasado, presente, futuro }, enviar] = useReducer(reglas, { pasado: [], presente: [], futuro: [] });
+  const [texto, setTexto] = useState('');
+
+  function pegar(evento) {
+    evento.preventDefault();
+    enviar({ tipo: 'pegada', texto: texto.trim() });
+    setTexto('');
+  }
+
+  return (
+    <main>
+      <form onSubmit={pegar}>
+        <input aria-label="Nota" value={texto} onChange={(e) => setTexto(e.target.value)} />
+        <button>Pegar</button>
+      </form>
+      <button id="deshacer" disabled={pasado.length === 0} onClick={() => enviar({ tipo: 'deshacer' })}>Deshacer</button>
+      <button id="rehacer" disabled={futuro.length === 0} onClick={() => enviar({ tipo: 'rehacer' })}>Rehacer</button>
+      <ul>
+        {presente.map((nota) => (
+          <li key={nota}>{nota} <button onClick={() => enviar({ tipo: 'despegada', texto: nota })}>×</button></li>
+        ))}
+      </ul>
+    </main>
+  );
+}
+'''
+"notas.js" = '''
+export function notas(lista, accion) {
+  switch (accion.tipo) {
+    case 'pegada':
+      if (!accion.texto || lista.includes(accion.texto)) return lista;
+      return [...lista, accion.texto];
+    case 'despegada':
+      return lista.filter((nota) => nota !== accion.texto);
+    default:
+      throw new Error(`No conozco la acción ${accion.tipo}`);
+  }
+}
+'''
+"historia.js" = '''
+export function conHistoria(reglas) {
+  return (estado, accion) => estado;
+}
+'''
+
+[lecciones.extra.solucion]
+"historia.js" = '''
+export function conHistoria(reglas) {
+  return (estado, accion) => {
+    const { pasado, presente, futuro } = estado;
+
+    if (accion.tipo === 'deshacer') {
+      if (pasado.length === 0) return estado;
+      return { pasado: pasado.slice(0, -1), presente: pasado.at(-1), futuro: [presente, ...futuro] };
+    }
+    if (accion.tipo === 'rehacer') {
+      if (futuro.length === 0) return estado;
+      return { pasado: [...pasado, presente], presente: futuro[0], futuro: futuro.slice(1) };
+    }
+
+    const nuevo = reglas(presente, accion);
+    if (nuevo === presente) return estado;
+    return { pasado: [...pasado, presente], presente: nuevo, futuro: [] };
+  };
+}
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Deshace y rehace varios pasos"
+pasos = '''
+escribe "Uno" en input
+tecla Enter en input
+escribe "Dos" en input
+tecla Enter en input
+pulsa li:first-child button
+li dicen "Dos ×"
+pulsa #deshacer
+li dicen "Uno ×", "Dos ×"
+pulsa #deshacer
+pulsa #deshacer
+hay 0 li
+#deshacer está desactivado
+pulsa #rehacer
+pulsa #rehacer
+pulsa #rehacer
+li dicen "Dos ×"
+#rehacer está desactivado
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Una acción nueva borra el futuro"
+pasos = '''
+escribe "Uno" en input
+tecla Enter en input
+pulsa #deshacer
+#rehacer está activo
+escribe "Otro" en input
+tecla Enter en input
+#rehacer está desactivado
+li dicen "Otro ×"
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Lo que no cambia nada no cuenta como paso"
+pasos = '''
+tecla Enter en input
+#deshacer está desactivado
+escribe "Uno" en input
+tecla Enter en input
+escribe "Uno" en input
+tecla Enter en input
+pulsa #deshacer
+hay 0 li
+#deshacer está desactivado
+'''

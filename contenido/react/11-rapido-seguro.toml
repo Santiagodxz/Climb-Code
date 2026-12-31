@@ -1,0 +1,1610 @@
+id = "react-rapido-seguro"
+titulo = "Rápida y a prueba de fallos"
+resumen = "Trabajar menos en cada dibujo, cargar por partes, atrapar errores y formularios que esperan."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "react-usememo"
+titulo = "Cálculos que cuestan"
+teoria = '''
+Cada vez que cambia un estado, el componente se ejecuta entero. Casi siempre es tan rápido que no se nota. Pero si adentro hay un cálculo pesado, se repite aunque nada de él haya cambiado:
+
+```jsx
+import { useState } from 'react';
+
+function sumarTodo(hasta) {
+  console.log('sumando');
+  let total = 0;
+  for (let i = 1; i <= hasta; i++) total += i;
+  return total;
+}
+
+export default function App() {
+  const [hasta, setHasta] = useState(1000);
+  const [oscuro, setOscuro] = useState(false);
+  const total = sumarTodo(hasta);
+
+  return (
+    <main style={{ background: oscuro ? '#dfe5e1' : 'white' }}>
+      <p>{total}</p>
+      <button onClick={() => setHasta(hasta + 1)}>Uno más</button>
+      <button onClick={() => setOscuro(!oscuro)}>Fondo</button>
+    </main>
+  );
+}
+```
+```pagina
+pulsa button:last-child
+pulsa button:last-child
+la consola dice "sumando sumando sumando"
+```
+
+Cambiar el fondo no tiene nada que ver con la suma, y aun así se hizo dos veces más.
+
+### useMemo
+
+`useMemo` guarda el resultado y lo reutiliza mientras no cambie lo que hay en su lista:
+
+```jsx
+import { useMemo, useState } from 'react';
+
+function sumarTodo(hasta) {
+  console.log('sumando');
+  let total = 0;
+  for (let i = 1; i <= hasta; i++) total += i;
+  return total;
+}
+
+export default function App() {
+  const [hasta, setHasta] = useState(1000);
+  const [oscuro, setOscuro] = useState(false);
+  const total = useMemo(() => sumarTodo(hasta), [hasta]);
+
+  return (
+    <main style={{ background: oscuro ? '#dfe5e1' : 'white' }}>
+      <p>{total}</p>
+      <button onClick={() => setHasta(hasta + 1)}>Uno más</button>
+      <button onClick={() => setOscuro(!oscuro)}>Fondo</button>
+    </main>
+  );
+}
+```
+```pagina
+pulsa button:last-child
+pulsa button:last-child
+la consola dice "sumando"
+pulsa button:first-of-type
+la consola dice "sumando sumando"
+p dice "501501"
+```
+
+La lista funciona como la de `useEffect`: todo lo que el cálculo usa. La diferencia es que `useMemo` corre **mientras** se dibuja, y devuelve un valor.
+
+### Primero mide
+
+No lo pongas en todas partes. Filtrar cien elementos tarda menos que lo que se gasta recordándolo, y el código se vuelve más difícil de leer. Úsalo cuando notes que algo va lento, y compruébalo con `console.time('suma')` y `console.timeEnd('suma')`.
+
+Además, muchos proyectos nuevos usan el **React Compiler**, una herramienta que agrega esto sola al preparar la página. Igual conviene entender qué hace.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuándo vuelve a calcular `useMemo`?"
+opciones = ["Cuando cambia algo de su lista", "En cada dibujo", "Cuando pasa cierto tiempo", "Cuando alguien pulsa un botón"]
+correcta = 0
+explica = "Si nada de la lista cambió, entrega el resultado que ya tenía."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Se pulsa «B» dos veces y «A» una. ¿Qué queda en la consola?"
+codigo = '''
+import { useMemo, useState } from 'react';
+
+export default function App() {
+  const [a, setA] = useState(1);
+  const [b, setB] = useState(1);
+
+  const doble = useMemo(() => {
+    console.log('calculo', a);
+    return a * 2;
+  }, [a]);
+
+  return (
+    <>
+      <button className="a" onClick={() => setA(a + 1)}>A</button>
+      <button className="b" onClick={() => setB(b + 1)}>B</button>
+      <p>{doble} {b}</p>
+    </>
+  );
+}
+'''
+pasos = '''
+pulsa .b
+pulsa .b
+pulsa .a
+'''
+respuesta = """
+calculo 1
+calculo 2
+"""
+explica = "Calcula al aparecer, y otra vez cuando cambia `a`. Los clics en «B» dibujan, pero reutilizan el resultado."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una página suma los precios de 12 productos. ¿Hace falta `useMemo`?"
+opciones = ["No: es tan rápido que no se nota", "Sí: todo cálculo debe guardarse", "Sí: sin él, el total quedaría viejo", "No: los totales van en el estado"]
+correcta = 0
+explica = "Sin `useMemo` el total siempre está al día. Solo se usa para no repetir algo que de verdad cuesta."
+
+[lecciones.reto]
+titulo = "El reporte pesado"
+enunciado = '''
+`resumir` revisa miles de mediciones, y hoy se ejecuta con cada letra que se escribe en la nota. Arréglalo **sin cambiar** `resumir`:
+
+- El resumen se calcula solo al abrir y cuando cambia la estación.
+- `ordenar` también es pesada: solo debe correr cuando cambian la estación o el orden.
+- Escribir en la nota no ejecuta ninguna de las dos.
+
+La consola cuenta cada vez que corren.
+'''
+pistas = [
+  "Son dos `useMemo`, cada uno con lo que usa su cálculo.",
+  "Las mediciones de la estación, `DATOS[estacion]`, ya existen: leerlas no cuesta nada y no necesitan `useMemo`.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { useState } from 'react';
+import { DATOS, ordenar, resumir } from './mediciones.js';
+
+export default function App() {
+  const [estacion, setEstacion] = useState('valle');
+  const [mayorPrimero, setMayorPrimero] = useState(true);
+  const [nota, setNota] = useState('');
+
+  const resumen = resumir(DATOS[estacion]);
+  const primeras = ordenar(DATOS[estacion], mayorPrimero).slice(0, 3);
+
+  return (
+    <main>
+      <select aria-label="Estación" value={estacion} onChange={(e) => setEstacion(e.target.value)}>
+        <option value="valle">Valle</option>
+        <option value="cumbre">Cumbre</option>
+      </select>
+      <button onClick={() => setMayorPrimero(!mayorPrimero)}>Cambiar orden</button>
+      <h2>Promedio: {resumen} °C</h2>
+      <p>{primeras.join(', ')}</p>
+      <input aria-label="Nota" value={nota} onChange={(e) => setNota(e.target.value)} />
+    </main>
+  );
+}
+'''
+"mediciones.js" = '''
+const crear = (base) => Array.from({ length: 5000 }, (_, i) => base + ((i * 7) % 11));
+
+export const DATOS = { valle: crear(12), cumbre: crear(-6) };
+
+export function resumir(datos) {
+  console.log('resumir');
+  return Math.round(datos.reduce((suma, grados) => suma + grados, 0) / datos.length);
+}
+
+export function ordenar(datos, mayorPrimero) {
+  console.log('ordenar');
+  return datos.toSorted((a, b) => (mayorPrimero ? b - a : a - b));
+}
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import { useMemo, useState } from 'react';
+import { DATOS, ordenar, resumir } from './mediciones.js';
+
+export default function App() {
+  const [estacion, setEstacion] = useState('valle');
+  const [mayorPrimero, setMayorPrimero] = useState(true);
+  const [nota, setNota] = useState('');
+
+  const resumen = useMemo(() => resumir(DATOS[estacion]), [estacion]);
+  const primeras = useMemo(
+    () => ordenar(DATOS[estacion], mayorPrimero).slice(0, 3),
+    [estacion, mayorPrimero],
+  );
+
+  return (
+    <main>
+      <select aria-label="Estación" value={estacion} onChange={(e) => setEstacion(e.target.value)}>
+        <option value="valle">Valle</option>
+        <option value="cumbre">Cumbre</option>
+      </select>
+      <button onClick={() => setMayorPrimero(!mayorPrimero)}>Cambiar orden</button>
+      <h2>Promedio: {resumen} °C</h2>
+      <p>{primeras.join(', ')}</p>
+      <input aria-label="Nota" value={nota} onChange={(e) => setNota(e.target.value)} />
+    </main>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Escribir la nota no recalcula nada"
+pasos = '''
+la consola dice "resumir ordenar"
+escribe "v" en input
+escribe "vi" en input
+escribe "viento" en input
+input dice "viento"
+la consola dice "resumir ordenar"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Cambiar el orden solo ordena"
+pasos = '''
+p dice "22, 22, 22"
+pulsa button
+p dice "12, 12, 12"
+la consola dice "resumir ordenar ordenar"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Cambiar de estación calcula las dos"
+pasos = '''
+h2 dice "Promedio: 17 °C"
+elige "Cumbre" en select
+h2 dice "Promedio: -1 °C"
+p dice "4, 4, 4"
+la consola dice "resumir ordenar resumir ordenar"
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Usa `useMemo` dos veces"
+codigo = "llamadas('useMemo') === 2"
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "react-memo"
+titulo = "Saltarse un dibujo"
+teoria = '''
+Cuando un componente se dibuja, se dibujan también **todos** los que tiene adentro, aunque sus props sean las mismas. Con una lista larga puede notarse. `memo` envuelve un componente para que se salte el dibujo si sus props no cambiaron:
+
+```jsx
+import { memo, useState } from 'react';
+
+const Fila = memo(function Fila({ nombre }) {
+  console.log(`dibujo ${nombre}`);
+  return <li>{nombre}</li>;
+});
+
+export default function App() {
+  const [n, setN] = useState(0);
+
+  return (
+    <main>
+      <button onClick={() => setN(n + 1)}>{n}</button>
+      <ul><Fila nombre="Ana" /><Fila nombre="Teo" /></ul>
+    </main>
+  );
+}
+```
+```pagina
+pulsa button
+pulsa button
+la consola dice "dibujo Ana dibujo Teo"
+```
+
+Sin `memo` habría seis líneas.
+
+### Lo que lo daña
+
+`memo` compara cada prop con la anterior. Un texto o un número igual es igual. Pero una función, una lista o un objeto escritos en el componente **nacen de nuevo** en cada dibujo, así que siempre son «distintos»:
+
+```jsx
+<Fila ruta={ruta} alQuitar={() => quitar(ruta.id)} />
+```
+
+Esa flecha es nueva cada vez, y `memo` no sirve de nada.
+
+### useCallback
+
+Guarda la función misma, para que sea la de siempre mientras no cambie su lista:
+
+```jsx
+import { memo, useCallback, useState } from 'react';
+
+const Fila = memo(function Fila({ id, alQuitar }) {
+  console.log(`dibujo ${id}`);
+  return <li>{id} <button onClick={() => alQuitar(id)}>Quitar</button></li>;
+});
+
+export default function App() {
+  const [ids, setIds] = useState([1, 2, 3]);
+
+  const quitar = useCallback((id) => {
+    setIds((antes) => antes.filter((x) => x !== id));
+  }, []);
+
+  return <ul>{ids.map((id) => <Fila key={id} id={id} alQuitar={quitar} />)}</ul>;
+}
+```
+```pagina
+la consola dice "dibujo 1 dibujo 2 dibujo 3"
+pulsa li:first-child button
+hay 2 li
+la consola dice "dibujo 1 dibujo 2 dibujo 3"
+```
+
+Dos detalles lo hacen posible:
+
+- A la fila se le pasan el `id` y **la misma** función para todas. Ella arma la llamada.
+- `setIds((antes) => ...)` no usa `ids`, así que la lista puede quedar vacía.
+
+### Antes de llegar aquí
+
+Muchas veces hay algo más simple: bajar el estado al componente que lo usa. Si el contador vive en su propio componente, la lista no se entera de sus cambios, y no hace falta `memo`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Se pulsa el botón dos veces. ¿Qué queda en la consola?"
+codigo = '''
+import { useState } from 'react';
+
+function Pie() {
+  console.log('pie');
+  return <footer>Fin</footer>;
+}
+
+export default function App() {
+  const [n, setN] = useState(0);
+  return <><button onClick={() => setN(n + 1)}>{n}</button><Pie /></>;
+}
+'''
+pasos = '''
+pulsa button
+pulsa button
+'''
+respuesta = """
+pie
+pie
+pie
+"""
+explica = "Una vez al abrir y otra con cada clic. Sin `memo`, `Pie` se dibuja siempre que se dibuja `App`, aunque no reciba nada."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Con cuál de estas props `memo` se salta el dibujo de `Tarjeta`?"
+opciones = ["`titulo=\"Ruta\"`", "`datos={{ km: 4 }}`", "`alAbrir={() => abrir(1)}`", "`etiquetas={['fácil', 'corta']}`"]
+correcta = 0
+explica = "Un texto igual es igual. El objeto, la función y la lista nacen de nuevo en cada dibujo del padre."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué va en `alMarcar` para que `Casilla` no se dibuje al escribir?"
+codigo = '''
+import { memo, useCallback, useState } from 'react';
+
+const Casilla = memo(function Casilla({ alMarcar }) {
+  console.log('casilla');
+  return <input type="checkbox" onChange={alMarcar} />;
+});
+
+export default function App() {
+  const [texto, setTexto] = useState('');
+  const [veces, setVeces] = useState(0);
+  const marcar = ___;
+
+  return (
+    <>
+      <input className="texto" value={texto} onChange={(e) => setTexto(e.target.value)} />
+      <Casilla alMarcar={marcar} />
+      <p>{veces}</p>
+    </>
+  );
+}
+'''
+opciones = ["useCallback(() => setVeces((v) => v + 1), [])", "() => setVeces((v) => v + 1)", "useCallback(() => setVeces((v) => v + 1))", "useCallback(setVeces(veces + 1), [])"]
+correcta = 0
+pasos = '''
+escribe "hola" en .texto
+pulsa [type=checkbox]
+p dice "1"
+pulsa [type=checkbox]
+p dice "2"
+la consola dice "casilla"
+'''
+explica = "Sin `useCallback`, o sin su lista, la función sería nueva en cada dibujo."
+
+[lecciones.reto]
+titulo = "Mil filas tranquilas"
+enunciado = '''
+La lista de rutas se dibuja completa cada vez que se marca una sola. Haz que solo se dibuje la que cambia:
+
+- `Fila` se salta el dibujo si sus props no cambiaron.
+- `alternar` es siempre la misma función.
+- Escribir en el campo no dibuja ninguna fila.
+
+La consola cuenta los dibujos de cada fila. Lo que se ve no cambia.
+'''
+pistas = [
+  "`const Fila = memo(function Fila({ ... }) { ... });`",
+  "Dentro de `alternar` usa `setRutas((antes) => antes.map(...))`, y así su lista de dependencias queda vacía. A la fila pásale `alAlternar={alternar}` y que ella ponga el `id`.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { useState } from 'react';
+
+const INICIAL = [
+  { id: 'azul', hecha: false },
+  { id: 'roja', hecha: false },
+  { id: 'verde', hecha: true },
+];
+
+function Fila({ ruta, alAlternar }) {
+  console.log(ruta.id);
+  return (
+    <li>
+      <label>
+        <input type="checkbox" checked={ruta.hecha} onChange={alAlternar} /> Ruta {ruta.id}
+      </label>
+    </li>
+  );
+}
+
+export default function App() {
+  const [rutas, setRutas] = useState(INICIAL);
+  const [nota, setNota] = useState('');
+
+  function alternar(id) {
+    setRutas(rutas.map((r) => (r.id === id ? { ...r, hecha: !r.hecha } : r)));
+  }
+
+  return (
+    <main>
+      <input className="nota" aria-label="Nota" value={nota} onChange={(e) => setNota(e.target.value)} />
+      <ul>
+        {rutas.map((ruta) => <Fila key={ruta.id} ruta={ruta} alAlternar={() => alternar(ruta.id)} />)}
+      </ul>
+      <p>{rutas.filter((r) => r.hecha).length} hechas</p>
+    </main>
+  );
+}
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import { memo, useCallback, useState } from 'react';
+
+const INICIAL = [
+  { id: 'azul', hecha: false },
+  { id: 'roja', hecha: false },
+  { id: 'verde', hecha: true },
+];
+
+const Fila = memo(function Fila({ ruta, alAlternar }) {
+  console.log(ruta.id);
+  return (
+    <li>
+      <label>
+        <input type="checkbox" checked={ruta.hecha} onChange={() => alAlternar(ruta.id)} /> Ruta {ruta.id}
+      </label>
+    </li>
+  );
+});
+
+export default function App() {
+  const [rutas, setRutas] = useState(INICIAL);
+  const [nota, setNota] = useState('');
+
+  const alternar = useCallback((id) => {
+    setRutas((antes) => antes.map((r) => (r.id === id ? { ...r, hecha: !r.hecha } : r)));
+  }, []);
+
+  return (
+    <main>
+      <input className="nota" aria-label="Nota" value={nota} onChange={(e) => setNota(e.target.value)} />
+      <ul>
+        {rutas.map((ruta) => <Fila key={ruta.id} ruta={ruta} alAlternar={alternar} />)}
+      </ul>
+      <p>{rutas.filter((r) => r.hecha).length} hechas</p>
+    </main>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Marcar una dibuja solo esa"
+pasos = '''
+la consola dice "azul roja verde"
+pulsa li:nth-child(2) input
+la consola dice "azul roja verde roja"
+p dice "2 hechas"
+li:nth-child(2) input está marcado
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Escribir no dibuja filas"
+pasos = '''
+escribe "llevar agua" en .nota
+.nota dice "llevar agua"
+la consola dice "azul roja verde"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Marcar y desmarcar sigue funcionando"
+pasos = '''
+pulsa li:nth-child(1) input
+pulsa li:nth-child(3) input
+pulsa li:nth-child(1) input
+p dice "0 hechas"
+'''
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "react-barrera"
+titulo = "Cuando algo se rompe"
+teoria = '''
+Si un componente falla al dibujarse, React quita **toda** la página. Una pantalla en blanco, porque un dato llegó mal en una esquina.
+
+Una **barrera de error** lo evita: atrapa los fallos de lo que tiene adentro y muestra otra cosa.
+
+```jsx
+import { Component } from 'react';
+
+class Barrera extends Component {
+  state = { error: null };
+
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+
+  render() {
+    if (this.state.error) return <p role="alert">Esta parte no se pudo mostrar.</p>;
+    return this.props.children;
+  }
+}
+
+function Clima({ datos }) {
+  return <p>{datos.hoy.cielo}</p>;
+}
+
+export default function App() {
+  return (
+    <main>
+      <h1>El Alto</h1>
+      <Barrera><Clima datos={{}} /></Barrera>
+      <footer>Abierto todo el año</footer>
+    </main>
+  );
+}
+```
+```pagina
+h1 dice "El Alto"
+[role=alert] dice "Esta parte no se pudo mostrar."
+footer dice "Abierto todo el año"
+```
+
+`Clima` falla porque no hay `datos.hoy`. Se pierde esa parte, y el resto de la página sigue ahí.
+
+### ¿Una clase?
+
+Sí. Antes de los hooks, los componentes se escribían así: una clase con `state`, `this.props` y `render`. Hoy solo hace falta para esto, porque ningún hook lo hace. Se escribe una vez y se usa siempre. O se instala `react-error-boundary`, que ya la trae hecha.
+
+- `getDerivedStateFromError` recibe el error y devuelve el estado nuevo.
+- Con `componentDidCatch(error, info)` se puede avisar a un servicio que lleve la cuenta de los fallos.
+
+### Dónde ponerlas
+
+Alrededor de cada parte que pueda vivir sin las demás: una tarjeta, un panel, una página entera. Con una sola en `App`, un fallo pequeño taparía todo.
+
+### Lo que no atrapan
+
+Solo los errores **al dibujar**. No los de un clic ni los de un `fetch`: esos ya los manejas con `try` y `catch`, y con un estado para el mensaje.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un `onClick` lanza un error. ¿Qué hace la barrera que lo envuelve?"
+opciones = ["Nada: solo atrapa errores al dibujar", "Muestra su mensaje en lugar del botón", "Vuelve a llamar a la función del clic", "Quita toda la página"]
+correcta = 0
+explica = "La página sigue viéndose bien, así que no hay nada que reemplazar. En un evento se usa `try` y `catch`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "`Precio` falla al dibujarse. ¿Cuántos `<p>` quedan en la página?"
+codigo = '''
+import { Component } from 'react';
+
+class Barrera extends Component {
+  state = { mal: false };
+  static getDerivedStateFromError() { return { mal: true }; }
+  render() { return this.state.mal ? <p>Falló</p> : this.props.children; }
+}
+
+const Precio = ({ de }) => <p>{de.precio.toFixed(2)}</p>;
+
+export default function App() {
+  return (
+    <>
+      <Barrera><Precio de={{ precio: 3 }} /></Barrera>
+      <Barrera><Precio de={{}} /><p>Oferta</p></Barrera>
+    </>
+  );
+}
+'''
+en = "p"
+mide = "cuantos"
+respuesta = "2"
+explica = "La primera se ve bien. En la segunda, la barrera reemplaza **todo** lo que tiene adentro, también «Oferta», por su mensaje."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un tablero tiene cuatro gráficos que no dependen entre sí. ¿Dónde pones las barreras?"
+opciones = ["Una alrededor de cada gráfico", "Una sola, alrededor del tablero", "Una dentro del `onClick` de cada uno", "Ninguna: basta con `try` en cada gráfico"]
+correcta = 0
+explica = "Si uno falla, se ven los otros tres."
+
+[lecciones.reto]
+titulo = "Un tablero que aguanta"
+enunciado = '''
+Una de las estaciones manda datos dañados y tumba la página completa. Completa `Barrera.jsx` y úsala en `App`:
+
+- Cada estación tiene **su** barrera: las buenas se ven, y la dañada muestra `<p role="alert">No se pudo mostrar Cumbre</p>`, con su nombre.
+- La barrera recibe ese texto por la prop `mensaje`.
+- El aviso trae un botón `Reintentar`, que vuelve a dibujar lo de adentro. Al pulsar `Reparar datos` y luego `Reintentar`, la estación aparece.
+'''
+pistas = [
+  "Para reintentar, dentro de la clase: `onClick={() => this.setState({ error: null })}`.",
+  "La barrera va **alrededor** de `Estacion`, dentro del `map`, y la `key` pasa a la barrera.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { useState } from 'react';
+import Barrera from './Barrera.jsx';
+
+const DATOS = [
+  { nombre: 'Valle', grados: [14, 16, 19] },
+  { nombre: 'Cumbre' },
+  { nombre: 'Laguna', grados: [6, 7, 9] },
+];
+
+function Estacion({ estacion }) {
+  return <p className="estacion">{estacion.nombre}: máxima {Math.max(...estacion.grados)} °C</p>;
+}
+
+export default function App() {
+  const [estaciones, setEstaciones] = useState(DATOS);
+
+  function reparar() {
+    setEstaciones(estaciones.map((e) => ({ grados: [-3, 0, 2], ...e })));
+  }
+
+  return (
+    <main>
+      <button id="reparar" onClick={reparar}>Reparar datos</button>
+      {estaciones.map((estacion) => <Estacion key={estacion.nombre} estacion={estacion} />)}
+    </main>
+  );
+}
+'''
+"Barrera.jsx" = '''
+import { Component } from 'react';
+
+export default class Barrera extends Component {
+  render() {
+    return this.props.children;
+  }
+}
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import { useState } from 'react';
+import Barrera from './Barrera.jsx';
+
+const DATOS = [
+  { nombre: 'Valle', grados: [14, 16, 19] },
+  { nombre: 'Cumbre' },
+  { nombre: 'Laguna', grados: [6, 7, 9] },
+];
+
+function Estacion({ estacion }) {
+  return <p className="estacion">{estacion.nombre}: máxima {Math.max(...estacion.grados)} °C</p>;
+}
+
+export default function App() {
+  const [estaciones, setEstaciones] = useState(DATOS);
+
+  function reparar() {
+    setEstaciones(estaciones.map((e) => ({ grados: [-3, 0, 2], ...e })));
+  }
+
+  return (
+    <main>
+      <button id="reparar" onClick={reparar}>Reparar datos</button>
+      {estaciones.map((estacion) => (
+        <Barrera key={estacion.nombre} mensaje={`No se pudo mostrar ${estacion.nombre}`}>
+          <Estacion estacion={estacion} />
+        </Barrera>
+      ))}
+    </main>
+  );
+}
+'''
+"Barrera.jsx" = '''
+import { Component } from 'react';
+
+export default class Barrera extends Component {
+  state = { error: null };
+
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+
+  render() {
+    if (!this.state.error) return this.props.children;
+    return (
+      <>
+        <p role="alert">{this.props.mensaje}</p>
+        <button className="reintentar" onClick={() => this.setState({ error: null })}>Reintentar</button>
+      </>
+    );
+  }
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Las buenas se ven, y la dañada avisa"
+pasos = '''
+.estacion dicen "Valle: máxima 19 °C", "Laguna: máxima 9 °C"
+[role=alert] dice "No se pudo mostrar Cumbre"
+hay 1 [role=alert]
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Reintentar sirve cuando los datos ya están bien"
+pasos = '''
+main button:not(#reparar) dice "Reintentar"
+pulsa main button:not(#reparar)
+[role=alert] dice "No se pudo mostrar Cumbre"
+pulsa #reparar
+pulsa main button:not(#reparar)
+hay 0 [role=alert]
+.estacion dicen "Valle: máxima 19 °C", "Cumbre: máxima 2 °C", "Laguna: máxima 9 °C"
+'''
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "react-lazy"
+titulo = "Cargar por partes"
+teoria = '''
+Quien abre la portada no debería esperar a que baje también el mapa, que quizá nunca mire. Con `lazy`, un componente se pide **cuando hace falta**:
+
+```jsx Mapa.jsx
+export default function Mapa() {
+  return <p className="mapa">Aquí va un mapa enorme</p>;
+}
+```
+```jsx
+import { lazy, Suspense, useState } from 'react';
+
+const Mapa = lazy(() => import('./Mapa.jsx'));
+
+export default function App() {
+  const [ver, setVer] = useState(false);
+
+  return (
+    <main>
+      <button onClick={() => setVer(true)}>Ver el mapa</button>
+      {ver && (
+        <Suspense fallback={<p>Desplegando el mapa…</p>}>
+          <Mapa />
+        </Suspense>
+      )}
+    </main>
+  );
+}
+```
+```pagina
+pulsa button
+p dice "Desplegando el mapa…"
+pasa 1 segundo
+.mapa dice "Aquí va un mapa enorme"
+```
+
+- `import('./Mapa.jsx')`, con paréntesis, pide el archivo en ese momento y devuelve una promesa.
+- `lazy` la convierte en un componente. Va fuera de los demás, y el archivo debe usar `export default`.
+- `<Suspense fallback={...}>` dice qué mostrar mientras llega.
+
+### Dónde poner Suspense
+
+Muestra el `fallback` en lugar de **todo** lo que tiene adentro. Por eso va cerca de lo que tarda: si envuelve la página completa, la página completa desaparece mientras carga el mapa.
+
+### Qué vale la pena partir
+
+Lo grande y poco usado: un editor, un mapa, las gráficas, cada página de un sitio. Partir un botón no ayuda: son más viajes para lo mismo.
+
+### También para datos
+
+`Suspense` espera a cualquiera que sepa esperar. Con `use(promesa)`, un componente puede leer un dato que aún no llega, y el `fallback` se muestra solo:
+
+```jsx
+function Ruta({ promesa }) {
+  const ruta = use(promesa);
+  return <h2>{ruta.nombre}</h2>;
+}
+```
+
+La promesa se crea fuera del componente que la lee, y así lo usan los marcos como Next.js. En una página común, el efecto que ya conoces, o una biblioteca, sigue siendo lo práctico.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Para qué sirve `fallback`?"
+opciones = ["Es lo que se ve mientras llega lo de adentro", "Es lo que se ve si lo de adentro falla", "Es el archivo que se pide", "Es cuánto tiempo se espera"]
+correcta = 0
+explica = "Si el archivo no llega nunca, eso es un error, y lo atrapa una barrera."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo se crea el componente que se carga después?"
+codigo = '''
+import { lazy, Suspense } from 'react';
+
+const Fotos = ___;
+
+export default function App() {
+  return <Suspense fallback={<p>Un momento</p>}><Fotos /></Suspense>;
+}
+'''
+opciones = ["lazy(() => import('./Fotos.jsx'))", "lazy(import('./Fotos.jsx'))", "lazy('./Fotos.jsx')", "() => import('./Fotos.jsx')"]
+correcta = 0
+pasos = '''
+p dice "Un momento"
+pasa 1 segundo
+p dice "Tres fotos"
+'''
+explica = "`lazy` recibe una función, para no pedir el archivo hasta que alguien dibuje el componente."
+
+[lecciones.preguntas.modulos]
+"Fotos.jsx" = '''
+export default function Fotos() {
+  return <p>Tres fotos</p>;
+}
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál es el mejor candidato para `lazy`?"
+opciones = ["El editor de fotos, que abre uno de cada cien visitantes", "El título de la portada", "Un botón que está en todas las páginas", "Una función que suma precios"]
+correcta = 0
+explica = "Es grande y casi nadie lo usa. Lo que siempre se ve debe llegar de primeras."
+
+[lecciones.reto]
+titulo = "Pestañas que cargan solas"
+enunciado = '''
+La página tiene tres pestañas, y hoy trae las tres de entrada. Haz que `Mapa` y `Fotos` se pidan solo cuando se abran:
+
+- `Resumen` sigue llegando con la página: es lo primero que se ve.
+- Mientras llega una, debajo de las pestañas se ve `<p>Cargando…</p>`. Las pestañas **no** desaparecen.
+- Al volver a una que ya se abrió, aparece de inmediato.
+- Si una falla al dibujarse, la barrera muestra su mensaje, y las otras siguen funcionando. `Fotos` falla a propósito cuando no recibe `fotos`.
+'''
+pistas = [
+  "Un solo `<Suspense>` basta, alrededor de lo que muestra la pestaña elegida.",
+  "La barrera necesita empezar de nuevo al cambiar de pestaña: `<Barrera key={cual}>`.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { useState } from 'react';
+import Barrera from './Barrera.jsx';
+import Fotos from './Fotos.jsx';
+import Mapa from './Mapa.jsx';
+import Resumen from './Resumen.jsx';
+
+const PESTANAS = { resumen: Resumen, mapa: Mapa, fotos: Fotos };
+
+export default function App() {
+  const [cual, setCual] = useState('resumen');
+  const Elegida = PESTANAS[cual];
+
+  return (
+    <main>
+      <nav>
+        {Object.keys(PESTANAS).map((nombre) => (
+          <button key={nombre} id={nombre} aria-pressed={nombre === cual} onClick={() => setCual(nombre)}>{nombre}</button>
+        ))}
+      </nav>
+      <Elegida />
+    </main>
+  );
+}
+'''
+"Barrera.jsx" = '''
+import { Component } from 'react';
+
+export default class Barrera extends Component {
+  state = { error: null };
+
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+
+  render() {
+    return this.state.error ? <p role="alert">Esta pestaña falló</p> : this.props.children;
+  }
+}
+'''
+"Resumen.jsx" = '''
+export default function Resumen() {
+  return <p>Doce kilómetros de subida</p>;
+}
+'''
+"Mapa.jsx" = '''
+console.log('llegó el mapa');
+
+export default function Mapa() {
+  return <p>El mapa completo</p>;
+}
+'''
+"Fotos.jsx" = '''
+console.log('llegaron las fotos');
+
+export default function Fotos({ fotos }) {
+  return <p>{fotos.length} fotos</p>;
+}
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import { lazy, Suspense, useState } from 'react';
+import Barrera from './Barrera.jsx';
+import Resumen from './Resumen.jsx';
+
+const Mapa = lazy(() => import('./Mapa.jsx'));
+const Fotos = lazy(() => import('./Fotos.jsx'));
+
+const PESTANAS = { resumen: Resumen, mapa: Mapa, fotos: Fotos };
+
+export default function App() {
+  const [cual, setCual] = useState('resumen');
+  const Elegida = PESTANAS[cual];
+
+  return (
+    <main>
+      <nav>
+        {Object.keys(PESTANAS).map((nombre) => (
+          <button key={nombre} id={nombre} aria-pressed={nombre === cual} onClick={() => setCual(nombre)}>{nombre}</button>
+        ))}
+      </nav>
+      <Barrera key={cual}>
+        <Suspense fallback={<p>Cargando…</p>}>
+          <Elegida />
+        </Suspense>
+      </Barrera>
+    </main>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Al abrir solo llega el resumen"
+pasos = '''
+p dice "Doce kilómetros de subida"
+pasa 2 segundos
+la consola dice ""
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El mapa se pide al abrirlo, una sola vez"
+pasos = '''
+pulsa #mapa
+p dice "Cargando…"
+hay 3 button
+pasa 1 segundo
+p dice "El mapa completo"
+la consola dice "llegó el mapa"
+pulsa #resumen
+p dice "Doce kilómetros de subida"
+pulsa #mapa
+p dice "El mapa completo"
+la consola dice "llegó el mapa"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Si las fotos fallan, lo demás sigue"
+pasos = '''
+pulsa #fotos
+pasa 1 segundo
+[role=alert] dice "Esta pestaña falló"
+hay 3 button
+pulsa #resumen
+hay 0 [role=alert]
+p dice "Doce kilómetros de subida"
+'''
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "react-acciones"
+titulo = "Formularios que esperan"
+teoria = '''
+Guardar en un servidor toma tiempo, y hay que atender tres cosas: que se vea que está enviando, que no se pueda enviar dos veces, y decir cómo terminó. Con lo que sabes se hace con tres estados. Desde React 19 también hay un camino más corto: darle la función a `action`, y que `useActionState` lleve la cuenta.
+
+```archivo inscribir
+{ "puesto": 14 }
+```
+
+```jsx
+import { useActionState } from 'react';
+
+async function inscribir(anterior, datos) {
+  const nombre = datos.get('nombre').trim();
+  if (!nombre) return { error: 'Escribe tu nombre' };
+
+  const respuesta = await fetch('inscribir', { method: 'POST', body: datos });
+  if (!respuesta.ok) return { error: 'No se pudo. Intenta otra vez.' };
+  const { puesto } = await respuesta.json();
+  return { mensaje: `${nombre}, tienes el puesto ${puesto}` };
+}
+
+export default function App() {
+  const [estado, enviar, enviando] = useActionState(inscribir, {});
+
+  return (
+    <form action={enviar}>
+      <input name="nombre" aria-label="Nombre" />
+      <button disabled={enviando}>{enviando ? 'Enviando…' : 'Inscribirme'}</button>
+      <p>{estado.error ?? estado.mensaje}</p>
+    </form>
+  );
+}
+```
+```pagina
+pulsa button
+p dice "Escribe tu nombre"
+escribe "Rosa" en input
+pulsa button
+button dice "Enviando…"
+button está desactivado
+pasa 1 segundo
+p dice "Rosa, tienes el puesto 14"
+button dice "Inscribirme"
+```
+
+### Las piezas
+
+- La acción recibe **el estado anterior** y los datos del formulario, como un `FormData`. Cada campo necesita su `name`.
+- Lo que devuelve es el estado nuevo. Puede ser `async`.
+- `useActionState(accion, inicial)` entrega tres cosas: el estado, la función para `action`, y si está en camino.
+
+No hace falta `preventDefault()`: React lo hace. Y al terminar **vacía** los campos que no controlas.
+
+### Un botón que se entera solo
+
+`useFormStatus`, de `react-dom`, le dice a cualquier componente si el formulario **que lo contiene** está enviando. Así un botón sirve en todos, sin props:
+
+```jsx
+import { useFormStatus } from 'react-dom';
+
+function Guardar() {
+  const { pending } = useFormStatus();
+  return <button disabled={pending}>{pending ? 'Guardando…' : 'Guardar'}</button>;
+}
+
+export default function App() {
+  const esperar = () => new Promise((listo) => setTimeout(listo, 1000));
+
+  return <form action={esperar}><Guardar /></form>;
+}
+```
+```pagina
+pulsa button
+button dice "Guardando…"
+pasa 2 segundos
+button dice "Guardar"
+```
+
+### ¿Cuál uso?
+
+Si la página debe reaccionar a cada letra, campos controlados y `onSubmit`. Si solo importa el envío, una acción es más corta.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué recibe la función de `useActionState`?"
+opciones = ["El estado anterior y los datos del formulario", "El evento del envío", "Los datos del formulario y el botón", "Solo el valor del primer campo"]
+correcta = 0
+explica = "Por eso no hay `evento.preventDefault()`: no hay evento. React ya se encargó."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué falta para leer la ciudad?"
+codigo = '''
+import { useActionState } from 'react';
+
+function guardar(anterior, datos) {
+  return `Vas a ${___}`;
+}
+
+export default function App() {
+  const [mensaje, enviar] = useActionState(guardar, '');
+  return <form action={enviar}><input name="ciudad" /><button>Ir</button><p>{mensaje}</p></form>;
+}
+'''
+opciones = ["datos.get('ciudad')", "datos.ciudad", "datos.target.value", "anterior.ciudad"]
+correcta = 0
+pasos = '''
+escribe "Mongua" en input
+pulsa button
+p dice "Vas a Mongua"
+'''
+explica = "Los datos son un `FormData`, y cada campo se pide por su `name`."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Se pulsa el botón tres veces. ¿Qué dice el párrafo?"
+codigo = '''
+import { useActionState } from 'react';
+
+export default function App() {
+  const [n, sumar] = useActionState((anterior) => anterior + 2, 1);
+  return <form action={sumar}><button>+</button><p>{n}</p></form>;
+}
+'''
+en = "p"
+pasos = '''
+pulsa button
+pulsa button
+pulsa button
+'''
+respuesta = "7"
+explica = "Cada envío recibe el estado anterior: 1, 3, 5 y 7."
+
+[lecciones.reto]
+titulo = "Reservar una cama"
+enunciado = '''
+Convierte el formulario en uno que espera. Escribe la acción `reservar` y conéctala con `useActionState`:
+
+- Si `personas` es menor que 1, el estado es `{ error: 'Al menos una persona' }`, y no se pide nada.
+- Si no, pide `reservar`. Si la respuesta no es buena: `{ error: 'El refugio está lleno' }`.
+- Si es buena, trae un `codigo`: `{ codigo }`.
+- El botón dice `Reservar`, y mientras se envía dice `Reservando…` y está desactivado.
+- El error va en `<p role="alert">`, y el éxito en `<p role="status">Tu código es AB12</p>`. Solo aparece el que corresponda.
+'''
+pistas = [
+  "`const [estado, enviar, enviando] = useActionState(reservar, {});` y `<form action={enviar}>`.",
+  "`Number(datos.get('personas'))`, porque del formulario llegan textos.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { useActionState } from 'react';
+
+async function reservar(anterior, datos) {
+  return anterior;
+}
+
+export default function App() {
+  return (
+    <form>
+      <label>Personas <input name="personas" type="number" /></label>
+      <button>Reservar</button>
+    </form>
+  );
+}
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import { useActionState } from 'react';
+
+async function reservar(anterior, datos) {
+  if (Number(datos.get('personas')) < 1) return { error: 'Al menos una persona' };
+
+  const respuesta = await fetch('reservar', { method: 'POST', body: datos });
+  if (!respuesta.ok) return { error: 'El refugio está lleno' };
+  const { codigo } = await respuesta.json();
+  return { codigo };
+}
+
+export default function App() {
+  const [estado, enviar, enviando] = useActionState(reservar, {});
+
+  return (
+    <form action={enviar}>
+      <label>Personas <input name="personas" type="number" /></label>
+      <button disabled={enviando}>{enviando ? 'Reservando…' : 'Reservar'}</button>
+      {estado.error && <p role="alert">{estado.error}</p>}
+      {estado.codigo && <p role="status">Tu código es {estado.codigo}</p>}
+    </form>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Reserva y muestra el código"
+archivos = { "reservar" = '{ "codigo": "AB12" }' }
+pasos = '''
+hay 0 p
+escribe "3" en input
+pulsa button
+button dice "Reservando…"
+button está desactivado
+pasa 1 segundo
+[role=status] dice "Tu código es AB12"
+hay 0 [role=alert]
+button dice "Reservar"
+se pidió "reservar" 1 vez
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Sin personas no pide nada"
+archivos = { "reservar" = '{ "codigo": "AB12" }' }
+pasos = '''
+pulsa button
+[role=alert] dice "Al menos una persona"
+se pidió "reservar" 0 veces
+escribe "2" en input
+pulsa button
+pasa 1 segundo
+hay 0 [role=alert]
+[role=status] dice "Tu código es AB12"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Si no hay cupo, lo dice"
+pasos = '''
+escribe "2" en input
+pulsa button
+pasa 1 segundo
+[role=alert] dice "El refugio está lleno"
+hay 0 [role=status]
+'''
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "react-para-todos"
+titulo = "Piezas para todos"
+teoria = '''
+Una página se usa con el mouse, con el teclado y con lectores de pantalla. En React nada de eso es distinto: es HTML bien hecho. Pero hay un par de cosas que cambian al trabajar con componentes.
+
+### Un `id` para cada uno
+
+Para unir una etiqueta con su campo hace falta un `id`. Si el componente lo lleva escrito y se usa dos veces, el `id` se repite, y la segunda etiqueta lleva al primer campo. `useId` da uno distinto en cada uso:
+
+```jsx
+import { useId } from 'react';
+
+function Campo({ texto, ayuda }) {
+  const id = useId();
+
+  return (
+    <p>
+      <label htmlFor={id}>{texto}</label>
+      <input id={id} aria-describedby={`${id}-ayuda`} />
+      <small id={`${id}-ayuda`}>{ayuda}</small>
+    </p>
+  );
+}
+
+export default function App() {
+  return (
+    <form>
+      <Campo texto="Nombre" ayuda="Como quieres que te digan" />
+      <Campo texto="Ciudad" ayuda="De donde sales" />
+    </form>
+  );
+}
+```
+```pagina
+pulsa p:last-child label
+p:last-child input está enfocado
+```
+
+Con uno solo alcanza: los demás se arman agregándole algo. No lo uses como `key` de una lista: eso sale de los datos.
+
+### Cuando algo aparece
+
+Si se abre una ventana, el teclado debe ir con ella. La etiqueta `<dialog>` ya lo hace: atrapa el teclado, se cierra con Escape y devuelve el cursor a donde estaba. Solo hay que pedírselo al elemento, con una ref:
+
+```jsx
+import { useRef } from 'react';
+
+export default function App() {
+  const ventana = useRef(null);
+
+  return (
+    <main>
+      <button onClick={() => ventana.current.showModal()}>Borrar la ruta</button>
+      <dialog ref={ventana} aria-labelledby="pregunta">
+        <h2 id="pregunta">¿Seguro?</h2>
+        <button onClick={() => ventana.current.close()}>No, dejarla</button>
+      </dialog>
+    </main>
+  );
+}
+```
+```pagina
+no se ve dialog
+pulsa main > button
+se ve dialog
+pulsa dialog button
+no se ve dialog
+```
+
+### Una lista corta para revisar
+
+- Lo que se pulsa es un `<button>`, no un `<div>` con `onClick`.
+- Cada campo tiene su etiqueta.
+- Lo que cambia solo, como un aviso, lleva `role="status"`, o `role="alert"` si es urgente.
+- Se puede usar todo sin el mouse. Pruébalo: suéltalo y recorre la página con Tab.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué no escribir `id=\"correo\"` dentro de un componente `Campo`?"
+opciones = ["Porque se repetiría al usarlo dos veces", "Porque React cambia los `id` por su cuenta", "Porque `id` no se puede usar en JSX", "Porque las etiquetas no necesitan `id`"]
+correcta = 0
+explica = "Un `id` debe ser único en la página. `useId` se encarga de eso."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué va en la etiqueta para que lleve a su campo?"
+codigo = '''
+import { useId } from 'react';
+
+function Casilla({ texto }) {
+  const id = useId();
+  return <p><input type="checkbox" id={id} /><label ___>{texto}</label></p>;
+}
+
+export default function App() {
+  return <><Casilla texto="Sol" /><Casilla texto="Lluvia" /></>;
+}
+'''
+opciones = ["htmlFor={id}", "for={id}", "id={id}", "htmlFor=\"id\""]
+correcta = 0
+pasos = '''
+pulsa p:last-child label
+p:last-child input está marcado
+p:first-child input está sin marcar
+'''
+explica = "`for` es una palabra de JavaScript, así que en JSX se llama `htmlFor`. Y va entre llaves, porque es una variable."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué problema tiene `<div onClick={abrir}>Menú</div>`?"
+opciones = ["No se llega a él con el teclado", "React no acepta `onClick` en un `<div>`", "Se dibuja más lento que un botón", "No puede recibir clases de CSS"]
+correcta = 0
+explica = "Un `<button>` se alcanza con Tab, responde a Enter y a Espacio, y se anuncia como botón."
+
+[lecciones.reto]
+titulo = "Un campo para toda la vida"
+enunciado = '''
+Completa `Campo.jsx`, el campo que usarás en todos tus formularios. Recibe `texto`, `error` y las demás props, que pasan al `<input>`:
+
+- La etiqueta lleva a su campo con `htmlFor`. Se puede usar varias veces en la misma página.
+- Si hay `error`, aparece en un `<small>`; el campo tiene `aria-invalid="true"` y su `aria-describedby` es el `id` de ese `<small>`.
+- Si no hay error, no hay `<small>` ni ninguno de esos dos atributos.
+
+`App.jsx` ya lo usa.
+'''
+pistas = [
+  "Recibe las demás con `...props`, y pásalas con `<input {...props} />`.",
+  "Un atributo con `undefined` no se pone: `aria-invalid={error ? true : undefined}`.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { useState } from 'react';
+import Campo from './Campo.jsx';
+
+export default function App() {
+  const [correo, setCorreo] = useState('');
+  const [edad, setEdad] = useState('30');
+
+  return (
+    <form>
+      <Campo
+        texto="Correo"
+        name="correo"
+        value={correo}
+        onChange={(e) => setCorreo(e.target.value)}
+        error={correo.includes('@') ? null : 'Falta la arroba'}
+      />
+      <Campo
+        texto="Edad"
+        name="edad"
+        type="number"
+        value={edad}
+        onChange={(e) => setEdad(e.target.value)}
+        error={Number(edad) < 14 ? 'Desde los 14 años' : null}
+      />
+    </form>
+  );
+}
+'''
+"Campo.jsx" = '''
+export default function Campo({ texto }) {
+  return (
+    <div className="campo">
+      <label>{texto}</label>
+      <input />
+    </div>
+  );
+}
+'''
+"estilos.css" = '''
+.campo { margin-bottom: 12px; }
+.campo label, .campo small { display: block; }
+.campo small { color: #a3401b; }
+.campo [aria-invalid] { border: 2px solid #a3401b; }
+'''
+
+[lecciones.reto.solucion]
+"Campo.jsx" = '''
+import { useId } from 'react';
+
+export default function Campo({ texto, error, ...props }) {
+  const id = useId();
+  const idError = `${id}-error`;
+
+  return (
+    <div className="campo">
+      <label htmlFor={id}>{texto}</label>
+      <input
+        {...props}
+        id={id}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? idError : undefined}
+      />
+      {error && <small id={idError}>{error}</small>}
+    </div>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Cada etiqueta lleva a su campo"
+pasos = '''
+pulsa .campo:last-child label
+[name=edad] está enfocado
+pulsa .campo:first-child label
+[name=correo] está enfocado
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El error aparece unido a su campo"
+pasos = '''
+small dicen "Falta la arroba"
+[name=correo] tiene aria-invalid "true"
+hay 1 [aria-describedby]
+hay 1 [name=correo][aria-describedby$="-error"]
+[name=edad] no tiene aria-invalid
+escribe "9" en [name=edad]
+small dicen "Falta la arroba", "Desde los 14 años"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Al corregirlo se va, y las demás props llegan"
+pasos = '''
+escribe "ana@ejemplo.com" en [name=correo]
+hay 0 small
+hay 0 [aria-invalid]
+[name=correo] dice "ana@ejemplo.com"
+[name=edad] tiene type "number"
+React no avisa nada
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "El `id` sale de `useId`"
+codigo = "llamadas('useId') === 1"
+
+[lecciones.extra]
+titulo = "Me gusta, al instante"
+enunciado = '''
+Al pulsar el corazón, la página espera al servidor para cambiar, y se siente lenta. Con `useOptimistic` se muestra el resultado **de una vez**, y si el servidor falla, se devuelve sola.
+
+```jsx
+const [visible, mostrarYa] = useOptimistic(foto.megusta);
+```
+
+`visible` vale lo mismo que `foto.megusta`, salvo mientras hay una acción en camino: ahí vale lo que se le dio a `mostrarYa(...)`.
+
+- Al pulsar, el botón cambia enseguida: `♥ 13`, y al volver a pulsar, `♡ 12`.
+- La acción pide `megusta-1`, con el `id` de la foto. Si la respuesta es buena, se guarda con `alGuardar(nuevo)`.
+- Si falla, el botón vuelve a como estaba, y aparece `<p role="alert">No se guardó</p>`. El aviso se va en el siguiente intento.
+- `mostrarYa` solo funciona dentro de una acción: usa `<form action={...}>` con el botón adentro.
+'''
+pistas = [
+  "La acción: `async function alternar() { const nuevo = !foto.megusta; mostrarYa(nuevo); const r = await fetch(...); ... }`.",
+  "El número se calcula: `foto.total + (visible === foto.megusta ? 0 : visible ? 1 : -1)`. O más simple: guarda el total sin contar el tuyo.",
+]
+
+[lecciones.extra.inicial]
+"App.jsx" = '''
+import { useState } from 'react';
+import Corazon from './Corazon.jsx';
+
+export default function App() {
+  const [fotos, setFotos] = useState([
+    { id: 1, titulo: 'Amanecer', otros: 12, megusta: false },
+    { id: 2, titulo: 'Niebla', otros: 5, megusta: true },
+  ]);
+
+  function guardar(id, megusta) {
+    setFotos((antes) => antes.map((f) => (f.id === id ? { ...f, megusta } : f)));
+  }
+
+  return fotos.map((foto) => (
+    <article key={foto.id} id={`foto-${foto.id}`}>
+      <h2>{foto.titulo}</h2>
+      <Corazon foto={foto} alGuardar={(megusta) => guardar(foto.id, megusta)} />
+    </article>
+  ));
+}
+'''
+"Corazon.jsx" = '''
+import { useOptimistic, useState } from 'react';
+
+export default function Corazon({ foto, alGuardar }) {
+  return <button>{foto.megusta ? '♥' : '♡'} {foto.otros + (foto.megusta ? 1 : 0)}</button>;
+}
+'''
+
+[lecciones.extra.solucion]
+"Corazon.jsx" = '''
+import { useOptimistic, useState } from 'react';
+
+export default function Corazon({ foto, alGuardar }) {
+  const [visible, mostrarYa] = useOptimistic(foto.megusta);
+  const [fallo, setFallo] = useState(false);
+
+  async function alternar() {
+    const nuevo = !foto.megusta;
+    mostrarYa(nuevo);
+    setFallo(false);
+    const respuesta = await fetch(`megusta-${foto.id}`, { method: 'POST', body: String(nuevo) });
+    if (respuesta.ok) alGuardar(nuevo);
+    else setFallo(true);
+  }
+
+  return (
+    <form action={alternar}>
+      <button aria-pressed={visible}>{visible ? '♥' : '♡'} {foto.otros + (visible ? 1 : 0)}</button>
+      {fallo && <p role="alert">No se guardó</p>}
+    </form>
+  );
+}
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Cambia de inmediato y se queda"
+archivos = { "megusta-1" = 'ok' }
+pasos = '''
+#foto-1 button dice "♡ 12"
+pulsa #foto-1 button
+#foto-1 button dice "♥ 13"
+pasa 1 segundo
+#foto-1 button dice "♥ 13"
+se pidió "megusta-1" 1 vez
+pulsa #foto-1 button
+#foto-1 button dice "♡ 12"
+pasa 1 segundo
+#foto-1 button dice "♡ 12"
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Si falla, vuelve a como estaba y lo dice"
+pasos = '''
+#foto-2 button dice "♥ 6"
+pulsa #foto-2 button
+#foto-2 button dice "♡ 5"
+hay 0 [role=alert]
+pasa 1 segundo
+#foto-2 button dice "♥ 6"
+#foto-2 [role=alert] dice "No se guardó"
+#foto-1 button dice "♡ 12"
+'''

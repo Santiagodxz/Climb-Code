@@ -27,10 +27,11 @@ const igualLinea = (n) => n;
 /**
  * Lee el programa sin ejecutarlo. Falla si está mal escrito. Si se escribió en
  * otro lenguaje, `lineaReal` dice de qué línea del original viene cada una.
+ * `leer` es quien lo entiende: en React, uno que también sabe leer etiquetas.
  */
-export function analizar(codigo, lineaReal = igualLinea) {
+export function analizar(codigo, lineaReal = igualLinea, leer = parse) {
   const comentarios = [];
-  const arbol = parse(codigo, { ecmaVersion: 'latest', locations: true, onComment: (_, texto) => comentarios.push(texto.trim()) });
+  const arbol = leer(codigo, { ecmaVersion: 'latest', locations: true, onComment: (_, texto) => comentarios.push(texto.trim()) });
   const nodos = [];
   recorrer(arbol, (n) => {
     nodos.push(n);
@@ -41,18 +42,25 @@ export function analizar(codigo, lineaReal = igualLinea) {
 
 const BUCLES = ['WhileStatement', 'DoWhileStatement', 'ForStatement', 'ForOfStatement', 'ForInStatement'];
 
-/** Agrega a cada bucle un aviso por vuelta, sin mover las líneas. Así se detiene el que no termina. */
-export function vigilarBucles({ codigo, nodos }) {
+/** Cambia trozos de un texto. Cada cambio es [desde, hasta, texto nuevo] y ninguno pisa a otro. */
+export function aplicar(codigo, cambios) {
+  // De atrás hacia adelante, para que las posiciones sigan valiendo. Lo que solo agrega va antes de lo que empieza ahí.
+  return cambios.toSorted((a, b) => b[0] - a[0] || b[1] - a[1]).reduce((texto, [desde, hasta, nuevo]) => texto.slice(0, desde) + nuevo + texto.slice(hasta), codigo);
+}
+
+/** Lo que hay que agregar a cada bucle para que avise en cada vuelta, sin mover las líneas. Así se detiene el que no termina. */
+export function avisosDeBucles({ nodos }) {
   const cambios = [];
   for (const { type, body, loc } of nodos) {
     if (!BUCLES.includes(type)) continue;
     const aviso = `__vuelta(${loc.start.line});`;
-    if (body.type === 'BlockStatement') cambios.push([body.start + 1, aviso]);
-    else cambios.push([body.start, `{${aviso}`], [body.end, '}']);
+    if (body.type === 'BlockStatement') cambios.push([body.start + 1, body.start + 1, aviso]);
+    else cambios.push([body.start, body.start, `{${aviso}`], [body.end, body.end, '}']);
   }
-  // De atrás hacia adelante, para que las posiciones sigan valiendo.
-  return cambios.sort((a, b) => b[0] - a[0]).reduce((texto, [donde, que]) => texto.slice(0, donde) + que + texto.slice(donde), codigo);
+  return cambios;
 }
+
+export const vigilarBucles = (programa) => aplicar(programa.codigo, avisosDeBucles(programa));
 
 // ----------------------------------------------------------------- ejecución
 

@@ -1,0 +1,1401 @@
+id = "react-eventos-estado"
+titulo = "Eventos y estado"
+resumen = "Páginas que responden y recuerdan: qué pasó, y qué cambia cuando pasa."
+
+# ------------------------------------------------------------------ Lección 1
+[[lecciones]]
+id = "react-eventos"
+titulo = "Responder a un clic"
+teoria = '''
+Para que algo pase con un clic, se le da al botón una función con `onClick`:
+
+```jsx
+export default function App() {
+  function saludar() {
+    console.log('Buen camino');
+  }
+
+  return <button onClick={saludar}>Saludar</button>;
+}
+```
+```pagina
+pulsa button
+la consola dice "Buen camino"
+```
+
+La función se crea dentro del componente, y en JavaScript a secas habría que buscar el botón y usar `addEventListener`. Aquí se ve en el mismo sitio qué botón hace qué.
+
+### Sin paréntesis
+
+A `onClick` se le **entrega** la función, para que React la llame cuando haga falta:
+
+- `onClick={saludar}` la entrega. Bien.
+- `onClick={saludar()}` la llama ya mismo, mientras se dibuja la página, y al pulsar no pasa nada.
+
+### Con un dato
+
+Si la función necesita un dato, se envuelve en otra. La flecha no hace nada hasta el clic:
+
+```jsx
+const PARADAS = ['Puente', 'Refugio'];
+
+export default function App() {
+  function marcar(parada) {
+    console.log(`Llegaste a ${parada}`);
+  }
+
+  return PARADAS.map((parada) => (
+    <button key={parada} onClick={() => marcar(parada)}>{parada}</button>
+  ));
+}
+```
+```pagina
+pulsa button:last-child
+la consola dice "Llegaste a Refugio"
+```
+
+### Otros eventos
+
+Se llaman como en HTML, con mayúsculas en medio: `onChange`, `onSubmit`, `onKeyDown`, `onFocus`, `onMouseEnter`. La función recibe el evento, con todo lo de siempre: `evento.target`, `evento.key` o `evento.preventDefault()`.
+
+```jsx
+export default function App() {
+  return <input aria-label="Buscar" onKeyDown={(evento) => console.log(evento.key)} />;
+}
+```
+```pagina
+tecla Enter en input
+la consola dice "Enter"
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué va en `onClick` para que escriba `pum` una sola vez, al pulsar?"
+codigo = '''
+export default function App() {
+  function sonar() {
+    console.log('pum');
+  }
+
+  return <button onClick={___}>Tambor</button>;
+}
+'''
+opciones = ["sonar", "sonar()", "'sonar'", "() => sonar"]
+correcta = 0
+pasos = '''
+la consola dice ""
+pulsa button
+la consola dice "pum"
+'''
+explica = "Se entrega la función sin llamarla. Con paréntesis sonaría al abrir la página, y `() => sonar` la nombra sin llamarla."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Completa para que el botón llame a `quitar` con el `id` de la parada."
+codigo = '''
+export default function App() {
+  const parada = { id: 7 };
+  const quitar = (id) => console.log(`Adiós, ${id}`);
+
+  return <button onClick={___ quitar(parada.id)}>Quitar</button>;
+}
+'''
+mide = "completa"
+respuesta = "() =>"
+pasos = '''
+la consola dice ""
+pulsa button
+la consola dice "Adiós, 7"
+'''
+explica = "La flecha guarda la llamada para después. Sin ella, `quitar` se ejecuta al dibujar."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cómo se llama en React el evento `keydown`?"
+opciones = ["`onKeyDown`", "`onkeydown`", "`keydown`", "`onKeydown`"]
+correcta = 0
+explica = "Empieza con `on` y cada palabra que sigue lleva mayúscula."
+
+[lecciones.reto]
+titulo = "El radio del refugio"
+enunciado = '''
+El panel del radio tiene tres botones y un campo, y todavía no hacen nada. Cada acción debe escribir en la consola:
+
+- **Probar** escribe `Uno, dos, probando`.
+- Los botones de los canales, creados con `map`, escriben `Canal 3` o `Canal 8`, según cuál sea.
+- Al pulsar la tecla **Enter** en el campo, escribe `Envío: ` y lo que haya en el campo. Con otras teclas no escribe nada.
+'''
+pistas = [
+  "En los canales hace falta el dato: `onClick={() => console.log(`Canal ${canal}`)}`.",
+  "En el campo: `onKeyDown={(evento) => { ... }}`. La tecla está en `evento.key` y lo escrito en `evento.target.value`.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+const CANALES = [3, 8];
+
+export default function App() {
+  return (
+    <main>
+      <button className="probar">Probar</button>
+      {CANALES.map((canal) => (
+        <button key={canal} className="canal">Canal {canal}</button>
+      ))}
+      <label>
+        Mensaje <input />
+      </label>
+    </main>
+  );
+}
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+const CANALES = [3, 8];
+
+export default function App() {
+  function enviar(evento) {
+    if (evento.key === 'Enter') console.log(`Envío: ${evento.target.value}`);
+  }
+
+  return (
+    <main>
+      <button className="probar" onClick={() => console.log('Uno, dos, probando')}>Probar</button>
+      {CANALES.map((canal) => (
+        <button key={canal} className="canal" onClick={() => console.log(`Canal ${canal}`)}>Canal {canal}</button>
+      ))}
+      <label>
+        Mensaje <input onKeyDown={enviar} />
+      </label>
+    </main>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Los botones escriben al pulsarlos, y no antes"
+pasos = '''
+la consola dice ""
+pulsa .probar
+la consola dice "Uno, dos, probando"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Cada canal escribe el suyo"
+pasos = '''
+pulsa .canal:nth-of-type(3)
+pulsa .canal:nth-of-type(2)
+la consola dice "Canal 8 Canal 3"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El mensaje sale con Enter, y solo con Enter"
+pasos = '''
+escribe "Hay niebla" en input
+tecla a en input
+la consola dice ""
+tecla Enter en input
+la consola dice "Envío: Hay niebla"
+'''
+
+# ------------------------------------------------------------------ Lección 2
+[[lecciones]]
+id = "react-estado"
+titulo = "Recordar con useState"
+teoria = '''
+Un contador parece fácil: una variable, y sumarle uno con cada clic. Pruébalo:
+
+```jsx
+export default function App() {
+  let pasos = 0;
+
+  function sumar() {
+    pasos = pasos + 1;
+    console.log(pasos);
+  }
+
+  return <button onClick={sumar}>Van {pasos}</button>;
+}
+```
+```pagina
+pulsa button
+pulsa button
+la consola dice "1 2"
+button dice "Van 0"
+```
+
+La variable cambia, como se ve en la consola, pero la página sigue en 0. A React nadie le avisó que debía dibujar otra vez. Y si lo hiciera, llamaría a `App` de nuevo, y `pasos` volvería a empezar en 0.
+
+### El estado
+
+Hace falta algo que **se conserve** entre un dibujo y otro, y que **avise** cuando cambia. Eso es el estado:
+
+```jsx
+import { useState } from 'react';
+
+export default function App() {
+  const [pasos, setPasos] = useState(0);
+
+  return <button onClick={() => setPasos(pasos + 1)}>Van {pasos}</button>;
+}
+```
+```pagina
+button dice "Van 0"
+pulsa button
+pulsa button
+button dice "Van 2"
+```
+
+`useState(0)` entrega dos cosas en una lista, y los corchetes les ponen nombre:
+
+- `pasos`: el valor de ahora. La primera vez es el `0` del paréntesis.
+- `setPasos`: la función que lo cambia. Guarda el valor nuevo y le pide a React que dibuje otra vez.
+
+Se acostumbra llamarla `set` y el nombre del dato. `useState` se trae de `'react'`, y es el primer **hook** que conoces: así se llaman las funciones de React que empiezan con `use`.
+
+### Lo que pasa en cada clic
+
+1. El clic llama a `setPasos(1)`.
+2. React guarda el 1 y llama a `App` otra vez.
+3. Ahora `useState` entrega 1, y el botón dice «Van 1».
+
+Tú nunca cambias el botón. Cambias el dato, y la página sale de él.
+
+### Una regla
+
+Los hooks van al comienzo del componente, sueltos: nunca dentro de un `if`, de un bucle o de otra función. React los reconoce por su orden.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué dice el botón después de pulsarlo dos veces?"
+codigo = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [n, setN] = useState(10);
+  return <button onClick={() => setN(n - 3)}>{n}</button>;
+}
+'''
+en = "button"
+pasos = '''
+pulsa button
+pulsa button
+'''
+respuesta = "4"
+explica = "Empieza en 10. Cada clic guarda 3 menos y React dibuja con el valor nuevo: 7 y luego 4."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué línea falta?"
+codigo = '''
+import { useState } from 'react';
+
+export default function App() {
+  ___
+  return <button onClick={() => setAbierto(!abierto)}>{abierto ? 'Abierto' : 'Cerrado'}</button>;
+}
+'''
+opciones = ["const [abierto, setAbierto] = useState(false);", "const { abierto, setAbierto } = useState(false);", "const abierto = useState(false);", "let abierto = false;"]
+correcta = 0
+pasos = '''
+button dice "Cerrado"
+pulsa button
+button dice "Abierto"
+'''
+explica = "`useState` entrega una lista de dos, así que se recibe con corchetes."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Por qué no basta con una variable `let`?"
+opciones = ["Cambiarla no hace que React dibuje otra vez", "En un componente no se puede usar `let`", "Las variables no guardan números", "Los botones solo aceptan funciones de React"]
+correcta = 0
+explica = "Y además empezaría de cero en cada dibujo, porque la función se ejecuta completa de nuevo."
+
+[lecciones.reto]
+titulo = "El interruptor de la linterna"
+enunciado = '''
+Haz que la linterna funcione, con **un estado** que diga si está encendida. Empieza apagada.
+
+- El botón dice `Encender` cuando está apagada y `Apagar` cuando está encendida. Con cada clic cambia.
+- El `<div>` tiene la clase `luz`, y además `encendida` solo cuando lo está.
+- El párrafo dice `Todo oscuro` o `Se ve el camino`.
+'''
+pistas = [
+  "Trae el hook: `import { useState } from 'react';`. El valor inicial es `false`.",
+  "Para cambiar al contrario: `setEncendida(!encendida)`.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+export default function App() {
+  return (
+    <main>
+      <div className="luz"></div>
+      <p>Todo oscuro</p>
+      <button>Encender</button>
+    </main>
+  );
+}
+'''
+"estilos.css" = '''
+.luz { width: 90px; height: 90px; border-radius: 50%; background: #33383d; }
+.encendida { background: #ffe9a3; box-shadow: 0 0 40px #ffd34d; }
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [encendida, setEncendida] = useState(false);
+
+  return (
+    <main>
+      <div className={encendida ? 'luz encendida' : 'luz'}></div>
+      <p>{encendida ? 'Se ve el camino' : 'Todo oscuro'}</p>
+      <button onClick={() => setEncendida(!encendida)}>{encendida ? 'Apagar' : 'Encender'}</button>
+    </main>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Empieza apagada"
+pasos = '''
+.luz no tiene la clase encendida
+p dice "Todo oscuro"
+button dice "Encender"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Un clic la enciende y otro la apaga"
+pasos = '''
+pulsa button
+.luz tiene la clase encendida
+p dice "Se ve el camino"
+button dice "Apagar"
+pulsa button
+.luz no tiene la clase encendida
+p dice "Todo oscuro"
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Todo sale de un solo estado"
+codigo = "llamadas('useState') === 1"
+
+# ------------------------------------------------------------------ Lección 3
+[[lecciones]]
+id = "react-estado-foto"
+titulo = "Cada dibujo es una foto"
+teoria = '''
+Mira qué escribe la consola:
+
+```jsx
+import { useState } from 'react';
+
+export default function App() {
+  const [km, setKm] = useState(0);
+
+  function avanzar() {
+    setKm(km + 1);
+    console.log(km);
+  }
+
+  return <button onClick={avanzar}>{km} km</button>;
+}
+```
+```pagina
+pulsa button
+button dice "1 km"
+la consola dice "0"
+```
+
+La página dice 1 y la consola 0. `setKm` no cambia la variable `km`: le deja a React un encargo para el **próximo** dibujo. En este, `km` sigue siendo el de siempre.
+
+Piénsalo como una foto. Cada vez que React llama a `App`, toma una con el estado de ese momento, y las funciones de esa foto ven los valores de esa foto.
+
+### Tres veces uno
+
+Por eso, llamar tres veces no suma tres:
+
+```jsx
+import { useState } from 'react';
+
+export default function App() {
+  const [km, setKm] = useState(0);
+
+  function correr() {
+    setKm(km + 1);
+    setKm(km + 1);
+    setKm(km + 1);
+  }
+
+  return <button onClick={correr}>{km} km</button>;
+}
+```
+```pagina
+pulsa button
+button dice "1 km"
+```
+
+En esta foto `km` es 0. Las tres líneas piden lo mismo: que quede en 1.
+
+### Partir del último
+
+Si el valor nuevo depende del anterior, a `setKm` se le puede dar una **función**. React le pasa el valor más reciente, contando los encargos que ya hay:
+
+```jsx
+import { useState } from 'react';
+
+export default function App() {
+  const [km, setKm] = useState(0);
+
+  function correr() {
+    setKm((antes) => antes + 1);
+    setKm((antes) => antes + 1);
+    setKm((antes) => antes + 1);
+  }
+
+  return <button onClick={correr}>{km} km</button>;
+}
+```
+```pagina
+pulsa button
+button dice "3 km"
+```
+
+Es la forma segura cuando hay varios cambios seguidos, o cuando el cambio llega más tarde, como con `setTimeout`.
+
+### Si necesitas el valor nuevo ya
+
+Guárdalo en una variable antes de pedir el cambio:
+
+```jsx
+const nuevo = km + 1;
+setKm(nuevo);
+console.log(nuevo);
+```
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué dice el botón después de un clic?"
+codigo = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [n, setN] = useState(5);
+
+  function cambiar() {
+    setN(n * 2);
+    setN(n + 1);
+  }
+
+  return <button onClick={cambiar}>{n}</button>;
+}
+'''
+en = "button"
+pasos = '''
+pulsa button
+'''
+respuesta = "6"
+explica = "En esta foto `n` es 5. Primero pide 10 y después pide 6, y vale el último encargo."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Y ahora, qué dice después de un clic?"
+codigo = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [n, setN] = useState(5);
+
+  function cambiar() {
+    setN((a) => a * 2);
+    setN((a) => a + 1);
+  }
+
+  return <button onClick={cambiar}>{n}</button>;
+}
+'''
+en = "button"
+pasos = '''
+pulsa button
+'''
+respuesta = "11"
+explica = "Cada función recibe lo que dejó la anterior: 5 por 2 es 10, más 1 es 11."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Después de `setKm(8)`, ¿cuánto vale `km` en la línea que sigue?"
+opciones = ["Lo mismo que antes, hasta el próximo dibujo", "8, porque el cambio es inmediato", "`undefined`, mientras React termina", "Depende de cuántos botones haya"]
+correcta = 0
+explica = "`setKm` deja un encargo. El valor nuevo aparece cuando React llama otra vez al componente."
+
+[lecciones.reto]
+titulo = "Avanzar por jornadas"
+enunciado = '''
+El tablero cuenta los kilómetros de una travesía. Arregla las dos funciones que fallan:
+
+- **Una jornada** llama a `caminar` cuatro veces y debería sumar 8 km, 2 cada vez. Hoy suma solo 2. Corrige `caminar`; `jornada` está bien.
+- **Al rato** suma 2 km cuando pasa un segundo. Si pulsas dos veces seguidas, debe terminar sumando 4.
+
+No cambies los botones.
+'''
+pistas = [
+  "En las dos el valor nuevo depende del anterior: `setKm((antes) => ...)`.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [km, setKm] = useState(0);
+
+  function caminar() {
+    setKm(km + 2);
+  }
+
+  function jornada() {
+    caminar();
+    caminar();
+    caminar();
+    caminar();
+  }
+
+  function alRato() {
+    setTimeout(() => setKm(km + 2), 1000);
+  }
+
+  return (
+    <main>
+      <p>{km} km</p>
+      <button id="caminar" onClick={caminar}>Caminar</button>
+      <button id="jornada" onClick={jornada}>Una jornada</button>
+      <button id="rato" onClick={alRato}>Al rato</button>
+    </main>
+  );
+}
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [km, setKm] = useState(0);
+
+  function caminar() {
+    setKm((antes) => antes + 2);
+  }
+
+  function jornada() {
+    caminar();
+    caminar();
+    caminar();
+    caminar();
+  }
+
+  function alRato() {
+    setTimeout(() => setKm((antes) => antes + 2), 1000);
+  }
+
+  return (
+    <main>
+      <p>{km} km</p>
+      <button id="caminar" onClick={caminar}>Caminar</button>
+      <button id="jornada" onClick={jornada}>Una jornada</button>
+      <button id="rato" onClick={alRato}>Al rato</button>
+    </main>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Una jornada suma 8 km"
+pasos = '''
+pulsa #caminar
+p dice "2 km"
+pulsa #jornada
+p dice "10 km"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Dos pedidos «al rato» suman 4 km"
+pasos = '''
+pulsa #rato
+pulsa #rato
+p dice "0 km"
+pasa 1 segundo
+p dice "4 km"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Lo que se camina mientras tanto no se pierde"
+pasos = '''
+pulsa #rato
+pulsa #jornada
+p dice "8 km"
+pasa 1 segundo
+p dice "10 km"
+'''
+
+# ------------------------------------------------------------------ Lección 4
+[[lecciones]]
+id = "react-varios-estados"
+titulo = "Más de un estado"
+teoria = '''
+Un componente puede tener varios estados, uno por cada cosa que recuerda. Y cada uno puede ser de cualquier tipo:
+
+```jsx
+import { useState } from 'react';
+
+export default function App() {
+  const [zoom, setZoom] = useState(1);
+  const [conNombres, setConNombres] = useState(true);
+
+  return (
+    <main>
+      <p>Mapa a {zoom}x{conNombres && ', con nombres'}</p>
+      <button onClick={() => setZoom(zoom + 1)}>Acercar</button>
+      <button onClick={() => setConNombres(!conNombres)}>Nombres</button>
+    </main>
+  );
+}
+```
+```pagina
+pulsa button:last-child
+pulsa button:nth-of-type(1)
+p dice "Mapa a 2x"
+```
+
+Si dos datos no tienen que ver entre sí, van en estados distintos. Si siempre cambian juntos, quizá son uno solo.
+
+### Cada uno con su memoria
+
+El estado es de **cada lugar** donde se usa el componente. Aquí hay dos contadores, y uno no sabe del otro:
+
+```jsx
+import { useState } from 'react';
+
+function Contador({ que }) {
+  const [n, setN] = useState(0);
+
+  return <button onClick={() => setN(n + 1)}>{que}: {n}</button>;
+}
+
+export default function App() {
+  return (
+    <>
+      <Contador que="Cóndores" />
+      <Contador que="Venados" />
+    </>
+  );
+}
+```
+```pagina
+pulsa button:last-child
+pulsa button:last-child
+button dicen "Cóndores: 0", "Venados: 2"
+```
+
+El estado es **privado**: ni siquiera `App` puede ver cuánto vale `n`. Si hace falta, hay que diseñarlo de otra forma, y lo verás pronto.
+
+### Mostrar y ocultar
+
+Cuando un componente desaparece de la página, su estado se pierde. Si vuelve a aparecer, empieza de nuevo con el valor inicial.
+'''
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Se pulsa el primer botón tres veces y el segundo una. ¿Qué dice el segundo?"
+codigo = '''
+import { useState } from 'react';
+
+function Voto() {
+  const [n, setN] = useState(0);
+  return <button onClick={() => setN(n + 1)}>{n}</button>;
+}
+
+export default function App() {
+  return <><Voto /><Voto /></>;
+}
+'''
+en = "button:last-child"
+pasos = '''
+pulsa button:first-child
+pulsa button:first-child
+pulsa button:first-child
+pulsa button:last-child
+'''
+respuesta = "1"
+explica = "Cada `<Voto />` tiene su propio estado."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Se pulsa «Más» dos veces, y «Ver» dos veces. ¿Qué dice el párrafo?"
+codigo = '''
+import { useState } from 'react';
+
+function Cuenta() {
+  const [n, setN] = useState(1);
+  return <p>{n} <button className="mas" onClick={() => setN(n + 1)}>Más</button></p>;
+}
+
+export default function App() {
+  const [ver, setVer] = useState(true);
+  return (
+    <>
+      <button className="ver" onClick={() => setVer(!ver)}>Ver</button>
+      {ver && <Cuenta />}
+    </>
+  );
+}
+'''
+en = "p"
+pasos = '''
+pulsa .mas
+pulsa .mas
+pulsa .ver
+pulsa .ver
+'''
+respuesta = "1 Más"
+explica = "Llegó a 3, pero al ocultarse el componente perdió su estado. Al volver empieza en 1."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Un juego guarda el puntaje y si la música suena. ¿Cómo los guardas?"
+opciones = ["En dos estados: cambian por separado", "En un solo estado, con un texto que los una", "El puntaje en estado y la música en una variable `let`", "En dos componentes, porque solo cabe un estado en cada uno"]
+correcta = 0
+explica = "No tienen que ver entre sí. Un componente puede usar `useState` las veces que necesite."
+
+[lecciones.reto]
+titulo = "Los paneles que se abren"
+enunciado = '''
+Convierte `Pregunta` en un panel que se abre y se cierra, cada uno por su cuenta:
+
+- Empieza cerrado: solo se ve el botón, con la pregunta.
+- Al pulsar el botón aparece la respuesta en un `<p>`. Al pulsar otra vez, se oculta.
+- El botón tiene `aria-expanded` en verdadero o falso, según esté.
+
+Además, si recibe la prop `abierta`, empieza abierto. En `App`, haz que solo la primera pregunta empiece así.
+'''
+pistas = [
+  "La prop sirve de valor inicial: `useState(abierta)`, con `abierta = false` por defecto.",
+  "`aria-expanded={visible}` recibe directamente el estado.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+function Pregunta({ texto, respuesta }) {
+  return (
+    <section>
+      <button>{texto}</button>
+      <p>{respuesta}</p>
+    </section>
+  );
+}
+
+export default function App() {
+  return (
+    <main>
+      <Pregunta texto="¿Hay agua en el camino?" respuesta="Sí, en el kilómetro 4." />
+      <Pregunta texto="¿Se puede acampar?" respuesta="Solo junto al refugio." />
+      <Pregunta texto="¿Entran mascotas?" respuesta="No, por los venados." />
+    </main>
+  );
+}
+'''
+"estilos.css" = '''
+section { border-bottom: 1px solid #dfe5e1; }
+section button { width: 100%; padding: 12px 0; border: 0; background: none; text-align: left; font-weight: 600; }
+section p { margin: 0 0 12px; }
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import { useState } from 'react';
+
+function Pregunta({ texto, respuesta, abierta = false }) {
+  const [visible, setVisible] = useState(abierta);
+
+  return (
+    <section>
+      <button aria-expanded={visible} onClick={() => setVisible(!visible)}>{texto}</button>
+      {visible && <p>{respuesta}</p>}
+    </section>
+  );
+}
+
+export default function App() {
+  return (
+    <main>
+      <Pregunta texto="¿Hay agua en el camino?" respuesta="Sí, en el kilómetro 4." abierta />
+      <Pregunta texto="¿Se puede acampar?" respuesta="Solo junto al refugio." />
+      <Pregunta texto="¿Entran mascotas?" respuesta="No, por los venados." />
+    </main>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Al comienzo solo está abierta la primera"
+pasos = '''
+hay 1 p
+section:first-child p dice "Sí, en el kilómetro 4."
+section:first-child button tiene aria-expanded "true"
+section:last-child button tiene aria-expanded "false"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Cada una se abre y se cierra sin afectar a las demás"
+pasos = '''
+pulsa section:last-child button
+p dicen "Sí, en el kilómetro 4.", "No, por los venados."
+pulsa section:first-child button
+p dicen "No, por los venados."
+section:first-child button tiene aria-expanded "false"
+section:last-child button tiene aria-expanded "true"
+'''
+
+# ------------------------------------------------------------------ Lección 5
+[[lecciones]]
+id = "react-avisar"
+titulo = "Avisar hacia arriba"
+teoria = '''
+Los datos bajan por las props. ¿Y si el botón está abajo y el estado arriba? Se pasa una **función**, y el de abajo la llama:
+
+```jsx
+import { useState } from 'react';
+
+function Boton({ texto, alPulsar }) {
+  return <button onClick={alPulsar}>{texto}</button>;
+}
+
+export default function App() {
+  const [camas, setCamas] = useState(8);
+
+  return (
+    <main>
+      <p>Quedan {camas} camas</p>
+      <Boton texto="Reservar" alPulsar={() => setCamas(camas - 1)} />
+      <Boton texto="Cancelar" alPulsar={() => setCamas(camas + 1)} />
+    </main>
+  );
+}
+```
+```pagina
+pulsa button:nth-of-type(1)
+pulsa button:nth-of-type(1)
+pulsa button:nth-of-type(2)
+p dice "Quedan 7 camas"
+```
+
+`Boton` no sabe qué son las camas. Solo avisa: «me pulsaron». Quien decide qué hacer es `App`, que tiene el estado.
+
+### Con un dato de vuelta
+
+La función puede recibir algo. Así cuenta **qué** pasó, y no solo que pasó algo:
+
+```jsx
+import { useState } from 'react';
+
+function Estrellas({ alCalificar }) {
+  return [1, 2, 3].map((n) => (
+    <button key={n} onClick={() => alCalificar(n)}>{'★'.repeat(n)}</button>
+  ));
+}
+
+export default function App() {
+  const [nota, setNota] = useState(0);
+
+  return (
+    <main>
+      <Estrellas alCalificar={setNota} />
+      <p>{nota === 0 ? 'Sin calificar' : `Le diste ${nota}`}</p>
+    </main>
+  );
+}
+```
+```pagina
+p dice "Sin calificar"
+pulsa button:nth-of-type(2)
+p dice "Le diste 2"
+```
+
+`alCalificar={setNota}` funciona porque `setNota` ya recibe lo que hace falta: el valor nuevo.
+
+### Los nombres
+
+`onClick` es de las etiquetas. Para tus componentes inventas el nombre, y ayuda que diga **qué pasó**: `alPulsar`, `alCalificar`, `alCerrar`. En proyectos en inglés verás `onRate` o `onClose`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Qué va en `onClick` para que `App` se entere?"
+codigo = '''
+import { useState } from 'react';
+
+function Color({ nombre, alElegir }) {
+  return <button onClick={___}>{nombre}</button>;
+}
+
+export default function App() {
+  const [color, setColor] = useState('ninguno');
+  return <><Color nombre="ocre" alElegir={setColor} /><p>{color}</p></>;
+}
+'''
+opciones = ["() => alElegir(nombre)", "alElegir(nombre)", "() => setColor(nombre)", "alElegir"]
+correcta = 0
+pasos = '''
+p dice "ninguno"
+pulsa button
+p dice "ocre"
+'''
+explica = "`setColor` no existe dentro de `Color`: solo la función que le pasaron. Y hay que llamarla con el dato, al pulsar."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "Se pulsa el botón dos veces. ¿Qué dice el párrafo?"
+codigo = '''
+import { useState } from 'react';
+
+function Remo({ fuerza, alRemar }) {
+  return <button onClick={() => alRemar(fuerza * 2)}>Remar</button>;
+}
+
+export default function App() {
+  const [metros, setMetros] = useState(1);
+  return <><Remo fuerza={5} alRemar={(m) => setMetros(metros + m)} /><p>{metros}</p></>;
+}
+'''
+en = "p"
+pasos = '''
+pulsa button
+pulsa button
+'''
+respuesta = "21"
+explica = "Cada clic envía `5 * 2` hacia arriba, y `App` lo suma: 1, 11 y 21."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Quién puede cambiar el estado de `App`?"
+opciones = ["`App`, y quien reciba de él una función que lo cambie", "Cualquier componente que esté en la página", "Solo los componentes que están más arriba", "Nadie, porque las props son de solo lectura"]
+correcta = 0
+explica = "El estado es privado. `App` lo comparte bajando el dato y, si quiere, una función para cambiarlo."
+
+[lecciones.reto]
+titulo = "El conteo de aves"
+enunciado = '''
+`App` cuenta cuántas aves se han visto en total. Completa las piezas:
+
+- `Ave` recibe `nombre` y `alVer`. Su botón dice el nombre, y al pulsarlo llama a `alVer` **con el nombre**.
+- `App` guarda dos estados: el total y la última que se vio.
+- El `<h1>` dice `Aves vistas: 0`, y cambia con cada una.
+- El `<p>` dice `La última: Tingua`. Mientras no haya ninguna, no aparece.
+'''
+pistas = [
+  "En `Ave`: `onClick={() => alVer(nombre)}`.",
+  "En `App`, una función que haga las dos cosas: `function anotar(nombre) { setTotal(total + 1); setUltima(nombre); }`.",
+  "La última puede empezar en `null`, y el párrafo sale con `{ultima && <p>...</p>}`.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { useState } from 'react';
+
+const AVES = ['Cóndor', 'Tingua', 'Colibrí'];
+
+function Ave({ nombre }) {
+  return <button>{nombre}</button>;
+}
+
+export default function App() {
+  return (
+    <main>
+      <h1>Aves vistas: 0</h1>
+      {AVES.map((ave) => <Ave key={ave} nombre={ave} />)}
+    </main>
+  );
+}
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import { useState } from 'react';
+
+const AVES = ['Cóndor', 'Tingua', 'Colibrí'];
+
+function Ave({ nombre, alVer }) {
+  return <button onClick={() => alVer(nombre)}>{nombre}</button>;
+}
+
+export default function App() {
+  const [total, setTotal] = useState(0);
+  const [ultima, setUltima] = useState(null);
+
+  function anotar(nombre) {
+    setTotal(total + 1);
+    setUltima(nombre);
+  }
+
+  return (
+    <main>
+      <h1>Aves vistas: {total}</h1>
+      {AVES.map((ave) => <Ave key={ave} nombre={ave} alVer={anotar} />)}
+      {ultima && <p>La última: {ultima}</p>}
+    </main>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Empieza en cero, sin última"
+pasos = '''
+h1 dice "Aves vistas: 0"
+hay 0 p
+button dicen "Cóndor", "Tingua", "Colibrí"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Cada clic suma y recuerda cuál fue"
+pasos = '''
+pulsa button:nth-of-type(2)
+h1 dice "Aves vistas: 1"
+p dice "La última: Tingua"
+pulsa button:nth-of-type(1)
+pulsa button:nth-of-type(1)
+h1 dice "Aves vistas: 3"
+p dice "La última: Cóndor"
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "`Ave` no tiene estado: solo avisa"
+codigo = "llamadas('useState') === 2 && llamadas('alVer') === 1"
+
+# ------------------------------------------------------------------ Lección 6
+[[lecciones]]
+id = "react-derivar"
+titulo = "No guardes lo que se calcula"
+teoria = '''
+Antes de crear un estado, pregúntate: ¿esto se puede sacar de lo que ya tengo? Si la respuesta es sí, no va en el estado. Se calcula mientras se dibuja.
+
+```jsx
+import { useState } from 'react';
+
+const PRECIO = 35000;
+
+export default function App() {
+  const [noches, setNoches] = useState(1);
+  const total = noches * PRECIO;
+  const conDescuento = noches >= 3;
+
+  return (
+    <main>
+      <button onClick={() => setNoches(noches + 1)}>Noches: {noches}</button>
+      <p>Total: $ {conDescuento ? total * 0.9 : total}</p>
+    </main>
+  );
+}
+```
+```pagina
+p dice "Total: $ 35000"
+pulsa button
+pulsa button
+p dice "Total: $ 94500"
+```
+
+`total` y `conDescuento` son variables comunes. Como el componente se ejecuta entero en cada dibujo, siempre están al día.
+
+### Por qué no guardarlo
+
+Con `const [total, setTotal] = useState(...)` habría que acordarse de cambiar los dos juntos en todas partes. El día que se olvide uno, la página mostrará 4 noches con el precio de 3. Un dato que no existe no se puede desactualizar.
+
+### Cómo reconocerlo
+
+**No** va en el estado si:
+
+- Llega por props.
+- Nunca cambia. Entonces es una constante, fuera del componente.
+- Se puede calcular con otro estado o con las props.
+
+Casi siempre sobran los totales, las cantidades, los filtrados y los «¿hay alguno?».
+
+### El valor inicial que cuesta
+
+Lo del paréntesis de `useState` solo cuenta la primera vez, pero se calcula en cada dibujo. Si es un trabajo pesado, dale una función y React la llamará una sola vez: `useState(() => leerTodo())`.
+'''
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "Una página tiene la lista de inscritos en el estado. ¿Dónde va la cantidad?"
+opciones = ["En una variable: `inscritos.length`", "En otro estado, que se cambia al inscribir a alguien", "En una prop que `App` se pasa a sí mismo", "En una constante fuera del componente"]
+correcta = 0
+explica = "Se saca de la lista en cada dibujo, y así nunca se contradicen."
+
+[[lecciones.preguntas]]
+tipo = "escribe"
+enunciado = "¿Qué dice el párrafo después de un clic?"
+codigo = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [km, setKm] = useState(4);
+  const falta = 10 - km;
+  return <><button onClick={() => setKm(km + 3)}>Seguir</button><p>Faltan {falta}</p></>;
+}
+'''
+en = "p"
+pasos = '''
+pulsa button
+'''
+respuesta = "Faltan 3"
+explica = "`km` pasa a 7 y el componente se ejecuta otra vez: `10 - 7` es 3."
+
+[[lecciones.preguntas]]
+tipo = "opcion"
+enunciado = "¿Cuál de estos sí necesita un estado?"
+opciones = ["La pestaña que se eligió", "El total de una compra", "El nombre que llega por props", "La lista fija de departamentos"]
+correcta = 0
+explica = "Cambia con lo que hace la persona y no se puede sacar de nada más. El total se calcula, la prop ya llega y la lista fija es una constante."
+
+[lecciones.reto]
+titulo = "Sobran estados"
+enunciado = '''
+Esta calculadora de agua se desactualiza: si cambias los días, los litros no siguen. Tiene cinco estados y solo necesita dos.
+
+- Deja en el estado `personas` y `dias`.
+- Calcula lo demás: los litros son 3 por persona y por día; las botellas, los litros entre 2, redondeados hacia arriba; y es `pesado` si pasan de 20 litros.
+- Las cuatro acciones de los botones solo cambian su dato.
+'''
+pistas = [
+  "`const litros = personas * dias * 3;`, después de los dos `useState`.",
+  "`Math.ceil(litros / 2)` redondea hacia arriba. `pesado` es una comparación.",
+]
+
+[lecciones.reto.inicial]
+"App.jsx" = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [personas, setPersonas] = useState(1);
+  const [dias, setDias] = useState(1);
+  const [litros, setLitros] = useState(3);
+  const [botellas, setBotellas] = useState(2);
+  const [pesado, setPesado] = useState(false);
+
+  function masPersonas() {
+    setPersonas(personas + 1);
+    setLitros((personas + 1) * dias * 3);
+    setBotellas(Math.ceil(litros / 2));
+    setPesado(litros > 20);
+  }
+
+  return (
+    <main>
+      <p>
+        Personas: {personas}{' '}
+        <button id="mas-personas" onClick={masPersonas}>+</button>
+        <button id="menos-personas" onClick={() => setPersonas(personas - 1)} disabled={personas === 1}>−</button>
+      </p>
+      <p>
+        Días: {dias}{' '}
+        <button id="mas-dias" onClick={() => setDias(dias + 1)}>+</button>
+        <button id="menos-dias" onClick={() => setDias(dias - 1)} disabled={dias === 1}>−</button>
+      </p>
+      <h2>{litros} litros, {botellas} botellas</h2>
+      {pesado && <strong>Repartan el peso.</strong>}
+    </main>
+  );
+}
+'''
+
+[lecciones.reto.solucion]
+"App.jsx" = '''
+import { useState } from 'react';
+
+export default function App() {
+  const [personas, setPersonas] = useState(1);
+  const [dias, setDias] = useState(1);
+  const litros = personas * dias * 3;
+  const botellas = Math.ceil(litros / 2);
+  const pesado = litros > 20;
+
+  return (
+    <main>
+      <p>
+        Personas: {personas}{' '}
+        <button id="mas-personas" onClick={() => setPersonas(personas + 1)}>+</button>
+        <button id="menos-personas" onClick={() => setPersonas(personas - 1)} disabled={personas === 1}>−</button>
+      </p>
+      <p>
+        Días: {dias}{' '}
+        <button id="mas-dias" onClick={() => setDias(dias + 1)}>+</button>
+        <button id="menos-dias" onClick={() => setDias(dias - 1)} disabled={dias === 1}>−</button>
+      </p>
+      <h2>{litros} litros, {botellas} botellas</h2>
+      {pesado && <strong>Repartan el peso.</strong>}
+    </main>
+  );
+}
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Al comienzo, una persona y un día"
+pasos = '''
+h2 dice "3 litros, 2 botellas"
+hay 0 strong
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "Los litros siguen a las personas y a los días"
+pasos = '''
+pulsa #mas-dias
+h2 dice "6 litros, 3 botellas"
+pulsa #mas-personas
+pulsa #mas-personas
+h2 dice "18 litros, 9 botellas"
+pulsa #menos-dias
+h2 dice "9 litros, 5 botellas"
+'''
+
+[[lecciones.reto.pruebas]]
+texto = "El aviso de peso aparece y se va a tiempo"
+pasos = '''
+pulsa #mas-personas
+pulsa #mas-personas
+pulsa #mas-dias
+hay 0 strong
+pulsa #mas-dias
+strong dice "Repartan el peso."
+pulsa #menos-personas
+hay 0 strong
+'''
+
+[[lecciones.reto.revisiones]]
+texto = "Solo quedan dos estados"
+codigo = "llamadas('useState') === 2"
+
+[lecciones.extra]
+titulo = "Piedra, papel o tijera"
+enunciado = '''
+Haz el juego contra una máquina que no piensa: sigue siempre la lista `JUGADAS`, y al terminarla vuelve al comienzo.
+
+- Hay tres botones: `Piedra`, `Papel` y `Tijera`.
+- Un `<p className="marcador">` dice `Tú 0, máquina 0`.
+- Después de cada jugada, un `<p className="ronda">` cuenta qué pasó: `Papel contra Piedra: ganas`, `... : pierdes` o `... : empate`. Antes de la primera no aparece.
+- Quien llegue a 3 gana: los botones se desactivan y aparece un `<h2>` con `Ganaste` o `Ganó la máquina`, y un botón `Otra vez` que empieza de cero, también para la máquina.
+
+**Piensa bien qué va en el estado.** Con una lista de lo que has jugado se puede calcular todo lo demás.
+'''
+pistas = [
+  "Un solo estado basta: `const [jugadas, setJugadas] = useState([]);`. La máquina, en la ronda `i`, juega `JUGADAS[i % JUGADAS.length]`.",
+  "Escribe una función fuera del componente, `resultado(tuya, suya)`, que devuelva `'ganas'`, `'pierdes'` o `'empate'`.",
+  "Para el marcador: `const resultados = jugadas.map((tuya, i) => resultado(tuya, ...));` y cuenta con `filter`.",
+]
+
+[lecciones.extra.inicial]
+"App.jsx" = '''
+import { useState } from 'react';
+
+const OPCIONES = ['Piedra', 'Papel', 'Tijera'];
+const JUGADAS = ['Piedra', 'Piedra', 'Tijera', 'Papel'];
+
+export default function App() {
+  return (
+    <main>
+      <p className="marcador">Tú 0, máquina 0</p>
+    </main>
+  );
+}
+'''
+
+[lecciones.extra.solucion]
+"App.jsx" = '''
+import { useState } from 'react';
+
+const OPCIONES = ['Piedra', 'Papel', 'Tijera'];
+const JUGADAS = ['Piedra', 'Piedra', 'Tijera', 'Papel'];
+const LE_GANA_A = { Piedra: 'Tijera', Papel: 'Piedra', Tijera: 'Papel' };
+
+function resultado(tuya, suya) {
+  if (tuya === suya) return 'empate';
+  return LE_GANA_A[tuya] === suya ? 'ganas' : 'pierdes';
+}
+
+const deLaMaquina = (ronda) => JUGADAS[ronda % JUGADAS.length];
+
+export default function App() {
+  const [jugadas, setJugadas] = useState([]);
+
+  const resultados = jugadas.map((tuya, i) => resultado(tuya, deLaMaquina(i)));
+  const mias = resultados.filter((r) => r === 'ganas').length;
+  const suyas = resultados.filter((r) => r === 'pierdes').length;
+  const termino = mias === 3 || suyas === 3;
+  const ultima = jugadas.length - 1;
+
+  return (
+    <main>
+      <p className="marcador">Tú {mias}, máquina {suyas}</p>
+      {OPCIONES.map((opcion) => (
+        <button key={opcion} disabled={termino} onClick={() => setJugadas([...jugadas, opcion])}>{opcion}</button>
+      ))}
+      {ultima >= 0 && (
+        <p className="ronda">{jugadas[ultima]} contra {deLaMaquina(ultima)}: {resultados[ultima]}</p>
+      )}
+      {termino && (
+        <>
+          <h2>{mias === 3 ? 'Ganaste' : 'Ganó la máquina'}</h2>
+          <button id="otra" onClick={() => setJugadas([])}>Otra vez</button>
+        </>
+      )}
+    </main>
+  );
+}
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Cuenta cada ronda"
+pasos = '''
+.marcador dice "Tú 0, máquina 0"
+hay 0 .ronda
+pulsa button:nth-of-type(2)
+.ronda dice "Papel contra Piedra: ganas"
+.marcador dice "Tú 1, máquina 0"
+pulsa button:nth-of-type(1)
+.ronda dice "Piedra contra Piedra: empate"
+pulsa button:nth-of-type(2)
+.ronda dice "Papel contra Tijera: pierdes"
+.marcador dice "Tú 1, máquina 1"
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "Se gana con tres, y los botones se desactivan"
+pasos = '''
+pulsa button:nth-of-type(2)
+pulsa button:nth-of-type(2)
+hay 0 h2
+pulsa button:nth-of-type(1)
+h2 dice "Ganaste"
+.marcador dice "Tú 3, máquina 0"
+button:nth-of-type(1) está desactivado
+button:nth-of-type(3) está desactivado
+'''
+
+[[lecciones.extra.pruebas]]
+texto = "También se puede perder, y volver a empezar"
+pasos = '''
+pulsa button:nth-of-type(3)
+pulsa button:nth-of-type(3)
+pulsa button:nth-of-type(2)
+h2 dice "Ganó la máquina"
+pulsa button:nth-of-type(4)
+hay 0 h2
+hay 0 .ronda
+.marcador dice "Tú 0, máquina 0"
+pulsa button:nth-of-type(2)
+.ronda dice "Papel contra Piedra: ganas"
+'''

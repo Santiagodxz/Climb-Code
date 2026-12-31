@@ -4,6 +4,7 @@ import { informe } from './comun.js';
 import { revisarGit } from './git.js';
 import { revisarHtml } from './html.js';
 import { revisarTodo } from './javascript.js';
+import { revisarReact } from './react.js';
 
 const enHilo = (archivo) => new Promise((resolver, rechazar) => {
   const hilo = new Worker(`/revisores/${archivo}`, { type: 'module' });
@@ -12,13 +13,15 @@ const enHilo = (archivo) => new Promise((resolver, rechazar) => {
 });
 
 const [parte, numero, de] = new URLSearchParams(location.search).get('parte').split('-');
+const leToca = (_, i) => i % Number(de) === Number(numero);
 const PARTES = {
   hilos: () => Promise.all(['sql.js', 'javascript.js', 'typescript.js'].map(enHilo)),
-  // Las páginas necesitan un documento. Estas dos anotan en el informe compartido.
+  // Las páginas necesitan un documento. Estas anotan en el informe compartido.
   paginas: () => revisarTodo().then(() => [informe]),
   // Además de lo que encontró, envía todo lo que se escribió en la terminal.
   git: () => revisarGit().then((guiones) => [{ ...informe, guiones }]),
-  html: () => revisarHtml((_, i) => i % Number(de) === Number(numero)).then(() => [informe]),
+  html: () => revisarHtml(leToca).then(() => [informe]),
+  react: () => revisarReact(leToca).then(() => [informe]),
 };
 const informes = await PARTES[parte]();
 const cuenta = {};

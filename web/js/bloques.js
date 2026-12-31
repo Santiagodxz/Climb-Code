@@ -1,7 +1,7 @@
 // Lee el texto de una lección, sin dibujarlo: lo usan la página y los revisores.
 
 const EJECUTABLES = ['python', 'javascript', 'sql', 'typescript'];
-const DE_PAGINA = { html: 'html', css: 'css', javascript: 'js' };
+const DE_PAGINA = { html: 'html', css: 'css', javascript: 'js', jsx: 'App.jsx' };
 
 const DE_GIT = {
   terminal(contenido) {
@@ -41,8 +41,10 @@ const sinUltimoSalto = (texto) => texto.replace(/\n$/, '');
  *   consulta. `marca` es lo escrito junto al lenguaje.
  * - pagina: bloques html, css y javascript seguidos de uno `pagina`. Trae todas
  *   sus partes, cuáles se muestran y los pasos que la comprueban. El HTML y el
- *   CSS que falten son los de la página anterior.
- * - codigo: HTML o CSS suelto, que solo se lee.
+ *   CSS que falten son los de la página anterior. Con la marca `aviso` muestra un
+ *   descuido a propósito.
+ *   En React son bloques jsx, cada uno con el nombre de su archivo si no es App.jsx, y css.
+ * - codigo: HTML, CSS o JSX suelto, que solo se lee. Con la marca `error` está mal a propósito.
  * - tablas: los nombres de las que se dibujan, uno por línea.
  * - terminal: órdenes de Git con su respuesta, en `pasos`. Junto con `edita` (un archivo
  *   que se cambia), `github` (algo que se hace en esa página) y `escena` (quién está y
@@ -55,6 +57,7 @@ export function leerBloques(texto) {
   const bloques = [];
   const archivos = {}; // los que ya se mostraron sirven para todos los ejemplos que siguen
   let pagina = { html: '', css: '', js: '' };
+  let deReact = {};
   let antes = ''; // lo que ha pasado en la historia de Git
   for (let i = 0; i < partes.length; i += 4) {
     if (partes[i].trim()) bloques.push({ tipo: 'texto', texto: partes[i] });
@@ -63,8 +66,10 @@ export function leerBloques(texto) {
     const codigo = sinUltimoSalto(contenido);
     const suya = paginaDesde(partes, i);
     if (suya) {
-      pagina = { ...pagina, js: '', ...suya.partes };
-      bloques.push({ tipo: 'pagina', pagina, mostradas: Object.keys(suya.partes), pasos: suya.pasos, archivos: { ...archivos } });
+      const esReact = 'App.jsx' in suya.partes;
+      if (esReact) deReact = conLosDeAntes(suya.partes, deReact);
+      else pagina = { ...pagina, js: '', ...suya.partes };
+      bloques.push({ tipo: 'pagina', pagina: esReact ? deReact : pagina, mostradas: Object.keys(suya.partes), pasos: suya.pasos, marca: suya.marca, archivos: { ...archivos } });
       i = suya.fin;
     } else if (EJECUTABLES.includes(lenguaje)) {
       // Un ejemplo, los datos que recibe y la salida que le siguen forman un solo bloque.
@@ -80,7 +85,7 @@ export function leerBloques(texto) {
       const tablas = [];
       for (let t; (t = siguiente('tabla')) !== null;) tablas.push(t);
       bloques.push({ tipo: 'programa', codigo, lenguaje, marca, entrada, muestra, quedan, tablas, archivos: { ...archivos } });
-    } else if (lenguaje in DE_PAGINA) bloques.push({ tipo: 'codigo', codigo, lenguaje });
+    } else if (lenguaje in DE_PAGINA) bloques.push({ tipo: 'codigo', codigo, lenguaje, marca });
     else if (lenguaje in DE_GIT) {
       const bloque = { tipo: lenguaje, nombre: marca, contenido, antes, ...DE_GIT[lenguaje](contenido, marca) };
       antes += bloque.guion ?? '';
@@ -94,12 +99,34 @@ export function leerBloques(texto) {
   return bloques;
 }
 
-/** Los bloques html, css y javascript que empiezan aquí, si terminan en uno `pagina`. */
+/** En React siguen los archivos de la página anterior que esta también usa: los que trae y las clases que nombra. */
+function conLosDeAntes(partes, anteriores) {
+  const pagina = { ...partes };
+  const usado = () => Object.values(pagina).join('\n');
+  for (let faltan = true; faltan;) {
+    faltan = false;
+    for (const [nombre, texto] of Object.entries(anteriores)) {
+      if (nombre in pagina) continue;
+      const claves = nombre.endsWith('.css') ? [...texto.matchAll(/\.([a-z][\w-]*)/gi)].map((m) => m[1]) : [`./${nombre.replace(/\.jsx?$/, '')}`];
+      const palabras = usado().split(/[^\w./-]+/).map((p) => p.replace(/\.jsx?$/, ''));
+      if (claves.some((c) => palabras.includes(c))) { pagina[nombre] = texto; faltan = true; }
+    }
+  }
+  return pagina;
+}
+
+/** Los bloques html, css, javascript y jsx que empiezan aquí, si terminan en uno `pagina`. */
 function paginaDesde(texto, i) {
   const partes = {};
   for (; texto[i + 1] in DE_PAGINA; i += 4) {
-    partes[DE_PAGINA[texto[i + 1]]] = sinUltimoSalto(texto[i + 3]);
+    const [lenguaje, nombre, contenido] = texto.slice(i + 1, i + 4);
+    partes[(lenguaje === 'jsx' && nombre) || DE_PAGINA[lenguaje]] = sinUltimoSalto(contenido);
     if (texto[i + 4].trim()) return null;
   }
-  return texto[i + 1] === 'pagina' ? { partes, pasos: texto[i + 3], fin: i } : null;
+  // En React, cada parte se llama como su archivo.
+  if ('App.jsx' in partes && 'css' in partes) {
+    partes['estilos.css'] = partes.css;
+    delete partes.css;
+  }
+  return texto[i + 1] === 'pagina' ? { partes, pasos: texto[i + 3], marca: texto[i + 2], fin: i } : null;
 }

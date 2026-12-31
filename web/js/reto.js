@@ -15,7 +15,8 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
   const { base } = reto; // solo en SQL
   const deGit = leccion.curso.id === 'git';
   const lenguaje = leccion.curso.id;
-  const motor = dePaginas ? { nombre: 'la página' } : motorDe(lenguaje);
+  const conReact = lenguaje === 'react';
+  const motor = dePaginas ? { nombre: conReact ? 'React' : 'la página' } : motorDe(lenguaje);
   const deVisor = { archivos: reto.archivos, ...modoDePagina(leccion).opciones };
   const terminado = (codigo) => `${codigo.trimEnd()}\n`;
   const guardado = estado.verReto(leccion.id, cual);
@@ -95,12 +96,13 @@ export function vistaReto(leccion, cual, { siguientes, alSuperar }) {
 
   const comprobar = () => trabajar(botonComprobar, async () => {
     const informe = dePaginas
-      ? await (await motorDePaginas()).calificarPagina(editor.leer(), reto)
+      ? await (await motorDePaginas({ conReact })).calificarPagina(editor.leer(), reto)
       : deGit ? await editor.lista.then(() => motor.calificar(editor.mundo(), reto))
         : await motor.calificar(editor.leer(), reto);
     intentos++;
     const conError = informe.error ?? informe.pruebas.map((p) => p.error ?? p.fallo?.error).find(Boolean);
-    editor.marcarLinea?.(conError?.linea);
+    if (dePaginas) editor.marcarError(conError);
+    else editor.marcarLinea?.(conError?.linea);
     if (informe.ok) return celebrar(informe);
     resultado.replaceChildren(...detalles(informe, conError, motor.nombre));
   });
